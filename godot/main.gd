@@ -2257,11 +2257,9 @@ func _gear(c: Vector2, r: float, teeth: int, col: Color) -> void:
 	draw_circle(c, r * 0.36, Color.WHITE)
 
 
+# Numbers are written without commas (3602, not 3,602), the same as lives.
 func _fmt(n: int) -> String:
-	var s := str(n)
-	if n >= 1000:
-		s = "%d,%03d" % [n / 1000, n % 1000]
-	return s
+	return str(n)
 
 
 func _draw_card() -> void:
