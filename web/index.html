@@ -608,6 +608,7 @@ function hitsText(x, y, n, h) {
   ctx.fillStyle = "#fff"; ctx.fillText(String(n), x, y);
   ctx.textBaseline = "alphabetic";
 }
+const CAT_LIFT = 3;       // placed cats are drawn this many map pixels above their square's centre
 const BLOON_LIFT = 0.3;   // round bloons on the track are drawn this many radii above their spot
 function bloon(x, y, r, tier, frozen, regrow, hp = 1, heading = 0, showHits = false) {
   if (tier === NUGGET_TIER) { nugget(x, y, r * 4.0, heading, hp, showHits); return; }
@@ -719,9 +720,10 @@ function drawCats(cats) {
   for (let i = 0; i < cats.length; i += 9) {
     const id = cats[i], k = cats[i+1], tx = cats[i+2], ty = cats[i+3], aim = cats[i+4];
     let [cx, cy] = cp(tx + 1, ty + 1);
+    cy -= CAT_LIFT * s;   // drawn a touch high, so the cat's feet stay inside its square
     if (id === selected) {
       const r = cats[i+7] * CELL * mapScale;
-      if (cats[i+7] < WHOLE_MAP) ell(cx, cy, r, r, FUR[k] + "1F", DARK[k], 2);
+      if (cats[i+7] < WHOLE_MAP) ell(cx, cy + CAT_LIFT * s, r, r, FUR[k] + "1F", DARK[k], 2);
       const [x0, y0] = cp(tx, ty); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.strokeRect(x0, y0, 2 * CELL * mapScale, 2 * CELL * mapScale);
     }
     const m = mood[id] ? mood[id][0] : "";

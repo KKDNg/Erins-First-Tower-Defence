@@ -1508,10 +1508,10 @@ func _draw_cats() -> void:
 		var tile := Vector2(cats[i + 2], cats[i + 3])
 		var aim: float = cats[i + 4]
 		var home := cp(tile + Vector2(1, 1))
-		var centre := home
+		var centre := home - Vector2(0, CAT_LIFT * s)   # a touch high, so the cat's feet stay inside its square
 		if id == selected and cats[i + 7] < WHOLE_MAP:
-			draw_arc(centre, cats[i + 7] * CELL_PX * map_scale, 0, TAU, 64, DARK[k], 2.0)
-			draw_circle(centre, cats[i + 7] * CELL_PX * map_scale, Color(FUR[k], 0.12))
+			draw_arc(home, cats[i + 7] * CELL_PX * map_scale, 0, TAU, 64, DARK[k], 2.0)
+			draw_circle(home, cats[i + 7] * CELL_PX * map_scale, Color(FUR[k], 0.12))
 		if id == selected:
 			draw_rect(Rect2(cp(tile), Vector2(2, 2) * CELL_PX * map_scale), Color.WHITE, false, 2.0)
 		# a soft shadow on the grass
@@ -1567,6 +1567,7 @@ func _draw_cats() -> void:
 			_text(centre + Vector2(-14, -18) * s, "Achoo", int(11 * s * 1.4), Color("#185FA5"))
 
 
+const CAT_LIFT := 3.0     # placed cats are drawn this many map pixels above their square's centre
 const BLOON_LIFT := 0.3   # round bloons on the track are drawn this many radii above their spot
 
 
