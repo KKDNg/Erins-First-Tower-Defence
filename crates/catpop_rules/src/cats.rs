@@ -301,7 +301,20 @@ impl Eff {
                 _ => {}
             }
         }
-        if let Some(&(_, s)) = SPECIALS.iter().find(|(n, _)| *n == u.name) {
+        // Specials go by slot, so the sheet's names can change freely.
+        if u.stat.to_ascii_lowercase().contains("special") {
+            let s = match (u.kind, u.path, u.tier) {
+                (Kind::Dart, 3, 3) => HAIRBALL,
+                (Kind::Ice, 3, 3) => BLIZZARD,
+                (Kind::Cannon, 3, 3) => DOUBLE_BARREL,
+                (Kind::Wizard, 3, 3) => BRAT_TAMER,
+                (Kind::Sniper, 3, 3) => CRIPPLE,
+                (Kind::Ninja, 3, 3) => SEEKING,
+                (Kind::Village, 3, 2) => CLIPPERS,
+                (Kind::Village, 3, 3) => PURR_TRAINING,
+                (Kind::Super, 3, 3) => SUN,
+                _ => SPECIALS.iter().find(|(n, _)| *n == u.name).map_or(0, |&(_, s)| s),
+            };
             self.sp |= s;
         }
     }
