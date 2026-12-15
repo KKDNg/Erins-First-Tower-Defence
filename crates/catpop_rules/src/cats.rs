@@ -307,11 +307,11 @@ mod tests {
         let s = d.eff(Kind::Sniper, [0, 0, 2]);
         assert_eq!((s.camo, s.dmg), (true, Dmg::Purrfect));
         let sup = d.eff(Kind::Super, [2, 0, 1]);
-        assert_eq!((sup.damage, sup.pierce, sup.range), (2, 2, 6.5));
+        assert_eq!((sup.damage, sup.pierce, sup.range), (2, 2, 7.5));
         assert_eq!(d.eff(Kind::Glue, [1, 0, 0]).freeze_s, 6.0);
         let plasma = d.eff(Kind::Super, [0, 0, 3]);
         assert!(plasma.has(SUN));
-        assert_eq!(plasma.range, 3.0 + 2.5 + 0.5 + 1.0);
+        assert_eq!(plasma.range, 4.0 + 2.5 + 0.5 + 1.0);
     }
 
     #[test]
