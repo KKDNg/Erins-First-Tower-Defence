@@ -222,12 +222,12 @@ const SPECIALS: [(&str, u32); 33] = [
     ("Permafrost", PERMAFROST), ("Blizzard", BLIZZARD), ("Sneezing Fit", SNEEZE_FIT),
     ("Snow Globe", SNOW_GLOBE), ("Glue Hose", GLUE_HOSE), ("Glue Puddle", GLUE_PUDDLE),
     ("Double Barrel", DOUBLE_BARREL), ("Catnip Fireball", FIREBALL), ("Brat Tamer", BRAT_TAMER),
-    ("Crumb Shot", CRUMB), ("Flash Bomb", FLASH), ("Shadow Clone", CLONE), ("Sun Cat", SUN),
+    ("Crumb Shot", CRUMB), ("Flash Bomb", FLASH), ("Shadow Clone (old)", CLONE), ("Sun Cat", SUN),
     ("Robo Cat", ROBO), ("Sharper Supplies", SHARPER), ("Catnip", CATNIP),
     ("Radar Whiskers", RADAR), ("Catnip Party", PARTY), ("Lookout Post", LOOKOUT),
     ("Town Square", TOWN_SQUARE), ("Armoury", ARMOURY), ("Catnip Tea", CATNIP_TEA),
     ("Fur-ocious", FUROCIOUS), ("Team Spirit", TEAM_SPIRIT), ("Glue Puddle", PUDDLE),
-    ("Cripple Fish", CRIPPLE), ("Seeking Shurikens", SEEKING), ("Hedge Clippers", CLIPPERS),
+    ("Cripple Fish", CRIPPLE), ("Sharingan", SEEKING), ("Hedge Clippers", CLIPPERS),
     ("Purr-fect Training", PURR_TRAINING), ("Plasma Cat", SUN),
 ];
 

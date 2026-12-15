@@ -46,10 +46,21 @@ pub fn is_fish(t: usize) -> bool {
     t >= FISH
 }
 
-/// Cells per second (Bloons tab).
+const BLOONS_CSV: &str = include_str!("../../../data/v2/bloons.csv");
+
+/// Cells per second (Bloons tab, exported to data/v2/bloons.csv).
 pub fn speed(t: usize) -> f32 {
-    const S: [f32; 11] = [4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 7.5, 8.0, 6.0];
-    if t < FISH { S[t] } else { 3.0 + 0.2 * (t - FISH) as f32 }
+    static SPEEDS: std::sync::OnceLock<[f32; N]> = std::sync::OnceLock::new();
+    SPEEDS.get_or_init(|| {
+        let mut v = [0.0; N];
+        for line in BLOONS_CSV.lines().filter(|l| !l.trim().is_empty() && !l.starts_with('#')).skip(1) {
+            let (name, sp) = line.rsplit_once(',').expect("bloon,speed");
+            let i = by_name(name).unwrap_or_else(|| panic!("unknown bloon {name}"));
+            v[i] = sp.trim().parse().expect("speed");
+        }
+        assert!(v.iter().all(|&x| x > 0.0), "every bloon needs a speed");
+        v
+    })[t]
 }
 
 /// Hits the tier takes before it pops: 1, a Ceramic's clay shell 10,
@@ -127,6 +138,7 @@ mod tests {
         assert_eq!(cash(FISH), 237);
         assert_eq!(cash(N - 1), 246);
         assert_eq!(lives(N - 1), 1400);
-        assert!((speed(N - 1) - 4.8).abs() < 1e-5);
+        assert!((speed(N - 1) - 4.0).abs() < 1e-5);
+        assert!((speed(FISH) - 2.0).abs() < 1e-5);
     }
 }

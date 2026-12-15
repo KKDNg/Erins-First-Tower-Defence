@@ -1,0 +1,23 @@
+# Exported from the Bloons tab of the design sheet: speed in cells per second.
+bloon,speed
+Red,4.0
+Orange,4.5
+Yellow,5.0
+Green,5.5
+Blue,6.0
+Indigo,6.5
+Violet,7.0
+Black,7.5
+White,7.5
+Rainbow,8.0
+Ceramic,6.0
+Red Fish Blimp,2.0
+Orange Fish Blimp,2.25
+Yellow Fish Blimp,2.5
+Green Fish Blimp,2.75
+Blue Fish Blimp,3.0
+Indigo Fish Blimp,3.25
+Violet Fish Blimp,3.5
+Black Fish Blimp,3.75
+White Fish Blimp,3.75
+Rainbow Fish Blimp,4.0
