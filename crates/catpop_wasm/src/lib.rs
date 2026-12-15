@@ -191,6 +191,12 @@ pub extern "C" fn cat_range(k: i32) -> f32 {
     kind(k).map_or(0.0, |k| k.stats().range_cells)
 }
 
+/// Width and height of a cat's square tile, in cells (Dart Cat 3, others 2).
+#[unsafe(no_mangle)]
+pub extern "C" fn cat_size(k: i32) -> i32 {
+    kind(k).map_or(2, |k| k.footprint())
+}
+
 /// Range a cat would have placed at (x, y), with any Yarn Ball Cat boost.
 #[unsafe(no_mangle)]
 pub extern "C" fn cat_range_at(k: i32, x: i32, y: i32) -> f32 {

@@ -714,16 +714,17 @@ func _ghost(p: Vector2, lifted: bool) -> Array:
 	# so the finger doesn't hide it; snaps to the nearest open tile nearby.
 	var q := p - Vector2(0, LIFT) if lifted else p
 	var m := (q - map_origin) / map_scale / CELL_PX
-	var best := Vector2i(roundi(m.x) - 1, roundi(m.y) - 1)
+	var h: float = game.cat_size(placing) / 2.0   # the Dart Cat's tile is 3x3, the others 2x2
+	var best := Vector2i(roundi(m.x - h), roundi(m.y - h))
 	if game.can_place(placing, best.x, best.y):
 		return [best, true]
 	var best_d := 1e9
 	var found := false
 	for dy in range(-2, 3):
 		for dx in range(-2, 3):
-			var t := Vector2i(roundi(m.x) - 1 + dx, roundi(m.y) - 1 + dy)
+			var t := Vector2i(roundi(m.x - h) + dx, roundi(m.y - h) + dy)
 			if game.can_place(placing, t.x, t.y):
-				var d := (Vector2(t) + Vector2(1, 1) - m).length_squared()
+				var d := (Vector2(t) + Vector2(h, h) - m).length_squared()
 				if d < best_d:
 					best_d = d
 					best = t
@@ -736,7 +737,7 @@ func _nearest_cat(p: Vector2) -> int:
 	var best := 0
 	var best_d := TAP_RADIUS
 	for i in range(0, cats.size(), 9):
-		var c := cp(Vector2(cats[i + 2], cats[i + 3]) + Vector2(1, 1))
+		var c := cp(Vector2(cats[i + 2], cats[i + 3]) + Vector2.ONE * game.cat_size(int(cats[i + 1])) / 2.0)
 		var d := c.distance_to(p)
 		if d < best_d:
 			best_d = d
@@ -1016,7 +1017,7 @@ func _draw_tip() -> void:
 			want = "play"
 		else:
 			msg = "Click a cat to upgrade it." if desktop else "Tap a cat to upgrade it."
-			var c := cp(Vector2(cats[2], cats[3]) + Vector2(1, 1))
+			var c := cp(Vector2(cats[2], cats[3]) + Vector2.ONE * game.cat_size(int(cats[1])) / 2.0)
 			at = Rect2(c - Vector2(1, 14 * map_scale), Vector2(2, 2))
 			found = true
 			dir = "down"
@@ -1507,13 +1508,15 @@ func _draw_cats() -> void:
 		var k := int(cats[i + 1])
 		var tile := Vector2(cats[i + 2], cats[i + 3])
 		var aim: float = cats[i + 4]
-		var home := cp(tile + Vector2(1, 1))
+		var n: int = game.cat_size(k)
+		s = map_scale * n / 2.0   # a cat fills its tile: the Dart Cat's 3x3 draws it 1.5 times as big
+		var home := cp(tile + Vector2.ONE * n / 2.0)
 		var centre := home - Vector2(0, CAT_LIFT * s)   # a touch high, so the cat's feet stay inside its square
 		if id == selected and cats[i + 7] < WHOLE_MAP:
 			draw_arc(home, cats[i + 7] * CELL_PX * map_scale, 0, TAU, 64, DARK[k], 2.0)
 			draw_circle(home, cats[i + 7] * CELL_PX * map_scale, Color(FUR[k], 0.12))
 		if id == selected:
-			draw_rect(Rect2(cp(tile), Vector2(2, 2) * CELL_PX * map_scale), Color.WHITE, false, 2.0)
+			draw_rect(Rect2(cp(tile), Vector2.ONE * n * CELL_PX * map_scale), Color.WHITE, false, 2.0)
 		# a soft shadow on the grass
 		_ellipse(home + Vector2(0, 15) * s, Vector2(13, 4) * s, Color(0, 0, 0, 0.13))
 		# lean into each throw, like BTD's monkeys snapping round to fire
@@ -1919,9 +1922,10 @@ func _draw_placing() -> void:
 	var g := _ghost(pointer, dragging)
 	var t: Vector2i = g[0]
 	var ok: bool = g[1]
+	var n: int = game.cat_size(placing)
 	var cats: PackedFloat32Array = game.cats()
 	for i in range(0, cats.size(), 9):
-		draw_rect(Rect2(cp(Vector2(cats[i + 2], cats[i + 3])), Vector2(2, 2) * CELL_PX * map_scale), Color(0.64, 0.18, 0.18, 0.22))
+		draw_rect(Rect2(cp(Vector2(cats[i + 2], cats[i + 3])), Vector2.ONE * game.cat_size(int(cats[i + 1])) * CELL_PX * map_scale), Color(0.64, 0.18, 0.18, 0.22))
 	var route: PackedVector2Array = game.route()
 	for v in route:
 		draw_rect(Rect2(cp(v - Vector2(0.5, 0.5)), Vector2.ONE * CELL_PX * map_scale), Color(0.64, 0.18, 0.18, 0.2))
@@ -1929,17 +1933,17 @@ func _draw_placing() -> void:
 	if dragging:
 		# a soft dot where the finger is, joined to the lifted cat
 		draw_circle(pointer, 10.0, Color(0, 0, 0, 0.18))
-		draw_line(pointer, cp(Vector2(t) + Vector2(1, 1)), Color(0, 0, 0, 0.18), 2.0)
+		draw_line(pointer, cp(Vector2(t) + Vector2.ONE * n / 2.0), Color(0, 0, 0, 0.18), 2.0)
 	# Yarn Ball Cat circles, so you can see where the boost reaches
 	if placing != YARN:
 		for i in range(0, cats.size(), 9):
 			if int(cats[i + 1]) == YARN:
-				var yc := cp(Vector2(cats[i + 2], cats[i + 3]) + Vector2(1, 1))
+				var yc := cp(Vector2(cats[i + 2], cats[i + 3]) + Vector2.ONE * game.cat_size(YARN) / 2.0)
 				var yr: float = cats[i + 7] * CELL_PX * map_scale
 				draw_circle(yc, yr, Color(DARK[YARN], 0.07))
 				draw_arc(yc, yr, 0, TAU, 64, Color(DARK[YARN], 0.45), 1.5)
 	if _in_map(aim):
-		var centre := cp(Vector2(t) + Vector2(1, 1))
+		var centre := cp(Vector2(t) + Vector2.ONE * n / 2.0)
 		var base_r: float = game.cat_range(placing)
 		var reach: float = game.cat_range_at(placing, t.x, t.y)
 		var r: float = reach * CELL_PX * map_scale
@@ -1951,9 +1955,9 @@ func _draw_placing() -> void:
 				# inside a Yarn Ball Cat's circle: show the normal range too, and the boost
 				draw_arc(centre, base_r * CELL_PX * map_scale, 0, TAU, 64, Color(col, 0.45), 1.0)
 				_text(Vector2(centre.x - 60, maxf(centre.y - r - 6, cp(Vector2.ZERO).y + 16)), "+%d%% Range" % roundi((reach / base_r - 1.0) * 100.0), 12, DARK[YARN], HORIZONTAL_ALIGNMENT_CENTER, 120)
-		draw_rect(Rect2(cp(Vector2(t)), Vector2(2, 2) * CELL_PX * map_scale), Color(col, 0.5))
-		draw_rect(Rect2(cp(Vector2(t)), Vector2(2, 2) * CELL_PX * map_scale), col, false, 2.0)
-		_draw_cat_face(centre, map_scale, placing, "")
+		draw_rect(Rect2(cp(Vector2(t)), Vector2.ONE * n * CELL_PX * map_scale), Color(col, 0.5))
+		draw_rect(Rect2(cp(Vector2(t)), Vector2.ONE * n * CELL_PX * map_scale), col, false, 2.0)
+		_draw_cat_face(centre, map_scale * n / 2.0, placing, "")
 	var msg := "Drag the %s Onto a Green Spot" % _full_name(placing)
 	if desktop:
 		msg = "Place the %s on a Green Spot · Right-Click or Esc to Cancel" % _full_name(placing)
@@ -2272,7 +2276,7 @@ func _draw_card() -> void:
 		selected = 0
 		return
 	var k := int(cats[idx + 1])
-	var centre := cp(Vector2(cats[idx + 2], cats[idx + 3]) + Vector2(1, 1))
+	var centre := cp(Vector2(cats[idx + 2], cats[idx + 3]) + Vector2.ONE * game.cat_size(k) / 2.0)
 	var info: PackedStringArray = game.upgrade_info(k)   # [name, blurb, cost] x 3 tiers x 2 paths
 	var cw := 284.0
 	var aim := game.cat_target(selected)   # -1: this cat has no targeting choice

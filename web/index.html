@@ -71,6 +71,7 @@ const GOOSE_WHITE = "#FAFAF7", GOOSE_EDGE = "#8A8880", GOOSE_BEAK = "#EF9F27";
 const cv = document.getElementById("c"), ctx = cv.getContext("2d");
 let view = {s: 1, ox: 0, oy: 0};
 let G = null, mem = null;
+const FP = k => G.cat_size(k);   // a cat's tile is FP x FP cells (Dart Cat 3, others 2)
 let mapScale = 1, mapOX = 0, mapOY = 6, MW = 640, MH = 480;
 
 // UI state
@@ -318,18 +319,18 @@ function onHit(p, action, arg) { return hits.some(h => h[1] === action && (arg =
 function ghost(p, lifted) {
   const q = lifted ? {x: p.x, y: p.y - LIFT} : p;
   const mx = (q.x - mapOX) / mapScale / CELL, my = (q.y - mapOY) / mapScale / CELL;
-  const bx = Math.round(mx) - 1, by = Math.round(my) - 1;
+  const h = FP(placing) / 2, bx = Math.round(mx - h), by = Math.round(my - h);
   if (G.can_place(placing, bx, by)) return {x: bx, y: by, ok: true};
   let best = {x: bx, y: by, ok: false}, bd = 1e9;
   for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
     const tx = bx + dx, ty = by + dy;
-    if (G.can_place(placing, tx, ty)) { const d = (tx + 1 - mx) ** 2 + (ty + 1 - my) ** 2; if (d < bd) { bd = d; best = {x: tx, y: ty, ok: true}; } }
+    if (G.can_place(placing, tx, ty)) { const d = (tx + h - mx) ** 2 + (ty + h - my) ** 2; if (d < bd) { bd = d; best = {x: tx, y: ty, ok: true}; } }
   }
   return best;
 }
 function nearestCat(p) {
   const cats = floats(G.cats()); let best = 0, bd = TAP_RADIUS;
-  for (let i = 0; i < cats.length; i += 9) { const [cx, cy] = cp(cats[i+2] + 1, cats[i+3] + 1), d = Math.hypot(cx - p.x, cy - p.y); if (d < bd) { bd = d; best = cats[i]; } }
+  for (let i = 0; i < cats.length; i += 9) { const h = FP(cats[i+1]) / 2, [cx, cy] = cp(cats[i+2] + h, cats[i+3] + h), d = Math.hypot(cx - p.x, cy - p.y); if (d < bd) { bd = d; best = cats[i]; } }
   return best;
 }
 function tap(p) {
@@ -716,22 +717,22 @@ function drawMap(route) {
 }
 
 function drawCats(cats) {
-  const s = mapScale;
   for (let i = 0; i < cats.length; i += 9) {
     const id = cats[i], k = cats[i+1], tx = cats[i+2], ty = cats[i+3], aim = cats[i+4];
-    let [cx, cy] = cp(tx + 1, ty + 1);
+    const n = FP(k), s = mapScale * n / 2;   // a cat fills its tile: the Dart Cat's 3x3 draws it 1.5 times as big
+    let [cx, cy] = cp(tx + n / 2, ty + n / 2);
     cy -= CAT_LIFT * s;   // drawn a touch high, so the cat's feet stay inside its square
     if (id === selected) {
       const r = cats[i+7] * CELL * mapScale;
       if (cats[i+7] < WHOLE_MAP) ell(cx, cy + CAT_LIFT * s, r, r, FUR[k] + "1F", DARK[k], 2);
-      const [x0, y0] = cp(tx, ty); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.strokeRect(x0, y0, 2 * CELL * mapScale, 2 * CELL * mapScale);
+      const [x0, y0] = cp(tx, ty); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.strokeRect(x0, y0, n * CELL * mapScale, n * CELL * mapScale);
     }
     const m = mood[id] ? mood[id][0] : "";
     const p1 = cats[i+5], p2 = cats[i+6];
     const isGoose = k === 4 && p1 >= 3;        // Super Cat, path 1 tier 3
     const isPecker = k === 4 && p2 >= 3;       // Super Cat, path 2 tier 3
     const sw = swing[id] || 0;
-    { const [hx, hy] = cp(tx + 1, ty + 1); ell(hx, hy + 15 * s, 13 * s, 4 * s, "rgba(0,0,0,0.13)"); }   // a soft shadow on the grass
+    { const [hx, hy] = cp(tx + n / 2, ty + n / 2); ell(hx, hy + 15 * s, 13 * s, 4 * s, "rgba(0,0,0,0.13)"); }   // a soft shadow on the grass
     if (k !== YARN && k !== 1 && k !== 2) {   // lean into each throw, like BTD's monkeys snapping round to fire
       cx += Math.cos(aim) * 2.5 * s * Math.sin(sw * Math.PI); cy += Math.sin(aim) * 2.5 * s * Math.sin(sw * Math.PI);
     }
@@ -1048,18 +1049,18 @@ function drawPlacing(route, cats) {
   ctx.fillStyle = "rgba(163,45,45,0.2)";
   for (let i = 0; i < route.length; i += 2) { const [x, y] = cp(route[i] - 0.5, route[i+1] - 0.5); ctx.fillRect(x, y, c, c); }
   ctx.fillStyle = "rgba(163,45,45,0.22)";
-  for (let i = 0; i < cats.length; i += 9) { const [x, y] = cp(cats[i+2], cats[i+3]); ctx.fillRect(x, y, 2 * c, 2 * c); }
+  for (let i = 0; i < cats.length; i += 9) { const [x, y] = cp(cats[i+2], cats[i+3]), n = FP(cats[i+1]); ctx.fillRect(x, y, n * c, n * c); }
   const aim = dragging ? {x: mouse.x, y: mouse.y - LIFT} : mouse;
-  const gh = ghost(mouse, dragging);
-  if (dragging) { ell(mouse.x, mouse.y, 10, 10, "rgba(0,0,0,0.18)"); const [gx, gy] = cp(gh.x + 1, gh.y + 1); line(mouse.x, mouse.y, gx, gy, "rgba(0,0,0,0.18)", 2); }
+  const gh = ghost(mouse, dragging), n = FP(placing);
+  if (dragging) { ell(mouse.x, mouse.y, 10, 10, "rgba(0,0,0,0.18)"); const [gx, gy] = cp(gh.x + n / 2, gh.y + n / 2); line(mouse.x, mouse.y, gx, gy, "rgba(0,0,0,0.18)", 2); }
   if (placing !== YARN)   // Yarn Ball Cat circles, so you can see where the boost reaches
     for (let i = 0; i < cats.length; i += 9) if (cats[i+1] === YARN) {
-      const [yx, yy] = cp(cats[i+2] + 1, cats[i+3] + 1), yr = cats[i+7] * c;
+      const yh = FP(YARN) / 2, [yx, yy] = cp(cats[i+2] + yh, cats[i+3] + yh), yr = cats[i+7] * c;
       ctx.globalAlpha = 0.45; ell(yx, yy, yr, yr, DARK[YARN] + "29", DARK[YARN], 1.5); ctx.globalAlpha = 1;
     }
   if (inMap(aim)) {
     const tx = gh.x, ty = gh.y, ok = gh.ok, base = G.cat_range(placing), reach = G.cat_range_at(placing, tx, ty);
-    const [cx, cy] = cp(tx + 1, ty + 1), r = reach * c, col = ok ? GREEN : "#E24B4A";
+    const [cx, cy] = cp(tx + n / 2, ty + n / 2), r = reach * c, col = ok ? GREEN : "#E24B4A";
     if (base < WHOLE_MAP) {   // the sniper reaches everywhere
       ell(cx, cy, r, r, col + "1F", col, 2);
       if (reach > base + 0.001) {   // inside a Yarn Ball Cat's circle: show the normal range too, and the boost
@@ -1067,8 +1068,8 @@ function drawPlacing(route, cats) {
         txt(`+${Math.round((reach / base - 1) * 100)}% Range`, cx, Math.max(cy - r - 6, cp(0, 0)[1] + 16), 12, DARK[YARN], "center", 700);
       }
     }
-    const [x, y] = cp(tx, ty); ctx.fillStyle = col + "80"; ctx.fillRect(x, y, 2 * c, 2 * c); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.strokeRect(x, y, 2 * c, 2 * c);
-    catFace(cx, cy, mapScale, placing, "");
+    const [x, y] = cp(tx, ty); ctx.fillStyle = col + "80"; ctx.fillRect(x, y, n * c, n * c); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.strokeRect(x, y, n * c, n * c);
+    catFace(cx, cy, mapScale * n / 2, placing, "");
   }
   const msg = desktop ? `Place the ${fullName(placing)} on a Green Spot · Right-Click or Esc to Cancel`
                       : `Drag the ${fullName(placing)} Onto a Green Spot`;
@@ -1338,7 +1339,7 @@ function gear(x, y, r, teeth, col) {
 function drawCard(cats) {
   let idx = -1; for (let i = 0; i < cats.length; i += 9) if (cats[i] === selected) idx = i;
   if (idx < 0) { selected = 0; return; }
-  const k = cats[idx+1], [cx, cy] = cp(cats[idx+2] + 1, cats[idx+3] + 1);
+  const k = cats[idx+1], h = FP(k) / 2, [cx, cy] = cp(cats[idx+2] + h, cats[idx+3] + h);
   const info = text(G.upgrade_info(k)).split("\n");   // [name, blurb, cost] x 3 tiers x 2 paths
   const aim = G.cat_target(selected);   // -1: this cat has no targeting choice
   const cw = 284, rw = cw - 16, ch = 50 + 2 * 56 + 46 + (aim >= 0 ? 44 : 0); let px = cx + 30, py = cy - 40;
@@ -1504,7 +1505,7 @@ function drawTip(cats) {
     tipRoundT += 1 / 60;
     msg = "Press ▶ again to speed up."; at = find("play"); dir = "right";
   } else {
-    const [cx, cy] = cp(cats[2] + 1, cats[3] + 1);
+    const h = FP(cats[1]) / 2, [cx, cy] = cp(cats[2] + h, cats[3] + h);
     msg = desktop ? "Click a cat to upgrade it." : "Tap a cat to upgrade it.";
     at = [cx - 1, cy - 14 * mapScale, 2, 2]; dir = "down";
   }

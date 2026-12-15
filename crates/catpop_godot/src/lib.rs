@@ -182,6 +182,12 @@ impl CatGame {
         kind(k).map_or(0.0, |k| self.game.range_at(k, GridPos::new(x as i32, y as i32)))
     }
 
+    /// Width and height of a cat's square tile, in cells (Dart Cat 3, others 2).
+    #[func]
+    fn cat_size(&self, k: i64) -> i64 {
+        kind(k).map_or(2, |k| k.footprint() as i64)
+    }
+
     #[func]
     fn can_place(&self, k: i64, x: i64, y: i64) -> bool {
         kind(k).is_some_and(|k| {
@@ -192,7 +198,7 @@ impl CatGame {
     /// Whether a 2x2 tile at (x, y) is free grass, ignoring money.
     #[func]
     fn tile_free(&self, x: i64, y: i64) -> bool {
-        self.game.can_place(CatKind::Dart, GridPos::new(x as i32, y as i32)).is_ok()
+        self.game.can_place(CatKind::Tack, GridPos::new(x as i32, y as i32)).is_ok()
     }
 
     /// Place a cat; returns its id, or 0 if it can't go there.

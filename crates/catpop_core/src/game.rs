@@ -360,8 +360,7 @@ impl Game {
 
     pub fn can_place(&self, kind: CatKind, at: GridPos) -> Result<(), PlaceError> {
         let cats: Vec<Cat> = self.cats.iter().map(|c| c.cat.clone()).collect();
-        let _ = kind;
-        can_place(&self.map, &cats, at)
+        can_place(&self.map, &cats, kind, at)
     }
 
     pub fn affordable(&self, kind: CatKind) -> bool {
@@ -462,7 +461,7 @@ impl Game {
     pub fn cat_at(&self, cell: GridPos) -> Option<u32> {
         self.cats
             .iter()
-            .find(|c| Cat::cells(c.cat.at).any(|p| p == cell))
+            .find(|c| Cat::cells(c.cat.kind, c.cat.at).any(|p| p == cell))
             .map(|c| c.id)
     }
 
@@ -1396,15 +1395,15 @@ mod tests {
     #[test]
     fn placing_near_yarn_shows_bigger_range() {
         let (mut g, _) = with_cat(CatKind::Yarn, GridPos::new(2, 3), 0, 0);
-        let base = CatKind::Dart.stats().range_cells;
+        let base = CatKind::Tack.stats().range_cells;
         let near = (0..g.map.width)
             .flat_map(|x| (0..g.map.height).map(move |y| GridPos::new(x, y)))
-            .find(|p| g.can_place(CatKind::Dart, *p).is_ok() && (p.x - 2).abs() + (p.y - 2).abs() <= 2)
+            .find(|p| g.can_place(CatKind::Tack, *p).is_ok() && (p.x - 2).abs() + (p.y - 2).abs() <= 2)
             .unwrap();
-        assert!((g.range_at(CatKind::Dart, near) - base * YARN_RANGE).abs() < 1e-4);
-        assert_eq!(g.range_at(CatKind::Dart, GridPos::new(28, 15)), base);
-        let id = g.place(CatKind::Dart, near).unwrap();
-        assert_eq!(g.cat_stats(id).unwrap().range_cells, g.range_at(CatKind::Dart, near));
+        assert!((g.range_at(CatKind::Tack, near) - base * YARN_RANGE).abs() < 1e-4);
+        assert_eq!(g.range_at(CatKind::Tack, GridPos::new(28, 15)), base);
+        let id = g.place(CatKind::Tack, near).unwrap();
+        assert_eq!(g.cat_stats(id).unwrap().range_cells, g.range_at(CatKind::Tack, near));
     }
 
     #[test]
@@ -1521,7 +1520,7 @@ mod tests {
         g.money = 1_000_000;
         let dart = g.place(CatKind::Dart, GridPos::new(2, 3)).unwrap();
         let base = g.cat_stats(dart).unwrap();
-        let y1 = g.place(CatKind::Yarn, GridPos::new(4, 3)).unwrap();
+        let y1 = g.place(CatKind::Yarn, GridPos::new(5, 3)).unwrap();
         let boosted = g.cat_stats(dart).unwrap();
         assert!((boosted.range_cells / base.range_cells - YARN_RANGE).abs() < 1e-4);
         for _ in 0..2 {
@@ -1532,7 +1531,7 @@ mod tests {
         assert_eq!((e.pierce, e.damage), (base.pierce + 1, base.damage + 1));
         assert!((base.attack_interval_s / e.attack_interval_s - ZOOMIES_SPEED).abs() < 1e-3);
         // a second Yarn Ball Cat changes nothing
-        g.place(CatKind::Yarn, GridPos::new(2, 5)).unwrap();
+        g.place(CatKind::Yarn, GridPos::new(5, 5)).unwrap();
         assert_eq!(g.cat_stats(dart).unwrap(), e);
         // Fur-ocious lets the dart cat target a frozen bloon
         g.upgrade(y1, 1).unwrap();
@@ -1541,7 +1540,7 @@ mod tests {
 
     #[test]
     fn dino_nugget_bursts_into_fish_with_ketchup() {
-        let (mut g, cat) = with_cat(CatKind::Dart, GridPos::new(2, 3), 0, 0);
+        let (mut g, cat) = with_cat(CatKind::Tack, GridPos::new(2, 3), 0, 0);
         let id = bloon_at(&mut g, BloonTier::DinoNugget, 6.0);
         for _ in 0..700 {
             g.pop(id);

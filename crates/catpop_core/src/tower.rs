@@ -9,7 +9,18 @@ use crate::map::{GridPos, Map};
 const TOWERS_CSV: &str = include_str!("../../../data/towers.csv");
 
 /// Every cat covers a square of this many cells per side.
+/// Most cats sit on a 2x2 tile; the Dart Cat takes 3x3 (15 Dec 2026).
 pub const FOOTPRINT: i32 = 2;
+
+impl CatKind {
+    /// Width and height of this cat's square tile, in cells.
+    pub fn footprint(self) -> i32 {
+        match self {
+            CatKind::Dart => 3,
+            _ => FOOTPRINT,
+        }
+    }
+}
 
 /// Fraction of total spent returned when selling.
 pub const SELL_RATE: f32 = 1.0; // Easy mode: selling gives back everything you spent
@@ -162,20 +173,21 @@ pub enum PlaceError {
 }
 
 impl Cat {
-    /// Centre of the 2x2 tile, in cell units (same space as bloon positions).
+    /// Centre of the cat's tile, in cell units (same space as bloon positions).
     pub fn centre(&self) -> (f32, f32) {
-        let h = FOOTPRINT as f32 / 2.0;
+        let h = self.kind.footprint() as f32 / 2.0;
         (self.at.x as f32 + h, self.at.y as f32 + h)
     }
 
-    pub fn cells(at: GridPos) -> impl Iterator<Item = GridPos> {
-        (0..FOOTPRINT).flat_map(move |dy| {
-            (0..FOOTPRINT).map(move |dx| GridPos::new(at.x + dx, at.y + dy))
-        })
+    pub fn cells(kind: CatKind, at: GridPos) -> impl Iterator<Item = GridPos> {
+        let n = kind.footprint();
+        (0..n).flat_map(move |dy| (0..n).map(move |dx| GridPos::new(at.x + dx, at.y + dy)))
     }
 
-    fn overlaps(&self, at: GridPos) -> bool {
-        (self.at.x - at.x).abs() < FOOTPRINT && (self.at.y - at.y).abs() < FOOTPRINT
+    /// Would a `kind` cat at `at` share a cell with this one?
+    fn overlaps(&self, kind: CatKind, at: GridPos) -> bool {
+        let (m, n) = (self.kind.footprint(), kind.footprint());
+        self.at.x < at.x + n && at.x < self.at.x + m && self.at.y < at.y + n && at.y < self.at.y + m
     }
 
     /// The bloon furthest along the route that's within range, if any.
@@ -204,12 +216,12 @@ impl Cat {
     }
 }
 
-/// Check a 2x2 tile can take a new cat.
-pub fn can_place(map: &Map, cats: &[Cat], at: GridPos) -> Result<(), PlaceError> {
-    if !Cat::cells(at).all(|c| map.is_buildable(c)) {
+/// Check a tile can take a new `kind` cat (its top-left cell is `at`).
+pub fn can_place(map: &Map, cats: &[Cat], kind: CatKind, at: GridPos) -> Result<(), PlaceError> {
+    if !Cat::cells(kind, at).all(|c| map.is_buildable(c)) {
         return Err(PlaceError::NotGrass);
     }
-    if cats.iter().any(|c| c.overlaps(at)) {
+    if cats.iter().any(|c| c.overlaps(kind, at)) {
         return Err(PlaceError::Occupied);
     }
     Ok(())
@@ -250,19 +262,37 @@ mod tests {
     }
 
     #[test]
+    fn dart_cat_takes_3x3() {
+        let map = Map::from_ascii(TRACK_1).unwrap();
+        assert_eq!(CatKind::Dart.footprint(), 3);
+        assert_eq!(CatKind::Tack.footprint(), 2);
+        let dart = Cat { kind: CatKind::Dart, at: GridPos::new(2, 3), cooldown: 0.0 };
+        assert_eq!(dart.centre(), (3.5, 4.5));
+        assert_eq!(Cat::cells(CatKind::Dart, dart.at).count(), 9);
+        let cats = vec![dart];
+        // Two cells right of and below its corner is still inside the 3x3.
+        assert_eq!(can_place(&map, &cats, CatKind::Tack, GridPos::new(4, 5)), Err(PlaceError::Occupied));
+        assert_eq!(can_place(&map, &cats, CatKind::Tack, GridPos::new(5, 3)), Ok(()));
+        // A Dart Cat reaching into a Tack Cat's 2x2.
+        let tack = vec![Cat { kind: CatKind::Tack, at: GridPos::new(5, 3), cooldown: 0.0 }];
+        assert_eq!(can_place(&map, &tack, CatKind::Dart, GridPos::new(3, 3)), Err(PlaceError::Occupied));
+        assert_eq!(can_place(&map, &tack, CatKind::Dart, GridPos::new(2, 3)), Ok(()));
+    }
+
+    #[test]
     fn placement_rules() {
         let map = Map::from_ascii(TRACK_1).unwrap();
         let mut cats = vec![];
-        assert_eq!(can_place(&map, &cats, GridPos::new(2, 3)), Ok(()));
-        cats.push(Cat { kind: CatKind::Dart, at: GridPos::new(2, 3), cooldown: 0.0 });
+        assert_eq!(can_place(&map, &cats, CatKind::Tack, GridPos::new(2, 3)), Ok(()));
+        cats.push(Cat { kind: CatKind::Tack, at: GridPos::new(2, 3), cooldown: 0.0 });
         // Overlapping by one cell.
-        assert_eq!(can_place(&map, &cats, GridPos::new(3, 4)), Err(PlaceError::Occupied));
+        assert_eq!(can_place(&map, &cats, CatKind::Tack, GridPos::new(3, 4)), Err(PlaceError::Occupied));
         // Right next to it is fine.
-        assert_eq!(can_place(&map, &cats, GridPos::new(4, 3)), Ok(()));
+        assert_eq!(can_place(&map, &cats, CatKind::Tack, GridPos::new(4, 3)), Ok(()));
         // Touching the path (column 8 is path).
-        assert_eq!(can_place(&map, &cats, GridPos::new(7, 3)), Err(PlaceError::NotGrass));
+        assert_eq!(can_place(&map, &cats, CatKind::Tack, GridPos::new(7, 3)), Err(PlaceError::NotGrass));
         // Hanging off the map edge.
-        assert_eq!(can_place(&map, &cats, GridPos::new(31, 1)), Err(PlaceError::NotGrass));
+        assert_eq!(can_place(&map, &cats, CatKind::Tack, GridPos::new(31, 1)), Err(PlaceError::NotGrass));
     }
 
     #[test]
