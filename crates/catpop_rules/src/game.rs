@@ -437,7 +437,8 @@ impl Game {
             }
             Kind::Ice => {
                 let all: Vec<usize> = if e.has(cats::BLIZZARD) { self.targets(&e, pos, c, 999.0) } else { vec![] };
-                for i in ts {
+                let n = if e.has(cats::SNOW_GLOBE) { usize::MAX } else { e.pierce as usize };
+                for i in ts.into_iter().take(n) {
                     self.freeze(i, e.freeze_s, e.has(cats::PERMAFROST));
                 }
                 for i in all {
@@ -445,7 +446,7 @@ impl Game {
                 }
             }
             Kind::Glue => {
-                let n = if e.has(cats::GLUE_HOSE) { 4 } else { 1 };
+                let n = e.pierce as usize;
                 let fresh: Vec<usize> = ts
                     .iter()
                     .copied()
@@ -613,16 +614,20 @@ pub fn refresh_cats(data: &Data, cats: &mut [Cat]) {
         let mut e = data.eff(k, bought);
         if k != Kind::Village {
             let (at, n) = (cats[i].at, data.base(k).tile as f32);
-            let (mut dmg, mut spd, mut rng, mut camo, mut money, mut party) = (0u32, 0i32, 0.0f32, false, 1u32, false);
+            // The base Village gives +1 range; its paths add damage, speed
+            // and pierce. Each kind of help comes from the best one.
+            let (mut dmg, mut spd, mut rng, mut pierce) = (0u32, 0i32, 0.0f32, 0u32);
+            let (mut camo, mut fur, mut party) = (false, false, false);
             for (vc, vr, v) in &villages {
                 if !touches(*vc, *vr, at, n) {
                     continue;
                 }
-                dmg = dmg.max(1 + v.has(cats::SHARPER) as u32);
-                spd = spd.max(1 + v.has(cats::CATNIP) as i32);
-                rng = rng.max(1.0 + v.has(cats::LOOKOUT) as u32 as f32 + v.has(cats::TOWN_SQUARE) as u32 as f32);
+                dmg = dmg.max(if v.has(cats::ARMOURY) { 2 } else { v.has(cats::SHARPER) as u32 });
+                spd = spd.max(v.has(cats::CATNIP) as i32 + v.has(cats::CATNIP_TEA) as i32);
+                rng = rng.max(1.0);
+                pierce = pierce.max(if v.has(cats::TOWN_SQUARE) { 2 } else { v.has(cats::TEAM_SPIRIT) as u32 });
                 camo |= v.has(cats::RADAR);
-                money = money.max(v.money);
+                fur |= v.has(cats::FUROCIOUS);
                 party |= v.has(cats::PARTY);
             }
             if e.damage > 0 {
@@ -630,8 +635,13 @@ pub fn refresh_cats(data: &Data, cats: &mut [Cat]) {
             }
             e.aps *= 1.2f32.powi(spd);
             e.range += rng;
+            if e.dmg != Dmg::Stall {
+                e.pierce += pierce;
+            }
             e.camo |= camo;
-            e.money = money;
+            if fur && matches!(e.dmg, Dmg::Physical | Dmg::Magical) {
+                e.dmg = Dmg::Purrfect;
+            }
             if party {
                 e.sp |= cats::PARTY;
             }

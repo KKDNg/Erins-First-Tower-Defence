@@ -2,7 +2,6 @@
 //!   balance report   play the rounds as they are in data/v2/rounds.csv
 //!   balance size     size the draft rounds (data/v2/rounds_draft.csv) for a
 //!                    relaxed game and write data/v2/rounds_sized.csv
-//!   balance village  how fast the Village money upgrades pay back
 use catpop_rules::{bot::Bot, game::RoundResult, rounds::Round, Game, Kind};
 
 /// Bot kinds: the cats that pop (the bot leaves Ice and Glue to people).
@@ -81,41 +80,6 @@ fn main() {
             line(&g, &res, &format!("{s:.2}"));
         }
         std::fs::write("data/v2/rounds_sized.csv", out).unwrap();
-    } else if mode == "village" {
-        // How fast would a Village's Treat Jar (x2) and Fish Market (x3)
-        // pay for themselves, at the best spot for it?
-        let d = &g.data;
-        let ve = d.eff(Kind::Village, [0; 3]);
-        let vr = d.base(Kind::Village).tile as f32 / 2.0 + ve.range;
-        let jar: u32 = d.base(Kind::Village).cost + (1..=2).map(|t| d.up(Kind::Village, 1, t).unwrap().cost).sum::<u32>();
-        let market = d.up(Kind::Village, 1, 3).unwrap().cost;
-        println!("village reach {vr} cells; Village + Treat Jar costs {jar}, Fish Market {market} more");
-        while !g.won() && !g.is_over() {
-            bot.spend(&mut g);
-            let before: Vec<(u32, u64)> = g.cats.iter().map(|c| (c.id, c.earned)).collect();
-            let res = g.play_round();
-            if g.round % 10 == 0 {
-                let mut best = (0u64, 0usize);
-                for y in 0..g.map.height {
-                    for x in 0..g.map.width {
-                        let at = catpop_core::GridPos::new(x, y);
-                        if !g.can_place(Kind::Village, at) { continue; }
-                        let c = (x as f32 + 1.0, y as f32 + 1.0);
-                        let (mut sum, mut n) = (0u64, 0usize);
-                        for cat in &g.cats {
-                            if catpop_rules::game::touches(c, vr, cat.at, g.tile(cat.kind) as f32) {
-                                let b = before.iter().find(|b| b.0 == cat.id).map_or(0, |b| b.1);
-                                sum += cat.earned - b;
-                                n += 1;
-                            }
-                        }
-                        if sum > best.0 { best = (sum, n); }
-                    }
-                }
-                println!("round {:3}: round cash {:6}; best spot covers {} cats earning {:5}/round -> Treat Jar pays back in {:.1} rounds, Fish Market in {:.1}",
-                    g.round, res.cash, best.1, best.0, jar as f32 / best.0.max(1) as f32, market as f32 / best.0.max(1) as f32);
-            }
-        }
     } else {
         while !g.won() && !g.is_over() {
             bot.spend(&mut g);

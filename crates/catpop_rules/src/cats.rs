@@ -192,8 +192,12 @@ pub const RADAR: u32 = 1 << 19;
 pub const PARTY: u32 = 1 << 20;
 pub const LOOKOUT: u32 = 1 << 21;
 pub const TOWN_SQUARE: u32 = 1 << 22;
+pub const ARMOURY: u32 = 1 << 23;
+pub const CATNIP_TEA: u32 = 1 << 24;
+pub const FUROCIOUS: u32 = 1 << 25;
+pub const TEAM_SPIRIT: u32 = 1 << 26;
 
-const SPECIALS: [(&str, u32); 23] = [
+const SPECIALS: [(&str, u32); 27] = [
     ("Hairball", HAIRBALL), ("Triple Darts", TRIPLE), ("Scaredy Cat", SCAREDY),
     ("Permafrost", PERMAFROST), ("Blizzard", BLIZZARD), ("Sneezing Fit", SNEEZE_FIT),
     ("Snow Globe", SNOW_GLOBE), ("Glue Hose", GLUE_HOSE), ("Glue Puddle", GLUE_PUDDLE),
@@ -201,7 +205,8 @@ const SPECIALS: [(&str, u32); 23] = [
     ("Crumb Shot", CRUMB), ("Flash Bomb", FLASH), ("Shadow Clone", CLONE), ("Sun Cat", SUN),
     ("Robo Cat", ROBO), ("Sharper Supplies", SHARPER), ("Catnip", CATNIP),
     ("Radar Whiskers", RADAR), ("Catnip Party", PARTY), ("Lookout Post", LOOKOUT),
-    ("Town Square", TOWN_SQUARE),
+    ("Town Square", TOWN_SQUARE), ("Armoury", ARMOURY), ("Catnip Tea", CATNIP_TEA),
+    ("Fur-ocious", FUROCIOUS), ("Team Spirit", TEAM_SPIRIT),
 ];
 
 /// A cat's stats right now.
@@ -276,8 +281,9 @@ mod tests {
         let d = Data::load();
         assert_eq!(d.base.len(), 10);
         assert_eq!(d.ups.len(), 90);
-        let e = d.eff(Kind::Dart, [2, 0, 3]);
-        assert_eq!((e.pierce, e.damage, e.range, e.camo), (3, 2, 5.0, true));
+        let e = d.eff(Kind::Dart, [3, 0, 2]);
+        assert_eq!((e.pierce, e.damage, e.range, e.camo), (2, 5, 3.0, true));
+        assert_eq!(d.eff(Kind::Ice, [0; 3]).pierce, 6);
         let s = d.eff(Kind::Sniper, [3, 0, 0]);
         assert_eq!((s.damage, s.dmg), (9, Dmg::Purrfect));
         assert!(d.eff(Kind::Super, [0, 3, 0]).has(ROBO));
