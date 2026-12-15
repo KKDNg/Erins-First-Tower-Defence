@@ -11,7 +11,7 @@ Dart|3|1|Range|1|||150|Long Throw
 Dart|3|2|Pierce|1|||300|Needle Darts
 Dart|3|3|Special||||1500|Hairball
 Tack|1|1|Damage|1|||250|Sharp Spikes
-Tack|1|2|Pierce|1|||250|Long Spikes
+Tack|1|2|Pierce|1|||250|Skewer Spikes
 Tack|1|3|Damage|1|||900|Claw Blades
 Tack|2|1|Speed|0.5|||200|Extra Jumpy
 Tack|2|2|Pierce|1|||250|Spiky Fur
@@ -25,7 +25,7 @@ Ice|1|3|Stall Duration|0.5|||700|Deep Freeze
 Ice|2|1|Speed|0.5|||200|Runny Nose
 Ice|2|2|Pierce|1|||150|Wide Sneeze
 Ice|2|3|Speed|0.5|||700|Hay Fever
-Ice|3|1|Range|1|||150|Bigger Sneeze
+Ice|3|1|Range|1|||150|Far Sneeze
 Ice|3|2|Pierce|1|||200|Ice Spray
 Ice|3|3|Special||||1500|Blizzard
 Glue|1|1|Stall Duration|0.5|||150|Sticky Glue
