@@ -228,7 +228,7 @@ const SPECIALS: [(&str, u32); 33] = [
     ("Town Square", TOWN_SQUARE), ("Armoury", ARMOURY), ("Catnip Tea", CATNIP_TEA),
     ("Fur-ocious", FUROCIOUS), ("Team Spirit", TEAM_SPIRIT), ("Glue Puddle", PUDDLE),
     ("Cripple Fish", CRIPPLE), ("Sharingan", SEEKING), ("Hedge Clippers", CLIPPERS),
-    ("Purr-fect Training", PURR_TRAINING), ("Plasma Cat", SUN),
+    ("Purr-fect Training", PURR_TRAINING), ("Last Kitten Of Krypton", SUN),
 ];
 
 /// A cat's stats right now.

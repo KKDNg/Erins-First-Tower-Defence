@@ -82,12 +82,12 @@ Village|2|3|Money From Pops|1|||3000|Fish Market
 Village|3|1|Camo Detection|Yes|||800|Radar Whiskers
 Village|3|2|Special||||1000|Hedge Clippers
 Village|3|3|Special||||3000|Purr-fect Training
-Super|1|1|Damage|2|Range|0.5|3000|Plasma Eyes
-Super|1|2|Pierce|2|Range|0.5|2500|Laser Eyes
-Super|1|3|Damage|2|Range|1|8000|Super Plasma
-Super|2|1|Speed|2|Range|0.5|2000|Super Reflexes
-Super|2|2|Pierce|1|Range|0.5|2500|Hyper Lasers
-Super|2|3|Speed|2|Range|1|6000|Hyper Reflexes
-Super|3|1|Range|3|||1500|Super Sight
-Super|3|2|Pierce|1|Range|1|2500|Far Lasers
-Super|3|3|Special||Range|1|15000|Plasma Cat
+Super|1|1|Damage|2|Range|0.5|3000|Heat Vision
+Super|1|2|Pierce|2|Range|0.5|2500|Super Breath
+Super|1|3|Damage|2|Range|1|8000|Cat Of Steel
+Super|2|1|Speed|2|Range|0.5|2000|Speeding Bullet
+Super|2|2|Pierce|1|Range|0.5|2500|Up, Up And Away
+Super|2|3|Speed|2|Range|1|6000|Around The World
+Super|3|1|Range|3|||1500|X-Ray Vision
+Super|3|2|Pierce|1|Range|1|2500|Fortress Of Solitude
+Super|3|3|Special||Range|1|15000|Last Kitten Of Krypton
