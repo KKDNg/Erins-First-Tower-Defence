@@ -104,19 +104,19 @@ impl Data {
         }
         let ups = rows(UPGRADES_CSV, '|')
             .map(|f| {
-                // Stat 1 / Change 1 / Value 1 and Stat 2 / Change 2 / Value 2
-                // are kept as comma lists, one entry per stat.
-                let two = !f[7].is_empty();
+                // Stat 1 / Value 1 and Stat 2 / Value 2, kept as comma lists.
+                // Every number adds to its stat; a word sets it.
+                let two = !f[5].is_empty();
                 let join = |a: &str, b: &str| if two { format!("{a}, {b}") } else { a.to_string() };
                 Upgrade {
                     kind: Kind::parse(f[0]).expect("unknown cat"),
                     path: f[1].parse().unwrap(),
                     tier: f[2].parse().unwrap(),
-                    cost: f[3].parse().unwrap(),
-                    stat: join(f[4], f[7]),
-                    change: join(f[5], f[8]),
-                    value: join(f[6], f[9]),
-                    name: f[10].into(),
+                    stat: join(f[3], f[5]),
+                    change: join("Add", "Add"),
+                    value: join(f[4], f[6]),
+                    cost: f[7].parse().unwrap(),
+                    name: f[8].into(),
                 }
             })
             .collect();

@@ -1,93 +1,93 @@
 # Exported from the Upgrades tab of the design sheet (16 Dec: path 1 damage-pierce-damage, path 2 speed-pierce-speed, path 3 range-pierce-unique).
-# Up to two stats per upgrade (Stat 1/Change 1/Value 1, Stat 2/Change 2/Value 2). Specials are built into the rules by name.
-cat|path|tier|cost|stat1|change1|value1|stat2|change2|value2|name
-Dart|1|1|200|Damage|Add|1||||Sharp Claws
-Dart|1|2|250|Pierce|Add|1||||Piercing Darts
-Dart|1|3|800|Damage|Add|1||||Iron Claws
-Dart|2|1|150|Speed|Add|0.33||||Quick Paws
-Dart|2|2|250|Pierce|Add|1||||Spiky Darts
-Dart|2|3|600|Speed|Add|0.33||||Zoomies
-Dart|3|1|150|Range|Add|0.5||||Long Throw
-Dart|3|2|300|Pierce|Add|1||||Needle Darts
-Dart|3|3|1500|Special||||||Hairball
-Tack|1|1|250|Damage|Add|1||||Sharp Spikes
-Tack|1|2|250|Pierce|Add|1||||Long Spikes
-Tack|1|3|900|Damage|Add|1||||Claw Blades
-Tack|2|1|200|Speed|Add|0.17||||Extra Jumpy
-Tack|2|2|250|Pierce|Add|1||||Spiky Fur
-Tack|2|3|700|Speed|Add|0.17||||Twitchy Tail
-Tack|3|1|150|Range|Add|0.5||||Big Floof
-Tack|3|2|300|Pierce|Add|1||||Quill Spikes
-Tack|3|3|1800|Damage Type|Set To|Purr-fect||||Hissy Fit
-Ice|1|1|200|Stall Duration|Add|0.625||||Cold Snap
-Ice|1|2|150|Pierce|Add|1||||Big Sneeze
-Ice|1|3|700|Stall Duration|Add|0.625||||Deep Freeze
-Ice|2|1|200|Speed|Add|0.1||||Runny Nose
-Ice|2|2|150|Pierce|Add|1||||Wide Sneeze
-Ice|2|3|700|Speed|Add|0.1||||Hay Fever
-Ice|3|1|150|Range|Add|0.5||||Bigger Sneeze
-Ice|3|2|200|Pierce|Add|1||||Ice Spray
-Ice|3|3|1500|Special||||||Blizzard
-Glue|1|1|150|Stall Duration|Add|2||||Sticky Glue
-Glue|1|2|200|Pierce|Add|1||||Glue Splash
-Glue|1|3|700|Stall Duration|Add|2||||Superglue
-Glue|2|1|150|Speed|Add|0.21||||Quick Squirt
-Glue|2|2|200|Pierce|Add|1||||Wide Squirt
-Glue|2|3|600|Speed|Add|0.21||||Rapid Squirt
-Glue|3|1|100|Range|Add|0.5||||Long Squirt
-Glue|3|2|250|Pierce|Add|1||||Double Squirt
-Glue|3|3|1200|Special||||||Glue Puddle
-Cannon|1|1|400|Damage|Add|1||||Heavy Bombs
-Cannon|1|2|300|Blast Radius|Add|0.5||||Bigger Bombs
-Cannon|1|3|1200|Damage|Add|1||||Mega Bombs
-Cannon|2|1|250|Speed|Add|0.17||||Short Fuse
-Cannon|2|2|300|Blast Radius|Add|0.5||||Wide Blast
-Cannon|2|3|800|Speed|Add|0.17||||Shorter Fuse
-Cannon|3|1|200|Range|Add|0.5||||Bomb Toss
-Cannon|3|2|400|Blast Radius|Add|0.5||||Huge Bombs
-Cannon|3|3|1500|Special||||||Double Barrel
-Wizard|1|1|400|Damage|Add|1||||Fire Bolt
-Wizard|1|2|300|Pierce|Add|1||||Arcane Bolt
-Wizard|1|3|1200|Damage|Add|1||||Lightning Bolt
-Wizard|2|1|250|Speed|Add|0.25||||Quick Casting
-Wizard|2|2|300|Pierce|Add|1||||Split Bolt
-Wizard|2|3|900|Speed|Add|0.25||||Quicker Casting
-Wizard|3|1|200|Range|Add|0.5||||Long Staff
-Wizard|3|2|350|Pierce|Add|1||||Chain Bolt
-Wizard|3|3|1800|Special||||||Brat Tamer
-Sniper|1|1|350|Damage|Add|1||||Choc-Chip
-Sniper|1|2|600|Damage|Add|1||||Double Choc
-Sniper|1|3|1500|Damage|Add|1||||One Tough Cookie
-Sniper|2|1|250|Speed|Add|0.14||||Sugar Rush
-Sniper|2|2|400|Speed|Add|0.14||||Sprinkles
-Sniper|2|3|1500|Bounces|Set To|3||||Sweetheart Spree
-Sniper|3|1|300|Camo Detection|Set To|Yes||||Night Vision
-Sniper|3|2|1500|Damage Type|Set To|Purr-fect||||Purr-fect Shot
-Sniper|3|3|2500|Special||||||Cripple Fish
-Ninja|1|1|450|Damage|Add|1||||Steel Shurikens
-Ninja|1|2|250|Pierce|Add|1||||Sharp Shurikens
-Ninja|1|3|1200|Damage|Add|1||||Razor Shurikens
-Ninja|2|1|250|Speed|Add|0.42||||Ninja Discipline
-Ninja|2|2|300|Pierce|Add|1||||Twin Shurikens
-Ninja|2|3|900|Speed|Add|0.42||||Quick Hands
-Ninja|3|1|200|Range|Add|0.5||||Long Arm
-Ninja|3|2|300|Pierce|Add|1||||Star Shurikens
-Ninja|3|3|1500|Special||||||Seeking Shurikens
-Village|1|1|600|Special||||||Sharper Supplies
-Village|1|2|600|Special||||||Team Spirit
-Village|1|3|1500|Special||||||Catnip
-Village|2|1|800|Money Per Round|Add|150||||Tip Jar
-Village|2|2|1200|Discount|Set To|0.1||||Cat Café
-Village|2|3|3000|Money From Pops|Add|0.5||||Fish Market
-Village|3|1|800|Camo Detection|Set To|Yes||||Radar Whiskers
-Village|3|2|1000|Special||||||Hedge Clippers
-Village|3|3|3000|Special||||||Purr-fect Training
-Super|1|1|3000|Damage|Add|1|Range|Add|0.5|Plasma Eyes
-Super|1|2|2500|Pierce|Add|1|Range|Add|0.5|Laser Eyes
-Super|1|3|8000|Damage|Add|1|Range|Add|1|Super Plasma
-Super|2|1|2000|Speed|Add|1.67|Range|Add|0.5|Super Reflexes
-Super|2|2|2500|Pierce|Add|1|Range|Add|0.5|Hyper Lasers
-Super|2|3|6000|Speed|Add|1.67|Range|Add|1|Hyper Reflexes
-Super|3|1|1500|Range|Add|2.5||||Super Sight
-Super|3|2|2500|Pierce|Add|1|Range|Add|0.5|Far Lasers
-Super|3|3|15000|Special|||Range|Add|1|Plasma Cat
+# Up to two stats per upgrade. A number is added to the stat; a word (Purr-fect, Yes) sets it. Specials are built into the rules by name.
+cat|path|tier|stat1|value1|stat2|value2|cost|name
+Dart|1|1|Damage|1|||200|Sharp Claws
+Dart|1|2|Pierce|1|||250|Piercing Darts
+Dart|1|3|Damage|1|||800|Iron Claws
+Dart|2|1|Speed|0.33|||150|Quick Paws
+Dart|2|2|Pierce|1|||250|Spiky Darts
+Dart|2|3|Speed|0.33|||600|Zoomies
+Dart|3|1|Range|0.5|||150|Long Throw
+Dart|3|2|Pierce|1|||300|Needle Darts
+Dart|3|3|Special||||1500|Hairball
+Tack|1|1|Damage|1|||250|Sharp Spikes
+Tack|1|2|Pierce|1|||250|Long Spikes
+Tack|1|3|Damage|1|||900|Claw Blades
+Tack|2|1|Speed|0.17|||200|Extra Jumpy
+Tack|2|2|Pierce|1|||250|Spiky Fur
+Tack|2|3|Speed|0.17|||700|Twitchy Tail
+Tack|3|1|Range|0.5|||150|Big Floof
+Tack|3|2|Pierce|1|||300|Quill Spikes
+Tack|3|3|Damage Type|Purr-fect|||1800|Hissy Fit
+Ice|1|1|Stall Duration|0.625|||200|Cold Snap
+Ice|1|2|Pierce|1|||150|Big Sneeze
+Ice|1|3|Stall Duration|0.625|||700|Deep Freeze
+Ice|2|1|Speed|0.1|||200|Runny Nose
+Ice|2|2|Pierce|1|||150|Wide Sneeze
+Ice|2|3|Speed|0.1|||700|Hay Fever
+Ice|3|1|Range|0.5|||150|Bigger Sneeze
+Ice|3|2|Pierce|1|||200|Ice Spray
+Ice|3|3|Special||||1500|Blizzard
+Glue|1|1|Stall Duration|2|||150|Sticky Glue
+Glue|1|2|Pierce|1|||200|Glue Splash
+Glue|1|3|Stall Duration|2|||700|Superglue
+Glue|2|1|Speed|0.21|||150|Quick Squirt
+Glue|2|2|Pierce|1|||200|Wide Squirt
+Glue|2|3|Speed|0.21|||600|Rapid Squirt
+Glue|3|1|Range|0.5|||100|Long Squirt
+Glue|3|2|Pierce|1|||250|Double Squirt
+Glue|3|3|Special||||1200|Glue Puddle
+Cannon|1|1|Damage|1|||400|Heavy Bombs
+Cannon|1|2|Blast Radius|0.5|||300|Bigger Bombs
+Cannon|1|3|Damage|1|||1200|Mega Bombs
+Cannon|2|1|Speed|0.17|||250|Short Fuse
+Cannon|2|2|Blast Radius|0.5|||300|Wide Blast
+Cannon|2|3|Speed|0.17|||800|Shorter Fuse
+Cannon|3|1|Range|0.5|||200|Bomb Toss
+Cannon|3|2|Blast Radius|0.5|||400|Huge Bombs
+Cannon|3|3|Special||||1500|Double Barrel
+Wizard|1|1|Damage|1|||400|Fire Bolt
+Wizard|1|2|Pierce|1|||300|Arcane Bolt
+Wizard|1|3|Damage|1|||1200|Lightning Bolt
+Wizard|2|1|Speed|0.25|||250|Quick Casting
+Wizard|2|2|Pierce|1|||300|Split Bolt
+Wizard|2|3|Speed|0.25|||900|Quicker Casting
+Wizard|3|1|Range|0.5|||200|Long Staff
+Wizard|3|2|Pierce|1|||350|Chain Bolt
+Wizard|3|3|Special||||1800|Brat Tamer
+Sniper|1|1|Damage|1|||350|Choc-Chip
+Sniper|1|2|Damage|1|||600|Double Choc
+Sniper|1|3|Damage|1|||1500|One Tough Cookie
+Sniper|2|1|Speed|0.14|||250|Sugar Rush
+Sniper|2|2|Speed|0.14|||400|Sprinkles
+Sniper|2|3|Bounces|3|||1500|Sweetheart Spree
+Sniper|3|1|Camo Detection|Yes|||300|Night Vision
+Sniper|3|2|Damage Type|Purr-fect|||1500|Purr-fect Shot
+Sniper|3|3|Special||||2500|Cripple Fish
+Ninja|1|1|Damage|1|||450|Steel Shurikens
+Ninja|1|2|Pierce|1|||250|Sharp Shurikens
+Ninja|1|3|Damage|1|||1200|Razor Shurikens
+Ninja|2|1|Speed|0.42|||250|Ninja Discipline
+Ninja|2|2|Pierce|1|||300|Twin Shurikens
+Ninja|2|3|Speed|0.42|||900|Quick Hands
+Ninja|3|1|Range|0.5|||200|Long Arm
+Ninja|3|2|Pierce|1|||300|Star Shurikens
+Ninja|3|3|Special||||1500|Seeking Shurikens
+Village|1|1|Special||||600|Sharper Supplies
+Village|1|2|Special||||600|Team Spirit
+Village|1|3|Special||||1500|Catnip
+Village|2|1|Money Per Round|150|||800|Tip Jar
+Village|2|2|Discount|0.1|||1200|Cat Café
+Village|2|3|Money From Pops|0.5|||3000|Fish Market
+Village|3|1|Camo Detection|Yes|||800|Radar Whiskers
+Village|3|2|Special||||1000|Hedge Clippers
+Village|3|3|Special||||3000|Purr-fect Training
+Super|1|1|Damage|1|Range|0.5|3000|Plasma Eyes
+Super|1|2|Pierce|1|Range|0.5|2500|Laser Eyes
+Super|1|3|Damage|1|Range|1|8000|Super Plasma
+Super|2|1|Speed|1.67|Range|0.5|2000|Super Reflexes
+Super|2|2|Pierce|1|Range|0.5|2500|Hyper Lasers
+Super|2|3|Speed|1.67|Range|1|6000|Hyper Reflexes
+Super|3|1|Range|2.5|||1500|Super Sight
+Super|3|2|Pierce|1|Range|0.5|2500|Far Lasers
+Super|3|3|Special||Range|1|15000|Plasma Cat
