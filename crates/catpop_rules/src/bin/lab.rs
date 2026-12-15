@@ -44,6 +44,9 @@ fn builds() -> Vec<[u8; 3]> {
             }
         }
     }
+    v.push([3, 2, 2]);
+    v.push([2, 3, 2]);
+    v.push([2, 2, 3]);
     v.retain(|b| {
         // must be reachable one tier at a time
         let mut cur = [0u8; 3];

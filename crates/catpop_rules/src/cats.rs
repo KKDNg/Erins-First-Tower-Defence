@@ -156,8 +156,8 @@ impl Data {
     }
 }
 
-/// Upgrade tiers bought on each of the three paths. Any two paths can be
-/// used, and only one of them can reach tier 3 (like BTD6).
+/// Upgrade tiers bought on each of the three paths. All three paths can
+/// be used (unlike BTD6, which allows two), but only one can reach tier 3.
 pub fn can_buy(bought: [u8; 3], path: u8) -> bool {
     let p = path as usize - 1;
     if path == 0 || path > 3 || bought[p] >= 3 {
@@ -165,9 +165,7 @@ pub fn can_buy(bought: [u8; 3], path: u8) -> bool {
     }
     let mut after = bought;
     after[p] += 1;
-    let used = after.iter().filter(|&&t| t > 0).count();
-    let threes = after.iter().filter(|&&t| t >= 3).count();
-    used <= 2 && threes <= 1
+    after.iter().filter(|&&t| t >= 3).count() <= 1
 }
 
 // Specials: tier 3 effects (and Village helpers) built in by name.
@@ -285,9 +283,11 @@ mod tests {
         assert!(d.eff(Kind::Super, [0, 3, 0]).has(ROBO));
     }
     #[test]
-    fn two_paths_one_to_tier_3() {
+    fn three_paths_one_to_tier_3() {
         assert!(can_buy([2, 2, 0], 1));
-        assert!(!can_buy([2, 2, 0], 3));
+        assert!(can_buy([2, 2, 0], 3));
+        assert!(can_buy([3, 2, 2], 2) == false);
+        assert!(can_buy([2, 2, 2], 3));
         assert!(!can_buy([3, 2, 0], 2));
         assert!(can_buy([3, 1, 0], 2));
         assert!(!can_buy([3, 0, 0], 1));
