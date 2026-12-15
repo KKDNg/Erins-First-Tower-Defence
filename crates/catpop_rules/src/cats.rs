@@ -260,7 +260,7 @@ impl Eff {
             match st.as_str() {
                 "Damage" | "Layers per hit" => self.damage = num(self.damage as f32) as u32,
                 s if s.starts_with("Pierce") => self.pierce = num(self.pierce as f32) as u32,
-                "Attacks per second" => self.aps = num(self.aps),
+                "Speed" | "Attacks per second" => self.aps = num(self.aps),
                 "Range" => self.range = num(self.range),
                 "Stall duration" | "Freeze time" => self.freeze_s = num(self.freeze_s),
                 "Slow" => self.slow = num(self.slow),

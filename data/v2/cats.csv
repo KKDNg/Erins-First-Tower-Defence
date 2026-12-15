@@ -1,5 +1,5 @@
 # Exported from the Towers tab of the design sheet (redesign: ten cats).
-# range = cells beyond the edge of the cat's tile; aps = attacks per second; freeze_s = Ice freeze or Glue glue time;
+# range = cells beyond the edge of the cat's tile; aps = Speed (attacks per second); freeze_s = Ice freeze or Glue glue time;
 # damage = layers per hit; pierce = bloons per attack; tile = footprint in cells.
 cat,cost,range,aps,freeze_s,blast,damage,pierce,type,camo,tile
 Dart,250,2,1.33,,,1,1,Physical,false,3
