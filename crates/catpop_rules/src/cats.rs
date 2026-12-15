@@ -141,9 +141,11 @@ impl Data {
             camo: b.camo,
             freeze_s: b.freeze_s,
             blast: b.blast,
-            slow: if k == Kind::Glue { 0.125 } else { 0.0 },
+            slow: if k == Kind::Glue { 0.5 } else { 0.0 },
             bounces: 0,
-            money: 1,
+            money: 1.0,
+            round_pay: 0,
+            discount: 0.0,
             sp: 0,
         };
         for path in 1..=3u8 {
@@ -197,7 +199,13 @@ pub const CATNIP_TEA: u32 = 1 << 24;
 pub const FUROCIOUS: u32 = 1 << 25;
 pub const TEAM_SPIRIT: u32 = 1 << 26;
 
-const SPECIALS: [(&str, u32); 27] = [
+pub const PUDDLE: u32 = 1 << 27;
+pub const CRIPPLE: u32 = 1 << 28;
+pub const SEEKING: u32 = 1 << 29;
+pub const CLIPPERS: u32 = 1 << 30;
+pub const PURR_TRAINING: u32 = 1 << 31;
+
+const SPECIALS: [(&str, u32); 33] = [
     ("Hairball", HAIRBALL), ("Triple Darts", TRIPLE), ("Scaredy Cat", SCAREDY),
     ("Permafrost", PERMAFROST), ("Blizzard", BLIZZARD), ("Sneezing Fit", SNEEZE_FIT),
     ("Snow Globe", SNOW_GLOBE), ("Glue Hose", GLUE_HOSE), ("Glue Puddle", GLUE_PUDDLE),
@@ -206,7 +214,9 @@ const SPECIALS: [(&str, u32); 27] = [
     ("Robo Cat", ROBO), ("Sharper Supplies", SHARPER), ("Catnip", CATNIP),
     ("Radar Whiskers", RADAR), ("Catnip Party", PARTY), ("Lookout Post", LOOKOUT),
     ("Town Square", TOWN_SQUARE), ("Armoury", ARMOURY), ("Catnip Tea", CATNIP_TEA),
-    ("Fur-ocious", FUROCIOUS), ("Team Spirit", TEAM_SPIRIT),
+    ("Fur-ocious", FUROCIOUS), ("Team Spirit", TEAM_SPIRIT), ("Glue Puddle", PUDDLE),
+    ("Cripple Fish", CRIPPLE), ("Seeking Shurikens", SEEKING), ("Hedge Clippers", CLIPPERS),
+    ("Purr-fect Training", PURR_TRAINING), ("Plasma Cat", SUN),
 ];
 
 /// A cat's stats right now.
@@ -224,7 +234,11 @@ pub struct Eff {
     pub slow: f32,
     pub bounces: u32,
     /// Village: money multiplier for pops by cats in its range.
-    pub money: u32,
+    pub money: f32,
+    /// Village: money it pays after every round.
+    pub round_pay: u32,
+    /// Village: share taken off cats bought or upgraded in its range.
+    pub discount: f32,
     pub sp: u32,
 }
 
@@ -234,38 +248,31 @@ impl Eff {
     }
 
     fn apply(&mut self, u: &Upgrade) {
-        let vals: Vec<&str> = u.value.split(',').map(str::trim).collect();
-        let f = |i: usize| vals.get(i).and_then(|v| v.parse::<f32>().ok()).unwrap_or(0.0);
-        let st = u.stat.as_str();
-        if st.starts_with("Pierce") && st.contains("Layers") {
-            self.pierce = f(0) as u32;
-            self.damage = f(1) as u32;
-        } else if st.starts_with("Pierce") {
-            self.pierce = f(0) as u32;
-        } else if st.starts_with("Layers per hit") {
-            self.damage = f(0) as u32;
-            if st.contains("Damage type") {
-                self.dmg = Dmg::parse(vals.get(1).unwrap_or(&""));
+        // One row can change several stats: "Damage, Range" / "Add" / "1, 0.5".
+        let split = |x: &str| x.split(',').map(str::trim).map(String::from).collect::<Vec<_>>();
+        let (stats, changes, vals) = (split(&u.stat), split(&u.change), split(&u.value));
+        for (i, st) in stats.iter().enumerate() {
+            let ch = changes.get(i).or(changes.first()).map(String::as_str).unwrap_or("");
+            let v = vals.get(i).map(String::as_str).unwrap_or("");
+            let f = v.parse::<f32>().unwrap_or(0.0);
+            let add = ch.starts_with("Add");
+            let num = |cur: f32| if add { cur + f } else if ch.starts_with("Multiply") { cur * f } else { f };
+            match st.as_str() {
+                "Damage" | "Layers per hit" => self.damage = num(self.damage as f32) as u32,
+                s if s.starts_with("Pierce") => self.pierce = num(self.pierce as f32) as u32,
+                "Attacks per second" => self.aps = num(self.aps),
+                "Range" => self.range = num(self.range),
+                "Stall duration" | "Freeze time" => self.freeze_s = num(self.freeze_s),
+                "Slow" => self.slow = num(self.slow),
+                "Blast radius" => self.blast = num(self.blast),
+                "Bounces" => self.bounces = num(self.bounces as f32) as u32,
+                "Damage type" => self.dmg = Dmg::parse(v),
+                "Camo detection" => self.camo = true,
+                "Money from pops" => self.money = num(self.money),
+                "Money per round" => self.round_pay = num(self.round_pay as f32) as u32,
+                "Discount" => self.discount = f,
+                _ => {}
             }
-        } else if st == "Damage type" {
-            self.dmg = Dmg::parse(&u.value);
-        } else if st == "Attacks per second" {
-            self.aps *= f(0);
-        } else if st == "Range" {
-            self.range += f(0);
-        } else if st == "Freeze time" {
-            self.freeze_s *= f(0);
-        } else if st == "Slow" {
-            self.slow = f(0);
-        } else if st == "Blast radius" {
-            self.blast *= f(0);
-        } else if st == "Bounces" {
-            self.bounces = f(0) as u32;
-        } else if st == "Money from pops" {
-            self.money = f(0) as u32;
-        }
-        if matches!(u.name.as_str(), "Eagle Eye" | "Crystal Ball" | "X-Ray Vision") {
-            self.camo = true;
         }
         if let Some(&(_, s)) = SPECIALS.iter().find(|(n, _)| *n == u.name) {
             self.sp |= s;
@@ -282,12 +289,15 @@ mod tests {
         assert_eq!(d.base.len(), 10);
         assert_eq!(d.ups.len(), 90);
         let e = d.eff(Kind::Dart, [3, 0, 2]);
-        assert_eq!((e.pierce, e.damage, e.range, e.camo), (2, 5, 3.0, true));
-        assert_eq!(d.eff(Kind::Ice, [0; 3]).pierce, 6);
-        let s = d.eff(Kind::Sniper, [3, 0, 0]);
-        assert_eq!((s.damage, s.dmg), (9, Dmg::Purrfect));
-        assert!(d.eff(Kind::Super, [0, 3, 0]).has(ROBO));
+        assert_eq!((e.damage, e.pierce, e.range), (3, 3, 2.5));
+        let s = d.eff(Kind::Sniper, [0, 0, 2]);
+        assert_eq!((s.camo, s.dmg), (true, Dmg::Purrfect));
+        let sup = d.eff(Kind::Super, [2, 0, 1]);
+        assert_eq!((sup.damage, sup.pierce, sup.range), (2, 2, 5.0));
+        assert_eq!(d.eff(Kind::Glue, [1, 0, 0]).freeze_s, 6.0);
+        assert!(d.eff(Kind::Super, [0, 0, 3]).has(SUN));
     }
+
     #[test]
     fn three_paths_one_to_tier_3() {
         assert!(can_buy([2, 2, 0], 1));

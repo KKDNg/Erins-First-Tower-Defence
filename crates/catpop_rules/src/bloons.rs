@@ -32,7 +32,7 @@ impl Dmg {
             "Physical" => Dmg::Physical,
             "Magical" => Dmg::Magical,
             "Stall" => Dmg::Stall,
-            "Purrfect" => Dmg::Purrfect,
+            "Purrfect" | "Purr-fect" => Dmg::Purrfect,
             _ => Dmg::Support,
         }
     }

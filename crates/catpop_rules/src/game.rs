@@ -11,7 +11,6 @@ pub const DT: f32 = 1.0 / 30.0;
 pub const START_MONEY: u64 = 650;
 pub const START_LIVES: i64 = 2323;
 const THAW_GUARD_S: f32 = 0.5;
-const GLUE_S: f32 = 4.0;
 const REGROW_S: f32 = 3.0;
 
 #[derive(Debug, Clone)]
@@ -97,7 +96,9 @@ pub struct Game {
     next_id: u32,
     clock: f32,
     /// Which cat's pops are being paid right now, and its money multiplier.
-    payer: (usize, u32),
+    payer: (usize, f32, u32),
+    /// Fractions of a dollar from money multipliers, paid out as they add up.
+    frac: f32,
 }
 
 impl Default for Game {
@@ -113,7 +114,7 @@ impl Game {
         let len = pts.len() as f32;
         Game {
             data, map, pts, len, rounds, round: 0, money: START_MONEY, lives: START_LIVES,
-            cats: vec![], bloons: vec![], born: vec![], next_id: 1, clock: 0.0, payer: (0, 1),
+            cats: vec![], bloons: vec![], born: vec![], next_id: 1, clock: 0.0, payer: (0, 1.0, 0), frac: 0.0,
         }
     }
 
@@ -154,8 +155,23 @@ impl Game {
             })
     }
 
+    /// Cat Café: the best Village discount reaching a tile.
+    pub fn discount(&self, k: Kind, at: GridPos) -> f32 {
+        let n = self.tile(k) as f32;
+        self.cats
+            .iter()
+            .filter(|v| v.kind == Kind::Village && v.eff.discount > 0.0)
+            .filter(|v| touches(v.centre(self.tile(Kind::Village)), self.reach(Kind::Village, &v.eff), at, n))
+            .map(|v| v.eff.discount)
+            .fold(0.0, f32::max)
+    }
+
+    pub fn place_cost(&self, k: Kind, at: GridPos) -> u32 {
+        (self.data.base(k).cost as f32 * (1.0 - self.discount(k, at))).round() as u32
+    }
+
     pub fn place(&mut self, k: Kind, at: GridPos) -> Option<u32> {
-        let cost = self.data.base(k).cost;
+        let cost = self.place_cost(k, at);
         if self.money < cost as u64 || !self.can_place(k, at) {
             return None;
         }
@@ -173,7 +189,8 @@ impl Game {
         if !can_buy(c.bought, path) {
             return None;
         }
-        Some(self.data.up(c.kind, path, c.bought[path as usize - 1] + 1)?.cost)
+        let full = self.data.up(c.kind, path, c.bought[path as usize - 1] + 1)?.cost;
+        Some((full as f32 * (1.0 - self.discount(c.kind, c.at))).round() as u32)
     }
 
     pub fn upgrade(&mut self, id: u32, path: u8) -> bool {
@@ -239,6 +256,8 @@ impl Game {
         self.round += 1;
         if self.lives > 0 {
             self.money += 101u64.saturating_sub(r.number as u64);
+            // Tip Jar: each Village pays after every round
+            self.money += self.cats.iter().filter(|c| c.kind == Kind::Village).map(|c| c.eff.round_pay as u64).sum::<u64>();
         }
         RoundResult { lives_lost: lost, seconds: time, cash }
     }
@@ -346,8 +365,11 @@ impl Game {
         }
         let e = self.cats[ci].eff.clone();
         let c = self.cats[ci].centre(self.tile(k));
-        let reach = if k == Kind::Sniper { 999.0 } else { self.reach(k, &e) };
-        self.payer = (ci, e.money);
+        let mut reach = if k == Kind::Sniper { 999.0 } else { self.reach(k, &e) };
+        if e.has(cats::SEEKING) {
+            reach *= 1.5;
+        }
+        self.payer = (ci, e.money, e.sp);
 
         // Always-on zones: Snow Globe and Glue Puddle.
         if e.has(cats::SNOW_GLOBE) || e.has(cats::GLUE_PUDDLE) {
@@ -456,7 +478,15 @@ impl Game {
                 for i in fresh {
                     let b = &mut self.bloons[i];
                     b.glue = b.glue.max(e.slow);
-                    b.glue_t = GLUE_S;
+                    b.glue_t = e.freeze_s;
+                }
+                if e.has(cats::PUDDLE) {
+                    // the puddle glues whatever crosses it near the target
+                    for i in self.near(&e, pos, pos[first], 1.0, 50, &[]) {
+                        let b = &mut self.bloons[i];
+                        b.glue = b.glue.max(e.slow);
+                        b.glue_t = b.glue_t.max(e.freeze_s * 0.5);
+                    }
                 }
             }
             Kind::Cannon => {
@@ -513,7 +543,7 @@ impl Game {
                         let (x, y) = (pos[i].0 - c.0, pos[i].1 - c.1);
                         let along = x * dir.0 + y * dir.1;
                         if along >= 0.0 && (x * dir.1 - y * dir.0).abs() <= 0.6 {
-                            self.hit(i, 5.max(e.damage), e.dmg);
+                            self.hit(i, e.damage, e.dmg);
                         }
                     }
                 } else {
@@ -553,8 +583,19 @@ impl Game {
 
     /// Pop up to `layers` layers off bloon `i` with damage of type `ty`.
     fn hit(&mut self, i: usize, layers: u32, ty: Dmg) {
-        let (ci, mult) = self.payer;
+        let (ci, mult, sp) = self.payer;
         let mut left = layers;
+        {
+            let b = &mut self.bloons[i];
+            if sp & cats::CLIPPERS != 0 {
+                b.regrow_to = None;
+            }
+            if sp & cats::CRIPPLE != 0 && bloons::is_fish(b.t) {
+                left += 2;
+                b.glue = b.glue.max(0.5);
+                b.glue_t = b.glue_t.max(2.0);
+            }
+        }
         while left > 0 {
             let b = &mut self.bloons[i];
             if !b.alive || bloons::immune(b.t, ty) {
@@ -571,8 +612,11 @@ impl Game {
             self.cats[ci].dealt += 1;
             b.regrow_t = 0.0;
             if b.t <= b.lowest {
-                self.money += mult as u64;
-                self.cats[ci].earned += mult as u64;
+                self.frac += mult;
+                let whole = self.frac.floor();
+                self.frac -= whole;
+                self.money += whole as u64;
+                self.cats[ci].earned += whole as u64;
             }
             let kids = bloons::children(b.t);
             if kids.is_empty() {
@@ -614,36 +658,41 @@ pub fn refresh_cats(data: &Data, cats: &mut [Cat]) {
         let mut e = data.eff(k, bought);
         if k != Kind::Village {
             let (at, n) = (cats[i].at, data.base(k).tile as f32);
-            // The base Village gives +1 range; its paths add damage, speed
-            // and pierce. Each kind of help comes from the best one.
-            let (mut dmg, mut spd, mut rng, mut pierce) = (0u32, 0i32, 0.0f32, 0u32);
-            let (mut camo, mut fur, mut party) = (false, false, false);
+            // The base Village gives +0.5 range. Path 1 adds damage, pierce,
+            // then speed; path 3 camo, stops regrowth, then Purr-fect.
+            // Each kind of help comes from the best Village in range.
+            let (mut dmg, mut pierce, mut spd, mut rng, mut money) = (0u32, 0u32, false, 0.0f32, 1.0f32);
+            let (mut camo, mut clip, mut purr) = (false, false, false);
             for (vc, vr, v) in &villages {
                 if !touches(*vc, *vr, at, n) {
                     continue;
                 }
-                dmg = dmg.max(if v.has(cats::ARMOURY) { 2 } else { v.has(cats::SHARPER) as u32 });
-                spd = spd.max(v.has(cats::CATNIP) as i32 + v.has(cats::CATNIP_TEA) as i32);
-                rng = rng.max(1.0);
-                pierce = pierce.max(if v.has(cats::TOWN_SQUARE) { 2 } else { v.has(cats::TEAM_SPIRIT) as u32 });
-                camo |= v.has(cats::RADAR);
-                fur |= v.has(cats::FUROCIOUS);
-                party |= v.has(cats::PARTY);
+                rng = rng.max(0.5);
+                dmg = dmg.max(v.has(cats::SHARPER) as u32);
+                pierce = pierce.max(v.has(cats::TEAM_SPIRIT) as u32);
+                spd |= v.has(cats::CATNIP);
+                money = money.max(v.money);
+                camo |= v.camo;
+                clip |= v.has(cats::CLIPPERS);
+                purr |= v.has(cats::PURR_TRAINING);
             }
             if e.damage > 0 {
                 e.damage += dmg;
             }
-            e.aps *= 1.2f32.powi(spd);
-            e.range += rng;
             if e.dmg != Dmg::Stall {
                 e.pierce += pierce;
             }
-            e.camo |= camo;
-            if fur && matches!(e.dmg, Dmg::Physical | Dmg::Magical) {
-                e.dmg = Dmg::Purrfect;
+            if spd {
+                e.aps *= 1.25;
             }
-            if party {
-                e.sp |= cats::PARTY;
+            e.range += rng;
+            e.money = money;
+            e.camo |= camo;
+            if clip {
+                e.sp |= cats::CLIPPERS;
+            }
+            if purr && matches!(e.dmg, Dmg::Physical | Dmg::Magical) {
+                e.dmg = Dmg::Purrfect;
             }
         }
         cats[i].eff = e;

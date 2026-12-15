@@ -272,7 +272,7 @@ pub fn power(k: Kind, e: &Eff) -> (f32, f32) {
         Kind::Ninja => (a * p * d * 0.7, a * d),
         Kind::Super => {
             if e.has(cats::SUN) {
-                (a * 5.0 * 6.0, a * 5.0)
+                (a * d * 6.0, a * d)
             } else {
                 let r = if e.has(cats::ROBO) { 2.0 } else { 1.0 };
                 (a * p * d * 0.8 * r, a * d * r)
