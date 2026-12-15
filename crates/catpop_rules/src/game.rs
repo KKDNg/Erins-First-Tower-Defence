@@ -661,16 +661,16 @@ pub fn refresh_cats(data: &Data, cats: &mut [Cat]) {
             // The base Village gives +0.5 range. Path 1 adds damage, pierce,
             // then speed; path 3 camo, stops regrowth, then Purr-fect.
             // Each kind of help comes from the best Village in range.
-            let (mut dmg, mut pierce, mut spd, mut rng, mut money) = (0u32, 0u32, false, 0.0f32, 1.0f32);
+            let (mut dmg, mut pierce, mut spd, mut rng, mut money) = (0u32, 0u32, 0.0f32, 0.0f32, 1.0f32);
             let (mut camo, mut clip, mut purr) = (false, false, false);
             for (vc, vr, v) in &villages {
                 if !touches(*vc, *vr, at, n) {
                     continue;
                 }
                 rng = rng.max(0.5);
-                dmg = dmg.max(v.has(cats::SHARPER) as u32);
-                pierce = pierce.max(v.has(cats::TEAM_SPIRIT) as u32);
-                spd |= v.has(cats::CATNIP);
+                dmg = dmg.max(v.give_damage);
+                pierce = pierce.max(v.give_pierce);
+                spd = spd.max(v.give_speed);
                 money = money.max(v.money);
                 camo |= v.camo;
                 clip |= v.has(cats::CLIPPERS);
@@ -682,8 +682,8 @@ pub fn refresh_cats(data: &Data, cats: &mut [Cat]) {
             if e.dmg != Dmg::Stall {
                 e.pierce += pierce;
             }
-            if spd {
-                e.aps *= 1.25;
+            if e.aps > 0.0 {
+                e.aps += spd;
             }
             e.range += rng;
             e.money = money;

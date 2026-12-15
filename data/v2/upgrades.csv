@@ -73,9 +73,9 @@ Ninja|2|3|Speed|0.42|||900|Quick Hands
 Ninja|3|1|Range|0.5|||200|Long Arm
 Ninja|3|2|Pierce|1|||300|Star Shurikens
 Ninja|3|3|Special||||1500|Seeking Shurikens
-Village|1|1|Special||||600|Sharper Supplies
-Village|1|2|Special||||600|Team Spirit
-Village|1|3|Special||||1500|Catnip
+Village|1|1|Damage (Cats In Range)|1|||600|Sharper Supplies
+Village|1|2|Pierce (Cats In Range)|1|||600|Team Spirit
+Village|1|3|Speed (Cats In Range)|0.25|||1500|Catnip
 Village|2|1|Money Per Round|150|||800|Tip Jar
 Village|2|2|Discount|0.1|||1200|Cat Café
 Village|2|3|Money From Pops|0.5|||3000|Fish Market

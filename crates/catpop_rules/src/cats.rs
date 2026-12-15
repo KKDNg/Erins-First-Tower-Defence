@@ -152,6 +152,9 @@ impl Data {
             money: 1.0,
             round_pay: 0,
             discount: 0.0,
+            give_damage: 0,
+            give_pierce: 0,
+            give_speed: 0.0,
             sp: 0,
         };
         for path in 1..=3u8 {
@@ -245,6 +248,10 @@ pub struct Eff {
     pub round_pay: u32,
     /// Village: share taken off cats bought or upgraded in its range.
     pub discount: f32,
+    /// Village: damage, pierce and speed added to every cat in its range.
+    pub give_damage: u32,
+    pub give_pierce: u32,
+    pub give_speed: f32,
     pub sp: u32,
 }
 
@@ -285,6 +292,9 @@ impl Eff {
                 "money from pops" => self.money = num(self.money),
                 "money per round" => self.round_pay = num(self.round_pay as f32) as u32,
                 "discount" => self.discount = f,
+                "damage (cats in range)" => self.give_damage = num(self.give_damage as f32) as u32,
+                "pierce (cats in range)" => self.give_pierce = num(self.give_pierce as f32) as u32,
+                "speed (cats in range)" => self.give_speed = num(self.give_speed),
                 _ => {}
             }
         }
