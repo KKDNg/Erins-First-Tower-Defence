@@ -49,7 +49,7 @@ pub struct Cat {
     pub kind: Kind,
     pub at: GridPos,
     pub bought: [u8; 3],
-    /// Money spent on it (sold back at 100% on Easy).
+    /// Money spent on it (selling gives it all back).
     pub spent: u32,
     /// Money its pops have earned (for the balance report).
     pub earned: u64,

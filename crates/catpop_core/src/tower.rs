@@ -23,7 +23,7 @@ impl CatKind {
 }
 
 /// Fraction of total spent returned when selling.
-pub const SELL_RATE: f32 = 1.0; // Easy mode: selling gives back everything you spent
+pub const SELL_RATE: f32 = 1.0; // selling gives back everything you spent
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum CatKind {
