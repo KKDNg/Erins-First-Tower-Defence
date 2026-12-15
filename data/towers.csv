@@ -1,4 +1,4 @@
-# Synced from the "Towers" tab of the BTD1 Reference sheet.
+# Synced from the "Towers" tab of the BTD Reference sheet.
 # Edit the sheet, then ask Claude to sync this file.
 # damage = layers popped per hit (blank = 1); pierce = bloons per attack (blank = 1)
 tower,cost,upgradable,range_cells,attack_interval_s,freeze_s,blast_radius_cells,damage,pierce

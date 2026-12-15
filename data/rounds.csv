@@ -1,4 +1,4 @@
-# Synced from the "Rounds" tab of the BTD1 Reference sheet.
+# Synced from the "Rounds" tab of the BTD Reference sheet.
 # Bloon counts tuned by the balance bot (crates/catpop_bot) to BTD5 Medium round sizes.
 # Rounds 30-50 then made harder: bloons come up to 5x closer together by round 50,
 # and rounds 40-44 / 46-47 use bloons 1 / 2 layers tougher (no Ceramics before round 50);

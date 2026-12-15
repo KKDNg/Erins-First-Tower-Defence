@@ -1,6 +1,6 @@
 # BTD1--Cats
 
-A personal remake of Bloons TD 1, with cats in place of monkeys.
+A personal Bloons TD remake, with cats in place of monkeys. It started from Bloons TD 1 and now borrows from the whole series.
 
 Play it in a browser: https://kkdng.github.io/BTD1--Cats/
 
@@ -23,7 +23,7 @@ Maps are ASCII grids in `crates/catpop_core/src/maps.rs`:
 | `E`  | exit |
 | `X`  | blocked scenery |
 
-Track 1 is currently a placeholder until the BTD1 route is traced.
+Track 1 spells ERIN. It comes from the Map tab of the design sheet.
 
 ## Run the tests
 

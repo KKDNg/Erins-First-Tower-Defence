@@ -916,8 +916,8 @@ func _draw_menu() -> void:
 	var card := Rect2(Vector2(cx - 170, 22), Vector2(340, 160 + rows.size() * 52 + 8 - 22))   # the card fits its buttons
 	_box(Rect2(card.position + Vector2(0, 5), card.size), Color(0, 0, 0, 0.12), Color(0, 0, 0, 0))
 	_box(card, Color(1, 1, 1, 0.96), Color("#D3D1C7"), 2.0)
-	_text(Vector2(0, 72), "Bloons TD 1 Clone", 36, Color(0, 0, 0, 0.12), HORIZONTAL_ALIGNMENT_CENTER, W + 4)
-	_text(Vector2(0, 70), "Bloons TD 1 Clone", 36, INK, HORIZONTAL_ALIGNMENT_CENTER, W)
+	_text(Vector2(0, 72), "Bloons TD Clone", 36, Color(0, 0, 0, 0.12), HORIZONTAL_ALIGNMENT_CENTER, W + 4)
+	_text(Vector2(0, 70), "Bloons TD Clone", 36, INK, HORIZONTAL_ALIGNMENT_CENTER, W)
 	_text(Vector2(0, 92), "Cats vs. Bloons", 13, Color("#888780"), HORIZONTAL_ALIGNMENT_CENTER, W)
 	# a row of cats, bobbing gently
 	var faces := [0, 1, 2, 3, 4]

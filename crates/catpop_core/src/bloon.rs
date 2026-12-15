@@ -1,6 +1,6 @@
 //! Bloon tiers and moving bloons along a map's route.
 //!
-//! Tier data comes from the "Bloons" tab of the BTD1 Reference sheet.
+//! Tier data comes from the "Bloons" tab of the BTD Reference sheet.
 //! Red to White each pop into one bloon of the tier below. The big bloons
 //! split: a Rainbow bursts into one of each colour from Violet down to Red,
 //! a Ceramic (10-hit clay shell) cracks into 2 Rainbows, and a Fish Blimp
