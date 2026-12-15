@@ -658,7 +658,7 @@ pub fn refresh_cats(data: &Data, cats: &mut [Cat]) {
         let mut e = data.eff(k, bought);
         if k != Kind::Village {
             let (at, n) = (cats[i].at, data.base(k).tile as f32);
-            // The base Village gives +0.5 range. Path 1 adds damage, pierce,
+            // The base Village gives +1.0 range. Path 1 adds damage, pierce,
             // then speed; path 3 camo, stops regrowth, then Purr-fect.
             // Each kind of help comes from the best Village in range.
             let (mut dmg, mut pierce, mut spd, mut rng, mut money) = (0u32, 0u32, 0.0f32, 0.0f32, 1.0f32);
@@ -667,7 +667,7 @@ pub fn refresh_cats(data: &Data, cats: &mut [Cat]) {
                 if !touches(*vc, *vr, at, n) {
                     continue;
                 }
-                rng = rng.max(0.5);
+                rng = rng.max(1.0);
                 dmg = dmg.max(v.give_damage);
                 pierce = pierce.max(v.give_pierce);
                 spd = spd.max(v.give_speed);
