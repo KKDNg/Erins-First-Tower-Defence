@@ -4,90 +4,90 @@ cat|path|tier|cost|stat|change|value|name
 Dart|1|1|200|Damage|Add|1|Sharp Claws
 Dart|1|2|250|Pierce|Add|1|Piercing Darts
 Dart|1|3|800|Damage|Add|1|Iron Claws
-Dart|2|1|150|Speed|Multiply by|1.25|Quick Paws
+Dart|2|1|150|Speed|Multiply By|1.25|Quick Paws
 Dart|2|2|250|Pierce|Add|1|Spiky Darts
-Dart|2|3|600|Speed|Multiply by|1.25|Zoomies
+Dart|2|3|600|Speed|Multiply By|1.25|Zoomies
 Dart|3|1|150|Range|Add|0.5|Long Throw
 Dart|3|2|300|Pierce|Add|1|Needle Darts
 Dart|3|3|1500|Special|||Hairball
 Tack|1|1|250|Damage|Add|1|Sharp Spikes
 Tack|1|2|250|Pierce|Add|1|Long Spikes
 Tack|1|3|900|Damage|Add|1|Claw Blades
-Tack|2|1|200|Speed|Multiply by|1.25|Extra Jumpy
+Tack|2|1|200|Speed|Multiply By|1.25|Extra Jumpy
 Tack|2|2|250|Pierce|Add|1|Spiky Fur
-Tack|2|3|700|Speed|Multiply by|1.25|Twitchy Tail
+Tack|2|3|700|Speed|Multiply By|1.25|Twitchy Tail
 Tack|3|1|150|Range|Add|0.5|Big Floof
 Tack|3|2|300|Pierce|Add|1|Quill Spikes
-Tack|3|3|1800|Damage type|Set to|Purr-fect|Hissy Fit
-Ice|1|1|200|Stall duration|Add|0.625|Cold Snap
+Tack|3|3|1800|Damage Type|Set To|Purr-fect|Hissy Fit
+Ice|1|1|200|Stall Duration|Add|0.625|Cold Snap
 Ice|1|2|150|Pierce|Add|1|Big Sneeze
-Ice|1|3|700|Stall duration|Add|0.625|Deep Freeze
-Ice|2|1|200|Speed|Multiply by|1.25|Runny Nose
+Ice|1|3|700|Stall Duration|Add|0.625|Deep Freeze
+Ice|2|1|200|Speed|Multiply By|1.25|Runny Nose
 Ice|2|2|150|Pierce|Add|1|Wide Sneeze
-Ice|2|3|700|Speed|Multiply by|1.25|Hay Fever
+Ice|2|3|700|Speed|Multiply By|1.25|Hay Fever
 Ice|3|1|150|Range|Add|0.5|Bigger Sneeze
 Ice|3|2|200|Pierce|Add|1|Ice Spray
 Ice|3|3|1500|Special|||Blizzard
-Glue|1|1|150|Stall duration|Add|2|Sticky Glue
+Glue|1|1|150|Stall Duration|Add|2|Sticky Glue
 Glue|1|2|200|Pierce|Add|1|Glue Splash
-Glue|1|3|700|Stall duration|Add|2|Superglue
-Glue|2|1|150|Speed|Multiply by|1.25|Quick Squirt
+Glue|1|3|700|Stall Duration|Add|2|Superglue
+Glue|2|1|150|Speed|Multiply By|1.25|Quick Squirt
 Glue|2|2|200|Pierce|Add|1|Wide Squirt
-Glue|2|3|600|Speed|Multiply by|1.25|Rapid Squirt
+Glue|2|3|600|Speed|Multiply By|1.25|Rapid Squirt
 Glue|3|1|100|Range|Add|0.5|Long Squirt
 Glue|3|2|250|Pierce|Add|1|Double Squirt
 Glue|3|3|1200|Special|||Glue Puddle
 Cannon|1|1|400|Damage|Add|1|Heavy Bombs
-Cannon|1|2|300|Blast radius|Add|0.5|Bigger Bombs
+Cannon|1|2|300|Blast Radius|Add|0.5|Bigger Bombs
 Cannon|1|3|1200|Damage|Add|1|Mega Bombs
-Cannon|2|1|250|Speed|Multiply by|1.25|Short Fuse
-Cannon|2|2|300|Blast radius|Add|0.5|Wide Blast
-Cannon|2|3|800|Speed|Multiply by|1.25|Shorter Fuse
+Cannon|2|1|250|Speed|Multiply By|1.25|Short Fuse
+Cannon|2|2|300|Blast Radius|Add|0.5|Wide Blast
+Cannon|2|3|800|Speed|Multiply By|1.25|Shorter Fuse
 Cannon|3|1|200|Range|Add|0.5|Bomb Toss
-Cannon|3|2|400|Blast radius|Add|0.5|Huge Bombs
+Cannon|3|2|400|Blast Radius|Add|0.5|Huge Bombs
 Cannon|3|3|1500|Special|||Double Barrel
 Wizard|1|1|400|Damage|Add|1|Fire Bolt
 Wizard|1|2|300|Pierce|Add|1|Arcane Bolt
 Wizard|1|3|1200|Damage|Add|1|Lightning Bolt
-Wizard|2|1|250|Speed|Multiply by|1.25|Quick Casting
+Wizard|2|1|250|Speed|Multiply By|1.25|Quick Casting
 Wizard|2|2|300|Pierce|Add|1|Split Bolt
-Wizard|2|3|900|Speed|Multiply by|1.25|Quicker Casting
+Wizard|2|3|900|Speed|Multiply By|1.25|Quicker Casting
 Wizard|3|1|200|Range|Add|0.5|Long Staff
 Wizard|3|2|350|Pierce|Add|1|Chain Bolt
 Wizard|3|3|1800|Special|||Brat Tamer
 Sniper|1|1|350|Damage|Add|1|Choc-Chip
 Sniper|1|2|600|Damage|Add|1|Double Choc
 Sniper|1|3|1500|Damage|Add|1|One Tough Cookie
-Sniper|2|1|250|Speed|Multiply by|1.25|Sugar Rush
-Sniper|2|2|400|Speed|Multiply by|1.25|Sprinkles
-Sniper|2|3|1500|Bounces|Set to|3|Sweetheart Spree
-Sniper|3|1|300|Camo detection|Set to|Yes|Night Vision
-Sniper|3|2|1500|Damage type|Set to|Purr-fect|Purr-fect Shot
+Sniper|2|1|250|Speed|Multiply By|1.25|Sugar Rush
+Sniper|2|2|400|Speed|Multiply By|1.25|Sprinkles
+Sniper|2|3|1500|Bounces|Set To|3|Sweetheart Spree
+Sniper|3|1|300|Camo Detection|Set To|Yes|Night Vision
+Sniper|3|2|1500|Damage Type|Set To|Purr-fect|Purr-fect Shot
 Sniper|3|3|2500|Special|||Cripple Fish
 Ninja|1|1|450|Damage|Add|1|Steel Shurikens
 Ninja|1|2|250|Pierce|Add|1|Sharp Shurikens
 Ninja|1|3|1200|Damage|Add|1|Razor Shurikens
-Ninja|2|1|250|Speed|Multiply by|1.25|Ninja Discipline
+Ninja|2|1|250|Speed|Multiply By|1.25|Ninja Discipline
 Ninja|2|2|300|Pierce|Add|1|Twin Shurikens
-Ninja|2|3|900|Speed|Multiply by|1.25|Quick Hands
+Ninja|2|3|900|Speed|Multiply By|1.25|Quick Hands
 Ninja|3|1|200|Range|Add|0.5|Long Arm
 Ninja|3|2|300|Pierce|Add|1|Star Shurikens
 Ninja|3|3|1500|Special|||Seeking Shurikens
 Village|1|1|600|Special|||Sharper Supplies
 Village|1|2|600|Special|||Team Spirit
 Village|1|3|1500|Special|||Catnip
-Village|2|1|800|Money per round|Add|150|Tip Jar
-Village|2|2|1200|Discount|Set to|0.1|Cat Café
-Village|2|3|3000|Money from pops|Multiply by|1.5|Fish Market
-Village|3|1|800|Camo detection|Set to|Yes|Radar Whiskers
+Village|2|1|800|Money Per Round|Add|150|Tip Jar
+Village|2|2|1200|Discount|Set To|0.1|Cat Café
+Village|2|3|3000|Money From Pops|Multiply By|1.5|Fish Market
+Village|3|1|800|Camo Detection|Set To|Yes|Radar Whiskers
 Village|3|2|1000|Special|||Hedge Clippers
 Village|3|3|3000|Special|||Purr-fect Training
 Super|1|1|3000|Damage, Range|Add|1, 0.5|Plasma Eyes
 Super|1|2|2500|Pierce, Range|Add|1, 0.5|Laser Eyes
 Super|1|3|8000|Damage, Range|Add|1, 0.5|Super Plasma
-Super|2|1|2000|Speed, Range|Multiply by, Add|1.25, 0.5|Super Reflexes
+Super|2|1|2000|Speed, Range|Multiply By, Add|1.25, 0.5|Super Reflexes
 Super|2|2|2500|Pierce, Range|Add|1, 0.5|Hyper Lasers
-Super|2|3|6000|Speed, Range|Multiply by, Add|1.25, 0.5|Hyper Reflexes
+Super|2|3|6000|Speed, Range|Multiply By, Add|1.25, 0.5|Hyper Reflexes
 Super|3|1|1500|Range|Add|1|Super Sight
 Super|3|2|2500|Pierce, Range|Add|1, 0.5|Far Lasers
 Super|3|3|15000|Special, Range|, Add|, 0.5|Plasma Cat

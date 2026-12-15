@@ -255,22 +255,24 @@ impl Eff {
             let ch = changes.get(i).or(changes.first()).map(String::as_str).unwrap_or("");
             let v = vals.get(i).map(String::as_str).unwrap_or("");
             let f = v.parse::<f32>().unwrap_or(0.0);
-            let add = ch.starts_with("Add");
-            let num = |cur: f32| if add { cur + f } else if ch.starts_with("Multiply") { cur * f } else { f };
-            match st.as_str() {
-                "Damage" | "Layers per hit" => self.damage = num(self.damage as f32) as u32,
-                s if s.starts_with("Pierce") => self.pierce = num(self.pierce as f32) as u32,
-                "Speed" | "Attacks per second" => self.aps = num(self.aps),
-                "Range" => self.range = num(self.range),
-                "Stall duration" | "Freeze time" => self.freeze_s = num(self.freeze_s),
-                "Slow" => self.slow = num(self.slow),
-                "Blast radius" => self.blast = num(self.blast),
-                "Bounces" => self.bounces = num(self.bounces as f32) as u32,
-                "Damage type" => self.dmg = Dmg::parse(v),
-                "Camo detection" => self.camo = true,
-                "Money from pops" => self.money = num(self.money),
-                "Money per round" => self.round_pay = num(self.round_pay as f32) as u32,
-                "Discount" => self.discount = f,
+            // Labels are matched whatever their capitals ("Set To" = "Set to").
+            let ch = ch.to_ascii_lowercase();
+            let add = ch.starts_with("add");
+            let num = |cur: f32| if add { cur + f } else if ch.starts_with("multiply") { cur * f } else { f };
+            match st.to_ascii_lowercase().as_str() {
+                "damage" | "layers per hit" => self.damage = num(self.damage as f32) as u32,
+                s if s.starts_with("pierce") => self.pierce = num(self.pierce as f32) as u32,
+                "speed" | "attacks per second" => self.aps = num(self.aps),
+                "range" => self.range = num(self.range),
+                "stall duration" | "freeze time" => self.freeze_s = num(self.freeze_s),
+                "slow" => self.slow = num(self.slow),
+                "blast radius" => self.blast = num(self.blast),
+                "bounces" => self.bounces = num(self.bounces as f32) as u32,
+                "damage type" => self.dmg = Dmg::parse(v),
+                "camo detection" => self.camo = true,
+                "money from pops" => self.money = num(self.money),
+                "money per round" => self.round_pay = num(self.round_pay as f32) as u32,
+                "discount" => self.discount = f,
                 _ => {}
             }
         }
