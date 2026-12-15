@@ -103,15 +103,21 @@ impl Data {
             });
         }
         let ups = rows(UPGRADES_CSV, '|')
-            .map(|f| Upgrade {
-                kind: Kind::parse(f[0]).expect("unknown cat"),
-                path: f[1].parse().unwrap(),
-                tier: f[2].parse().unwrap(),
-                cost: f[3].parse().unwrap(),
-                stat: f[4].into(),
-                change: f[5].into(),
-                value: f[6].into(),
-                name: f[7].into(),
+            .map(|f| {
+                // Stat 1 / Change 1 / Value 1 and Stat 2 / Change 2 / Value 2
+                // are kept as comma lists, one entry per stat.
+                let two = !f[7].is_empty();
+                let join = |a: &str, b: &str| if two { format!("{a}, {b}") } else { a.to_string() };
+                Upgrade {
+                    kind: Kind::parse(f[0]).expect("unknown cat"),
+                    path: f[1].parse().unwrap(),
+                    tier: f[2].parse().unwrap(),
+                    cost: f[3].parse().unwrap(),
+                    stat: join(f[4], f[7]),
+                    change: join(f[5], f[8]),
+                    value: join(f[6], f[9]),
+                    name: f[10].into(),
+                }
             })
             .collect();
         Data { base, ups }
@@ -251,8 +257,12 @@ impl Eff {
         // One row can change several stats: "Damage, Range" / "Add" / "1, 0.5".
         let split = |x: &str| x.split(',').map(str::trim).map(String::from).collect::<Vec<_>>();
         // "Special" takes no number, so it's skipped when pairing stats with values.
-        let stats: Vec<String> = split(&u.stat).into_iter().filter(|s| !s.eq_ignore_ascii_case("special")).collect();
-        let (changes, vals) = (split(&u.change), split(&u.value));
+        let (mut stats, mut changes, mut vals) = (split(&u.stat), split(&u.change), split(&u.value));
+        if stats.len() > 1 && stats[0].eq_ignore_ascii_case("special") {
+            stats.remove(0);
+            if changes.len() > 1 { changes.remove(0); }
+            if vals.len() > 1 { vals.remove(0); }
+        }
         for (i, st) in stats.iter().enumerate() {
             let ch = changes.get(i).or(changes.first()).map(String::as_str).unwrap_or("");
             let v = vals.get(i).map(String::as_str).unwrap_or("");
