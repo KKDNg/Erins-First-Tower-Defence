@@ -48,6 +48,8 @@ pub struct Base {
     pub range: f32,
     pub aps: f32,
     pub freeze_s: f32,
+    /// Share of speed a stall takes away (Ice 1 = a full stop, Glue 0.5).
+    pub slow: f32,
     pub blast: f32,
     pub damage: u32,
     pub pierce: u32,
@@ -94,12 +96,13 @@ impl Data {
                 range: num(f[2], 0.0),
                 aps: num(f[3], 0.0),
                 freeze_s: num(f[4], 0.0),
-                blast: num(f[5], 0.0),
-                damage: num(f[6], 0.0) as u32,
-                pierce: num(f[7], 0.0) as u32,
-                dmg: Dmg::parse(f[8]),
-                camo: f[9] == "true",
-                tile: f[10].parse().unwrap(),
+                slow: num(f[5], 0.0),
+                blast: num(f[6], 0.0),
+                damage: num(f[7], 0.0) as u32,
+                pierce: num(f[8], 0.0) as u32,
+                dmg: Dmg::parse(f[9]),
+                camo: f[10] == "true",
+                tile: f[11].parse().unwrap(),
             });
         }
         let ups = rows(UPGRADES_CSV, '|')
@@ -147,7 +150,7 @@ impl Data {
             camo: b.camo,
             freeze_s: b.freeze_s,
             blast: b.blast,
-            slow: if k == Kind::Glue { 0.5 } else { 0.0 },
+            slow: b.slow,
             bounces: 0,
             money: 1.0,
             round_pay: 0,
@@ -313,15 +316,16 @@ mod tests {
         assert_eq!(d.base.len(), 10);
         assert_eq!(d.ups.len(), 90);
         let e = d.eff(Kind::Dart, [3, 0, 2]);
-        assert_eq!((e.damage, e.pierce, e.range), (3, 3, 2.5));
+        assert_eq!((e.damage, e.pierce, e.range), (3, 3, 3.0));
         let s = d.eff(Kind::Sniper, [0, 0, 2]);
         assert_eq!((s.camo, s.dmg), (true, Dmg::Purrfect));
         let sup = d.eff(Kind::Super, [2, 0, 1]);
-        assert_eq!((sup.damage, sup.pierce, sup.range), (2, 2, 7.5));
-        assert_eq!(d.eff(Kind::Glue, [1, 0, 0]).freeze_s, 6.0);
+        assert_eq!((sup.damage, sup.pierce, sup.range), (3, 3, 9.0));
+        assert_eq!(d.eff(Kind::Glue, [1, 0, 0]).freeze_s, 1.0);
+        assert_eq!(d.eff(Kind::Glue, [0, 0, 3]).slow, 0.75);
         let plasma = d.eff(Kind::Super, [0, 0, 3]);
         assert!(plasma.has(SUN));
-        assert_eq!(plasma.range, 4.0 + 2.5 + 0.5 + 1.0);
+        assert_eq!(plasma.range, 5.0 + 3.0 + 1.0 + 1.0);
     }
 
     #[test]
