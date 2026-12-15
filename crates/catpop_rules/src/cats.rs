@@ -250,7 +250,9 @@ impl Eff {
     fn apply(&mut self, u: &Upgrade) {
         // One row can change several stats: "Damage, Range" / "Add" / "1, 0.5".
         let split = |x: &str| x.split(',').map(str::trim).map(String::from).collect::<Vec<_>>();
-        let (stats, changes, vals) = (split(&u.stat), split(&u.change), split(&u.value));
+        // "Special" takes no number, so it's skipped when pairing stats with values.
+        let stats: Vec<String> = split(&u.stat).into_iter().filter(|s| !s.eq_ignore_ascii_case("special")).collect();
+        let (changes, vals) = (split(&u.change), split(&u.value));
         for (i, st) in stats.iter().enumerate() {
             let ch = changes.get(i).or(changes.first()).map(String::as_str).unwrap_or("");
             let v = vals.get(i).map(String::as_str).unwrap_or("");
@@ -295,9 +297,11 @@ mod tests {
         let s = d.eff(Kind::Sniper, [0, 0, 2]);
         assert_eq!((s.camo, s.dmg), (true, Dmg::Purrfect));
         let sup = d.eff(Kind::Super, [2, 0, 1]);
-        assert_eq!((sup.damage, sup.pierce, sup.range), (2, 2, 5.0));
+        assert_eq!((sup.damage, sup.pierce, sup.range), (2, 2, 6.5));
         assert_eq!(d.eff(Kind::Glue, [1, 0, 0]).freeze_s, 6.0);
-        assert!(d.eff(Kind::Super, [0, 0, 3]).has(SUN));
+        let plasma = d.eff(Kind::Super, [0, 0, 3]);
+        assert!(plasma.has(SUN));
+        assert_eq!(plasma.range, 3.0 + 2.5 + 0.5 + 1.0);
     }
 
     #[test]

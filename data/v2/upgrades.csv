@@ -84,10 +84,10 @@ Village|3|2|1000|Special|||Hedge Clippers
 Village|3|3|3000|Special|||Purr-fect Training
 Super|1|1|3000|Damage, Range|Add|1, 0.5|Plasma Eyes
 Super|1|2|2500|Pierce, Range|Add|1, 0.5|Laser Eyes
-Super|1|3|8000|Damage, Range|Add|1, 0.5|Super Plasma
+Super|1|3|8000|Damage, Range|Add|1, 1|Super Plasma
 Super|2|1|2000|Speed, Range|Add|1.67, 0.5|Super Reflexes
 Super|2|2|2500|Pierce, Range|Add|1, 0.5|Hyper Lasers
-Super|2|3|6000|Speed, Range|Add|1.67, 0.5|Hyper Reflexes
-Super|3|1|1500|Range|Add|1|Super Sight
+Super|2|3|6000|Speed, Range|Add|1.67, 1|Hyper Reflexes
+Super|3|1|1500|Range|Add|2.5|Super Sight
 Super|3|2|2500|Pierce, Range|Add|1, 0.5|Far Lasers
-Super|3|3|15000|Special, Range|, Add|, 0.5|Plasma Cat
+Super|3|3|15000|Special, Range|Add|1|Plasma Cat
