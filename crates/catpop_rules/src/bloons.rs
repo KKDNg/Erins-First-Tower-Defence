@@ -1,0 +1,132 @@
+//! Bloon tiers from the Bloons tab, in ascending order of layers:
+//! Red .. White (0-8), Rainbow (9), Ceramic (10), then the ten Fish
+//! Blimps Red .. Rainbow (11-20).
+
+pub const N: usize = 21;
+pub const BLACK: usize = 7;
+pub const WHITE: usize = 8;
+pub const RAINBOW: usize = 9;
+pub const CERAMIC: usize = 10;
+pub const FISH: usize = 11;
+pub const BLACK_FISH: usize = 18;
+pub const WHITE_FISH: usize = 19;
+
+pub const NAMES: [&str; N] = [
+    "Red", "Orange", "Yellow", "Green", "Blue", "Indigo", "Violet", "Black", "White", "Rainbow", "Ceramic",
+    "Red Fish Blimp", "Orange Fish Blimp", "Yellow Fish Blimp", "Green Fish Blimp", "Blue Fish Blimp",
+    "Indigo Fish Blimp", "Violet Fish Blimp", "Black Fish Blimp", "White Fish Blimp", "Rainbow Fish Blimp",
+];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Dmg {
+    Physical,
+    Magical,
+    Stall,
+    Purrfect,
+    Support,
+}
+
+impl Dmg {
+    pub fn parse(s: &str) -> Dmg {
+        match s.trim() {
+            "Physical" => Dmg::Physical,
+            "Magical" => Dmg::Magical,
+            "Stall" => Dmg::Stall,
+            "Purrfect" => Dmg::Purrfect,
+            _ => Dmg::Support,
+        }
+    }
+}
+
+pub fn by_name(s: &str) -> Option<usize> {
+    NAMES.iter().position(|n| n.eq_ignore_ascii_case(s.trim()))
+}
+
+pub fn is_fish(t: usize) -> bool {
+    t >= FISH
+}
+
+/// Cells per second (Bloons tab).
+pub fn speed(t: usize) -> f32 {
+    const S: [f32; 11] = [4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 7.5, 8.0, 6.0];
+    if t < FISH { S[t] } else { 3.0 + 0.2 * (t - FISH) as f32 }
+}
+
+/// Hits the tier takes before it pops: 1, a Ceramic's clay shell 10,
+/// a Fish Blimp 60 for Red and 10 more per colour.
+pub fn hits(t: usize) -> u32 {
+    match t {
+        CERAMIC => 10,
+        t if t >= FISH => 60 + 10 * (t - FISH) as u32,
+        _ => 1,
+    }
+}
+
+/// What it pops into. The first child carries on as the same bloon.
+pub fn children(t: usize) -> &'static [usize] {
+    const C: [&[usize]; N] = [
+        &[], &[0], &[1], &[2], &[3], &[4], &[5], &[6], &[7],
+        &[6, 5, 4, 3, 2, 1, 0],
+        &[9, 9],
+        &[10, 10, 10, 10],
+        &[11], &[12], &[13], &[14], &[15], &[16], &[17], &[18], &[19],
+    ];
+    C[t]
+}
+
+/// Lives lost if it escapes (Bloons tab).
+pub fn lives(t: usize) -> u32 {
+    match t {
+        RAINBOW => 10,
+        CERAMIC => 50,
+        t if t >= FISH => 500 + 100 * (t - FISH) as u32,
+        t => t as u32 + 1,
+    }
+}
+
+/// Total hits to clear it completely.
+pub fn layers(t: usize) -> u32 {
+    hits(t) + children(t).iter().map(|&c| layers(c)).sum::<u32>()
+}
+
+/// Money for clearing it: $1 a layer, and a shell pays $1 when it breaks.
+pub fn cash(t: usize) -> u32 {
+    1 + children(t).iter().map(|&c| cash(c)).sum::<u32>()
+}
+
+/// A Regrow bloon grows back one tier at a time, up to where it started.
+pub fn grows_into(t: usize) -> Option<usize> {
+    (t <= RAINBOW).then_some(t + 1)
+}
+
+/// Black (and the Black Fish Blimp) shrug off Magical; White (and its
+/// Fish Blimp) shrug off Physical; Ceramics and Fish Blimps can't be
+/// frozen or glued.
+pub fn immune(t: usize, d: Dmg) -> bool {
+    match d {
+        Dmg::Magical => t == BLACK || t == BLACK_FISH,
+        Dmg::Physical => t == WHITE || t == WHITE_FISH,
+        Dmg::Stall => t >= CERAMIC,
+        Dmg::Purrfect => false,
+        Dmg::Support => true,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn matches_the_bloons_tab() {
+        assert_eq!(layers(RAINBOW), 29);
+        assert_eq!(layers(CERAMIC), 68);
+        let want = [332, 402, 482, 572, 672, 782, 902, 1032, 1172, 1322];
+        for (k, w) in want.iter().enumerate() {
+            assert_eq!(layers(FISH + k), *w, "{}", NAMES[FISH + k]);
+        }
+        assert_eq!(cash(CERAMIC), 59);
+        assert_eq!(cash(FISH), 237);
+        assert_eq!(cash(N - 1), 246);
+        assert_eq!(lives(N - 1), 1400);
+        assert!((speed(N - 1) - 4.8).abs() < 1e-5);
+    }
+}

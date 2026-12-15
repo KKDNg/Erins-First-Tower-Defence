@@ -1,0 +1,327 @@
+//! A sensible computer player for the redesign's rules.
+//!
+//! Before each round it spends its money on whatever adds the most
+//! "team strength" per dollar. Team strength is a few pools of popping
+//! power (everything, Black, White, camo, and single-target power for
+//! Ceramics and Fish Blimps), each worth up to what the next few rounds
+//! need, so the bot covers what's coming instead of piling on one thing.
+
+use crate::bloons::{self, Dmg};
+use crate::cats::{self, can_buy, Eff, Kind};
+use crate::game::{refresh_cats, Cat, Game};
+use crate::rounds::Round;
+use catpop_core::GridPos;
+
+/// A pool of popping power: who can help (spots camo? not Magical? not
+/// Physical?) and against what (crowds, or one big bloon).
+struct Pool {
+    camo: bool,
+    heavy: bool,
+    forbid: Option<Dmg>,
+}
+const POOL: [Pool; 10] = [
+    Pool { camo: false, heavy: false, forbid: None },
+    Pool { camo: false, heavy: false, forbid: Some(Dmg::Magical) },
+    Pool { camo: false, heavy: false, forbid: Some(Dmg::Physical) },
+    Pool { camo: true, heavy: false, forbid: None },
+    Pool { camo: true, heavy: false, forbid: Some(Dmg::Magical) },
+    Pool { camo: true, heavy: false, forbid: Some(Dmg::Physical) },
+    Pool { camo: false, heavy: true, forbid: None },
+    Pool { camo: false, heavy: true, forbid: Some(Dmg::Magical) },
+    Pool { camo: false, heavy: true, forbid: Some(Dmg::Physical) },
+    Pool { camo: true, heavy: true, forbid: None },
+];
+const POOLS: usize = 10;
+
+#[derive(Clone, Copy, Debug)]
+enum Action {
+    /// A new cat, with `n` tiers bought on `path` straight away.
+    Place(Kind, GridPos, u8, u8),
+    /// `n` more tiers on `path`.
+    Upgrade(u32, u8, u8),
+}
+
+pub struct Bot {
+    /// The kinds the bot may buy.
+    pub kinds: Vec<Kind>,
+    /// Free tiles per kind, best track coverage first.
+    pub spots: Vec<Vec<(f32, GridPos)>>,
+}
+
+impl Bot {
+    pub fn new(g: &Game, kinds: &[Kind]) -> Bot {
+        let mut spots = vec![vec![]; Kind::ALL.len()];
+        for k in Kind::ALL {
+            let e = g.data.eff(k, [0; 3]);
+            let n = g.tile(k);
+            let h = n as f32 / 2.0;
+            let r = g.reach(k, &e);
+            let mut v = vec![];
+            for y in 0..g.map.height {
+                for x in 0..g.map.width {
+                    let at = GridPos::new(x, y);
+                    if g.can_place(k, at) {
+                        v.push((cover(g, (x as f32 + h, y as f32 + h), r, k), at));
+                    }
+                }
+            }
+            v.sort_by(|a, b| b.0.total_cmp(&a.0));
+            spots[k.i()] = v;
+        }
+        Bot { kinds: kinds.to_vec(), spots }
+    }
+
+    /// What the next few rounds need from each pool, in layers per second.
+    fn needs(g: &Game) -> [f32; POOLS] {
+        let mut need = [0.0f32; POOLS];
+        for r in g.rounds.iter().skip(g.round).take(3) {
+            let n = round_needs(r);
+            for k in 0..POOLS {
+                need[k] = need[k].max(n[k]);
+            }
+        }
+        need
+    }
+
+    fn score(g: &Game, cats: &[Cat], need: &[f32; POOLS]) -> f32 {
+        let mut pool = [0.0f32; POOLS];
+        for c in cats {
+            if c.kind == Kind::Village {
+                continue;
+            }
+            let e = &c.eff;
+            let r = if c.kind == Kind::Sniper { 999.0 } else { g.reach(c.kind, e) };
+            let cv = cover_cached(g, c, r);
+            let (p, single) = power(c.kind, e);
+            if e.dmg == Dmg::Stall {
+                continue;
+            }
+            for (k, d) in POOL.iter().enumerate() {
+                if (d.camo && !e.camo) || d.forbid == Some(e.dmg) {
+                    continue;
+                }
+                pool[k] += if d.heavy { single } else { p } * cv;
+            }
+        }
+        let mut s = pool[0] * 1e-3;
+        // A bloon your cats can't touch leaks whole, so the gated pools
+        // (Black, White, camo, big bloons) count three times.
+        for k in 0..POOLS {
+            if need[k] > 0.0 {
+                let w = if k == 0 { 1.0 } else { gated_weight() };
+                s += w * need[k] * (1.0 - (-pool[k] / need[k]).exp());
+            }
+        }
+        s
+    }
+
+    fn try_action(g: &Game, a: Action) -> Option<(Vec<Cat>, u32)> {
+        let mut cats = g.cats.clone();
+        let (i, path, n, mut cost) = match a {
+            Action::Place(k, at, path, n) => {
+                cats.push(new_cat(k, at, g.data.eff(k, [0; 3])));
+                (cats.len() - 1, path, n, g.data.base(k).cost)
+            }
+            Action::Upgrade(id, path, n) => (cats.iter().position(|c| c.id == id)?, path, n, 0),
+        };
+        for _ in 0..n {
+            let c = &mut cats[i];
+            if !can_buy(c.bought, path) {
+                return None;
+            }
+            let t = c.bought[path as usize - 1] + 1;
+            cost += g.data.up(c.kind, path, t)?.cost;
+            c.bought[path as usize - 1] = t;
+        }
+        refresh_cats(&g.data, &mut cats);
+        Some((cats, cost))
+    }
+
+    fn best(&self, g: &Game) -> Option<(Action, u32)> {
+        let need = Self::needs(g);
+        let now = Self::score(g, &g.cats, &need);
+        let mut options: Vec<(f32, u32, Action)> = vec![];
+        for &k in &self.kinds {
+            let picks: Vec<GridPos> = if k == Kind::Village {
+                // where the most cats would be in its circle
+                let e = g.data.eff(k, [0; 3]);
+                let r = g.reach(k, &e);
+                let mut v: Vec<(usize, GridPos)> = self.spots[k.i()]
+                    .iter()
+                    .filter(|s| g.can_place(k, s.1))
+                    .map(|s| {
+                        let c = (s.1.x as f32 + 1.0, s.1.y as f32 + 1.0);
+                        let n = g.cats.iter().filter(|o| crate::game::touches(c, r, o.at, g.tile(o.kind) as f32)).count();
+                        (n, s.1)
+                    })
+                    .collect();
+                v.sort_by(|a, b| b.0.cmp(&a.0));
+                v.into_iter().take(6).map(|x| x.1).collect()
+            } else {
+                self.spots[k.i()].iter().find(|s| g.can_place(k, s.1)).map(|s| s.1).into_iter().collect()
+            };
+            for at in picks {
+                for (path, n) in [(1u8, 0u8), (1, 1), (1, 2), (1, 3), (2, 1), (2, 2), (2, 3), (3, 1), (3, 2), (3, 3)] {
+                    let a = Action::Place(k, at, path, n);
+                    if let Some((cats, cost)) = Self::try_action(g, a) {
+                        options.push(((Self::score(g, &cats, &need) - now) / cost as f32, cost, a));
+                    }
+                }
+            }
+        }
+        for c in &g.cats {
+            for path in 1..=3u8 {
+                for n in 1..=3u8 {
+                    let a = Action::Upgrade(c.id, path, n);
+                    if let Some((cats, cost)) = Self::try_action(g, a) {
+                        options.push(((Self::score(g, &cats, &need) - now) / cost as f32, cost, a));
+                    }
+                }
+            }
+        }
+        options.retain(|o| o.0 > 0.0);
+        if std::env::var("BOT_DEBUG").ok().and_then(|v| v.parse::<usize>().ok()) == Some(g.round) {
+            let mut o = options.clone();
+            o.sort_by(|a, b| b.0.total_cmp(&a.0));
+            eprintln!("round {} money {} need {:?}", g.round + 1, g.money, need.map(|x| x.round()));
+            for x in o.iter().take(8) {
+                eprintln!("  {:.4} ${} {:?}", x.0, x.1, x.2);
+            }
+        }
+        let best = options.iter().cloned().max_by(|a, b| a.0.total_cmp(&b.0))?;
+        let affordable = options.iter().cloned().filter(|o| o.1 as u64 <= g.money).max_by(|a, b| a.0.total_cmp(&b.0));
+        // Save up for the best thing, unless it's far off and something
+        // nearly as good can be had now.
+        let save = std::env::var("BOT_SAVE").ok().and_then(|v| v.parse::<f32>().ok()).unwrap_or(0.9);
+        match affordable {
+            Some(n) if best.1 as u64 > g.money * 6 + 600 || n.0 >= best.0 * save => Some((n.2, n.1)),
+            _ => Some((best.2, best.1)),
+        }
+    }
+
+    pub fn spend(&self, g: &mut Game) {
+        for _ in 0..200 {
+            let Some((a, cost)) = self.best(g) else { return };
+            if g.money < cost as u64 {
+                return;
+            }
+            let ok = match a {
+                Action::Place(k, at, path, n) => match g.place(k, at) {
+                    Some(id) => (0..n).all(|_| g.upgrade(id, path)),
+                    None => false,
+                },
+                Action::Upgrade(id, path, n) => (0..n).all(|_| g.upgrade(id, path)),
+            };
+            if !ok {
+                return;
+            }
+        }
+    }
+}
+
+fn new_cat(kind: Kind, at: GridPos, eff: Eff) -> Cat {
+    Cat::fresh(u32::MAX, kind, at, eff, 0)
+}
+
+thread_local! {
+    static COVER: std::cell::RefCell<std::collections::HashMap<(i32, i32, usize, u32), f32>> = Default::default();
+}
+
+fn cover_cached(g: &Game, c: &Cat, r: f32) -> f32 {
+    let key = (c.at.x, c.at.y, c.kind.i(), r.to_bits());
+    COVER.with(|m| *m.borrow_mut().entry(key).or_insert_with(|| cover(g, c.centre(g.tile(c.kind)), r, c.kind)))
+}
+
+/// How much of the track a cat covers, 0 to 1.
+fn cover(g: &Game, c: (f32, f32), r: f32, k: Kind) -> f32 {
+    if k == Kind::Sniper {
+        return 1.0;
+    }
+    let n = g.pts.iter().filter(|p| (p.0 - c.0).hypot(p.1 - c.1) <= r).count() as f32;
+    1.0 - (-n / 6.0).exp()
+}
+
+/// Rough popping power: (layers per second on a crowd, on one big bloon).
+pub fn power(k: Kind, e: &Eff) -> (f32, f32) {
+    let d = e.damage as f32;
+    let a = e.aps * if e.has(cats::CLONE) { 2.0 } else { 1.0 } * if e.has(cats::PARTY) { 1.25 } else { 1.0 };
+    let p = e.pierce as f32;
+    let (crowd, single) = match k {
+        Kind::Dart => {
+            let v = if e.has(cats::TRIPLE) { 2.5 } else { 1.0 };
+            let hair = if e.has(cats::HAIRBALL) { 20.0 * d / 2.5 * 0.5 } else { 0.0 };
+            (a * p * d * v + hair, a * d * v)
+        }
+        Kind::Tack => {
+            let s = if e.has(cats::SCAREDY) { 2.0 } else { 1.0 };
+            (a * 8.0 * p * d * 0.3 * s, a * d * s)
+        }
+        Kind::Cannon => {
+            let b = if e.has(cats::DOUBLE_BARREL) { 2.0 } else { 1.0 };
+            (a * d * 3.0 * (e.blast / 1.5).powi(2) * b, a * d * b)
+        }
+        Kind::Wizard => {
+            let n = if e.has(cats::BRAT_TAMER) { p + 4.0 } else { p };
+            let f = if e.has(cats::FIREBALL) { 3.0 * d } else { 0.0 };
+            (a * (n * d * 0.7 + f), a * d)
+        }
+        Kind::Sniper => {
+            let n = 1.0 + e.bounces as f32 + if e.has(cats::CRUMB) { 2.0 } else { 0.0 };
+            (a * d * n, a * d)
+        }
+        Kind::Ninja => (a * p * d * 0.7, a * d),
+        Kind::Super => {
+            if e.has(cats::SUN) {
+                (a * 5.0 * 6.0, a * 5.0)
+            } else {
+                let r = if e.has(cats::ROBO) { 2.0 } else { 1.0 };
+                (a * p * d * 0.8 * r, a * d * r)
+            }
+        }
+        // Stall cats don't pop; the bot leaves them for people.
+        Kind::Ice | Kind::Glue | Kind::Village => (0.0, 0.0),
+    };
+    (crowd, single)
+}
+
+/// Layers per second a round throws at you, by pool.
+pub fn round_needs(r: &Round) -> [f32; POOLS] {
+    let span = r.span().max(8.0);
+    let mut n = [0.0f32; POOLS];
+    for g in &r.groups {
+        for i in 0..g.count {
+            let it = g.items[i as usize % g.items.len()];
+            for (k, d) in POOL.iter().enumerate() {
+                if d.camo && !it.camo {
+                    continue;
+                }
+                n[k] += count_in(it.tier, &|t| {
+                    let gated = match d.forbid {
+                        None => true,
+                        Some(f) => bloons::immune(t, f),
+                    };
+                    match (gated, d.heavy) {
+                        (false, _) => 0,
+                        // a Black or White bloon blocks everything inside it
+                        (true, false) if d.forbid.is_some() => bloons::layers(t),
+                        (true, false) => 1,
+                        (true, true) if t >= bloons::CERAMIC => bloons::hits(t),
+                        (true, true) => 0,
+                    }
+                }) as f32;
+            }
+        }
+    }
+    for v in &mut n {
+        *v = *v / span * 1.5;
+    }
+    n
+}
+
+fn count_in(t: usize, f: &dyn Fn(usize) -> u32) -> u32 {
+    f(t) + bloons::children(t).iter().map(|&c| count_in(c, f)).sum::<u32>()
+}
+
+fn gated_weight() -> f32 {
+    std::env::var("BOT_GATED").ok().and_then(|v| v.parse().ok()).unwrap_or(10.0)
+}

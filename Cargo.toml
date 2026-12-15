@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/catpop_core", "crates/catpop_godot", "crates/catpop_wasm", "crates/catpop_bot"]
+members = ["crates/catpop_core", "crates/catpop_godot", "crates/catpop_wasm", "crates/catpop_bot", "crates/catpop_rules"]
 
 [profile.release]
 opt-level = "s"

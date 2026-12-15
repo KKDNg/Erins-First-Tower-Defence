@@ -1,0 +1,93 @@
+# Exported from the Upgrades tab of the design sheet (redesign: three paths of three tiers).
+# Specials (stat = Special) are built into the rules by name.
+cat|path|tier|cost|stat|change|value|name
+Dart|1|1|175|Pierce|Set to|2|Sharp Claws
+Dart|1|2|300|Pierce, Layers per hit|Set to|3, 2|Razor Claws
+Dart|1|3|1500|Special|||Hairball
+Dart|2|1|150|Attacks per second|Multiply by|1.25|Quick Paws
+Dart|2|2|250|Attacks per second|Multiply by|1.33|Zoomies
+Dart|2|3|2000|Special|||Triple Darts
+Dart|3|1|100|Range|Add|1|Strong Arm
+Dart|3|2|200|Range|Add|1|Long Throw
+Dart|3|3|600|Range|Add|1|Eagle Eye
+Tack|1|1|200|Pierce|Set to|2|Sharp Spikes
+Tack|1|2|500|Pierce, Layers per hit|Set to|3, 2|Claw Blades
+Tack|1|3|1800|Damage type|Set to|Purrfect|Hissy Fit
+Tack|2|1|200|Attacks per second|Multiply by|1.25|Extra Jumpy
+Tack|2|2|300|Attacks per second|Multiply by|1.33|Twitchy Tail
+Tack|2|3|3000|Special|||Scaredy Cat
+Tack|3|1|150|Range|Add|1|Big Floof
+Tack|3|2|250|Range|Add|1|Long Whiskers
+Tack|3|3|700|Range|Add|1|Porcupine
+Ice|1|1|200|Freeze time|Multiply by|1.5|Cold Snap
+Ice|1|2|350|Special|||Permafrost
+Ice|1|3|1500|Special|||Blizzard
+Ice|2|1|200|Attacks per second|Multiply by|1.25|Runny Nose
+Ice|2|2|300|Attacks per second|Multiply by|1.33|Hay Fever
+Ice|2|3|1200|Special|||Sneezing Fit
+Ice|3|1|150|Range|Add|1|Big Sneeze
+Ice|3|2|250|Range|Add|1|Bigger Sneeze
+Ice|3|3|800|Range|Add|1|Snow Globe
+Glue|1|1|150|Slow|Set to|0.25|Sticky Glue
+Glue|1|2|300|Slow|Set to|0.5|Stickier Glue
+Glue|1|3|1200|Slow|Set to|0.75|Superglue
+Glue|2|1|150|Attacks per second|Multiply by|1.25|Quick Squirt
+Glue|2|2|250|Attacks per second|Multiply by|1.33|Rapid Squirt
+Glue|2|3|1000|Special|||Glue Hose
+Glue|3|1|100|Range|Add|1|Long Squirt
+Glue|3|2|200|Range|Add|1|Longer Squirt
+Glue|3|3|700|Range|Add|1|Glue Puddle
+Cannon|1|1|300|Blast radius|Multiply by|1.25|Bigger Bombs
+Cannon|1|2|500|Layers per hit|Set to|2|Heavy Bombs
+Cannon|1|3|2000|Layers per hit|Set to|3|Mega Bombs
+Cannon|2|1|250|Attacks per second|Multiply by|1.25|Short Fuse
+Cannon|2|2|400|Attacks per second|Multiply by|1.25|Shorter Fuse
+Cannon|2|3|1500|Special|||Double Barrel
+Cannon|3|1|200|Range|Add|1|Bomb Toss
+Cannon|3|2|300|Range|Add|1|Long Toss
+Cannon|3|3|800|Range|Add|1|Rocket Paws
+Wizard|1|1|250|Pierce|Set to|3|Arcane Bolt
+Wizard|1|2|500|Layers per hit|Set to|2|Fire Bolt
+Wizard|1|3|2000|Special|||Catnip Fireball
+Wizard|2|1|250|Attacks per second|Multiply by|1.25|Quick Casting
+Wizard|2|2|400|Attacks per second|Multiply by|1.33|Quicker Casting
+Wizard|2|3|1800|Special|||Brat Tamer
+Wizard|3|1|200|Range|Add|1|Long Staff
+Wizard|3|2|300|Range|Add|1|Longer Staff
+Wizard|3|3|800|Range|Add|1|Crystal Ball
+Sniper|1|1|350|Layers per hit|Set to|3|Choc-Chip
+Sniper|1|2|600|Layers per hit|Set to|6|Double Choc
+Sniper|1|3|2500|Layers per hit, Damage type|Set to|9, Purrfect|One Tough Cookie
+Sniper|2|1|250|Attacks per second|Multiply by|1.25|Sugar Rush
+Sniper|2|2|400|Attacks per second|Multiply by|1.25|Sprinkles
+Sniper|2|3|2500|Attacks per second|Multiply by|2|Sweetheart Spree
+Sniper|3|1|300|Bounces|Set to|1|Ricochet
+Sniper|3|2|500|Bounces|Set to|2|Double Ricochet
+Sniper|3|3|1500|Special|||Crumb Shot
+Ninja|1|1|250|Pierce|Set to|4|Sharp Shurikens
+Ninja|1|2|450|Layers per hit|Set to|2|Steel Shurikens
+Ninja|1|3|1800|Special|||Flash Bomb
+Ninja|2|1|250|Attacks per second|Multiply by|1.25|Ninja Discipline
+Ninja|2|2|400|Attacks per second|Multiply by|1.33|Quick Hands
+Ninja|2|3|2500|Special|||Shadow Clone
+Ninja|3|1|200|Range|Add|1|Long Arm
+Ninja|3|2|300|Range|Add|1|Longer Arm
+Ninja|3|3|800|Range|Add|1|Seeking Shurikens
+Village|1|1|500|Special|||Sharper Supplies
+Village|1|2|1500|Money from pops|Multiply by|2|Treat Jar
+Village|1|3|4000|Money from pops|Multiply by|3|Fish Market
+Village|2|1|500|Special|||Catnip
+Village|2|2|1000|Special|||Radar Whiskers
+Village|2|3|3000|Special|||Catnip Party
+Village|3|1|300|Special|||Lookout Post
+Village|3|2|500|Range|Add|1|Bigger Village
+Village|3|3|1500|Range|Add|1|Town Square
+Super|1|1|1500|Pierce|Set to|3|Laser Eyes
+Super|1|2|3500|Layers per hit|Set to|2|Plasma Eyes
+Super|1|3|15000|Special|||Sun Cat
+Super|2|1|1500|Attacks per second|Multiply by|1.25|Super Reflexes
+Super|2|2|2500|Attacks per second|Multiply by|1.25|Hyper Reflexes
+Super|2|3|10000|Special|||Robo Cat
+Super|3|1|1000|Range|Add|1|Super Sight
+Super|3|2|1500|Range|Add|1|Far Sight
+Super|3|3|3000|Range|Add|1|X-Ray Vision

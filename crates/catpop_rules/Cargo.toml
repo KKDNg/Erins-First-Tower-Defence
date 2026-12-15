@@ -1,0 +1,8 @@
+[package]
+name = "catpop_rules"
+version = "0.1.0"
+edition = "2024"
+description = "The redesign's game rules (ten cats, three upgrade paths, Fish Blimps, camo, 100 rounds), read from the design sheet's exports in data/v2. Used by the balance bot until the web and PC games switch over."
+
+[dependencies]
+catpop_core = { path = "../catpop_core" }

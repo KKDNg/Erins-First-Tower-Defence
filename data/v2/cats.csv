@@ -1,0 +1,14 @@
+# Exported from the Towers tab of the design sheet (redesign: ten cats).
+# range = cells beyond the edge of the cat's tile; aps = attacks per second;
+# damage = layers per hit; pierce = bloons per attack; tile = footprint in cells.
+cat,cost,range,aps,freeze_s,blast,damage,pierce,type,camo,tile
+Dart,250,2,1.33,,,1,1,Physical,false,3
+Tack,325,1,0.67,,,1,1,Physical,false,2
+Ice,300,1,0.4,1.25,,,,Stall,false,2
+Glue,300,2,0.83,,,,1,Stall,false,2
+Cannon,500,2,0.67,,1.5,1,,Magical,false,2
+Wizard,450,2,1.0,,,1,2,Magical,false,2
+Sniper,400,99,0.56,,,2,1,Physical,true,2
+Ninja,500,2,1.67,,,1,2,Physical,true,1
+Village,1000,1,,,,,,Support,false,2
+Super,4000,3,6.67,,,1,1,Purrfect,false,2
