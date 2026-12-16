@@ -62,6 +62,7 @@ fn builds() -> Vec<[u8; 3]> {
 }
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("spots") { spot_counts(); return; }
     println!("cat      build  cost   crowd/s  per$1k   blimp/s  per$1k");
     for k in Kind::ALL {
         if matches!(k, Kind::Ice | Kind::Glue | Kind::Village) {
@@ -72,5 +73,14 @@ fn main() {
             let (blimp, _) = test(k, b, "Red Fish Blimp", 4, 15.0).unwrap_or((0.0, cost));
             println!("{:8} {}{}{}  {:5}  {:7.1}  {:6.2}  {:7.1}  {:6.2}", k.name(), b[0], b[1], b[2], cost, crowd, crowd / cost as f32 * 1000.0, blimp, blimp / cost as f32 * 1000.0);
         }
+    }
+}
+
+#[allow(dead_code)]
+fn spot_counts() {
+    let g = Game::default();
+    let bot = Bot::new(&g, &Kind::ALL);
+    for k in Kind::ALL {
+        eprintln!("{:8} {} spots, best cover {:.2}", k.name(), bot.spots[k.i()].len(), bot.spots[k.i()].first().map_or(0.0, |s| s.0));
     }
 }

@@ -2,13 +2,13 @@
 # range = cells beyond the edge of the cat's tile; aps = Speed (attacks per second); freeze_s = Stall Duration;
 # slow = share of speed a stall takes away (Ice 1 = a full stop, Glue 0.5); damage = layers per hit; pierce = bloons per attack; tile = footprint in cells.
 cat,cost,range,aps,freeze_s,slow,blast,damage,pierce,type,camo,tile
-Dart,250,2,1.5,,,,1,1,Physical,false,3
-Tack,325,1,1.0,,,,1,1,Physical,false,2
-Ice,350,1,0.5,0.5,1,,,6,Stall,false,2
-Glue,375,2,1.0,0.5,0.5,,,1,Stall,false,2
-Cannon,500,2,1.0,,,1.5,1,,Magical,false,2
-Wizard,550,2,1.0,,,,1,2,Magical,false,2
-Sniper,600,99,0.5,,,,2,1,Physical,false,2
-Ninja,650,2,1.5,,,,1,2,Physical,true,1
-Village,1000,1,,,,,,,Support,false,2
+Dart,200,2,1.5,,,,1,1,Physical,false,3
+Tack,725,1,1.0,,,,1,1,Physical,false,2
+Ice,750,1,0.5,0.5,1,,,6,Stall,false,2
+Glue,775,2,1.0,0.5,0.5,,,1,Stall,false,2
+Cannon,850,2,1.0,,,1.5,1,,Magical,false,2
+Wizard,875,2,1.0,,,,1,2,Magical,false,2
+Sniper,900,99,0.5,,,,2,1,Physical,false,2
+Ninja,2025,2,1.5,,,,1,2,Physical,true,1
+Village,2100,1,,,,,,,Support,false,2
 Super,4000,5,5.0,,,,1,1,Purr-fect,false,2

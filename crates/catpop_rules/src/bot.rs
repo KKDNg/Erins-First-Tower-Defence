@@ -39,6 +39,8 @@ enum Action {
     Place(Kind, GridPos, u8, u8),
     /// `n` more tiers on `path`.
     Upgrade(u32, u8, u8),
+    /// Sell a Dart Cat and put a Ninja Cat in its place, with `n` tiers on `path`.
+    Swap(u32, u8, u8),
 }
 
 pub struct Bot {
@@ -65,6 +67,16 @@ impl Bot {
                     }
                 }
             }
+            // The owner's strategy: edges are for Snipers only; Tack, Ice
+            // and Cannon go at U-bends; everything else fills the middle.
+            v.retain(|&(_, at)| {
+                let edge = at.x == 0 || at.y == 0 || at.x + n >= g.map.width || at.y + n >= g.map.height;
+                match k {
+                    Kind::Sniper => edge,
+                    Kind::Tack | Kind::Ice | Kind::Cannon => !edge && legs(g, (at.x as f32 + h, at.y as f32 + h), r.max(1.5) + 0.5) >= 2,
+                    _ => !edge,
+                }
+            });
             v.sort_by(|a, b| b.0.total_cmp(&a.0));
             spots[k.i()] = v;
         }
@@ -142,6 +154,16 @@ impl Bot {
                 (cats.len() - 1, path, n, g.data.base(k).cost)
             }
             Action::Upgrade(id, path, n) => (cats.iter().position(|c| c.id == id)?, path, n, 0),
+            Action::Swap(id, path, n) => {
+                let j = cats.iter().position(|c| c.id == id)?;
+                let old = cats.remove(j);
+                let at = GridPos::new(old.at.x + 1, old.at.y + 1);
+                cats.push(new_cat(Kind::Ninja, at, g.data.eff(Kind::Ninja, [0; 3])));
+                // selling pays back everything spent on the Dart
+                let refund = old.spent;
+                let base = g.data.base(Kind::Ninja).cost;
+                (cats.len() - 1, path, n, base.saturating_sub(refund).max(50))
+            }
         };
         for _ in 0..n {
             let c = &mut cats[i];
@@ -198,6 +220,16 @@ impl Bot {
                 }
             }
         }
+        if self.kinds.contains(&Kind::Ninja) {
+            for c in g.cats.iter().filter(|c| c.kind == Kind::Dart) {
+                for (path, n) in [(1u8, 0u8), (1, 1), (1, 2), (2, 1), (2, 2), (3, 1), (3, 2)] {
+                    let a = Action::Swap(c.id, path, n);
+                    if let Some((cats, cost)) = Self::try_action(g, a) {
+                        options.push(((Self::score(g, &cats, &need) - now) / cost as f32, cost, a));
+                    }
+                }
+            }
+        }
         options.retain(|o| o.0 > 0.0);
         if std::env::var("BOT_DEBUG").ok().and_then(|v| v.parse::<usize>().ok()) == Some(g.round) {
             let mut o = options.clone();
@@ -230,6 +262,16 @@ impl Bot {
                     None => false,
                 },
                 Action::Upgrade(id, path, n) => (0..n).all(|_| g.upgrade(id, path)),
+                Action::Swap(id, path, n) => {
+                    let at = g.cats.iter().find(|c| c.id == id).map(|c| GridPos::new(c.at.x + 1, c.at.y + 1));
+                    match at {
+                        Some(at) if g.sell(id) => match g.place(Kind::Ninja, at) {
+                            Some(nid) => (0..n).all(|_| g.upgrade(nid, path)),
+                            None => false,
+                        },
+                        _ => false,
+                    }
+                }
             };
             if !ok {
                 return;
@@ -252,6 +294,22 @@ thread_local! {
 fn cover_cached(g: &Game, c: &Cat, r: f32) -> f32 {
     let key = (c.at.x, c.at.y, c.kind.i(), r.to_bits());
     COVER.with(|m| *m.borrow_mut().entry(key).or_insert_with(|| cover(g, c.centre(g.tile(c.kind)), r, c.kind)))
+}
+
+/// How many separate stretches of track pass within `r` of a point: 2 or
+/// more means a U-bend (the track comes back past the same spot).
+fn legs(g: &Game, c: (f32, f32), r: f32) -> u32 {
+    let mut n = 0;
+    let mut last: Option<usize> = None;
+    for (i, p) in g.pts.iter().enumerate() {
+        if (p.0 - c.0).hypot(p.1 - c.1) <= r {
+            if last.map_or(true, |l| i > l + 3) {
+                n += 1;
+            }
+            last = Some(i);
+        }
+    }
+    n
 }
 
 /// How much of the track a cat covers, 0 to 1.
