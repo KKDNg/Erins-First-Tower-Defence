@@ -2,7 +2,7 @@
 
 A personal Bloons TD remake, with cats in place of monkeys. It started from Bloons TD 1 and now borrows from the whole series.
 
-Play it in a browser: https://kkdng.github.io/BTD1--Cats/
+Play it in a browser: https://kkdng.github.io/Erins-First-Tower-Defence/
 
 ## Layout
 
