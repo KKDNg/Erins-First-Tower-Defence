@@ -767,6 +767,6 @@ mod tests {
         for _ in 0..3 {
             g.place(Kind::Dart, spot(&g, Kind::Dart)).unwrap();
         }
-        assert_eq!(g.play_round().lives_lost, 27);
+        assert_eq!(g.play_round().lives_lost, 3 * 15);
     }
 }

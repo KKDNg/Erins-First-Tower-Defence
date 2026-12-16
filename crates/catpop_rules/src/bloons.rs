@@ -77,11 +77,11 @@ pub fn hits(t: usize) -> u32 {
 /// What it pops into. The first child carries on as the same bloon.
 pub fn children(t: usize) -> &'static [usize] {
     const C: [&[usize]; N] = [
-        &[], &[0], &[1], &[2], &[3], &[4], &[5], &[6], &[7],
+        &[], &[0], &[1], &[2], &[3], &[4], &[5], &[6, 6], &[6, 6],
         &[6, 5, 4, 3, 2, 1, 0],
         &[9; 10],
         &[10; 10],
-        &[11], &[12], &[13], &[14], &[15], &[16], &[17], &[18],
+        &[11], &[12], &[13], &[14], &[15], &[16], &[17, 17], &[17, 17],
         &[17, 16, 15, 14, 13, 12, 11],
     ];
     C[t]
@@ -125,11 +125,14 @@ mod tests {
     use super::*;
     #[test]
     fn matches_the_bloons_tab() {
+        assert_eq!(layers(7), 15);
+        assert_eq!(layers(8), 15);
         assert_eq!(layers(RAINBOW), 29);
         assert_eq!(layers(CERAMIC), 300);
-        assert_eq!(layers(FISH), 3025);
+        assert_eq!(layers(FISH), 3100);
+        assert_eq!(layers(FISH + 7), 100 + 2 * 3800);
+        assert_eq!(layers(FISH + 9), 24400);
         assert_eq!(cash(CERAMIC), 300);
-        assert_eq!(lives(FISH), 3025);
         assert!((speed(N - 1) - 4.0).abs() < 1e-5);
         assert!((speed(FISH) - 2.0).abs() < 1e-5);
     }
