@@ -5,6 +5,7 @@
 pub const N: usize = 21;
 pub const BLACK: usize = 7;
 pub const WHITE: usize = 8;
+pub const VIOLET: usize = 6;
 pub const RAINBOW: usize = 9;
 pub const CERAMIC: usize = 10;
 pub const FISH: usize = 11;
@@ -79,8 +80,8 @@ pub fn children(t: usize) -> &'static [usize] {
     const C: [&[usize]; N] = [
         &[], &[0], &[1], &[2], &[3], &[4], &[5], &[6, 6], &[6, 6],
         &[6, 5, 4, 3, 2, 1, 0],
-        &[9; 10],
-        &[10; 10],
+        &[9; 5],
+        &[10; 5],
         &[11], &[12], &[13], &[14], &[15], &[16], &[17, 17], &[17, 17],
         &[17, 16, 15, 14, 13, 12, 11],
     ];
@@ -102,9 +103,10 @@ pub fn cash(t: usize) -> u32 {
     layers(t)
 }
 
-/// A Regrow bloon grows back one tier at a time, up to where it started.
+/// A Regrow bloon grows back one tier at a time, up to where it started,
+/// and never past Violet.
 pub fn grows_into(t: usize) -> Option<usize> {
-    (t <= RAINBOW).then_some(t + 1)
+    (t < VIOLET).then_some(t + 1)
 }
 
 /// Black (and the Black Fish Blimp) shrug off Magical; White (and its
@@ -128,11 +130,12 @@ mod tests {
         assert_eq!(layers(7), 15);
         assert_eq!(layers(8), 15);
         assert_eq!(layers(RAINBOW), 29);
-        assert_eq!(layers(CERAMIC), 300);
-        assert_eq!(layers(FISH), 3100);
-        assert_eq!(layers(FISH + 7), 100 + 2 * 3800);
-        assert_eq!(layers(FISH + 9), 24400);
-        assert_eq!(cash(CERAMIC), 300);
+        assert_eq!(layers(CERAMIC), 155);
+        assert_eq!(layers(FISH), 875);
+        assert_eq!(layers(FISH + 6), 1475);
+        assert_eq!(layers(FISH + 7), 3050);
+        assert_eq!(layers(FISH + 9), 8325);
+        assert_eq!(grows_into(VIOLET), None);
         assert!((speed(N - 1) - 4.0).abs() < 1e-5);
         assert!((speed(FISH) - 2.0).abs() < 1e-5);
     }
