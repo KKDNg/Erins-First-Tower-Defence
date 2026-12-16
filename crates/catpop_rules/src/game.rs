@@ -739,7 +739,7 @@ mod tests {
         g.place(Kind::Dart, spot(&g, Kind::Dart)).unwrap();
         let r = g.play_round();
         assert_eq!(r.lives_lost, 0, "{r:?}");
-        assert_eq!(r.cash, 12);
+        assert_eq!(r.cash, 20); // round 1: 20 Reds, like BTD5
     }
 
     #[test]
