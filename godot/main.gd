@@ -1,5 +1,5 @@
 extends Node2D
-## BTD1--Cats: draws the game and handles input. All rules live in Rust
+## EFTD (Erin's First Tower Defence): draws the game and handles input. All rules live in Rust
 ## (CatGame, from the catpop_godot extension); this script only draws state
 ## and forwards taps.
 

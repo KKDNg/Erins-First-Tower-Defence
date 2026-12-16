@@ -31,7 +31,7 @@ jobs:
         run: |
           mkdir -p godot/bin
           cp target/release/catpop_godot.dll godot/bin/catpop_godot.dll
-          git config user.name "BTD1--Cats build"
+          git config user.name "EFTD build"
           git config user.email "build@localhost"
           git add godot/bin/catpop_godot.dll
           if git diff --cached --quiet; then echo "DLL unchanged"; exit 0; fi

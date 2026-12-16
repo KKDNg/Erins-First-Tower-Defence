@@ -1,4 +1,4 @@
-# BTD1--Cats
+# EFTD: Erin's First Tower Defence
 
 A personal Bloons TD remake, with cats in place of monkeys. It started from Bloons TD 1 and now borrows from the whole series.
 
@@ -34,7 +34,7 @@ cargo test
 ## Play it (Windows)
 
 1. Put Godot 4.6 at `..\Godot\Godot_v4.6-stable_win64.exe` (next to this folder).
-2. Double-click **Play BTD1--Cats.bat**. The first run takes a few extra seconds.
+2. Double-click **Play EFTD.bat**. The first run takes a few extra seconds.
 
 **Edit in Godot.bat** opens the project in the Godot editor.
 

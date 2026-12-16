@@ -1,4 +1,4 @@
-//! Balance bot: a simple computer player for BTD1--Cats.
+//! Balance bot: a simple computer player for EFTD.
 //!
 //! It is not a great player, just a sensible one. Before each round (and
 //! every couple of seconds during it) it spends its money on whatever gives

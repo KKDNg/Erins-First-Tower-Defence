@@ -31,7 +31,7 @@ jobs:
         run: |
           cp target/wasm32-unknown-unknown/release/catpop_wasm.wasm web/catpop.wasm
           ls -la web/catpop.wasm
-          git config user.name "BTD1--Cats build"
+          git config user.name "EFTD build"
           git config user.email "build@localhost"
           git add web/catpop.wasm
           if git diff --cached --quiet; then echo "wasm unchanged"; exit 0; fi
