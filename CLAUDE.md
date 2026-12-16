@@ -1,0 +1,31 @@
+# EFTD (Erin's First Tower Defence)
+
+A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules in Rust, front ends on the web and in Godot.
+
+## Where things are
+- `crates/catpop_rules`: the redesign's rules (10 cats, 100 rounds) and the balance bot (`bin/balance.rs`, `bin/lab.rs`).
+- `crates/catpop_web` → `web/v2/` (eftd.wasm + index.html): the redesign web game, live at /v2/.
+- `crates/catpop_core` + `catpop_wasm` → `web/index.html`: the old live game. `crates/catpop_godot` + `godot/`: PC game.
+- `data/v2/*.csv`: exported from the "EFTD Reference" sheet (Claude Docs). Rounds and data compile in, so rebuild after editing.
+- WebAssembly can't be built here; CI (`web-build.yml`) builds it and commits the .wasm files. Pull after pushing.
+
+## Commands (quiet versions)
+- Build rules: `cargo build -q --release -p catpop_rules`
+- Tests: `cargo test -q -p catpop_rules -p catpop_web 2>&1 | grep -E "test result|panicked|error"`
+- Bot: `./target/release/balance report 2>&1 | tail -3` (money column is after the round's income)
+- CI: `gh run list -R KKDNg/erins-first-tower-defence -L 3`
+
+## Standing rules
+- Push to GitHub after every prompt that changes the game (skill: ship); say "nothing to push" otherwise.
+- End every message with a "Still To Do" list.
+- Lives stay at 2323. One mode. No music, pause button, keyboard shortcuts, retry-the-round or checkpoints.
+- Secret messages: comments 1-50 start with their Leading Word; 51-99 end with their Trailing Word; round 100 is "Say yes. :)". Never invent letters or words: ask.
+- No song lyrics. Upgrade descriptions are qualitative and silly.
+- Title Case for labels (small words too, unit letters like "(s)" stay lowercase); sentences end with a full stop. Numbers have no commas.
+- Every screenshot shown to the owner has the layout grid on (`?grid=1`; skill: screenshots). The grid is never shown to players.
+- Balance by changing prices, not stats. Cheaper cats are the better deals; each shop cat costs more than the one before; tier 3 is the dearest on its path; no upgrade beats a fresh copy of the cat.
+- Ask critical questions and suggest improvements. Ask when unsure.
+- Noisy jobs (bot runs, CI logs, long test output) go to the `log-reader` helper agent, which returns only the answer.
+
+## Compact instructions
+When compacting, keep: the owner's latest requests and answers, open questions, the Still To Do list, the last pushed commit, and any file paths or numbers still being worked on. Drop: tool output, screenshots already reviewed, and finished steps.
