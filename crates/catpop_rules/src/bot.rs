@@ -91,9 +91,15 @@ impl Bot {
     /// What the next few rounds need from each pool, in layers per second.
     fn needs(g: &Game) -> [f32; POOLS] {
         let mut need = [0.0f32; POOLS];
-        for r in g.rounds.iter().skip(g.round).take(3) {
+        // Crowds: the next 3 rounds. Bloons only some cats can pop (Black,
+        // White, camo, Ceramics, Fish Blimps): the next 6, so the right cats
+        // are in place before those rounds arrive.
+        for (i, r) in g.rounds.iter().skip(g.round).take(6).enumerate() {
             let n = round_needs(r);
             for k in 0..POOLS {
+                if k == 0 && i >= 3 {
+                    continue;
+                }
                 need[k] = need[k].max(n[k]);
             }
         }

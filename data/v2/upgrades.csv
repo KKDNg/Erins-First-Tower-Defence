@@ -1,15 +1,15 @@
 # Exported from the Upgrades tab of the design sheet (16 Dec: path 1 damage-pierce-damage, path 2 speed-pierce-speed, path 3 range-pierce-unique).
 # Up to two stats per upgrade. A number is added to the stat; a word (Purr-fect, Yes) sets it. Specials are built into the rules by slot (cat, path, tier), so names can change.
 cat|path|tier|stat1|value1|stat2|value2|cost|name
-Dart|1|1|Damage|1|||150|Chonky Paws
-Dart|1|2|Pierce|1|||225|Lasagna Lunch
-Dart|1|3|Damage|1|||350|Absolute Unit
+Dart|1|1|Damage|1|||100|Chonky Paws
+Dart|1|2|Pierce|1|||200|Lasagna Lunch
+Dart|1|3|Damage|1|||300|Absolute Unit
 Dart|2|1|Speed|0.5|||50|One Brain Cell
 Dart|2|2|Pierce|1|||150|Bench Sweep
-Dart|2|3|Speed|0.5|||225|3 A.M. Zoomies
+Dart|2|3|Speed|0.5|||250|3 A.M. Zoomies
 Dart|3|1|Range|1|||50|Window Perch
 Dart|3|2|Pierce|1|||150|Belly Flop
-Dart|3|3|Special||||925|Orange Hairball
+Dart|3|3|Special||||900|Orange Hairball
 Tack|1|1|Damage|1|||700|Sharpened Pencils
 Tack|1|2|Pierce|1|||750|Drawing Pins
 Tack|1|3|Damage|1|||1125|Compass Point
@@ -61,12 +61,12 @@ Sniper|1|3|Damage|1|||525|White Chip Macadamia
 Sniper|2|1|Speed|0.5|||700|Warm From The Oven
 Sniper|2|2|Speed|0.5|||750|Meal Deal
 Sniper|2|3|Bounces|2|||4675|Raspberry Cheesecake
-Sniper|3|1|Camo Detection|Yes|||175|Oatmeal Raisin
+Sniper|3|1|Camo Detection|Yes|||100|Oatmeal Raisin
 Sniper|3|2|Damage Type|Purr-fect|||900|Rainbow Candy
 Sniper|3|3|Special||||2250|Footlong Cookie
-Ninja|1|1|Damage|1|||1500|Anbu Training
-Ninja|1|2|Pierce|1|||1425|Shadow Shuriken
-Ninja|1|3|Damage|1|||2575|Amaterasu
+Ninja|1|1|Damage|1|||1000|Anbu Training
+Ninja|1|2|Pierce|1|||1500|Shadow Shuriken
+Ninja|1|3|Damage|1|||2500|Amaterasu
 Ninja|2|1|Speed|1|||1000|Crow Clone
 Ninja|2|2|Pierce|1|||1200|Fireball Jutsu
 Ninja|2|3|Speed|1|||1900|Body Flicker
