@@ -8,7 +8,12 @@ use crate::rounds::{self, Round};
 use catpop_core::{maps::TRACK_1, GridPos, Map};
 
 pub const DT: f32 = 1.0 / 30.0;
-pub const START_MONEY: u64 = 650;
+pub const START_MONEY: u64 = 1000;
+
+/// Money for clearing a round: $200 after round 1, $2 less each round after.
+pub fn round_bonus(round: u32) -> u64 {
+    202u64.saturating_sub(2 * round as u64)
+}
 pub const START_LIVES: i64 = 2323;
 const THAW_GUARD_S: f32 = 0.5;
 const REGROW_S: f32 = 3.0;
@@ -113,7 +118,7 @@ impl Game {
         let pts: Vec<(f32, f32)> = map.route.iter().map(|p| (p.x as f32 + 0.5, p.y as f32 + 0.5)).collect();
         let len = pts.len() as f32;
         Game {
-            data, map, pts, len, rounds, round: 0, money: START_MONEY, lives: START_LIVES,
+            data, map, pts, len, rounds, round: 0, money: std::env::var("START").ok().and_then(|v| v.parse().ok()).unwrap_or(START_MONEY), lives: START_LIVES,
             cats: vec![], bloons: vec![], born: vec![], next_id: 1, clock: 0.0, payer: (0, 1.0, 0), frac: 0.0,
         }
     }
@@ -255,7 +260,7 @@ impl Game {
         let cash = self.money - money0;
         self.round += 1;
         if self.lives > 0 {
-            self.money += 101u64.saturating_sub(r.number as u64);
+            self.money += round_bonus(r.number);
             // Tip Jar: each Village pays after every round
             self.money += self.cats.iter().filter(|c| c.kind == Kind::Village).map(|c| c.eff.round_pay as u64).sum::<u64>();
         }

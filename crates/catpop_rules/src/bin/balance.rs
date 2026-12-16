@@ -43,7 +43,12 @@ fn clean(g: &Game, r: &Round) -> bool {
 fn main() {
     let mode = std::env::args().nth(1).unwrap_or_else(|| "report".into());
     let mut g = Game::default();
-    let bot = Bot::new(&g, &KINDS);
+    let mut kinds = KINDS.to_vec();
+    // Testing switch: BOT_VILLAGE=1 lets the bot use Villages too.
+    if std::env::var("BOT_VILLAGE").is_ok() {
+        kinds.push(Kind::Village);
+    }
+    let bot = Bot::new(&g, &kinds);
     println!("round  lost  lives  money cats  secs  scale  build");
     if mode == "size" {
         let draft = catpop_rules::rounds::parse(&std::fs::read_to_string("data/v2/rounds_draft.csv").unwrap());

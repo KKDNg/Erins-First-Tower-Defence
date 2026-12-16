@@ -87,12 +87,16 @@ impl Data {
                 .map(move |l| l.split(sep).map(str::trim).collect::<Vec<_>>())
         };
         let num = |s: &str, d: f32| s.parse::<f32>().unwrap_or(d);
+        // Testing switch: PRICE_SCALE=0.6 scales every price.
+        let scale: f32 = std::env::var("PRICE_SCALE").ok().and_then(|v| v.parse().ok()).unwrap_or(1.0);
+        let sc = |c: u32| ((c as f32 * scale / 25.0).round() * 25.0).max(25.0) as u32;
         let mut base = vec![];
         for f in rows(CATS_CSV, ',') {
             let k = Kind::parse(f[0]).expect("unknown cat");
             assert_eq!(k.i(), base.len(), "cats.csv must follow the Towers tab order");
             base.push(Base {
-                cost: f[1].parse().unwrap(),
+                // Testing switch: PRICE_Ninja=1200 and so on.
+                cost: std::env::var(format!("PRICE_{}", f[0])).ok().and_then(|v| v.parse().ok()).unwrap_or_else(|| sc(f[1].parse().unwrap())),
                 range: num(f[2], 0.0),
                 aps: num(f[3], 0.0),
                 freeze_s: num(f[4], 0.0),
@@ -118,7 +122,7 @@ impl Data {
                     stat: join(f[3], f[5]),
                     change: join("Add", "Add"),
                     value: join(f[4], f[6]),
-                    cost: f[7].parse().unwrap(),
+                    cost: sc(f[7].parse().unwrap()),
                     name: f[8].into(),
                 }
             })

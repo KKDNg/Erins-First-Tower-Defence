@@ -241,11 +241,12 @@ impl Bot {
         }
         let best = options.iter().cloned().max_by(|a, b| a.0.total_cmp(&b.0))?;
         let affordable = options.iter().cloned().filter(|o| o.1 as u64 <= g.money).max_by(|a, b| a.0.total_cmp(&b.0));
-        // Save up for the best thing, unless it's far off and something
-        // nearly as good can be had now.
-        let save = std::env::var("BOT_SAVE").ok().and_then(|v| v.parse::<f32>().ok()).unwrap_or(0.9);
+        // Save up for the best thing if two rounds of income will cover it;
+        // otherwise buy the best thing that's affordable now.
+        let income: u64 = g.rounds.iter().skip(g.round).take(2).map(|r| r.layers() + crate::game::round_bonus(r.number)).sum();
         match affordable {
-            Some(n) if best.1 as u64 > g.money * 6 + 600 || n.0 >= best.0 * save => Some((n.2, n.1)),
+            Some(n) if n.1 == best.1 && n.0 == best.0 => Some((n.2, n.1)),
+            Some(n) if best.1 as u64 > g.money + income => Some((n.2, n.1)),
             _ => Some((best.2, best.1)),
         }
     }
