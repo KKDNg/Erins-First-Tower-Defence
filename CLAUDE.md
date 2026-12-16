@@ -4,8 +4,8 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 
 ## Where things are
 - `crates/catpop_rules`: the redesign's rules (10 cats, 100 rounds) and the balance bot (`bin/balance.rs`, `bin/lab.rs`).
-- `crates/catpop_web` → `web/v2/` (eftd.wasm + index.html): the redesign web game, live at /v2/.
-- `crates/catpop_core` + `catpop_wasm` → `web/index.html`: the old live game. `crates/catpop_godot` + `godot/`: PC game.
+- `crates/catpop_web` → `web/` (index.html + eftd.wasm): the web game, live at https://kkdng.github.io/Erins-First-Tower-Defence/ (one address; new versions replace it, no /v2/).
+- `crates/catpop_core`: the old rules, still used by the PC game (`crates/catpop_godot` + `godot/`) until it's rebuilt on catpop_rules.
 - `data/v2/*.csv`: exported from the "EFTD Reference" sheet (Claude Docs). Rounds and data compile in, so rebuild after editing.
 - WebAssembly can't be built here; CI (`web-build.yml`) builds it and commits the .wasm files. Pull after pushing.
 

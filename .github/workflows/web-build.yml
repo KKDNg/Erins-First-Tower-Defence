@@ -1,13 +1,12 @@
 name: Build web game
 
-# Compiles the Rust game rules to WebAssembly and commits web/catpop.wasm,
+# Compiles the Rust game rules (catpop_web) to WebAssembly and commits web/eftd.wasm,
 # so web/index.html is a complete playable page.
 on:
   push:
     branches: [main]
     paths:
       - "crates/catpop_core/**"
-      - "crates/catpop_wasm/**"
       - "crates/catpop_rules/**"
       - "crates/catpop_web/**"
       - "data/**"
@@ -28,16 +27,14 @@ jobs:
         with:
           targets: wasm32-unknown-unknown
       - name: Build WebAssembly
-        run: cargo build --release -p catpop_wasm -p catpop_web --target wasm32-unknown-unknown
-      - name: Commit catpop.wasm
+        run: cargo build --release -p catpop_web --target wasm32-unknown-unknown
+      - name: Commit eftd.wasm
         run: |
-          cp target/wasm32-unknown-unknown/release/catpop_wasm.wasm web/catpop.wasm
-          mkdir -p web/v2
-          cp target/wasm32-unknown-unknown/release/catpop_web.wasm web/v2/eftd.wasm
-          ls -la web/catpop.wasm web/v2/eftd.wasm
+          cp target/wasm32-unknown-unknown/release/catpop_web.wasm web/eftd.wasm
+          ls -la web/eftd.wasm
           git config user.name "EFTD build"
           git config user.email "build@localhost"
-          git add web/catpop.wasm web/v2/eftd.wasm
+          git add web/eftd.wasm
           if git diff --cached --quiet; then echo "wasm unchanged"; exit 0; fi
           git commit -m "Build web game [skip ci]"
           for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && exit 0; sleep 5; done

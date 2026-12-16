@@ -3,1581 +3,865 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Bloons TD Clone</title>
-<!-- Added to a phone's home screen, the game opens full screen with no browser bars -->
+<title>Erin's First Tower Defence</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Cats vs. Bloons">
 <meta name="theme-color" content="#7FA65A">
 <style>
-html,body{margin:0;height:100%;background:#7FA65A;overflow:hidden;touch-action:none;font-family:system-ui,sans-serif}
-canvas{display:block;margin:0 auto}
-/* phones held upright: the game is drawn turned sideways to fill the screen */
-canvas.turned{position:fixed;left:50%;top:50%;margin:0;transform:translate(-50%,-50%) rotate(90deg)}
+/* Atkinson Hyperlegible Next and Mono (SIL Open Font License, fonts/OFL.txt), served with the game */
+@font-face{font-family:"Atkinson Hyperlegible Next";src:url(fonts/AtkinsonHyperlegibleNext.ttf) format("truetype");font-weight:200 800;font-display:swap}
+@font-face{font-family:"Atkinson Hyperlegible Mono";src:url(fonts/AtkinsonHyperlegibleMono.ttf) format("truetype");font-weight:200 800;font-display:swap}
+html,body{margin:0;height:100%;background:#5E8442;overflow:hidden;touch-action:none;font-family:"Atkinson Hyperlegible Next",system-ui,sans-serif}
+canvas{display:block}
 #msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;text-align:center;padding:20px}
 </style>
 </head>
 <body>
-<canvas id="c" aria-label="Bloons TD Clone"></canvas>
+<canvas id="c" aria-label="Erin's First Tower Defence"></canvas>
 <div id="msg">Loading…</div>
 <script>
-// Web front end for EFTD (Erin's First Tower Defence). Game rules run in Rust (catpop.wasm);
-// this file only draws state and forwards taps, like godot/main.gd.
+// EFTD (Erin's First Tower Defence), redesign. The rules run in Rust (eftd.wasm,
+// built from crates/catpop_web on top of crates/catpop_rules); this page only
+// draws and forwards taps.
+//
+// The screen is a grid of 38 columns x 22 rows of square cells:
+//   rows 1-2, cols 1-32   the bar: Round and Upcoming
+//   rows 3-21, cols 1-32  the map (32 x 19)
+//   row 22, cols 1-32     the comment strip
+//   cols 33-38            the panel: money, lives, Play + Settings, ten 3x3 cat cards
 "use strict";
-const W = 844, CELL = 20, LIFT = 56, TAP_RADIUS = 24;
-// The game is always W wide; its height follows the screen's shape (from a
-// wide phone's 390 up to a squarer browser window's), so it fills the screen.
-let H = 390;
-// Side margins: only as much as the screen needs (a phone's camera cut-out
-// or rounded corners), worked out in resize(). The right rail (money, lives,
-// buttons, shop) is its contents plus that margin; on the left there's only
-// the margin. Round and Upcoming sit in a bar above the map.
-// Round and Upcoming sit in a bar above the map, on every screen. (An older
-// layout with them in a panel on the left is still in the code, unused.)
-let SAFE_L = 8, SAFE_R = 8, RAIL_L = 8, RAIL_R = 130, topBar = true;
-const LEFT_W = 76, RIGHT_W = 122;   // width of each rail's contents
-let barY = 3, barH = 30, stripMax = 46;   // the Round/Upcoming bar above the map; the note strip under it
-const KIND_NAMES = ["Dart","Tack","Ice","Bomb","Super","Sniper","Yarn","Whip"];
-const FUR = ["#EF9F27","#B4B2A9","#E6F1FB","#444441","#F4C0D1","#D9A05B","#CECBF6","#E8D5B5"];
-const DARK = ["#854F0B","#5F5E5A","#185FA5","#2C2C2A","#993556","#7A4A1E","#534AB7","#8A6A3E"];
-const INNER = ["#FAC775","#F1EFE8","#B5D4F4","#888780","#FBEAF0","#F2C98A","#EEEDFE","#F5E9D3"];
-const TIER = ["#E24B4A","#EF9F27","#FAC775","#639922","#378ADD","#534AB7","#D4537E","#2C2C2A","#F1EFE8",
-              "#D4537E","#C4733B","#5B8DB8","#D99A45"];   // ..., Rainbow, Ceramic, Fish Blimp, Dino Nugget
-// The rails sit on the same grid as the map: one row is one map cell tall,
-// starting level with the top of the bar above the map (or the map's top,
-// with the left panel). Each part of a rail takes a whole number of rows;
-// change these to re-lay the rails.
-const LEFT_ROWS = {round: 1, number: 1, upcoming: 1, bloon: 2};   // bloon: rows per upcoming bloon and its count (left panel)
-const RIGHT_ROWS = {money: 1, lives: 1, buttons: 2, cats: 5};    // cats: rows per row of two shop cards
-let showGrid = false;   // G on a keyboard shows the rows, numbered
-const RAIL_ROWS = 19;   // money 1 + lives 1 + buttons 2 + three rows of shop cards 5 each
-const rowH = () => CELL * mapScale, rowY = r => (topBar ? barY : mapOY) + r * rowH(), rowMid = (r, n = 1) => rowY(r) + n * rowH() / 2;
-// With the bar above the map, everything on the left sits on the same rows:
-// the bar takes 2, the map its own height in cells, the note strip 2.
-const BAR_ROWS = 2, STRIP_ROWS = 2, PANEL_COLS = 6;   // the right panel: 6 columns, a card or button every 3
-const layoutRows = () => BAR_ROWS + MH / CELL + STRIP_ROWS;
-const railRows = () => topBar ? layoutRows() : Math.floor((H - mapOY) / rowH());
-const SHOP_COUNT = 6;   // Dart to Sniper; the Yarn Ball and Whip Cats were taken out
-const SNIPER = 5, YARN = 6, WHIP = 7, WHOLE_MAP = 50, STRIP_MAX = 46;   // a range this big means "anywhere": no range circle
-const fullName = k => k === SNIPER ? "Sniper Cookie" : k === YARN ? "Yarn Ball Cat" : `${KIND_NAMES[k]} Cat`;
-const RAINBOW_TIER = 9, CERAMIC_TIER = 10, FISH_TIER = 11, NUGGET_TIER = 12, NUGGET_HITS = 700;
-const CERAMIC_HITS = 10, FISH_HITS = 200;   // must match BloonTier::hits() in bloon.rs
-const INK = "#2C2C2A", PAPER = "#F1EFE8", GREEN = "#1D9E75";
-const GOOSE_WHITE = "#FAFAF7", GOOSE_EDGE = "#8A8880", GOOSE_BEAK = "#EF9F27";
+const VERSION = "dev";
+const COLS = 38, ROWS = 22, MAP_C = 32, MAP_R = 19, MAP_ROW = 2, PANEL = 32;
+const SHOP_ROW = 7;   // first row of cat cards (0-based)
+const FONT = `"Atkinson Hyperlegible Next", system-ui, sans-serif`;
+const MONO = `"Atkinson Hyperlegible Mono", ui-monospace, monospace`;
+const INK = "#2C2C2A", PAPER = "#FBF6EC", PAPER2 = "#F1E9D8", EDGE = "#C9BC9E", ORANGE = "#EF9F27", GREEN = "#1D9E75", RED = "#E24B4A", MUTED = "#8A8478";
+const KIND_NAMES = ["Dart Cat", "Tack Cat", "Ice Cat", "Glue Cat", "Cannon Cat", "Wizard Cat", "Sniper Cookie", "Ninja Cat", "Village", "Super Cat"];
+const DART = 0, TACK = 1, ICE = 2, GLUE = 3, CANNON = 4, WIZARD = 5, SNIPER = 6, NINJA = 7, VILLAGE = 8, SUPER = 9;
+const FUR   = ["#EF9F27", "#B4B2A9", "#E6F1FB", "#F7F1DE", "#9A6A3E", "#CECBF6", "#D9A05B", "#4A4A47", "#F2D2A9", "#F4E3C8"];
+const DARK  = ["#854F0B", "#5F5E5A", "#185FA5", "#A0915E", "#4A2A12", "#534AB7", "#7A4A1E", "#1E1E1C", "#8A6A3E", "#7A5A3A"];
+const INNER = ["#FAC775", "#F1EFE8", "#B5D4F4", "#FFFDF3", "#D9A066", "#EEEDFE", "#F2C98A", "#888780", "#FFF3E0", "#FBEFE0"];
+const DMG_NAMES = ["Physical", "Magical", "Stall", "Purr-fect", "Support"];
+const STATS = ["Damage", "Pierce", "Speed", "Range", "Camo Detection"];
+const TIER_COL = ["#E24B4A", "#EF9F27", "#F5C342", "#639922", "#378ADD", "#3C3489", "#8E4FC9", "#2C2C2A", "#F1EFE8"];
+const RAINBOW = 9, CERAMIC = 10, FISH = 11;
+const SPEEDS = [1, 2, 4];
+const SAVE_KEY = "eftd-v2-save", BEST_KEY = "eftd-v2-best", PREFS_KEY = "eftd-v2-prefs", BEST_MAX = 5;
 
 const cv = document.getElementById("c"), ctx = cv.getContext("2d");
-let view = {s: 1, ox: 0, oy: 0};
 let G = null, mem = null;
-const FP = k => G.cat_size(k);   // a cat's tile is FP x FP cells (Dart Cat 3, others 2)
-let mapScale = 1, mapOX = 0, mapOY = 6, MW = 640, MH = 480;
+let U = 20, OX = 0, OY = 0, DPR = 1, W = 0, H = 0;
 
-// UI state
-// Build stamp: the publish step replaces "dev" with the commit it was built from.
-const VERSION = "dev";
-let placing = -1, selected = 0, showSettings = false;
-const SPEEDS = [1, 2, 4, 8, 16];
-const TARGET_NAMES = ["First", "Last", "Close", "Strong"];
-let speed = 1;   // sticks between rounds; back to 1x for a new or resumed game
-let inMenu = true, saveRound = 0, lastSaved = "", menuT = 0, showHowto = false;   // title screen; round the saved game resumes at
-let soundOn = true, musicOn = true;
-let banner = "", bannerT = 0;
-let mouse = {x: -1, y: -1}, dragging = false, dragFrom = -1, dragLeft = false;
-let cleared = "", roundT = 0;   // round card: 0 = centre of the map, 1 = up in the left rail
-let cardUp = true;              // centre round card; the first tap anywhere sends it to the rail   // round card: 0 = centre of the map, 1 = up in the left rail
-const desktop = matchMedia("(pointer: fine)").matches;
-const swing = {}, whichArm = {}, mood = {};
-let effects = [], hits = [];
+// ---- state ----
+let screen = "menu";             // "menu" or "game"
+let card = null;                 // open card: "settings", "best", "over", "setup", or null
+let roundCard = true;            // the round card between rounds
+let placing = -1, preview = null; // shop cat being placed; [x, y] of the orange preview
+let selected = 0;                // placed cat whose card is open
+let pending = 0;                 // upgrade path tapped once (two taps to buy)
+let speed = 0;                   // index into SPEEDS
+let prefs = {sound: true};
+let showGrid = false;   // the layout grid: a developer view, only with ?grid=1 in the address
+let fx = [], hover = null, flash = null;
+let roundStartSave = "";         // the setup at the start of the round being played
+let over = null;                 // {won, row} after a run ends
+let setupView = null;            // [cats, round] shown from the Best Runs table
+let hits = [];                   // tappable rects this frame: [x, y, w, h, action, arg]
+let acc = 0, last = 0, now = 0, playing = false;   // playing: a round was started and hasn't been wrapped up yet
 
-function floats(n) { return new Float32Array(mem.buffer, G.floats_ptr(), n).slice(); }
-// ---- saving: the game saves itself between rounds; quitting mid-round
-// resumes at the start of that round, like BTD.
-const SAVE_KEY = "bloons-td-1-clone-save";
-function readSave() { try { return localStorage.getItem(SAVE_KEY) || ""; } catch (e) { return ""; } }
-function writeSave(t) { try { if (t) localStorage.setItem(SAVE_KEY, t); else localStorage.removeItem(SAVE_KEY); } catch (e) {} }
-function loadText(t) {
-  const b = new TextEncoder().encode(t);
-  new Uint8Array(mem.buffer, G.text_in(b.length), b.length).set(b);
-  return G.load_save(b.length) === 1;
-}
-// Best runs: this device's top 5 wins, most lives left first, then most
-// money left. Kept apart from the saved game.
-const BEST_KEY = "bloons-td-1-clone-best", BEST_MAX = 5;
-let showOver = false;   // the Game Over card, after running out of lives
-let showBest = false, bestRuns = [], bestNew = -1;   // bestNew: the row of the run just won (-1: none, BEST_MAX: missed the list)
-const byBest = (a, b) => b[0] - a[0] || b[1] - a[1];
-function readBest() {
-  try { const a = JSON.parse(localStorage.getItem(BEST_KEY) || "[]");
-    return Array.isArray(a) ? a.filter(r => Array.isArray(r) && r.length >= 2).map(r => [r[0] | 0, r[1] | 0]).sort(byBest).slice(0, BEST_MAX) : []; }
-  catch (e) { return []; }
-}
-function addBest(lives, money) {
-  const run = [lives, money], runs = readBest(); runs.push(run); runs.sort(byBest);
-  bestRuns = runs.slice(0, BEST_MAX); bestNew = bestRuns.indexOf(run); if (bestNew < 0) bestNew = BEST_MAX;
-  if (bestNew === BEST_MAX) bestRuns.push(run);   // shown under the list, highlighted, but not kept
-  try { localStorage.setItem(BEST_KEY, JSON.stringify(runs.slice(0, BEST_MAX))); } catch (e) {}
-}
-function checkSave() {
-  saveRound = 0;
-  const t = readSave();
-  if (t && loadText(t)) saveRound = G.round();
-  G.reset();
-}
-function autosave() {
-  if (inMenu) return;
-  const ph = G.phase();
-  if (ph === 0) { const t = text(G.save_text()); if (t !== lastSaved) { writeSave(t); lastSaved = t; } }
-  else if (ph >= 2 && lastSaved !== "over") { writeSave(""); lastSaved = "over"; }
-}
-function resetUi() { tipRoundT = 0; showOver = false; showBest = false; bestNew = -1; placing = -1; selected = 0; showSettings = false; banner = ""; bannerT = 0; effects = []; cleared = ""; roundT = 0; cardUp = true; }
-function text(n) { return new TextDecoder().decode(new Uint8Array(mem.buffer, G.bytes_ptr(), n)); }
+// ---- wasm helpers ----
+const floats = n => new Float32Array(mem.buffer, G.floats_ptr(), n).slice();
+const text = n => new TextDecoder().decode(new Uint8Array(mem.buffer, G.bytes_ptr(), n));
+const kindName = k => KIND_NAMES[k];
+function sendText(s) { const b = new TextEncoder().encode(s); new Uint8Array(mem.buffer, G.text_in(b.length), b.length).set(b); return b.length; }
+function store(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+function fetchStore(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function readBest() { try { return JSON.parse(fetchStore(BEST_KEY) || "[]"); } catch (e) { return []; } }
+function savePrefs() { store(PREFS_KEY, JSON.stringify(prefs)); }
 
-async function boot() {
-  try {
-    // ?v= ties the rules file to this page, so a cached old one is never used
-    const bytes = await (await fetch(`catpop.wasm?v=${VERSION}`)).arrayBuffer();
-    const { instance } = await WebAssembly.instantiate(bytes, {});
-    G = instance.exports; mem = G.memory;
-  } catch (e) {
-    document.getElementById("msg").textContent = "Couldn't Load the Game: " + e;
-    return;
-  }
-  document.getElementById("msg").remove();
-  MW = G.map_width() * CELL; MH = G.map_height() * CELL;
-  checkSave();
-  resize();
-  addEventListener("resize", () => resize());
-  cv.addEventListener("pointermove", e => { const p = toGame(e); mouse = p; if (dragging && !onHit(p, "shop", dragFrom)) dragLeft = true; if (e.pointerType === "mouse") hoverShop(p); });
-  // browsers only allow sound after the first click or key press
-  for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, startAudio, { once: false });
-  cv.addEventListener("contextmenu", e => { e.preventDefault(); cancelPlace(); selected = 0; });
-  // only the main button (or a finger) acts; right-click cancels building (desktop)
-  cv.addEventListener("pointerdown", e => { if (e.button !== 0) { if (e.button === 2) { cancelPlace(); selected = 0; } return; }
-    lockLandscape(); const p = toGame(e); mouse = p; press(p); });
-  cv.addEventListener("pointerup", e => { if (e.button !== 0) return; const p = toGame(e); mouse = p; release(p); });
-  cv.addEventListener("pointercancel", cancelPlace);
-  addEventListener("keydown", e => { if (e.key === "g" || e.key === "G") showGrid = !showGrid;
-    if (e.key === "Escape") { cancelPlace(); selected = 0; showSettings = false; showHowto = false; if (inMenu) showBest = false; } });
-  let last = performance.now(), acc = 0;
-  const loop = now => {
-    const dt = Math.min(0.1, (now - last) / 1000); last = now;
-    if (inMenu) menuT += dt;
-    if (!showSettings && !inMenu) {
-      acc += dt * speed;
-      const step = G.step_seconds(), n = Math.floor(acc / step);
-      if (n > 0) { acc -= n * step; G.advance(Math.min(n, 40)); }
-    }
-    handleEvents(); autosave(); tick(dt); draw();
-    requestAnimationFrame(loop);
-  };
-  requestAnimationFrame(loop);
+// ---- layout ----
+function resize() {
+  DPR = window.devicePixelRatio || 1; W = innerWidth; H = innerHeight;
+  U = Math.min(W / COLS, H / ROWS); OX = (W - U * COLS) / 2; OY = (H - U * ROWS) / 2;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); cv.style.width = W + "px"; cv.style.height = H + "px";
 }
+const gx = c => OX + c * U, gy = r => OY + r * U;
+const mx = x => gx(x), my = y => gy(y + MAP_ROW);   // map cells (fractional) to screen
+const cell = (c, r, w = 1, h = 1) => [gx(c), gy(r), w * U, h * U];
 
-// Safe-area insets in CSS px (non-zero only next to a camera cut-out).
-function insets() {
-  const d = document.createElement("div");
-  d.style.cssText = "position:fixed;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
-  document.body.appendChild(d);
-  const cs = getComputedStyle(d), px = k => parseFloat(cs[k]) || 0;
-  // turned sideways, the game's left edge is the screen's top
-  const out = turned ? [px("paddingTop"), px("paddingBottom")] : [px("paddingLeft"), px("paddingRight")];
-  d.remove();
-  return out;
-}
-// A phone held upright gets the game turned sideways (iPhones can't lock a
-// web page to landscape). Turning the phone then shows it the right way up,
-// even with the phone's rotation lock on.
-let turned = false;
-const touchScreen = matchMedia("(pointer: coarse)");
-function resize(fitH) {
-  const dpr = window.devicePixelRatio || 1;
-  turned = touchScreen.matches && innerHeight > innerWidth;
-  cv.classList.toggle("turned", turned);
-  const sw = turned ? innerHeight : innerWidth, sh = turned ? innerWidth : innerHeight;
-  H = fitH || Math.round(Math.min(600, Math.max(390, W * sh / sw)));
-  const s = Math.min(sw / W, sh / H);
-  // keep clear of a cut-out, unless the letterbox around the game already does
-  const [il, ir] = insets(), side = (sw - W * s) / 2;
-  SAFE_L = Math.max(8, (il - side) / s + 6); SAFE_R = Math.max(8, (ir - side) / s + 6);
-  RAIL_R = SAFE_R + RIGHT_W;
-  // Top bar: the bar, the map and the note strip stack up in the middle; the
-  // map is as big as the width allows, and as the rail's 19 rows allow.
-  // Top bar: the map's columns carry on into the right panel, which is
-  // PANEL_COLS of them wide; everything sits on the one grid.
-  const aTop = {w: W - SAFE_L - SAFE_R - 8, h: H - 6};
-  const sTop = Math.min(aTop.w / (MW + PANEL_COLS * CELL), (H - 6) / layoutRows() / CELL);
-  // Left panel: the map and the strip under it, between the two rails.
-  const aSide = {w: W - SAFE_L - LEFT_W - RAIL_R - 8, h: H - 12};
-  const sSide = Math.min(aSide.w / MW, aSide.h / MH);
-  topBar = true;   // always the bar above the map (the left panel is kept for now, unused)
-  if (!topBar) {
-    RAIL_L = SAFE_L + LEFT_W; mapScale = sSide; stripMax = STRIP_ROWS * CELL * mapScale - 2;   // the strip takes 2 rows
-    mapOX = RAIL_L + 4 + (aSide.w - MW * mapScale) / 2;
-    // the map and the strip sit in the middle; a tall map hugs the top
-    mapOY = 3 + Math.max(0, (H - 3 - MH * mapScale - 2 - stripMax) / 2);
-  } else {
-  RAIL_L = SAFE_L; mapScale = sTop;
-  const u = CELL * mapScale;
-  barH = BAR_ROWS * u - 4; stripMax = STRIP_ROWS * u - 2;   // each with a small gap from the map
-  // the map and the panel side by side, in the middle of the width
-  mapOX = SAFE_L + 4 + (aTop.w - MW * mapScale - PANEL_COLS * u) / 2;
-  RAIL_R = W - (mapOX + MW * mapScale);   // the panel starts on the column after the map
-  const block = layoutRows() * u;
-  // No taller than what's in it, so the right rail lines up with the bar
-  // and the strip; any spare height goes outside the game, onto the page.
-  if (!fitH && H > Math.ceil(block + 6)) return resize(Math.max(390, Math.ceil(block + 6)));
-  barY = 3 + Math.max(0, (H - 6 - block) / 2);
-  mapOY = barY + BAR_ROWS * u;
-  }
-  cv.style.width = W * s + "px"; cv.style.height = H * s + "px";
-  cv.style.marginTop = turned ? "" : Math.max(0, (innerHeight - H * s) / 2) + "px";
-  cv.width = Math.round(W * s * dpr); cv.height = Math.round(H * s * dpr);
-  view.s = s * dpr;
-}
-function toGame(e) {
-  const r = cv.getBoundingClientRect();   // when turned, this is the turned box: H wide, W tall
-  if (turned) return {x: (e.clientY - r.top) * W / r.height, y: (r.right - e.clientX) * H / r.width};
-  return {x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height};
-}
-// Android: the first tap goes full screen and locks the screen sideways.
-// (Browsers only allow this after a tap; iPhones don't allow it at all.)
-let triedLock = false;
-function lockLandscape() {
-  if (triedLock || !touchScreen.matches) return;
-  triedLock = true;
-  const el = document.documentElement;
-  if (!el.requestFullscreen || !screen.orientation || !screen.orientation.lock) return;
-  el.requestFullscreen({navigationUI: "hide"}).then(() => screen.orientation.lock("landscape")).catch(() => {});
-}
-
-// ------------------------------------------------------------ events
-function handleEvents() {
-  const ev = floats(G.take_events());
-  for (let i = 0; i < ev.length; i += 4) {
-    const [t, a, b, c] = [ev[i], ev[i+1], ev[i+2], ev[i+3]];
-    if (t === 2) { cleared = `Round ${a} Cleared  +${b}`; cardUp = true; if (!tipsDone) finishTips(); }
-    else if (t === 3) {
-      const k = b;
-      if (k === 0 || k === 3 || k === SNIPER || k === WHIP) swing[a] = 1;
-      else if (k === 4) { swing[a] = 1; whichArm[a] = 1 - (whichArm[a] || 0); }
-      else if (k === 1) mood[a] = ["scared", 0.45];
-      else if (k === 2) mood[a] = ["sneeze", 0.6];
-    }
-    else if (t === 4) effects.push(c === NUGGET_TIER ? ["crumbs", a * CELL, b * CELL, 0, 0, 0.35, "#C78535"] : ["pop", a * CELL, b * CELL, Math.random() * 6.283, 0, 0.35, TIER[c]]);
-    if (t === 4) playPop(c);
-    else if (t === 12) effects.push(["roar", a * CELL, b * CELL, 3 * CELL, 0, 0.8, "#E24B4A"]);
-    else if (t === 13) effects.push(["stomp", a * CELL, b * CELL, 2.5 * CELL, 0, 0.5, "#8A5A1E"]);
-    else if (t === 14) effects.push(["splat", a * CELL, b * CELL, 1.2 * CELL, 0, 4, "#C0281E"]);
-    else if (t === 5) effects.push(["frost", a * CELL, b * CELL, c * CELL, 0, 0.45, "#B5D4F4"]);
-    else if (t === 6) effects.push(["blast", a * CELL, b * CELL, c * CELL, 0, 0.35, "#EF9F27"]);
-    else if (t === 8) { addBest(G.lives(), G.money()); showBest = true; placing = -1; selected = 0; }
-    else if (t === 10) effects.push(["hiss", a * CELL, b * CELL, c * CELL, 0, 0.4, "#E24B4A"]);
-    else if (t === 11) mood[a] = ["honk", 0.8];
-    else if (t === 9) { showOver = true; placing = -1; selected = 0; }
-  }
-}
-function tick(dt) {
-  for (const id in swing) swing[id] = Math.max(0, swing[id] - dt * 5);
-  for (const id in mood) { mood[id][1] -= dt; if (mood[id][1] <= 0) delete mood[id]; }
-  effects.forEach(f => f[4] += dt); effects = effects.filter(f => f[4] < f[5]);
-  if (bannerT < 900) bannerT = Math.max(0, bannerT - dt);
-  // The round card pops up in the centre when a round is cleared; the first
-  // tap anywhere (or starting the round) sends it up to the left rail.
-  const target = G.phase() === 0 && cardUp ? 0 : 1;
-  if (roundT < target) roundT = Math.min(target, roundT + dt / 0.6);
-  else if (roundT > target) roundT = Math.max(target, roundT - dt / 0.35);
-}
-
-// ------------------------------------------------------------ input
-const inMap = p => p.x >= mapOX && p.y >= mapOY && p.x <= mapOX + MW * mapScale && p.y <= mapOY + MH * mapScale;
-const cellAt = p => [Math.floor((p.x - mapOX) / mapScale / CELL), Math.floor((p.y - mapOY) / mapScale / CELL)];
-const inRect = (r, p) => p.x >= r[0] && p.y >= r[1] && p.x <= r[0] + r[2] && p.y <= r[1] + r[3];
-
-function press(p) {
-  cardUp = false;
-  // Pressing a shop cat starts a drag; everything else acts on press.
-  for (const h of hits) if (inRect(h[0], p) && h[1] === "shop" && !showSettings && !inMenu && !showBest && !showOver) {
-    if (G.money() >= G.cat_cost(h[2]) && G.phase() < 2) { selected = 0; placing = h[2]; dragging = true; dragFrom = h[2]; dragLeft = false; }
-    return;
-  }
-  tap(p);
-}
-function release(p) {
-  if (!dragging) return;
-  dragging = false;
-  // A quick tap on the shop button (finger never left it) keeps the cat picked.
-  if (onHit(p, "shop", dragFrom) && !dragLeft) return;
-  // Dropped on a green spot: build. Anywhere else (off the grid, the path,
-  // the side rails) cancels the build.
-  const g = ghost(p, true);
-  if (inMap({x: p.x, y: p.y - LIFT}) && g.ok) G.place(placing, g.x, g.y);
-  cancelPlace();
-}
-function cancelPlace() { placing = -1; dragging = false; dragFrom = -1; }
-function onHit(p, action, arg) { return hits.some(h => h[1] === action && (arg === undefined || h[2] === arg) && inRect(h[0], p)); }
-// Where a cat would land: lifted above the finger while dragging, and
-// snapped to the nearest open tile within 2 cells.
-function ghost(p, lifted) {
-  const q = lifted ? {x: p.x, y: p.y - LIFT} : p;
-  const mx = (q.x - mapOX) / mapScale / CELL, my = (q.y - mapOY) / mapScale / CELL;
-  const h = FP(placing) / 2, bx = Math.round(mx - h), by = Math.round(my - h);
-  if (G.can_place(placing, bx, by)) return {x: bx, y: by, ok: true};
-  let best = {x: bx, y: by, ok: false}, bd = 1e9;
-  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
-    const tx = bx + dx, ty = by + dy;
-    if (G.can_place(placing, tx, ty)) { const d = (tx + h - mx) ** 2 + (ty + h - my) ** 2; if (d < bd) { bd = d; best = {x: tx, y: ty, ok: true}; } }
-  }
-  return best;
-}
-function nearestCat(p) {
-  const cats = floats(G.cats()); let best = 0, bd = TAP_RADIUS;
-  for (let i = 0; i < cats.length; i += 9) { const h = FP(cats[i+1]) / 2, [cx, cy] = cp(cats[i+2] + h, cats[i+3] + h), d = Math.hypot(cx - p.x, cy - p.y); if (d < bd) { bd = d; best = cats[i]; } }
-  return best;
-}
-function tap(p) {
-  for (const h of hits) if (inRect(h[0], p)) { act(h[1], h[2]); return; }
-  if (showSettings || inMenu) return;
-  if (!inMap(p)) { placing = -1; selected = 0; return; }
-  if (placing >= 0) { const g = ghost(p, false); if (g.ok && G.place(placing, g.x, g.y)) placing = -1; return; }
-  selected = nearestCat(p);
-}
-function act(a, arg) {
-  switch (a) {
-    case "shop": selected = 0;
-      if (placing === arg) placing = -1;
-      else if (G.money() >= G.cat_cost(arg) && G.phase() < 2) placing = arg; break;
-    case "play": if (G.phase() === 0) G.start_round();
-      else if (G.phase() === 1) speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; break;
-    case "settings": showSettings = true; cancelPlace(); break;
-    case "close_settings": showSettings = false; break;
-    case "howto": showHowto = true; break;
-    case "close_howto": showHowto = false; break;
-    case "sound": soundOn = !soundOn; break;
-    case "music": musicOn = !musicOn; break;
-    case "restart": G.reset(); resetUi(); speed = 1; break;
-    case "quit": autosave(); resetUi(); checkSave(); inMenu = true; break;
-    case "continue": resetUi(); if (loadText(readSave())) { lastSaved = text(G.save_text()); speed = 1; inMenu = false; } else checkSave(); break;
-    case "new_game": G.reset(); resetUi(); lastSaved = ""; speed = 1; inMenu = false; break;
-    case "best": bestRuns = readBest(); bestNew = -1; showBest = true; break;
-    case "close_best": showBest = false; break;
-    case "menu": autosave(); G.reset(); resetUi(); checkSave(); inMenu = true; break;
-    case "close_card": selected = 0; break;
-    case "upgrade": G.upgrade(selected, arg); break;
-    case "target": { const t = G.cat_target(selected); if (t >= 0) G.set_target(selected, (t + arg + 4) % 4); break; }
-    case "sell": G.sell(selected); selected = 0; break;
-  }
-}
-
-// ------------------------------------------------------------ drawing helpers
-const mp = (x, y) => [mapOX + x * mapScale, mapOY + y * mapScale];
-const cp = (x, y) => mp(x * CELL, y * CELL);
-function ell(x, y, rx, ry, fill, stroke, w) {
-  ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, Math.PI * 2);
-  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = w || 1; ctx.stroke(); }
-}
-function poly(pts, fill, stroke, w) {
-  ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) ctx.lineTo(p[0], p[1]); ctx.closePath();
-  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = w || 1; ctx.stroke(); }
-}
+// ---- drawing helpers ----
+function ell(x, y, rx, ry, fill, stroke, w) { ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, Math.PI * 2); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = w || 1; ctx.stroke(); } }
+function poly(pts, fill, stroke, w) { ctx.beginPath(); ctx.moveTo(...pts[0]); for (const p of pts.slice(1)) ctx.lineTo(...p); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = w || 1; ctx.stroke(); } }
 function line(x1, y1, x2, y2, col, w) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = "round"; ctx.stroke(); }
-// the biggest bold font size up to `size` at which `s` fits in `width`
-function fit(s, size, width) {
-  ctx.font = `700 ${size}px system-ui, sans-serif`;
-  while (size > 9 && ctx.measureText(s).width > width) { size--; ctx.font = `700 ${size}px system-ui, sans-serif`; }
-  return size;
+function rbox(x, y, w, h, r, fill, stroke, sw) {
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = sw || 1; ctx.stroke(); }
 }
-function txt(s, x, y, size, col, align, weight) { ctx.font = `${weight || 600} ${size}px system-ui, sans-serif`; ctx.fillStyle = col; ctx.textAlign = align || "left"; ctx.textBaseline = "alphabetic"; ctx.fillText(s, x, y); }
-function box(x, y, w, h, fill, stroke, bw, r) {
-  ctx.beginPath(); ctx.roundRect(x, y, w, h, r ?? 8);
-  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = bw || 1; ctx.stroke(); }
+// one line of text, shrunk (never wrapped) to fit `maxW`
+function txt(s, x, y, size, col, align = "left", bold = false, maxW = 0, mono = false) {
+  let sz = size;
+  ctx.font = `${bold ? 700 : 400} ${sz}px ${mono ? MONO : FONT}`;
+  if (maxW > 0) while (sz > 6 && ctx.measureText(s).width > maxW) { sz -= 0.5; ctx.font = `${bold ? 700 : 400} ${sz}px ${mono ? MONO : FONT}`; }
+  ctx.fillStyle = col; ctx.textAlign = align; ctx.textBaseline = "middle"; ctx.fillText(s, x, y);
 }
-function star(x, y, r, col, rot) {
-  const pts = []; for (let i = 0; i < 10; i++) { const a = (rot || 0) - Math.PI / 2 + Math.PI * 2 * i / 10, rr = i % 2 ? r * 0.45 : r; pts.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr]); }
-  poly(pts, col);
+// wrapped text for prose (comments): returns the lines' bottom
+function wrap(s, x, y, size, col, maxW, lineH, align = "center", maxLines = 4) {
+  ctx.font = `400 ${size}px ${FONT}`;
+  const words = s.split(" "), lines = []; let cur = "";
+  for (const w of words) { const t = cur ? cur + " " + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
+  if (cur) lines.push(cur);
+  if (lines.length > maxLines) return wrap(s, x, y, size * 0.9, col, maxW, lineH * 0.9, align, maxLines);
+  ctx.fillStyle = col; ctx.textAlign = align; ctx.textBaseline = "middle";
+  lines.forEach((l, i) => ctx.fillText(l, x, y + i * lineH));
+  return y + lines.length * lineH;
 }
-const fmt = n => String(n);   // no commas (3602, not 3,602), the same as lives
-
-// An original cat, head centred at (cx, cy); s ~ 1 for a 40px-wide cat.
-// The Sniper Cookie: a plain chocolate-chip cookie.
-// look 0 = plain, 1 = the cap cookie (path 1 tier 3), 2 = the bow cookie (path 2 tier 3)
-function cookie(cx, cy, s, m, look = 0) {
-  const k = SNIPER, P = (x, y) => [cx + x * s, cy + y * s], pts = [];
-  if (look > 0) {   // little legs and shoes
-    const shoe = look === 1 ? "#FAC775" : "#1D9E75";
-    for (const side of [-1, 1]) { line(...P(4 * side, 12), ...P(4.5 * side, 19), DARK[k], 2.2 * s); ell(...P(5.5 * side, 20), 3.6 * s, 2.2 * s, shoe, INK, 0.8); }
-  }
-  for (let i = 0; i < 24; i++) {   // a slightly bumpy edge, like a real cookie
-    const a = Math.PI * 2 * i / 24, rr = 15 + (i % 3 === 0 ? 0.9 : 0);
-    pts.push(P(Math.cos(a) * rr, Math.sin(a) * rr));
-  }
-  poly(pts, FUR[k]); ctx.strokeStyle = DARK[k]; ctx.lineWidth = 1.4; ctx.stroke();
-  ell(...P(-3, -3), 9 * s, 7 * s, INNER[k]);
-  for (const [x, y] of [[-9, 4], [8, 6], [1, 10], [10, -4], [-10, -5], [-3, 7]]) ell(...P(x, y), 2.1 * s, 1.7 * s, "#4A2A12");
-  if (look > 0) for (const [x, y] of [[-9, 3], [9, 5]]) poly(heartPts(...P(x, y), 3.2 * s), "#4A2A12");   // heart chips
-  if (look === 0) {   // a plain cookie: just two dot eyes
-    for (const side of [-1, 1]) ell(...P(4.5 * side, -1), 1.6 * s, 1.6 * s, INK);
-  } else if (look === 1) {   // cap cookie: winking, big grin, green cap tipped to one side
-    ell(...P(-4.5, -1), 2.2 * s, 2.2 * s, INK); ell(...P(-3.8, -1.8), 0.7 * s, 0.7 * s, "#fff");
-    ctx.beginPath(); ctx.arc(cx + 4.5 * s, cy - 0.5 * s, 2.2 * s, Math.PI + 0.3, Math.PI * 2 - 0.3); ctx.strokeStyle = INK; ctx.lineWidth = 1.4 * s; ctx.stroke();
-    poly([P(-4, 4), P(4, 4), P(2.5, 7.5), P(-2.5, 7.5)], "#A32D2D");
-    ell(...P(-2, -11), 10 * s, 6 * s, "#1D9E75", INK, 1);
-    ctx.fillStyle = "#1D9E75"; ctx.fillRect(cx - 12 * s, cy - 11 * s, 20 * s, 5 * s);
-    ell(...P(-13, -7), 7 * s, 2.2 * s, "#0F6E56", INK, 0.8);
-  } else {   // bow cookie: lashes, rosy cheeks, a small smile and a red bow
-    for (const side of [-1, 1]) {
-      const [ex, ey] = P(4.5 * side, -1);
-      ell(ex, ey, 2 * s, 2 * s, INK); ell(ex + 0.6 * s, ey - 0.7 * s, 0.6 * s, 0.6 * s, "#fff");
-      line(ex + 1.6 * side * s, ey - 1.4 * s, ex + 3 * side * s, ey - 2.6 * s, INK, 0.9 * s);
-      ell(...P(8 * side, 3), 2.2 * s, 1.4 * s, "#F4C0D1");
-    }
-    ctx.beginPath(); ctx.arc(cx, cy + 3 * s, 2.5 * s, 0.4, Math.PI - 0.4); ctx.strokeStyle = INK; ctx.lineWidth = 1.2 * s; ctx.stroke();
-    const [bx, by] = P(-9, -11);
-    poly([[bx, by], [bx - 7 * s, by - 5 * s], [bx - 6 * s, by + 4 * s]], "#E24B4A");
-    poly([[bx, by], [bx + 6 * s, by - 6 * s], [bx + 7 * s, by + 3 * s]], "#E24B4A");
-    ell(bx, by, 2.2 * s, 2.2 * s, "#A32D2D");
-  }
-}
-// A pink ball of yarn with a loose strand; at a Catnip Party, catnip leaves float up.
-function yarnBall(x, y, r, party) {
-  ell(x, y, r, r, "#ED93B1", "#993556", 1);
-  ctx.strokeStyle = "#993556"; ctx.lineWidth = 0.9;
-  for (let k = 0; k < 3; k++) { const a = 0.5 + k * 0.9; ctx.beginPath(); ctx.arc(x + Math.cos(a) * r * 0.4, y + Math.sin(a) * r * 0.4, r * 0.75, a + 1.2, a + 3.0); ctx.stroke(); }
-  ctx.beginPath(); ctx.moveTo(x - r, y + r * 0.3); ctx.lineTo(x - r * 1.8, y + r * 0.9); ctx.lineTo(x - r * 2.6, y + r * 0.5); ctx.lineWidth = 1; ctx.stroke();
-  if (party) {
-    const t = performance.now() / 1000, u = r / 6;
-    for (let k = 0; k < 3; k++) {
-      const f = (t * 0.5 + k / 3) % 1;
-      ctx.globalAlpha = 1 - f; ell(x + (-14 + k * 12 + Math.sin(t * 2 + k) * 3) * u, y + (-10 - f * 24) * u, 2.6 * u, 1.4 * u, "#639922"); ctx.globalAlpha = 1;
-    }
-  }
-}
-// A paw holding a whip; the lash curls at rest and snaps out at the target when cracking.
-function whip(sx, sy, aim, s, sw) {
-  const dx = Math.cos(aim), dy = Math.sin(aim), nx = -dy, ny = dx, px = sx + dx * 9 * s, py = sy + dy * 9 * s;
-  line(sx, sy, px, py, DARK[WHIP], 5.5 * s); line(sx, sy, px, py, FUR[WHIP], 4 * s); ell(px, py, 2.8 * s, 2.8 * s, FUR[WHIP]);
-  const tx = px + dx * 5 * s, ty = py + dy * 5 * s;
-  line(px, py, tx, ty, "#4A2A12", 2.4 * s);
-  ctx.beginPath(); ctx.moveTo(tx, ty);
-  for (let i = 1; i <= 8; i++) {
-    const t = i / 8, curl = (1 - sw) * Math.sin(t * Math.PI * 1.5) * 6 * s, l = t * (8 + 14 * sw) * s;
-    ctx.lineTo(tx + dx * l + nx * curl, ty + dy * l + ny * curl);
-  }
-  ctx.strokeStyle = "#7A4A1E"; ctx.lineWidth = 1.4 * s; ctx.stroke();
-}
-// Super Woodpecker: a red-crested woodpecker in the Super Cat's cape.
-function woodpecker(cx, cy, s, aim, sw) {
-  const f = Math.cos(aim) < 0 ? -1 : 1, P = (x, y) => [cx + x * f * s, cy + y * s];
-  poly([P(-11, 0), P(9, 0), P(14, 22), P(-14, 22)], "#E24B4A");
-  poly([P(-9, 10), P(-17, 22), P(-11, 22), P(-5, 14)], "#2C2C2A");
-  ell(...P(-1, 10), 9 * s, 11 * s, "#2C2C2A"); ell(...P(2, 12), 5 * s, 8 * s, "#F1EFE8");
-  for (let k = 0; k < 3; k++) line(...P(-7, 6 + k * 4), ...P(-3, 6 + k * 4), "#F1EFE8", 1.6 * s);
-  ell(...P(3, -7), 7 * s, 7 * s, "#2C2C2A");
-  poly([P(-2, -11), P(1, -19), P(7, -16), P(8, -10)], "#E24B4A");
-  ell(...P(5, -5), 3.5 * s, 2.5 * s, "#F1EFE8");
-  ell(...P(6, -8), 1.4 * s, 1.4 * s, "#fff"); ell(...P(6.3, -8), 0.8 * s, 0.8 * s, INK);
-  const reach = 8 + (sw > 0.5 ? 5 * Math.abs(Math.sin(performance.now() / 25)) : 0);   // jabbing beak
-  poly([P(9, -8.5), P(9 + reach, -6.5), P(9, -5)], "#888780");
-  star(...P(-1, 14), 3 * s, "#FAC775");
-}
-// A sniper rifle held across the cookie, pointing at the target.
-function rifle(cx, cy, aim, s, sw) {
-  const dx = Math.cos(aim), dy = Math.sin(aim);
-  let nx = -dy, ny = dx; if (dx < 0) { nx = -nx; ny = -ny; }   // keep the scope on top
-  const gx = cx - dx * sw * 3 * s, gy = cy + 7 * s - dy * sw * 3 * s, mx = gx + dx * 24 * s, my = gy + dy * 24 * s;
-  line(gx - dx * 8 * s, gy - dy * 8 * s, gx + dx * 2 * s, gy + dy * 2 * s, "#7A4A1E", 5 * s);
-  line(gx, gy, mx, my, "#2C2C2A", 2.6 * s);
-  const sx = gx - nx * 3.2 * s, sy = gy - ny * 3.2 * s;
-  line(sx + dx * 3 * s, sy + dy * 3 * s, sx + dx * 11 * s, sy + dy * 11 * s, "#444441", 3 * s);
-  ell(sx + dx * 11 * s, sy + dy * 11 * s, 1.2 * s, 1.2 * s, "#85B7EB");
-  if (sw > 0.6) star(mx + dx * 3 * s, my + dy * 3 * s, 4.5 * s * sw, "#FAC775");
-}
-function catFace(cx, cy, s, k, m) {
-  if (k === SNIPER) { cookie(cx, cy, s, m); return; }
-  const P = (x, y) => [cx + x * s, cy + y * s];
-  if (k === 4) poly([P(-12, 6), P(12, 6), P(17, 24), P(-17, 24)], "#E24B4A");
-  if (m === "scared") for (let i = 0; i < 16; i++) {
-    const a = Math.PI * 2 * i / 16, l = i % 2 ? 22 : 26, nx = -Math.sin(a) * 3.5, ny = Math.cos(a) * 3.5;
-    const bx = Math.cos(a) * 11, by = Math.sin(a) * 11;
-    poly([P(Math.cos(a) * l, Math.sin(a) * l), P(bx + nx, by + ny), P(bx - nx, by - ny)], FUR[k]);
-  }
-  ell(...P(0, 14), 11 * s, 7 * s, FUR[k], DARK[k], 1.2);
-  if (m === "scared") { poly([P(-15, -2), P(-17, -12), P(-5, -8)], FUR[k]); poly([P(15, -2), P(17, -12), P(5, -8)], FUR[k]); }
-  else for (const sd of [-1, 1]) { poly([P(13 * sd, -4), P(11 * sd, -18), P(2 * sd, -10)], FUR[k]); poly([P(10.5 * sd, -7), P(9.5 * sd, -14), P(5 * sd, -10)], INNER[k]); }
-  ell(...P(0, -1), 15 * s, 13 * s, FUR[k], DARK[k], 1.2);
-  if (k === 0) for (const dx of [-3, 0, 3]) line(...P(dx, -13), ...P(dx * 0.7, -9), DARK[k], 1.6 * s);
-  else if (k === 2) { line(...P(0, -13), ...P(0, -7), "#378ADD", 1.4 * s); line(...P(-2.6, -11.5), ...P(2.6, -8.5), "#378ADD", 1.4 * s); line(...P(2.6, -11.5), ...P(-2.6, -8.5), "#378ADD", 1.4 * s); }
-  else if (k === 4) star(...P(0, -10), 3.5 * s, "#FAC775");
-  if (m === "scared") { for (const sd of [-1, 1]) { ell(...P(6 * sd, -1), 4 * s, 4 * s, "#fff"); ell(...P(6 * sd, -1), 1.3 * s, 1.3 * s, INK); } ell(...P(0, 7), 2.6 * s, 3.2 * s, "#72243E"); }
-  else if (m === "sneeze") {
-    for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(...P(sd * 9.5, 0)); ctx.lineTo(...P(sd * 6, -3)); ctx.lineTo(...P(sd * 2.5, 0)); ctx.strokeStyle = DARK[k]; ctx.lineWidth = 1.6 * s; ctx.stroke(); }
-    ell(...P(0, 7), 3.5 * s, 2.8 * s, "#72243E");
-  } else for (const sd of [-1, 1]) { ell(...P(6 * sd, -1), 2.4 * s, 3.2 * s, k === 3 ? "#FAC775" : INK); ell(...P(6 * sd + 0.8, -2.2), 0.9 * s, 0.9 * s, "#fff"); }
-  poly([P(-1.5, 3.5), P(1.5, 3.5), P(0, 5.2)], "#ED93B1");
-}
-const ARM_X = 10, ARM_Y = 12;   // shoulder: the side of the body, just under the head
-function arm(sx, sy, ang, s, k, item, goose) {
-  const fur = goose ? GOOSE_WHITE : FUR[k], dark = goose ? GOOSE_EDGE : DARK[k];
-  const dx = Math.cos(ang), dy = Math.sin(ang), px = sx + dx * 11 * s, py = sy + dy * 11 * s;
-  line(sx, sy, px, py, dark, (goose ? 7 : 5.5) * s); line(sx, sy, px, py, fur, (goose ? 5.5 : 4) * s);
-  if (item === "dart") dart(px + dx * 4 * s, py + dy * 4 * s, dx, dy, s * 0.85);
-  else if (item === "bomb") ell(px + dx * 4 * s, py + dy * 4 * s, 4 * s, 4 * s, INK);
-  else if (item === "star") star(px + dx * 4 * s, py + dy * 4 * s, 3 * s, "#FAC775");
-  ell(px, py, 2.8 * s, 2.8 * s, fur);
-}
-// The upgraded Super Cat: a goose in a cape. Faces the side it is aiming at.
-function goose(cx, cy, s, aim) {
-  const f = Math.cos(aim) < 0 ? -1 : 1, P = (x, y) => [cx + x * f * s, cy + y * s];
-  poly([P(-12, 0), P(10, 0), P(15, 22), P(-15, 22)], "#E24B4A");
-  for (const fx of [-5, 4]) poly([P(fx - 3, 22), P(fx + 4, 22), P(fx, 18)], GOOSE_BEAK);
-  poly([P(-14, 7), P(-21, 2), P(-13, 14)], GOOSE_WHITE);
-  ctx.lineCap = "round";
-  line(...P(4, 7), ...P(6, -10), GOOSE_EDGE, 8.5 * s); ell(...P(7, -12), 6.8 * s, 6.3 * s, GOOSE_EDGE);
-  line(...P(4, 7), ...P(6, -10), GOOSE_WHITE, 6.5 * s); ell(...P(7, -12), 6 * s, 5.5 * s, GOOSE_WHITE);
-  ell(...P(-2, 12), 14 * s, 9 * s, GOOSE_WHITE, GOOSE_EDGE, 1.2);
-  ctx.lineCap = "butt";
-  poly([P(12, -14), P(20, -11.5), P(12, -9)], GOOSE_BEAK);
-  ell(...P(9, -14), 1.4 * s, 1.4 * s, INK);
-  star(...P(-2, 12), 3.5 * s, "#FAC775");
+function star(x, y, r, col, n = 5, inner = 0.45, rot = -Math.PI / 2) {
+  const p = []; for (let i = 0; i < n * 2; i++) { const a = rot + Math.PI * i / n, rr = i % 2 ? r * inner : r; p.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr]); }
+  poly(p, col);
 }
 function heartPts(x, y, r) {
-  const s = r / 14, pts = [];
-  for (let k = 0; k < 32; k++) {
-    const t = Math.PI * 2 * k / 32;
-    pts.push([x + 16 * Math.sin(t) ** 3 * s * 0.95,
-              y + (-(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) - 2.5) * s]);
-  }
-  return pts;
+  const s = r / 14, p = [];
+  for (let k = 0; k < 32; k++) { const t = Math.PI * 2 * k / 32; p.push([x + 16 * Math.sin(t) ** 3 * s * 0.95, y + (-(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) - 2.5) * s]); }
+  return p;
 }
-function ovalPts(x, y, rx, ry) {
-  const pts = [];
-  for (let k = 0; k < 24; k++) { const a = Math.PI * 2 * k / 24; pts.push([x + Math.cos(a) * rx, y + Math.sin(a) * ry]); }
-  return pts;
+function ovalPts(x, y, rx, ry) { const p = []; for (let k = 0; k < 24; k++) { const a = Math.PI * 2 * k / 24; p.push([x + Math.cos(a) * rx, y + Math.sin(a) * ry]); } return p; }
+const pulse = () => 0.5 + 0.5 * Math.sin(now / 160);
+function hit(r, action, arg) { hits.push([...r, action, arg]); }
+
+// ---- cats ----
+// A cat drawn centred at (cx, cy); s = 1 for a cat about 40px wide.
+function drawCat(cx, cy, s, k, tiers) {
+  const P = (x, y) => [cx + x * s, cy + y * s];
+  if (k === SNIPER) { drawCookie(cx, cy, s, tiers); return; }
+  if (k === VILLAGE) { drawVillage(cx, cy, s); return; }
+  ell(...P(1, 17), 14 * s, 3.5 * s, "rgba(0,0,0,0.15)");
+  if (k === SUPER) poly([P(-11, 4), P(11, 4), P(16, 19), P(-16, 19)], RED);
+  const fat = k === DART ? 1.18 : 1;
+  ell(...P(0, 11), 11 * s * fat, 7.5 * s * fat, k === SUPER ? "#3768B8" : FUR[k], DARK[k], 1.2 * s);
+  if (k === SUPER) poly([P(-3, 8), P(3, 8), P(4, 11), P(0, 15), P(-4, 11)], "#F5C342", RED, 0.8 * s);
+  for (const sd of [-1, 1]) { poly([P(13 * sd, -4), P(11 * sd, -18), P(2 * sd, -10)], FUR[k], DARK[k], 1 * s); poly([P(10.5 * sd, -7), P(9.5 * sd, -14), P(5 * sd, -10)], INNER[k]); }
+  ell(...P(0, -1), 15 * s, 13 * s, FUR[k], DARK[k], 1.2 * s);
+  if (k === DART) for (const dx of [-3, 0, 3]) line(...P(dx, -13), ...P(dx * 0.7, -9), DARK[k], 1.6 * s);   // tabby stripes
+  if (k === TACK) { rbox(...P(-9, -5), 7 * s, 5 * s, 1.5 * s, null, INK, 1 * s); rbox(...P(2, -5), 7 * s, 5 * s, 1.5 * s, null, INK, 1 * s); line(...P(-2, -3), ...P(2, -3), INK, 1 * s); }   // glasses
+  if (k === ICE) { line(...P(0, -13), ...P(0, -7), "#378ADD", 1.4 * s); line(...P(-2.6, -11.5), ...P(2.6, -8.5), "#378ADD", 1.4 * s); line(...P(2.6, -11.5), ...P(-2.6, -8.5), "#378ADD", 1.4 * s); }
+  if (k === GLUE) { poly([P(10, 4), P(17, 4), P(16, 16), P(11, 16)], "#FFFFFF", "#A0915E", 1 * s); poly([P(12, 0), P(15, 0), P(14.5, 4), P(12.5, 4)], ORANGE); }   // a glue bottle
+  if (k === CANNON) { poly([P(-16, -9), P(16, -9), P(10, -17), P(0, -21), P(-10, -17)], INK); star(...P(0, -14), 2.6 * s, "#FFFFFF"); }   // pirate hat
+  if (k === WIZARD) { poly([P(-13, -9), P(13, -9), P(3, -30)], "#534AB7", "#3C3489", 1 * s); star(...P(1, -18), 2.4 * s, "#F5C342"); }
+  if (k === NINJA) { ctx.fillStyle = "#C0392B"; ctx.fillRect(cx - 15 * s, cy - 9 * s, 30 * s, 4 * s); line(...P(14, -7), ...P(21, -3), "#C0392B", 2 * s); }
+  if (k === SUPER) { ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(cx - 4 * s, cy - 13 * s, 7 * s, 3 * s, -0.3, 0, Math.PI * 2); ctx.fill(); }   // kiss curl
+  const eye = k === NINJA ? "#E24B4A" : k === ICE ? "#185FA5" : INK;
+  for (const sd of [-1, 1]) { ell(...P(6 * sd, -1), 2.4 * s, 3.2 * s, eye); ell(...P(6 * sd + 0.8, -2.2), 0.9 * s, 0.9 * s, "#fff"); }
+  if (k === NINJA) for (const sd of [-1, 1]) ell(...P(6 * sd, -1), 0.9 * s, 0.9 * s, INK);
+  poly([P(-1.5, 3.5), P(1.5, 3.5), P(0, 5.2)], "#ED93B1");
 }
-// The Fish Blimp: a big fish that faces the way it swims (never upside down).
-// The Dino Nugget boss: a golden-brown T-rex chicken nugget facing the way it
-// walks. While its crispy coating holds (the first 100 hits) the breading is
-// thick and crumbly.
-const NUGGET_SHAPE = [[-1, 0.1], [-0.5, -0.25], [0.15, -0.35], [0.3, -0.68], [0.62, -0.74], [0.95, -0.6], [0.96, -0.42],
-  [0.5, -0.36], [0.42, -0.08], [0.6, 0], [0.56, 0.08], [0.38, 0.06], [0.3, 0.25], [0.32, 0.62], [0.08, 0.62], [0.06, 0.36],
-  [-0.22, 0.36], [-0.24, 0.62], [-0.46, 0.62], [-0.5, 0.3], [-0.72, 0.24]];
-function nugget(x, y, l, heading, hp, showHits) {
-  const f = Math.cos(heading) < 0 ? -1 : 1, P = (px, py) => [x + px * f * l, y + py * l], crust = hp > 600 / NUGGET_HITS;
-  poly(NUGGET_SHAPE.map(([px, py]) => P(px, py)), "#D99A45", "#8A5A1E", crust ? 3 : 1.8);
-  for (let k = 0; k < 14; k++) {   // toasted speckles
-    const sx = ((k * 0.37) % 1.2) - 0.6, sy = ((k * 0.53) % 0.7) - 0.3;
-    ell(...P(sx, sy), l * 0.035, l * 0.035, k % 2 ? "#A8682A" : "#F2C27A");
-  }
-  if (crust) for (let k = 0; k < 6; k++) {   // crumbly bumps along the back
-    const a = NUGGET_SHAPE[k % 4 + 1], b = NUGGET_SHAPE[k % 4 + 2];
-    ell(...P((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), l * 0.06, l * 0.06, "#C78535");
-  }
-  ell(...P(0.66, -0.58), l * 0.07, l * 0.07, "#fff"); ell(...P(0.68, -0.58), l * 0.04, l * 0.04, INK);
-  if (!showHits) return;
-  const bh = Math.max(9, l * 0.22), bx = x - l, by = y - l * 0.85 - bh;
-  ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillRect(bx, by, l * 2, bh);
-  ctx.fillStyle = "#E24B4A"; ctx.fillRect(bx, by, l * 2 * hp, bh);
-  ctx.strokeStyle = "rgba(0,0,0,0.7)"; ctx.lineWidth = 1; ctx.strokeRect(bx, by, l * 2, bh);
-  hitsText(x, by + bh / 2, Math.round(hp * NUGGET_HITS), bh * 0.95);
+function drawCookie(cx, cy, s, tiers) {
+  const P = (x, y) => [cx + x * s, cy + y * s], pts = [];
+  ell(...P(1, 16), 13 * s, 3 * s, "rgba(0,0,0,0.15)");
+  for (let i = 0; i < 24; i++) { const a = Math.PI * 2 * i / 24, rr = 15 + (i % 3 === 0 ? 0.9 : 0); pts.push(P(Math.cos(a) * rr, Math.sin(a) * rr)); }
+  poly(pts, FUR[SNIPER], DARK[SNIPER], 1.4 * s);
+  ell(...P(-3, -3), 9 * s, 7 * s, INNER[SNIPER]);
+  for (const [x, y] of [[-9, 4], [8, 6], [1, 10], [10, -4], [-10, -5], [-3, 7]]) ell(...P(x, y), 2.1 * s, 1.7 * s, "#4A2A12");
+  for (const sd of [-1, 1]) ell(...P(4.5 * sd, -1), 1.7 * s, 1.7 * s, INK);
 }
-function fish(x, y, l, heading, hp, showHits) {
-  ctx.save(); ctx.translate(x, y); ctx.rotate(heading); if (Math.cos(heading) < 0) ctx.scale(1, -1);
-  const body = "#5B8DB8", edge = "#2C4F6E";
-  poly([[-l * 0.8, 0], [-l * 1.35, -l * 0.5], [-l * 1.2, 0], [-l * 1.35, l * 0.5]], edge);
-  poly([[-l * 0.2, -l * 0.45], [l * 0.15, -l * 0.8], [l * 0.3, -l * 0.42]], edge);
-  ell(0, 0, l, l * 0.55, body, edge, 2);
-  ell(l * 0.05, l * 0.22, l * 0.7, l * 0.22, "#A9C8E2");
-  ctx.beginPath(); ctx.arc(l * 0.35, 0, l * 0.35, -0.9, 0.9); ctx.strokeStyle = edge; ctx.lineWidth = 1.5; ctx.stroke();
-  ell(l * 0.62, -l * 0.15, l * 0.14, l * 0.14, "#fff", edge, 1);
-  ell(l * 0.66, -l * 0.15, l * 0.07, l * 0.07, INK);
-  line(l * 0.85, l * 0.12, l * 0.97, l * 0.08, edge, 1.5);
+// The Village: a cat tree with a flag, and a sleepy cat curled up on top.
+function drawVillage(cx, cy, s) {
+  s *= 1.12; cy += 1.5 * s;
+  const P = (x, y) => [cx + x * s, cy + y * s], wood = "#B07A45", woodDark = "#7A4A1E", rope = "#E2C48E", pad = "#8FB8DE";
+  ell(...P(1, 19), 16 * s, 3.2 * s, "rgba(0,0,0,0.15)");
+  rbox(...P(-15, 14), 30 * s, 5 * s, 2 * s, pad, "#4F7FA8", 1 * s);                 // base
+  for (const [x, top, bot] of [[-8, -2, 14], [6, -12, 14]]) {                            // two rope posts
+    rbox(...P(x - 2.5, top), 5 * s, (bot - top) * s, 1 * s, rope, woodDark, 0.8 * s);
+    for (let y = top + 2; y < bot; y += 2.5) line(...P(x - 2.2, y), ...P(x + 2.2, y + 1), "#C9A66A", 0.8 * s);
+  }
+  rbox(...P(-15, -4), 14 * s, 3.5 * s, 1.5 * s, pad, "#4F7FA8", 1 * s);                // lower perch
+  rbox(...P(-4, -14), 19 * s, 3.5 * s, 1.5 * s, pad, "#4F7FA8", 1 * s);                // top perch
+  // the flag on a pole
+  line(...P(-11, -4), ...P(-11, -22), woodDark, 1.4 * s);
+  poly([P(-11, -22), P(-19, -19.5), P(-11, -17)], "#E24B4A");   // pennant flies left, clear of the cat
+  // the sleepy cat, curled up on the top perch (drawn a bit bigger than the tree)
+  ctx.save(); ctx.translate(cx + 5 * s, cy - 14.5 * s); ctx.scale(1.35, 1.35); ctx.translate(-(cx + 5 * s), -(cy - 14.5 * s));
+  const fur = FUR[VILLAGE], dark = DARK[VILLAGE];
+  ell(...P(6, -18), 9 * s, 4.6 * s, fur, dark, 1 * s);                                 // curled body
+  ctx.beginPath(); ctx.moveTo(...P(14, -16)); ctx.quadraticCurveTo(...P(15, -21), ...P(9, -21.5)); ctx.strokeStyle = dark; ctx.lineWidth = 2.6 * s; ctx.lineCap = "round"; ctx.stroke();
+  ctx.strokeStyle = fur; ctx.lineWidth = 1.6 * s; ctx.stroke();                         // tail over the back
+  ell(...P(9, -19.5), 2.6 * s, 2 * s, ORANGE);                                          // a calico patch
+  ell(...P(-1, -19), 5.2 * s, 4.6 * s, fur, dark, 1 * s);                              // head resting on the paws
+  poly([P(-5.4, -21.2), P(-5, -26), P(-2, -23)], fur, dark, 0.8 * s); poly([P(3.4, -21.2), P(3, -26), P(0, -23)], fur, dark, 0.8 * s);
+  poly([P(-4.6, -22), P(-4.4, -24.6), P(-2.8, -23)], INNER[VILLAGE]); poly([P(2.6, -22), P(2.4, -24.6), P(0.8, -23)], INNER[VILLAGE]);
+  for (const ex of [-3, 1]) { ctx.beginPath(); ctx.arc(cx + ex * s, cy - 19.4 * s, 1.2 * s, 0.2, Math.PI - 0.2); ctx.strokeStyle = INK; ctx.lineWidth = 0.9 * s; ctx.stroke(); }   // closed eyes
+  poly([P(-1.6, -17.6), P(-0.4, -17.6), P(-1, -16.9)], "#ED93B1");
+  ell(...P(-4, -15.4), 2 * s, 1.2 * s, fur, dark, 0.7 * s); ell(...P(1.8, -15.4), 2 * s, 1.2 * s, fur, dark, 0.7 * s);   // paws
+  txt("z", cx + 6 * s, cy - 27 * s, 4 * s, "#5F5E5A", "center", true); txt("z", cx + 9.5 * s, cy - 30.5 * s, 3 * s, "#8A8478", "center", true);
   ctx.restore();
-  if (!showHits) return;
-  // health bar with the hits left written on it
-  const bh = Math.max(9, l * 0.32), bx = x - l, by = y - l * 0.95 - bh;
-  ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillRect(bx, by, l * 2, bh);
-  ctx.fillStyle = "#E24B4A"; ctx.fillRect(bx, by, l * 2 * hp, bh);
-  ctx.strokeStyle = "rgba(0,0,0,0.7)"; ctx.lineWidth = 1; ctx.strokeRect(bx, by, l * 2, bh);
-  hitsText(x, by + bh / 2, Math.round(hp * FISH_HITS), bh * 0.95);
 }
-// a white number with a dark outline, centred on (x, y)
-function hitsText(x, y, n, h) {
-  ctx.font = `700 ${Math.max(8, Math.round(h))}px system-ui, sans-serif`;
-  ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.lineJoin = "round"; ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.strokeText(String(n), x, y);
-  ctx.fillStyle = "#fff"; ctx.fillText(String(n), x, y);
-  ctx.textBaseline = "alphabetic";
-}
-const CAT_LIFT = 3;       // placed cats are drawn this many map pixels above their square's centre
-const BLOON_LIFT = 0.3;   // round bloons on the track are drawn this many radii above their spot
-function bloon(x, y, r, tier, frozen, regrow, hp = 1, heading = 0, showHits = false) {
-  if (tier === NUGGET_TIER) { nugget(x, y, r * 4.0, heading, hp, showHits); return; }
-  if (tier === FISH_TIER) { fish(x, y, r * 2.4, heading, hp, showHits); return; }
-  const edge = frozen ? "#378ADD" : tier === CERAMIC_TIER ? "#7A3E14" : "#444441";
-  ell(x + r * 0.2, y + r * 1.55, r * 0.6, r * 0.2, "rgba(0,0,0,0.12)");
-  poly([[x, y + r * 1.05], [x - r * 0.3, y + r * 1.5], [x + r * 0.3, y + r * 1.5]], TIER[tier]);
-  // the body: a heart for Regrow bloons, otherwise a round bloon
-  const shape = s => regrow ? heartPts(x, y, r * s) : ovalPts(x, y, r * 0.85 * s, r * s);
-  poly(shape(1), TIER[tier]);
-  if (tier === RAINBOW_TIER) for (let k = 0; k < 7; k++) poly(shape(1 - (k + 1) * 0.12), TIER[k]);   // rings, red outside
-  if (tier === CERAMIC_TIER && hp < 1) {
-    // cracks spread as the clay shell takes hits
-    const n = Math.ceil((1 - hp) * 4);
-    for (let k = 0; k < n; k++) {
-      const a = 0.7 + k * 1.6, P = (ang, d) => [x + Math.cos(ang) * r * d, y + Math.sin(ang) * r * d];
-      const [p0, p1, p2] = [P(a, 0.15), P(a + 0.35, 0.5), P(a - 0.1, 0.82)];
-      ctx.beginPath(); ctx.moveTo(...p0); ctx.lineTo(...p1); ctx.lineTo(...p2); ctx.strokeStyle = "#5A2A0A"; ctx.lineWidth = 1.2; ctx.stroke();
-    }
+// ---- bloons ----
+function bloonCol(t) { return t >= FISH ? (t === 20 ? null : TIER_COL[t - FISH]) : t === CERAMIC ? "#B5651D" : TIER_COL[t]; }
+function drawBloon(x, y, r, t, camo, regrow, frozen, glued, shell) {
+  if (t >= FISH) { drawFish(x, y, r, t, camo, frozen, glued, shell); return; }
+  const col = bloonCol(t), edge = frozen ? "#378ADD" : t === CERAMIC ? "#7A3E14" : "#444441";
+  ell(x + r * 0.2, y + r * 1.5, r * 0.6, r * 0.2, "rgba(0,0,0,0.12)");
+  poly([[x, y + r * 1.05], [x - r * 0.3, y + r * 1.45], [x + r * 0.3, y + r * 1.45]], col || TIER_COL[0]);
+  const shape = k => regrow ? heartPts(x, y, r * k) : ovalPts(x, y, r * 0.85 * k, r * k);
+  poly(shape(1), col);
+  if (t === RAINBOW) for (let k = 0; k < 7; k++) poly(shape(1 - (k + 1) * 0.12), TIER_COL[k]);
+  if (camo) camoPattern(shape(1), x, y, r);
+  if (t === CERAMIC && shell < 1) {
+    const n = Math.ceil((1 - shell) * 4);
+    for (let k = 0; k < n; k++) { const a = 0.7 + k * 1.6, Q = (an, d) => [x + Math.cos(an) * r * d, y + Math.sin(an) * r * d]; ctx.beginPath(); ctx.moveTo(...Q(a, 0.15)); ctx.lineTo(...Q(a + 0.35, 0.5)); ctx.lineTo(...Q(a - 0.1, 0.82)); ctx.strokeStyle = "#5A2A0A"; ctx.lineWidth = 1.2; ctx.stroke(); }
   }
   poly(shape(1), null, edge, frozen ? 2 : 1);
-  if (regrow) ell(x - r * 0.45, y - r * 0.45, r * 0.16, r * 0.22, "rgba(255,255,255,0.6)");
-  else {   // glossy rubber: a soft shade low on the right and a bright shine up top
-    if (tier !== RAINBOW_TIER) { ctx.beginPath(); ctx.arc(x + r * 0.05, y + r * 0.05, r * 0.72, 0.1, 1.9); ctx.strokeStyle = "rgba(0,0,0,0.13)"; ctx.lineWidth = r * 0.28; ctx.lineCap = "butt"; ctx.stroke(); }
-    ell(x - r * 0.32, y - r * 0.42, r * 0.2, r * 0.3, "rgba(255,255,255,0.7)");
-    ell(x - r * 0.05, y - r * 0.7, r * 0.08, r * 0.08, "rgba(255,255,255,0.6)");
+  ell(x - r * 0.32, y - r * 0.42, r * 0.2, r * 0.3, "rgba(255,255,255,0.7)");
+  if (glued) glueBlob(x, y, r);
+  if (frozen) iceChunk(x, y, r);
+}
+function camoPattern(pts, x, y, r) {
+  ctx.save(); ctx.beginPath(); ctx.moveTo(...pts[0]); for (const p of pts.slice(1)) ctx.lineTo(...p); ctx.closePath(); ctx.clip();
+  for (const [u, v, a, b, c] of [[-0.4, -0.3, 0.45, 0.3, "#3F5F2A"], [0.35, 0.1, 0.4, 0.32, "#6E8B3D"], [-0.1, 0.55, 0.5, 0.28, "#2F4A1F"], [0.3, -0.6, 0.3, 0.22, "#8DA05A"]])
+    ell(x + u * r, y + v * r, a * r, b * r, c);
+  ctx.restore();
+}
+function glueBlob(x, y, r) { ctx.globalAlpha = 0.75; ell(x, y - r * 0.6, r * 0.9, r * 0.45, "#F3E6A8", "#C9B25A", 1); ell(x - r * 0.4, y - r * 0.1, r * 0.18, r * 0.4, "#F3E6A8"); ctx.globalAlpha = 1; }
+function iceChunk(x, y, r) {
+  const P = (u, v) => [x + u * r, y + v * r];
+  poly([P(-0.95, -1.15), P(0.55, -1.3), P(1.15, -0.35), P(1.0, 1.05), P(-0.35, 1.3), P(-1.2, 0.45)], "rgba(199,230,255,0.55)", "rgba(55,138,221,0.9)", 1.4);
+  line(...P(-0.6, -0.85), ...P(0.15, -0.95), "rgba(255,255,255,0.9)", 1.6);
+}
+// A Fish Blimp: a big fish in its tier's colour, with a health bar while hurt.
+function drawFish(x, y, r, t, camo, frozen, glued, shell, heading = 0) {
+  const l = r * (2.3 + 0.08 * (t - FISH)), i = t - FISH;
+  ctx.save(); ctx.translate(x, y); if (Math.cos(heading) < 0) ctx.scale(-1, 1);
+  let body = TIER_COL[i] || "#888";
+  if (t === 20) { const g = ctx.createLinearGradient(-l, 0, l, 0); TIER_COL.slice(0, 7).forEach((c, k) => g.addColorStop(k / 6, c)); body = g; }
+  const edge = i === 7 ? "#000" : "#2C2C2A";
+  poly([[-l * 0.8, 0], [-l * 1.35, -l * 0.5], [-l * 1.2, 0], [-l * 1.35, l * 0.5]], body, edge, 1.2);
+  poly([[-l * 0.2, -l * 0.45], [l * 0.15, -l * 0.8], [l * 0.3, -l * 0.42]], body, edge, 1.2);
+  ell(0, 0, l, l * 0.55, body, edge, 2);
+  if (camo) camoPattern(ovalPts(0, 0, l, l * 0.55), 0, 0, l * 0.6);
+  ell(l * 0.05, l * 0.22, l * 0.7, l * 0.2, "rgba(255,255,255,0.35)");
+  ctx.beginPath(); ctx.arc(l * 0.35, 0, l * 0.35, -0.9, 0.9); ctx.strokeStyle = edge; ctx.lineWidth = 1.5; ctx.stroke();
+  ell(l * 0.62, -l * 0.15, l * 0.14, l * 0.14, "#fff", edge, 1); ell(l * 0.66, -l * 0.15, l * 0.07, l * 0.07, INK);
+  ctx.restore();
+  if (glued) glueBlob(x, y, l * 0.7);
+  if (frozen) iceChunk(x, y, l * 0.8);
+  if (shell < 1) {
+    const bh = Math.max(8, l * 0.3), bx = x - l, by = y - l * 0.85 - bh;
+    ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillRect(bx, by, l * 2, bh);
+    ctx.fillStyle = RED; ctx.fillRect(bx, by, l * 2 * shell, bh);
+    const n = Math.max(1, Math.round(shell * G.bloon_hits(t)));
+    ctx.font = `700 ${Math.round(bh * 0.95)}px ${MONO}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.strokeText(String(n), x, by + bh / 2); ctx.fillStyle = "#fff"; ctx.fillText(String(n), x, by + bh / 2);
   }
-  if (frozen) {   // encased in a chunk of ice, like BTD
-    const P = (u, v) => [x + u * r, y + v * r];
-    poly([P(-0.95, -1.15), P(0.55, -1.3), P(1.15, -0.35), P(1.0, 1.05), P(-0.35, 1.3), P(-1.2, 0.45)], "rgba(199,230,255,0.55)", "rgba(55,138,221,0.9)", 1.4);
-    line(...P(-0.6, -0.85), ...P(0.15, -0.95), "rgba(255,255,255,0.9)", 1.6);
-    line(...P(0.75, -0.2), ...P(0.65, 0.4), "rgba(255,255,255,0.7)", 1.2);
-  }
-  if (tier === CERAMIC_TIER && showHits) hitsText(x, y + r * 0.05, Math.round(hp * CERAMIC_HITS), r * 1.05);
 }
 
-// ------------------------------------------------------------ frame
-function draw() {
-  ctx.setTransform(view.s, 0, 0, view.s, 0, 0);
-  ctx.fillStyle = "#7FA65A"; ctx.fillRect(0, 0, W, H);
-  hits = [];
-  const route = floats(G.route()), cats = floats(G.cats());
-  if (inMenu) { ctx.fillStyle = "#ABD27D"; ctx.fillRect(0, 0, W, H); }   // grass right to the edges
-  drawMap(route);
-  if (inMenu) { drawMenu(route); if (showSettings) drawSettings(); else if (showHowto) drawHowto(); else if (showBest) drawBest(); return; }
-  drawCats(cats);
-  const b = floats(G.bloons());
-  // x, y, tier, flags (1 frozen, 2 regrow), hp, heading
-  drawEffects(true);   // ketchup puddles go under the bloons
-  // a round bloon's string and shadow hang below it, so it's drawn a little
-  // above its spot on the track to look centred on the road
-  const r = 8 * mapScale;
-  for (let i = 0; i < b.length; i += 6) { const [x, y] = cp(b[i], b[i+1]), lift = b[i+2] < FISH_TIER ? r * BLOON_LIFT : 0;
-    bloon(x, y - lift, r, b[i+2], (b[i+3] & 1) !== 0, (b[i+3] & 2) !== 0, b[i+4], b[i+5], true); }
-  drawProjectiles(); drawEffects(); drawPlacing(route, cats); drawTop(); drawBar(); drawRound(); drawGrid();
-  if (selected) drawCard(cats); else drawTip(cats);
-  if (showBest) drawBest();
-  if (showOver) drawOver();
-  if (showSettings) drawSettings();
+// ---- the map ----
+let route = [], cellKinds = [], decor = [];
+function loadMap() {
+  route = Array.from(floats(G.route()));
+  cellKinds = Array.from(floats(G.cells()));
+  decor = []; let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let y = 0; y < MAP_R; y++) for (let x = 0; x < MAP_C; x++) if (cellKinds[y * MAP_C + x] !== 1 && rnd() < 0.08) decor.push([x + rnd() * 0.6 + 0.2, y + rnd() * 0.6 + 0.2, Math.floor(rnd() * 3)]);
 }
-
-let decor = null;   // [x, y, kind] grass decorations, worked out once
-function makeDecor(route, w, h) {
-  // scatter tufts, flowers and pebbles on about 1 grass cell in 7, away from the track
-  decor = [];
-  const segDist = (px, py, ax, ay, bx, by) => {
-    const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l)) : 0;
-    return Math.hypot(px - ax - dx * t, py - ay - dy * t);
-  };
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    let near = false;
-    for (let i = 0; i + 3 < route.length; i += 2) if (segDist(x + 0.5, y + 0.5, route[i], route[i+1], route[i+2], route[i+3]) < 1) { near = true; break; }
-    if (near) continue;
-    const hsh = Math.imul(x, 73856093) ^ Math.imul(y, 19349663), m = ((hsh % 7) + 7) % 7, q = ((Math.trunc(hsh / 7) % 5) + 5) % 5;
-    if (m === 0) decor.push([x, y, q < 3 ? q : 0]);
-  }
-}
-function drawMap(route) {
-  const w = G.map_width(), h = G.map_height(), c = CELL * mapScale, s = mapScale;
-  // grass in two soft shades, like a mown lawn
-  ctx.fillStyle = "#B3D886"; ctx.fillRect(mapOX, mapOY, MW * mapScale, MH * mapScale);
+function drawMap() {
+  ctx.fillStyle = "#B3D886"; ctx.fillRect(...cell(0, MAP_ROW, MAP_C, MAP_R));
   ctx.fillStyle = "#ABD27D";
-  for (let y = 0; y < h; y++) for (let x = (y % 2); x < w; x += 2) { const [px, py] = cp(x, y); ctx.fillRect(px, py, c, c); }
-  if (!decor) makeDecor(route, w, h);
+  for (let y = 0; y < MAP_R; y++) for (let x = y % 2; x < MAP_C; x += 2) ctx.fillRect(mx(x), my(y), U + 0.5, U + 0.5);
+  const s = U / 20;
   for (const [x, y, k] of decor) {
-    const [cx, cy] = cp(x + 0.5, y + 0.5);
+    const cx = mx(x), cy = my(y);
     if (k === 0) for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + (i - 1) * 0.45; line(cx, cy + 4 * s, cx + 4 * Math.cos(a) * s, cy + (4 + 7 * Math.sin(a)) * s, "#7FAF52", 1.4 * s); }
     else if (k === 1) { for (let i = 0; i < 5; i++) { const a = Math.PI * 2 * i / 5; ell(cx + Math.cos(a) * 2.4 * s, cy + Math.sin(a) * 2.4 * s, 1.7 * s, 1.7 * s, "#fff"); } ell(cx, cy, 1.4 * s, 1.4 * s, "#F5C342"); }
     else ell(cx + s, cy + 2 * s, 3.2 * s, 2.2 * s, "#9DB98A", "#7E9C6C", 1);
   }
-  // the track: a sandy path with a darker rim
-  const pts = [cp(route[0] - 0.5, route[1])];
-  for (let i = 0; i < route.length; i += 2) pts.push(cp(route[i], route[i+1]));
-  pts.push(cp(route[route.length - 2], route[route.length - 1] - 0.5));
-  for (const [col, lw] of [["#B79363", 24], ["#E6CF9C", 19], ["#EAD6A8", 9]]) {
+  const pts = [[mx(route[0]), my(route[1] - 1)]];
+  for (let i = 0; i < route.length; i += 2) pts.push([mx(route[i]), my(route[i + 1])]);
+  pts.push([mx(route[route.length - 2] + 1), my(route[route.length - 1])]);
+  ctx.save(); ctx.beginPath(); ctx.rect(...cell(0, MAP_ROW, MAP_C, MAP_R)); ctx.clip();
+  for (const [col, lw] of [["#B79363", 1.2], ["#E6CF9C", 0.95], ["#EAD6A8", 0.45]]) {
     ctx.beginPath(); ctx.moveTo(...pts[0]); for (const p of pts.slice(1)) ctx.lineTo(...p);
-    ctx.strokeStyle = col; ctx.lineWidth = lw * mapScale; ctx.lineJoin = "miter"; ctx.lineCap = "butt"; ctx.stroke();
+    ctx.strokeStyle = col; ctx.lineWidth = lw * U; ctx.lineJoin = "miter"; ctx.lineCap = "butt"; ctx.stroke();
   }
-  if (placing >= 0) {   // grid only while placing a cat
-    ctx.strokeStyle = "rgba(23,52,4,0.4)"; ctx.lineWidth = 1.2; ctx.beginPath();
-    for (let x = 0; x <= w; x++) { const a = cp(x, 0), b = cp(x, h); ctx.moveTo(...a); ctx.lineTo(...b); }
-    for (let y = 0; y <= h; y++) { const a = cp(0, y), b = cp(w, y); ctx.moveTo(...a); ctx.lineTo(...b); }
+  ctx.restore();
+  if (placing >= 0) {   // building cells show while placing a cat
+    ctx.strokeStyle = "rgba(23,52,4,0.28)"; ctx.lineWidth = 1; ctx.beginPath();
+    for (let x = 0; x <= MAP_C; x++) { ctx.moveTo(mx(x), my(0)); ctx.lineTo(mx(x), my(MAP_R)); }
+    for (let y = 0; y <= MAP_R; y++) { ctx.moveTo(mx(0), my(y)); ctx.lineTo(mx(MAP_C), my(y)); }
     ctx.stroke();
   }
 }
 
+// ---- cats on the map ----
+function catList() {
+  const f = floats(G.cats()), v = [];
+  for (let i = 0; i < f.length; i += 10) v.push({id: f[i], k: f[i + 1], x: f[i + 2], y: f[i + 3], tiers: [f[i + 4], f[i + 5], f[i + 6]], target: f[i + 7], reach: f[i + 8]});
+  return v;
+}
+const tileOf = k => G.kind_tile(k);
 function drawCats(cats) {
-  for (let i = 0; i < cats.length; i += 9) {
-    const id = cats[i], k = cats[i+1], tx = cats[i+2], ty = cats[i+3], aim = cats[i+4];
-    const n = FP(k), s = mapScale * n / 2;   // a cat fills its tile: the Dart Cat's 3x3 draws it 1.5 times as big
-    let [cx, cy] = cp(tx + n / 2, ty + n / 2);
-    cy -= CAT_LIFT * s;   // drawn a touch high, so the cat's feet stay inside its square
-    if (id === selected) {
-      const r = cats[i+7] * CELL * mapScale;
-      if (cats[i+7] < WHOLE_MAP) ell(cx, cy + CAT_LIFT * s, r, r, FUR[k] + "1F", DARK[k], 2);
-      const [x0, y0] = cp(tx, ty); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.strokeRect(x0, y0, n * CELL * mapScale, n * CELL * mapScale);
-    }
-    const m = mood[id] ? mood[id][0] : "";
-    const p1 = cats[i+5], p2 = cats[i+6];
-    const isGoose = k === 4 && p1 >= 3;        // Super Cat, path 1 tier 3
-    const isPecker = k === 4 && p2 >= 3;       // Super Cat, path 2 tier 3
-    const sw = swing[id] || 0;
-    { const [hx, hy] = cp(tx + n / 2, ty + n / 2); ell(hx, hy + 15 * s, 13 * s, 4 * s, "rgba(0,0,0,0.13)"); }   // a soft shadow on the grass
-    if (k !== YARN && k !== 1 && k !== 2) {   // lean into each throw, like BTD's monkeys snapping round to fire
-      cx += Math.cos(aim) * 2.5 * s * Math.sin(sw * Math.PI); cy += Math.sin(aim) * 2.5 * s * Math.sin(sw * Math.PI);
-    }
-    // Dart and Bomb Cats throw with the arm on the side they're aiming at,
-    // from the side of the body just under the head; the wind-up swings it
-    // back over that shoulder. Aiming upwards, the arm reaches up behind
-    // the head instead of across the face.
-    const armBehind = (k === 0 || k === 3) && Math.sin(aim) < -0.5;
-    const throwArm = () => { const sd = Math.cos(aim) < 0 ? -1 : 1, tilt = sd * 0.6 * Math.max(0, (-Math.sin(aim) - 0.8) / 0.2);   // near straight up: tilted out to show beside the head
-      arm(cx + ARM_X * sd * s, cy + ARM_Y * s, aim + tilt - sd * sw * 1.3, s, k, sw > 0.4 ? "" : (k === 0 ? "dart" : "bomb")); };
-    if (armBehind) throwArm();
-    if (isGoose) goose(cx, cy, s, aim);
-    else if (isPecker) woodpecker(cx, cy, s, aim, sw);
-    // tier 3 Sniper Cookies become the cap (path 1) or bow (path 2) cookie
-    else if (k === SNIPER && (p1 >= 3 || p2 >= 3)) cookie(cx, cy, s, m, p1 >= 3 ? 1 : 2);
-    else catFace(cx, cy, s, k, m);
-    if (k === 0 || k === 3) { if (!armBehind) throwArm(); }
-    else if (k === 4 && !isPecker) {
-      const a = whichArm[id] || 0;
-      arm(cx - ARM_X * s, cy + ARM_Y * s, aim + (a === 0 ? sw * 1.1 : 0), s, k, a === 0 && sw > 0.4 ? "" : "star", isGoose);
-      arm(cx + ARM_X * s, cy + ARM_Y * s, aim - (a === 1 ? sw * 1.1 : 0), s, k, a === 1 && sw > 0.4 ? "" : "star", isGoose);
-      if (isGoose && m === "honk") txt("HONK!", cx, cy - 22 * s, 14 * s, INK, "center", 800);
-    } else if (k === SNIPER) rifle(cx, cy, aim, s, sw);
-    else if (k === YARN) yarnBall(cx + 11 * s, cy + 10 * s, 6 * s, p2 >= 3);
-    else if (k === WHIP) {
-      whip(cx + 7 * s, cy + 6 * s, aim, s, sw);
-      if (p2 >= 3) whip(cx - 7 * s, cy + 6 * s, aim + 0.25, s, sw);   // Double Whip: one in each paw
-    }
-    else if (k === 2 && m === "sneeze") txt("Achoo", cx, cy - 18 * s, 14 * s, "#185FA5", "center");
+  for (const c of cats) {
+    const n = tileOf(c.k), cx = mx(c.x + n / 2), cy = my(c.y + n / 2);
+    if (c.id === selected) { rbox(mx(c.x) + 1, my(c.y) + 1, n * U - 2, n * U - 2, 4, "rgba(255,255,255,0.35)", ORANGE, 2); }
+    drawCat(cx, cy - U * 0.15, U * n / 44, c.k, c.tiers);
   }
 }
+function rangeCircle(cx, cy, r, ok = true) {
+  if (r > 60) return;   // the Sniper Cookie reaches the whole map
+  ell(cx, cy, r * U, r * U, ok ? "rgba(255,255,255,0.22)" : "rgba(226,75,74,0.18)", ok ? "rgba(44,44,42,0.45)" : RED, 1.5);
+}
 
-function drawProjectiles() {
-  const p = floats(G.projectiles()), t = performance.now() / 80;
-  for (let i = 0; i < p.length; i += 6) {
-    const k = p[i], [x, y] = cp(p[i+1], p[i+2]), dx = p[i+3], dy = p[i+4], s = mapScale;
-    if (k === 0) dart(x, y, dx, dy, s);
-    else if (k === 1) star(x, y, 5 * s, "#FAC775", t);
-    else if (k === 2) {   // a tack: a steel point with a round head
-      const nx = -dy * 1.2 * s, ny = dx * 1.2 * s;
-      line(x - dx * 3 * s, y - dy * 3 * s, x + dx * 5 * s, y + dy * 5 * s, "#5F5E5A", 1.6 * s);
-      poly([[x + dx * 7 * s, y + dy * 7 * s], [x + dx * 4 * s + nx, y + dy * 4 * s + ny], [x + dx * 4 * s - nx, y + dy * 4 * s - ny]], "#B4B2A9");
-      ell(x - dx * 3.5 * s, y - dy * 3.5 * s, 2.6 * s, 2.6 * s, "#444441"); ell(x - dx * 3.5 * s, y - dy * 3.5 * s, 1.6 * s, 1.6 * s, "#9C9A92");
-    }
-    else if (k === 5) {   // Laser Eyes: a short red bolt
-      line(x - dx * 12 * s, y - dy * 12 * s, x, y, "#E24B4A", 3 * s); line(x - dx * 12 * s, y - dy * 12 * s, x, y, "#FBEAF0", 1.2 * s);
-    }
-    else if (k === 6) { line(x - dx * 5 * s, y - dy * 5 * s, x, y, "#FAC775", 2 * s); ell(x, y, 1.8 * s, 1.8 * s, "#EF9F27"); }   // Fireworks spark
-    else if (k === 7) {   // Rocket Paws: a little rocket with a flame
-      const nx = -dy * 3 * s, ny = dx * 3 * s, bx = x - dx * 14 * s, by = y - dy * 14 * s;
-      poly([[x - dx * 9 * s, y - dy * 9 * s], [bx + nx, by + ny], [bx - nx, by - ny]], "#EF9F27");
-      line(x - dx * 9 * s, y - dy * 9 * s, x + dx * 3 * s, y + dy * 3 * s, INK, 5 * s); ell(x + dx * 3 * s, y + dy * 3 * s, 2.5 * s, 2.5 * s, "#E24B4A");
-    }
-    else if (k === 8) {   // Super Woodpecker peck: a little burst on the bloon
-      const f = p[i+5]; ctx.globalAlpha = 1 - f;
-      for (let q = 0; q < 4; q++) { const an = q * Math.PI / 2 + 0.6, l = (3 + 5 * f) * s; line(x + Math.cos(an) * l / 2, y + Math.sin(an) * l / 2, x + Math.cos(an) * l, y + Math.sin(an) * l, "#FAC775", 1.6); }
-      ctx.globalAlpha = 1;
-    }
-    else if (k === 9) {   // Whip crack: the lash snapping out from the cat to the bloon
-      const f = p[i+5], [sx, sy] = cp(dx, dy);
-      ctx.globalAlpha = 1 - f; line(sx, sy, x, y, "#7A4A1E", 1.8 * s); ctx.globalAlpha = 1;
-      star(x, y, 4 * s * (1 - f), "#FAC775");
-    }
-    else if (k === 10) {   // lightning jump between two bloons: a jagged bolt
-      const f = p[i+5], [ax, ay] = cp(dx, dy), len = Math.hypot(x - ax, y - ay) || 1;
-      const nx = -(y - ay) / len * 3 * s, ny = (x - ax) / len * 3 * s, pts = [[ax, ay]];
-      for (let q = 1; q < 5; q++) { const t = q / 5, sg = q % 2 ? 1 : -1; pts.push([ax + (x - ax) * t + nx * sg, ay + (y - ay) * t + ny * sg]); }
-      pts.push([x, y]);
-      ctx.globalAlpha = 1 - f;
-      for (const [col, w] of [["#FAC775", 2.6 * s], ["#fff", 1 * s]]) { ctx.beginPath(); ctx.moveTo(...pts[0]); for (const q of pts.slice(1)) ctx.lineTo(...q); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); }
-      ctx.globalAlpha = 1;
-    }
-    else if (k === 4) {}   // the Sniper Cookie's shot is instant and unseen, like BTD's sniper: just the muzzle flash and the pop
-    else if (k === 3) {   // a cannonball bomb with a fizzing fuse, flying straight like BTD's
-      ell(x, y, 6 * s, 6 * s, INK); ell(x - 2 * s, y - 2 * s, 1.8 * s, 1.8 * s, "rgba(255,255,255,0.35)");
-      const fx = x - dx * 6.5 * s, fy = y - dy * 6.5 * s, fr = (1.6 + 0.8 * Math.sin(performance.now() / 40)) * s;
-      line(x - dx * 4.5 * s, y - dy * 4.5 * s, fx, fy, "#8A6A3A", 1.4 * s); ell(fx, fy, fr, fr, "#FFC93C");
+// ---- effects ----
+function takeFx() {
+  const f = floats(G.take_fx());
+  for (let i = 0; i < f.length; i += 6) {
+    const e = {kind: f[i], who: f[i + 1], x0: f[i + 2], y0: f[i + 3], x1: f[i + 4], y1: f[i + 5], t: 0};
+    e.life = [0.14, 0.2, 0.28, 0.32, 0.25, 0.14][e.kind] || 0.2;
+    if (e.kind === 1) { playPop(); }
+    fx.push(e);
+  }
+  if (fx.length > 500) fx.splice(0, fx.length - 500);
+}
+function drawFx(dt) {
+  const keep = [];
+  for (const e of fx) {
+    e.t += dt * SPEEDS[speed];
+    if (e.t >= e.life) continue; keep.push(e);
+    const f = e.t / e.life, a = 1 - f;
+    const X = mx(e.x0), Y = my(e.y0);
+    if (e.kind === 0) {   // a shot flying from the cat to the bloon
+      const px = mx(e.x0 + (e.x1 - e.x0) * f), py = my(e.y0 + (e.y1 - e.y0) * f), ang = Math.atan2(e.y1 - e.y0, e.x1 - e.x0);
+      const k = e.who;
+      if (k === SNIPER) { ctx.globalAlpha = a; line(X, Y, mx(e.x1), my(e.y1), "#F5C342", 2); ctx.globalAlpha = 1; }
+      else if (k === CANNON) ell(px, py, U * 0.16, U * 0.16, INK);
+      else if (k === WIZARD) { ell(px, py, U * 0.2, U * 0.2, "rgba(142,79,201,0.85)"); ell(px, py, U * 0.09, U * 0.09, "#fff"); }
+      else if (k === NINJA) star(px, py, U * 0.2, "#444441", 4, 0.35, now / 60);
+      else if (k === SUPER) star(px, py, U * 0.16, "#F5C342");
+      else if (k === TACK) line(px - Math.cos(ang) * U * 0.2, py - Math.sin(ang) * U * 0.2, px, py, "#5F5E5A", 2);
+      else { line(px - Math.cos(ang) * U * 0.35, py - Math.sin(ang) * U * 0.35, px, py, "#5F5E5A", 2); poly([[px + Math.cos(ang) * 4, py + Math.sin(ang) * 4], [px - Math.sin(ang) * 2, py + Math.cos(ang) * 2], [px + Math.sin(ang) * 2, py - Math.cos(ang) * 2]], INK); }
+    } else if (e.kind === 1) {   // pop
+      ctx.globalAlpha = a; star(X, Y, U * (0.25 + 0.35 * f), "#FFFFFF", 7, 0.5, f); star(X, Y, U * (0.15 + 0.2 * f), bloonCol(Math.min(19, e.who)) || "#fff", 7, 0.5, f + 0.3); ctx.globalAlpha = 1;
+    } else if (e.kind === 2) {   // cannon blast
+      ctx.globalAlpha = a * 0.8; ell(X, Y, e.x1 * U * (0.5 + 0.5 * f), e.x1 * U * (0.5 + 0.5 * f), "rgba(239,159,39,0.55)", "#C0392B", 2); ctx.globalAlpha = 1;
+    } else if (e.kind === 3) {   // ice sneeze
+      ctx.globalAlpha = a; ell(X, Y, e.x1 * U * f, e.x1 * U * f, "rgba(181,212,244,0.25)", "#378ADD", 2); ctx.globalAlpha = 1;
+    } else if (e.kind === 4) {   // glue squirt
+      ctx.globalAlpha = a; line(X, Y, mx(e.x1), my(e.y1), "#E8D77A", 3); ell(mx(e.x1), my(e.y1), U * 0.3, U * 0.22, "#F3E6A8"); ctx.globalAlpha = 1;
+    } else if (e.kind === 5) {   // plasma beam
+      ctx.globalAlpha = a; line(X, Y, mx(e.x1), my(e.y1), "rgba(226,75,74,0.8)", U * 0.35); line(X, Y, mx(e.x1), my(e.y1), "#FFE9A8", U * 0.12); ctx.globalAlpha = 1;
     }
   }
+  fx = keep;
 }
 
-// a cartoon "pow" shape: lumpy spikes around a centre
-function burstPts(x, y, r, inner, n, turn) {
-  const pts = [];
-  for (let i = 0; i < n * 2; i++) {
-    const an = turn + Math.PI * 2 * i / (n * 2), rr = i % 2 === 0 ? r * (1 + 0.18 * Math.sin(i * 2.9 + turn * 3)) : r * inner;
-    pts.push([x + Math.cos(an) * rr, y + Math.sin(an) * rr]);
-  }
-  return pts;
-}
-// BTD's pop: five fat points joined by curved, pinched-in sides
-function popShape(x, y, r, turn) {
-  const pts = [], n = 5;
-  for (let i = 0; i < n; i++) {
-    const a0 = turn + Math.PI * 2 * i / n, a1 = turn + Math.PI * 2 * (i + 1) / n;
-    const r0 = r * (1 + 0.15 * Math.sin(i * 2.9 + turn * 3)), r1 = r * (1 + 0.15 * Math.sin(((i + 1) % n) * 2.9 + turn * 3));
-    const p0 = [x + Math.cos(a0) * r0, y + Math.sin(a0) * r0], p1 = [x + Math.cos(a1) * r1, y + Math.sin(a1) * r1];
-    const am = (a0 + a1) / 2, c = [x + Math.cos(am) * r * 0.42, y + Math.sin(am) * r * 0.42];
-    for (let q = 0; q < 6; q++) {
-      const u = q / 6, ax = p0[0] + (c[0] - p0[0]) * u, ay = p0[1] + (c[1] - p0[1]) * u, bx = c[0] + (p1[0] - c[0]) * u, by = c[1] + (p1[1] - c[1]) * u;
-      pts.push([ax + (bx - ax) * u, ay + (by - ay) * u]);
-    }
-  }
-  return pts;
-}
-// a BTD dart: steel point, grey shaft, yellow-orange flights at the back
-function dart(x, y, dx, dy, s) {
-  const nx = -dy, ny = dx, bx = x - dx * 13 * s, by = y - dy * 13 * s;
-  line(bx, by, x - dx * 3 * s, y - dy * 3 * s, "#5F5E5A", 1.8 * s);
-  poly([[x, y], [x - dx * 4 * s + nx * 1.3 * s, y - dy * 4 * s + ny * 1.3 * s], [x - dx * 4 * s - nx * 1.3 * s, y - dy * 4 * s - ny * 1.3 * s]], "#B4B2A9");
-  for (const sd of [-1, 1]) poly([[bx + dx * 5 * s, by + dy * 5 * s], [bx + nx * 3.2 * s * sd - dx * 0.5 * s, by + ny * 3.2 * s * sd - dy * 0.5 * s], [bx + dx * 0.5 * s, by + dy * 0.5 * s]], "#F2A623");
-  line(bx, by, bx + dx * 5 * s, by + dy * 5 * s, "#B86E0A", 1 * s);
+// ---- sound: a short synthesised pop ----
+let audio = null, lastPop = 0;
+function playPop() {
+  if (!prefs.sound || !audio) return;
+  const t = audio.currentTime; if (t - lastPop < 0.045) return; lastPop = t;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = "triangle"; o.frequency.setValueAtTime(520 + Math.random() * 260, t); o.frequency.exponentialRampToValueAtTime(140, t + 0.07);
+  g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.09);
 }
 
-// ---- sounds, made in code (no sound files): a balloon pop, and a sound of
-// its own for each cat in the shop when the mouse moves over it
-let audio = null, sfx = null, lastPop = 0, hoveredShop = -1;
-// Shop hover sounds, one per cat, made in code. Each builder fills d (Float32Array) at rate R.
-function makeShopSounds(R, make) {
-  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 1073741823.5 - 1;
-  const TAU = Math.PI * 2, lpA = fc => 1 - Math.exp(-TAU * fc / R);
-  const DUR = 0.5;   // every cat's sound is the same length
-  const norm = d => { const f = Math.floor(0.08 * R); for (let i = 0; i < f; i++) d[d.length - 1 - i] *= i / f;   // fade out the end
-    let m = 0; for (const v of d) m = Math.max(m, Math.abs(v)); if (m > 0) for (let i = 0; i < d.length; i++) d[i] *= 0.8 / m; };
-  const S = [];
-  // 0 Dart: a quick "fwip" through the air, then a woody thunk
-  S[0] = make(DUR, d => { let y = 0, ph = 0; for (let i = 0; i < d.length; i++) { const t = i / R; let v = 0;
-    if (t < 0.08) { y += lpA(800 + 30000 * t) * (rnd() - y); v += y * Math.sin(Math.PI * t / 0.08) * 0.6; }
-    else { const u = t - 0.08; ph += TAU * (200 - 90 * Math.min(1, u / 0.05)) / R; v += Math.sin(ph) * Math.exp(-u / 0.03) + rnd() * Math.exp(-u / 0.003) * 0.4;
-      v += Math.sin(TAU * 170 * u) * Math.exp(-u / 0.15) * 0.6 * (0.5 + 0.5 * Math.sin(TAU * 28 * u)); }   // the dart quivering in the wood
-    d[i] = v; } norm(d); });
-  // 1 Tack: three little metal pings
-  S[1] = make(DUR, d => { const f = [2600, 3100, 2800]; for (let i = 0; i < d.length; i++) { const t = i / R; let v = 0;
-    for (let k = 0; k < 3; k++) { const u = t - k * 0.12; if (u >= 0) v += (Math.sin(TAU * f[k] * u) + 0.5 * Math.sin(TAU * 1.51 * f[k] * u)) * Math.exp(-u / 0.07); }
-    d[i] = v; } norm(d); });
-  // 2 Ice: ice cubes tumbling out of a fridge dispenser: a short rattle of
-  // the chute, then hard little clacks and bounces, a couple ringing off a glass
-  S[2] = make(DUR, d => {
-    const hits = [];   // [time, loudness, [mode freqs], ring time]
-    let t0 = 0.07;
-    for (let k = 0; k < 11; k++) {
-      t0 += 0.01 + (rnd() * 0.5 + 0.5) * (0.018 + k * 0.003);
-      const amp = 0.45 + (rnd() * 0.5 + 0.5) * 0.55, base = 1700 + (rnd() * 0.5 + 0.5) * 2600;
-      const glass = k === 4 || k === 9;
-      hits.push([t0, amp, glass ? [3200, 5100, 7300] : [650 + (rnd() * 0.5 + 0.5) * 300, base, base * 1.63], glass ? 0.1 : 0.018]);
-      if (rnd() > 0.1) hits.push([t0 + 0.012 + (rnd() * 0.5 + 0.5) * 0.02, amp * 0.45, [base * 1.1, base * 1.8], 0.015]);   // a bounce
-    }
-    let y = 0;
-    for (let i = 0; i < d.length; i++) {
-      const t = i / R, x = rnd(); let v = 0;
-      if (t < 0.12) { y += lpA(900) * (x - y); v += y * Math.sin(Math.PI * t / 0.12) * 0.9 * (0.6 + 0.4 * Math.sin(TAU * 70 * t)); }   // the chute
-      for (const [ht, a, modes, ring] of hits) {
-        const u = t - ht; if (u < 0 || u > ring * 6) continue;
-        v += x * Math.exp(-u / 0.0015) * a * 0.9;   // the hard tick of the hit
-        const tone = ring > 0.1 ? 1 : 0.6;   // glass rings; ice mostly clacks
-        modes.forEach((f, m) => { v += Math.sin(TAU * f * u) * Math.exp(-u / (ring / (1 + m * 0.4))) * a * (m === 0 ? 0.6 : 0.4) * tone; });
-      }
-      d[i] = v;
-    }
-    norm(d);
-  });
-  // 3 Bomb: a crack and a deep rumbling boom
-  S[3] = make(DUR, d => { let y = 0, y2 = 0, ph = 0; for (let i = 0; i < d.length; i++) { const t = i / R;
-    ph += TAU * (95 - 57 * Math.min(1, t / 0.35)) / R; y += lpA(500) * (rnd() - y); y2 += lpA(150) * (rnd() - y2);
-    const v = Math.sin(ph) * Math.exp(-t / 0.16) + y * 3 * Math.exp(-t / 0.13) + y2 * 6 * Math.exp(-t / 0.2) + rnd() * Math.exp(-t / 0.008) * 0.6;
-    d[i] = Math.tanh(v * 1.5); } norm(d); });
-  // 4 Super: a magical sparkle: a quick run of bright chimes up the scale,
-  // with a shimmer of glitter in the air
-  S[4] = make(DUR, d => {
-    const notes = [1047, 1319, 1568, 2093, 2637, 3136];
-    let h = 0;
-    for (let i = 0; i < d.length; i++) { const t = i / R, x = rnd(); let v = 0;
-      notes.forEach((f, k) => { const u = t - k * 0.045; if (u < 0) return;
-        v += (Math.sin(TAU * f * u) + 0.3 * Math.sin(TAU * f * 1.004 * u) + 0.5 * Math.sin(TAU * 2.76 * f * u) * Math.exp(-u / 0.05))
-          * Math.min(1, u / 0.002) * Math.exp(-u / 0.18) * (1 - 0.08 * k); });
-      h += lpA(6000) * (x - h);
-      v += (x - h) * Math.sin(Math.PI * Math.min(1, t / 0.4)) * (0.6 + 0.4 * Math.sin(TAU * 18 * t)) * 0.25;   // glitter
-      d[i] = v; }
-    norm(d);
-  });
-  // 5 Sniper Cookie: one rifle shot: a sharp crack, a punchy thump, and
-  // the bang rolling away as an echo
-  S[5] = make(DUR, d => {
-    const dry = new Float32Array(d.length); let y = 0, ph = 0;
-    for (let i = 0; i < d.length; i++) { const t = i / R, x = rnd();
-      y += lpA(1800) * (x - y); ph += TAU * (140 - 70 * Math.min(1, t / 0.08)) / R;
-      dry[i] = x * Math.exp(-t / 0.003) * 1.5 + y * 3 * Math.exp(-t / 0.05) + Math.sin(ph) * Math.exp(-t / 0.06) * 0.9; }
-    const e1 = Math.floor(0.11 * R), e2 = Math.floor(0.24 * R);
-    let lo = 0;
-    for (let i = 0; i < d.length; i++) {
-      const echo = (i >= e1 ? dry[i - e1] * 0.35 : 0) + (i >= e2 ? dry[i - e2] * 0.15 : 0);
-      lo += lpA(900) * (echo - lo);   // echoes come back duller
-      d[i] = Math.tanh((dry[i] + lo) * 2);
-    }
-    norm(d);
-  });
-  // 6 Yarn: a soft, rumbly purr
-  S[6] = make(DUR, d => { let y = 0; for (let i = 0; i < d.length; i++) { const t = i / R;
-    y += lpA(320) * (rnd() - y); const am = Math.pow(0.5 + 0.5 * Math.sin(TAU * 24 * t), 2);
-    const env = Math.min(1, t / 0.06) * Math.min(1, (DUR - t) / 0.15);
-    d[i] = (y * 4 + Math.sin(TAU * 52 * t) * 0.25) * am * env; } norm(d); });
-  // 7 Whip: the classic crack: a swish that climbs in pitch, a sharp snap
-  // with a bright "tssh", and a slap of echo after it
-  S[7] = make(DUR, d => {
-    const dry = new Float32Array(d.length); let a1 = 0, a2 = 0, h = 0;
-    for (let i = 0; i < d.length; i++) { const t = i / R, x = rnd(); let v = 0;
-      if (t < 0.22) {   // swish: a band of noise sweeping up from low to high
-        const fc = 400 * Math.pow(10, t / 0.22); a1 += lpA(fc * 1.5) * (x - a1); a2 += lpA(fc * 0.6) * (x - a2);
-        v = (a1 - a2) * Math.pow(t / 0.22, 1.5) * 1.1;
-      } else {   // crack: a near-instant snap, then a bright hiss dying away
-        const u = t - 0.22; h += lpA(2500) * (x - h);
-        v = Math.exp(-u / 0.0008) * (i % 2 ? 1.5 : -1.5) + (x - h) * (Math.exp(-u / 0.004) * 2.5 + Math.exp(-u / 0.03) * 0.6);
-      }
-      dry[i] = v;
-    }
-    // slapback echo, like the crack bouncing off a wall
-    const e1 = Math.floor(0.06 * R), e2 = Math.floor(0.13 * R);
-    for (let i = 0; i < d.length; i++) d[i] = dry[i] + (i >= e1 ? dry[i - e1] * 0.3 : 0) + (i >= e2 ? dry[i - e2] * 0.12 : 0);
-    norm(d);
-    for (let i = 0; i < d.length; i++) d[i] = Math.tanh(d[i] * 3);   // squash it so the crack sounds loud and punchy
-    norm(d);
-  });
-  return S;
+// ---- the bar (rows 1-2) ----
+function upcomingList(n) {
+  const f = floats(G.upcoming(n)), m = new Map();
+  for (let i = 0; i < f.length; i += 4) { const key = `${f[i]}|${f[i + 1]}|${f[i + 2]}`; m.set(key, (m.get(key) || 0) + f[i + 3]); }
+  return [...m].map(([k, c]) => { const [t, camo, regrow] = k.split("|").map(Number); return {t, camo, regrow, c}; });
 }
-
-function startAudio() {
-  if (audio) { if (audio.state === "suspended") audio.resume(); return; }
-  try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
-  const R = audio.sampleRate, make = (secs, f) => { const b = audio.createBuffer(1, Math.floor(R * secs), R), d = b.getChannelData(0); f(d, R); return b; };
-  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 1073741823.5 - 1;
-  sfx = {
-    pop: make(0.11, (d, R) => { let ph = 0; for (let i = 0; i < d.length; i++) { const t = i / R; ph += 2 * Math.PI * (900 + (180 - 900) * Math.min(1, t / 0.06)) / R; d[i] = rnd() * Math.exp(-t / 0.010) * 0.9 + Math.sin(ph) * Math.exp(-t / 0.028) * 0.55; } }),
-    shop: makeShopSounds(R, make),
-  };
-  // Recorded sounds replace the made-up ones once they've loaded (a cat
-  // keeps its made-up sound if the file can't load). 0.5 s each, like the rest.
-  for (const [k, file] of [[2, "sfx/ice_freeze.wav"], [5, "sfx/sniper_shot.wav"]])
-    fetch(file).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => audio.decodeAudioData(b)).then(buf => { sfx.shop[k] = buf; }).catch(() => {});
-}
-const SFX_VOLUME = 0.7;   // every sound effect, a little under full
-function playSfx(buf, rate, gain) {
-  if (!soundOn || !audio || !sfx || audio.state !== "running") return;
-  const src = audio.createBufferSource(), g = audio.createGain();
-  src.buffer = buf; src.playbackRate.value = rate; g.gain.value = gain * SFX_VOLUME;
-  src.connect(g).connect(audio.destination); src.start();
-}
-function playPop(tier) {
-  // at high speed lots of bloons pop at once: one pop sound every 35 ms is plenty
-  const now = performance.now(); if (now - lastPop < 35) return; lastPop = now;
-  playSfx(sfx && sfx.pop, 0.9 + Math.random() * 0.3 - tier * 0.03, 0.5);   // tougher bloons pop a little deeper
-}
-function hoverShop(p) {
-  let k = -1;
-  if (!inMenu && !showSettings && !showBest && !showOver) for (const h of hits) if (h[1] === "shop" && inRect(h[0], p)) { k = h[2]; break; }
-  if (k !== hoveredShop && k >= 0 && sfx) playSfx(sfx.shop[k], 1, 0.45);
-  hoveredShop = k;
-}
-
-function drawEffects(under = false) {
-  for (const f of effects) {
-    if ((f[0] === "splat") !== under) continue;
-    const t = f[4] / f[5], [x, y] = mp(f[1], f[2]), a = 1 - t;
-    ctx.globalAlpha = Math.max(0, a);
-    if (f[0] === "splat") {   // KETCHUP: a red splash with droplets that stays as a puddle, fading out over its last second
-      const fade = Math.min(1, Math.max(0, (1 - t) * 4)), r = f[3] * mapScale * Math.min(1, t * 12), pts = [];
-      ctx.globalAlpha = 0.85 * fade;
-      for (let k = 0; k < 16; k++) { const an = Math.PI * 2 * k / 16, rr = r * (0.75 + 0.25 * Math.sin(k * 2.7)); pts.push([x + Math.cos(an) * rr, y + Math.sin(an) * rr]); }
-      poly(pts, f[6]);
-      for (let k = 0; k < 7; k++) { const an = k * 0.9 + 0.3, d = r * (1.15 + 0.35 * Math.sin(k * 1.9)) * (1 + 0.3 * Math.min(1, t * 8)); ell(x + Math.cos(an) * d, y + Math.sin(an) * d, r * 0.1, r * 0.1, f[6]); }
-      ctx.globalAlpha = 0.5 * fade; ell(x - 0.2 * r, y - 0.2 * r, r * 0.25, r * 0.25, "rgb(255,128,115)");
-    }
-    else if (f[0] === "crumbs") { for (let k = 0; k < 5; k++) { const an = k * 1.3, d = (6 + 22 * t) * mapScale, rr = 2.2 * mapScale * (1 - t); ell(x + Math.cos(an) * d, y + Math.sin(an) * d, rr, rr, f[6]); } }
-    else if (f[0] === "roar") { const r = f[3] * mapScale * t; ell(x, y, r, r, null, f[6], 3); txt("ROAR!", x, y - (30 + 10 * t) * mapScale, Math.round(16 * mapScale), f[6], "center", 800); }
-    else if (f[0] === "stomp") { const r = f[3] * mapScale * t; ctx.globalAlpha = 0.8 * a; ell(x, y, r, r, null, f[6], 4); }
-    else if (f[0] === "pop") {   // the classic BTD pop: a white cartoon burst, then flecks of rubber scattering
-      const s = mapScale, turn = f[3];
-      ctx.globalAlpha = 1;
-      if (t < 0.3) poly(popShape(x, y, 12 * s, turn), "#fff", INK, 1 * s);
-      const go = 1 - (1 - t) * (1 - t);
-      ctx.globalAlpha = t < 0.45 ? 1 : (1 - t) / 0.55;
-      for (let i = 0; i < 8; i++) {
-        const an = turn + Math.PI * 2 * i / 8 + Math.sin(i * 2.3 + turn) * 0.35, d = (6 + (10 + 5 * Math.sin(i * 1.7)) * go) * s;
-        const cx = x + Math.cos(an) * d, cy = y + Math.sin(an) * d + 4 * t * t * s, spin = an * 2 + t * 9;
-        const ex = Math.cos(spin) * 2.8 * s, ey = Math.sin(spin) * 2.8 * s, nx = -ey * 0.6, ny = ex * 0.6;
-        poly([[cx - ex - nx, cy - ey - ny], [cx + ex - nx * 0.3, cy + ey - ny * 0.3], [cx + ex * 0.6 + nx, cy + ey * 0.6 + ny]], f[6]);
-      }
-    }
-    else if (f[0] === "frost") {   // an icy blast rippling out: pale blue with frosty spikes
-      const r = f[3] * mapScale * (0.25 + 0.75 * t);
-      ctx.globalAlpha = 0.4 * a; ell(x, y, r, r, f[6]);
-      ctx.globalAlpha = 0.9 * a; poly(burstPts(x, y, r, 0.9, 18, 0), null, "#fff", 2);
-      ctx.globalAlpha = 0.7 * a; ell(x, y, r * 0.9, r * 0.9, null, "#378ADD", 1);
-    }
-    else if (f[0] === "hiss") {   // Hissy Fit: a jagged ring bursting out of the cat
-      const r = f[3] * mapScale * (0.3 + 0.7 * t), pts = [];
-      ctx.globalAlpha = 0.25 * a; ell(x, y, r, r, "#EF9F27"); ctx.globalAlpha = a;
-      for (let i = 0; i < 24; i++) { const an = Math.PI * 2 * i / 24, rr = r * (i % 2 ? 1 : 0.86); pts.push([x + Math.cos(an) * rr, y + Math.sin(an) * rr]); }
-      poly(pts, null, f[6], 2.5);
-    }
-    else if (f[0] === "blast") {   // a BTD-style cartoon explosion: orange outside, yellow inside
-      const r = Math.max(6, f[3] * mapScale) * (0.55 + 0.45 * Math.min(1, t * 4)) * (1 - 0.5 * Math.max(0, t - 0.5));
-      ctx.globalAlpha = t < 0.6 ? 1 : (1 - t) / 0.4;
-      poly(burstPts(x, y, r, 0.72, 9, t * 0.8), "#E8601C", "rgba(122,46,14,0.8)", 1.5);
-      poly(burstPts(x, y, r * 0.7, 0.7, 7, 1 - t), "#FFC93C");
-      ell(x, y, r * 0.28, r * 0.28, "#FFFAD9");
-    }
-    ctx.globalAlpha = 1;
-  }
-}
-
-function drawPlacing(route, cats) {
-  if (placing < 0) return;
-  const c = CELL * mapScale;
-  ctx.fillStyle = "rgba(163,45,45,0.2)";
-  for (let i = 0; i < route.length; i += 2) { const [x, y] = cp(route[i] - 0.5, route[i+1] - 0.5); ctx.fillRect(x, y, c, c); }
-  ctx.fillStyle = "rgba(163,45,45,0.22)";
-  for (let i = 0; i < cats.length; i += 9) { const [x, y] = cp(cats[i+2], cats[i+3]), n = FP(cats[i+1]); ctx.fillRect(x, y, n * c, n * c); }
-  const aim = dragging ? {x: mouse.x, y: mouse.y - LIFT} : mouse;
-  const gh = ghost(mouse, dragging), n = FP(placing);
-  if (dragging) { ell(mouse.x, mouse.y, 10, 10, "rgba(0,0,0,0.18)"); const [gx, gy] = cp(gh.x + n / 2, gh.y + n / 2); line(mouse.x, mouse.y, gx, gy, "rgba(0,0,0,0.18)", 2); }
-  if (placing !== YARN)   // Yarn Ball Cat circles, so you can see where the boost reaches
-    for (let i = 0; i < cats.length; i += 9) if (cats[i+1] === YARN) {
-      const yh = FP(YARN) / 2, [yx, yy] = cp(cats[i+2] + yh, cats[i+3] + yh), yr = cats[i+7] * c;
-      ctx.globalAlpha = 0.45; ell(yx, yy, yr, yr, DARK[YARN] + "29", DARK[YARN], 1.5); ctx.globalAlpha = 1;
-    }
-  if (inMap(aim)) {
-    const tx = gh.x, ty = gh.y, ok = gh.ok, base = G.cat_range(placing), reach = G.cat_range_at(placing, tx, ty);
-    const [cx, cy] = cp(tx + n / 2, ty + n / 2), r = reach * c, col = ok ? GREEN : "#E24B4A";
-    if (base < WHOLE_MAP) {   // the sniper reaches everywhere
-      ell(cx, cy, r, r, col + "1F", col, 2);
-      if (reach > base + 0.001) {   // inside a Yarn Ball Cat's circle: show the normal range too, and the boost
-        ctx.globalAlpha = 0.45; ell(cx, cy, base * c, base * c, null, col, 1); ctx.globalAlpha = 1;
-        txt(`+${Math.round((reach / base - 1) * 100)}% Range`, cx, Math.max(cy - r - 6, cp(0, 0)[1] + 16), 12, DARK[YARN], "center", 700);
-      }
-    }
-    const [x, y] = cp(tx, ty); ctx.fillStyle = col + "80"; ctx.fillRect(x, y, n * c, n * c); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.strokeRect(x, y, n * c, n * c);
-    catFace(cx, cy, mapScale * n / 2, placing, "");
-  }
-  const msg = desktop ? `Place the ${fullName(placing)} on a Green Spot · Right-Click or Esc to Cancel`
-                      : `Drag the ${fullName(placing)} Onto a Green Spot`;
-  // the hint lives in the strip under the map
-  const st = strip("#0F6E56");
-  txt(msg, st.x + 10, st.y + st.h / 2 + 4.5, 13, "#085041", "left");
-}
-
-function drawTop() {
-  if (bannerT > 0) {
-    ctx.font = "700 20px system-ui, sans-serif"; const bw = ctx.measureText(banner).width + 40;
-    box((W - bw) / 2, 120, bw, 40, "#fff", GREEN, 2, 10); txt(banner, W / 2, 147, 20, "#085041", "center", 700);
-    if (G.phase() >= 2) { const r = [W / 2 - 60, 168, 120, 40]; box(...r, GREEN, null, 1, 10); txt("Play Again", W / 2, 194, 16, "#fff", "center"); hits.push([r, "restart"]); }
-  }
-}
-
-// One block in two places: a big card in the middle of the map after a round
-// is cleared (until the first tap), then a small label above "Upcoming:".
-function drawRound() {
-  drawNote();
-  if (G.phase() >= 2) return;
-  const e = roundT * roundT * (3 - 2 * roundT), s = 2 - e;
-  const cx = mapOX + MW * mapScale / 2, cy = mapOY + MH * mapScale / 2;
-  const nb = G.new_bloon(G.round());   // a bloon this round brings in for the first time
-  const lift = nb >= 0 ? 58 : 0;       // the card moves up to fit its "New bloon" part
-  const py = (cy - 34 * s - 14 - lift) + (12 - (cy - 34 * s - 14 - lift)) * e;
-  const cardA = 1 - e;
-  if (cardA > 0.01) {
-    const cw = nb >= 0 ? 300 : 260, top = py - 14, base = 34 * s + 14 + 80, ch = base + (nb >= 0 ? 112 : 0);
-    ctx.globalAlpha = cardA;
-    box(cx - cw / 2, top, cw, ch, "rgba(255,255,255,0.92)", GREEN, 2, 12);
-    txt(cleared || "Get Your Cats Ready", cx, top + base - 40, 15, "#085041", "center");
-    txt("Press ▶ to Start", cx, top + base - 16, 13, "#5F5E5A", "center", 500);
-    if (nb >= 0) drawNewBloon(cx - cw / 2, top + base, cw, nb % 16, nb >= 16);
-  }
-  ctx.globalAlpha = 1;
-  // "Round" and "01 / 50": centred on the card, then they fly to the left
-  // end of the bar above the map, side by side (or, with the left panel,
-  // to its top, right-aligned)
-  const bm = barY + barH / 2, L = barLayout();
-  ctx.font = `600 ${Math.round(12 * s)}px system-ui, sans-serif`;
-  const rwid = ctx.measureText("Round").width;
-  const cardY = cy - 34 * s - 14 - lift;   // where the block sits on the card
-  const rx = topBar ? L.round : RAIL_L - 8 - rwid, ry = topBar ? bm + 4 : rowMid(0, LEFT_ROWS.round) + 4;
-  txt("Round", (cx - rwid / 2) * (1 - e) + rx * e, (cardY + 13 * s) * (1 - e) + ry * e, Math.round(12 * s), "#5F5E5A", "left");
-  const F = Math.round(16 * s * (1 - e) + (topBar ? L.size : 16) * e), a = String(G.round()).padStart(2, "0"), b = "/", c = String(G.total_rounds());
-  ctx.font = `700 ${F}px system-ui, sans-serif`;
-  const wa = ctx.measureText(a).width, wb = ctx.measureText(b).width, wc = ctx.measureText(c).width, g = ctx.measureText(" ").width;
-  const start = cx - (wa + g + wb + g + wc) / 2;
-  const nx = topBar ? L.number : RAIL_L - 8 - (wa + g + wb + g + wc), ny = topBar ? bm + L.size * 0.36 : rowMid(LEFT_ROWS.round, LEFT_ROWS.number) + 6;
-  const x0 = start * (1 - e) + nx * e, y = (cardY + 36 * s) * (1 - e) + ny * e;
-  txt(a, x0, y, F, INK, "left", 700);
-  txt(b, x0 + wa + g, y, F, INK, "left", 700);
-  txt(c, x0 + wa + g + wb + g, y, F, INK, "left", 700);
-  ctx.globalAlpha = 1;
-}
-
-// The strip under the map: the round's comment from the sheet by default
-// (the next round's between rounds); hints replace it while placing.
-function strip(border) {
-  const y = mapOY + MH * mapScale + 2, w = MW * mapScale, h = Math.min(H - y - 1, stripMax);
-  box(mapOX, y, w, h, "#fff", border, 1, 6);
-  return {x: mapOX, y, w, h};
-}
-// The "New bloon" part of the round card: what the bloon looks like, how fast
-// it is, what it pops into, and a line about it.
-const TIER_NAMES = ["Red", "Orange", "Yellow", "Green", "Blue", "Indigo", "Violet", "Black", "White", "Rainbow", "Ceramic", "Fish Blimp", "Dino Nugget"];
-const NB_SPEED = [1, 1, 2, 2, 3, 3, 4, 4, 4, 5, 3, 1, 1];   // dots out of 5, by tier
-const NB_INSIDE = [[], [0], [1], [2], [3], [4], [5], [6], [7], [6, 5, 4, 3, 2, 1, 0], [9, 9], [10, 10, 10, 10], [11, 11, 11, 11]];
-const NB_NOTE = [
-  "The classic: slow, simple, one pop.",
-  "A red bloon wearing an orange coat.",
-  "Zippy! Spread your cats along the track.",
-  "Even faster, and full of yellows.",
-  "Speedy. An Ice Cat can slow it right down.",
-  "Faster than blue, slower than violet.",
-  "The fastest of the single colours.",
-  "Tough skin: Bomb Cat blasts bounce right off.",
-  "Too cold to care: the Ice Cat can't freeze it.",
-  "One of every colour hiding inside!",
-  "A clay shell: takes 10 hits to crack open.",
-  "A giant fish. It takes 200 hits to pop.",
-  "The boss. Watch out for its tricks!",
-];
-const NB_REGROW_NOTE = "Heart-shaped: grows its layers back if left alone.";
-function drawNewBloon(x, y, cw, tier, regrow) {
-  line(x + 14, y + 2, x + cw - 14, y + 2, "#D3D1C7", 1);
-  txt("New Bloon!", x + cw / 2, y + 20, 12, GREEN, "center", 700);
-  bloon(x + 36, y + 56, 17, tier, false, regrow);
-  const nx = x + 70;
-  txt(regrow ? "Regrow Bloons" : TIER_NAMES[tier], nx, y + 40, 16, INK, "left", 700);
-  txt("Speed", nx, y + 60, 12, "#5F5E5A", "left", 600);
-  for (let d = 0; d < 5; d++) ell(nx + 64 + d * 13, y + 56, 4.5, 4.5, d < NB_SPEED[tier] ? "#EF9F27" : "#D3D1C7");
-  txt("Pops Into", nx, y + 80, 12, "#5F5E5A", "left", 600);
-  const inside = NB_INSIDE[tier];
-  if (!inside.length) txt("Nothing", nx + 64, y + 80, 12, INK, "left", 600);
-  inside.forEach((t, i) => bloon(nx + 70 + i * 17, y + 75, 6.5, t, false, regrow));
-  const note = regrow ? NB_REGROW_NOTE : NB_NOTE[tier];
-  txt(note, x + cw / 2, y + 102, fit(note, 13, cw - 28), "#085041", "center", 600);
-}
-
-function drawNote() {
-  if (G.phase() >= 2 || placing >= 0) return;
-  const said = text(G.round_comment(G.round()));
-  if (!said) return;
-  const {y: top, w, h} = strip("#D3D1C7");
-  ctx.save(); ctx.beginPath(); ctx.rect(mapOX, top, w - 8, h); ctx.clip();
-  // a comment too long for one line goes onto two, split at the space
-  // nearest the middle; only if that still doesn't fit does it shrink
-  const line = `“${said}”`, room = w - 20;
-  ctx.font = "500 13px system-ui, sans-serif";
-  let lines = [line];
-  if (ctx.measureText(line).width > room) {
-    let cut = -1;
-    for (let i = 0; i < line.length; i++) if (line[i] === " " && (cut < 0 || Math.abs(i - line.length / 2) < Math.abs(cut - line.length / 2))) cut = i;
-    lines = [line.slice(0, cut), line.slice(cut + 1)];
-  }
-  const widest = Math.max(...lines.map(l => ctx.measureText(l).width));
-  const size = widest > room ? Math.max(9, Math.floor(13 * room / widest)) : 13, gap = size + 3;
-  const y0 = top + h / 2 + size * 0.35 - gap * (lines.length - 1) / 2;
-  lines.forEach((l, i) => txt(l, mapOX + 10, y0 + i * gap, size, INK, "left", 500));
-  ctx.restore();
-}
-
-// Where things sit in the bar above the map: "Round", the round number, then
-// the upcoming bloons. Sizes follow the bar's height.
-function barLayout() {
-  const size = Math.round(Math.min(20, barH * 0.55)), x = mapOX + 12;
-  ctx.font = "600 12px system-ui, sans-serif"; const rw = ctx.measureText("Round").width;
-  ctx.font = `700 ${size}px system-ui, sans-serif`; const nw = ctx.measureText(`00 / ${G.total_rounds()}`).width;
-  return {size, round: x, number: x + rw + 8, upcoming: x + rw + 8 + nw + 24};
-}
-
-function drawLeftPanel() {
-  // The left panel (wide screens): upcoming bloons.
-  ctx.fillStyle = PAPER; ctx.fillRect(0, 0, RAIL_L, H);
-  line(RAIL_L, 0, RAIL_L, H, "#5F5E5A", 2);
-  const lw = LEFT_W - 4;   // room for the left rail's contents
-  const rUp = LEFT_ROWS.round + LEFT_ROWS.number;
-  txt("Upcoming", RAIL_L - 8, rowMid(rUp, LEFT_ROWS.upcoming) + 4, 12, "#5F5E5A", "right");
-  const up = floats(G.upcoming());
-  // each bloon and its count take LEFT_ROWS.bloon rows; when a round has
-  // more bloons than fit, the last slot shows "..." instead
-  const top = rUp + LEFT_ROWS.upcoming, er = LEFT_ROWS.bloon, slots = Math.floor((railRows() - top) / er);
-  let shown = up.length / 2;
-  if (shown > slots) { shown = slots - 1; txt("...", RAIL_L - 12, rowMid(top + shown * er, er) + 6, 20, "#5F5E5A", "right", 700); }
-  const ep = er * rowH(), br = Math.min(13, ep * 0.33);
-  for (let i = 0; i < shown * 2; i += 2) {
-    const y = rowMid(top + (i / 2) * er, er);
-    // right-aligned: the count against the panel's right edge, the bloon
-    // just left of it; the count shrinks to fit the narrow rail
-    const label = "×" + up[i+1]; let fs = Math.floor(Math.min(18, ep * 0.45));
-    ctx.font = `700 ${fs}px system-ui, sans-serif`;
-    while (fs > 9 && ctx.measureText(label).width > lw - 26) { fs--; ctx.font = `700 ${fs}px system-ui, sans-serif`; }
-    const tw = ctx.measureText(label).width;
-    bloon(RAIL_L - 8 - tw - 4 - br, y, br * (up[i] % 16 >= FISH_TIER ? 0.5 : 1), up[i] % 16, false, up[i] >= 16);
-    txt(label, RAIL_L - 8, y + fs * 0.4, fs, "#444441", "right", 700);
-  }
-}
-
-function drawTopBar() {
-  const bw0 = MW * mapScale, bm = barY + barH / 2, L = barLayout();
-  box(mapOX, barY, bw0, barH, PAPER, "#D3D1C7", 1, 6);
-  txt("Upcoming", L.upcoming, bm + 4, 12, "#5F5E5A", "left");
-  ctx.font = "600 12px system-ui, sans-serif";
-  const up = floats(G.upcoming()), br = Math.min(12, barH * 0.27), fs = Math.round(Math.min(17, barH * 0.5)), end = mapOX + bw0 - 10;
-  let x = L.upcoming + ctx.measureText("Upcoming").width + 12;
-  // each bloon then its count, left to right; "..." when the rest won't fit
-  ctx.font = `700 ${fs}px system-ui, sans-serif`;
-  const dots = ctx.measureText("...").width + 6;
-  for (let i = 0; i < up.length; i += 2) {
-    const label = "×" + up[i+1], tw = ctx.measureText(label).width, need = br * 2 + 4 + tw + 14;
-    const last = i + 2 >= up.length;
-    if (x + need + (last ? 0 : dots) > end) { txt("...", x, bm + fs * 0.35, fs, "#5F5E5A", "left", 700); break; }
-    // a bloon's knot and shadow hang below it, so it's drawn a little high to sit centred
-    const big = up[i] % 16 >= FISH_TIER;
-    bloon(x + br, big ? bm : bm - br * BLOON_LIFT, br * (big ? 0.5 : 1), up[i] % 16, false, up[i] >= 16);
-    txt(label, x + br * 2 + 4, bm + fs * 0.36, fs, "#444441", "left", 700);
-    ctx.font = `700 ${fs}px system-ui, sans-serif`;
-    x += need;
-  }
-}
-
+function curRound() { return G.rounds_played() + (G.lives() > 0 ? 1 : 0); }   // the round being played, or the next one (rounds count when they finish)
 function drawBar() {
-  // The bar above the map (or the left panel): round and upcoming bloons.
-  // Right rail: money, lives, play/ff, settings, then the cat shop.
-  // With the bar, the panel is a box on the grid like the bar and the strip:
-  // columns 33-38, every row. Each card and button inside is 3 columns wide.
-  let rw = RIGHT_W - 8, rx = W - RAIL_R + 8, gap = 8;
-  if (topBar) {
-    const u = rowH(), x0 = W - RAIL_R;
-    box(x0 + 2, rowY(0), PANEL_COLS * u - 2, layoutRows() * u, PAPER, "#D3D1C7", 1, 6);
-    rx = x0 + 3; rw = PANEL_COLS * u - 6; gap = 6;
-    drawTopBar();
-  } else {
-    ctx.fillStyle = PAPER; ctx.fillRect(W - RAIL_R, 0, RAIL_R, H);
-    line(W - RAIL_R, 0, W - RAIL_R, H, "#5F5E5A", 2);
-    drawLeftPanel();
-  }
-  // money and lives, stacked (right rail), each on its own rows
-  const my = rowMid(0, RIGHT_ROWS.money), ly = rowMid(RIGHT_ROWS.money, RIGHT_ROWS.lives);
-  ell(rx + 12, my, 8.5, 8.5, "#FAC775", "#854F0B", 2); ell(rx + 12, my, 4.2, 4.2, null, "#854F0B", 1.5);
-  txt(fmt(G.money()), rx + rw, my + 7, fit(fmt(G.money()), 19, rw - 26), "#633806", "right", 700);
-  heart(rx + 12, ly - 2, 9); txt(String(G.lives()), rx + rw, ly + 7, fit(String(G.lives()), 19, rw - 26), "#791F1F", "right", 700);
-  // start/fast-forward and settings, side by side
-  const rBtn = RIGHT_ROWS.money + RIGHT_ROWS.lives, bw = (rw - gap) / 2, bh = RIGHT_ROWS.buttons * rowH() - 6;
-  const pr = [rx, rowY(rBtn) + 3, bw, bh], idle = G.phase() === 0, ar = Math.min(1, bh / 40);   // arrows shrink with a short button
-  box(...pr, speed > 1 ? "#0F6E56" : GREEN, null, 1, 12);
-  const pcx = pr[0] + bw / 2, pcy = pr[1] + bh / 2;
-  if (idle) poly([[pcx - 8 * ar, pcy - 11 * ar], [pcx + 11 * ar, pcy], [pcx - 8 * ar, pcy + 11 * ar]], "#fff");
-  else { for (const o of [-9, 2]) poly([[pcx + o * ar, pcy - 9 * ar], [pcx + (o + 9) * ar, pcy], [pcx + o * ar, pcy + 9 * ar]], "#fff"); }
-  if (speed > 1 || !idle) txt(`${speed}x`, pcx, pr[1] + bh - 3, 10, "#fff", "center");
-  hits.push([pr, "play"]);
-  const sr = [rx + bw + gap, pr[1], bw, bh]; box(...sr, "#fff", "#B4B2A9", 1, 12); cog(sr[0] + bw / 2, sr[1] + bh / 2, 11 * ar); hits.push([sr, "settings"]);
-  // cat shop: 2 columns under the buttons; each row of cards takes RIGHT_ROWS.cats rows
-  const rShop = rBtn + RIGHT_ROWS.buttons, cw = (rw - gap) / 2, ch = RIGHT_ROWS.cats * rowH() - 6, f = ch / 80;
-  const cfs = Math.round(13 * Math.max(0.85, Math.min(f, 1.15)));
-  for (let k = 0; k < SHOP_COUNT; k++) {
-    const r = [rx + (k % 2) * (cw + gap), rowY(rShop + Math.floor(k / 2) * RIGHT_ROWS.cats) + 3, cw, ch], afford = G.money() >= G.cat_cost(k), sel = placing === k;
-    box(...r, sel ? "#E1F5EE" : "#fff", sel ? GREEN : "#D3D1C7", sel ? 3 : 1, 10);
-    catFace(r[0] + cw / 2, r[1] + 28 * f, 0.95 * Math.min(f, 1.15), k, "");
-    if (!afford) box(r[0] + 1, r[1] + 1, r[2] - 2, r[3] - 2, "rgba(255,255,255,0.55)", null, 1, 9);
-    txt(KIND_NAMES[k], r[0] + cw / 2, r[1] + 59 * f, cfs, afford ? INK : "#888780", "center", 700);
-    txt(fmt(G.cat_cost(k)), r[0] + cw / 2, r[1] + 59 * f + cfs + 1, cfs, afford ? "#3B6D11" : "#5F5E5A", "center", 600);
-    hits.push([r, "shop", k]);
+  rbox(...cell(0, 0, MAP_C, 2), 0, PAPER, null);
+  line(gx(0), gy(2), gx(MAP_C), gy(2), EDGE, 1);
+  const n = Math.min(curRound(), G.total_rounds());
+  txt("Round", gx(0.3), gy(0.5), U * 0.55, MUTED, "left", true);
+  txt(`${String(n).padStart(3, "0")}/${G.total_rounds()}`, gx(0.3), gy(1.5), U * 0.85, INK, "left", true, U * 3.4, true);
+  line(gx(4), gy(0.2), gx(4), gy(1.8), EDGE, 1);
+  txt("Upcoming", gx(4.3), gy(0.5), U * 0.55, MUTED, "left", true);
+  // each bloon sits in its own cell of row 2, its count in the whole cells after it
+  ctx.font = `700 ${U * 0.55}px ${MONO}`;
+  let x = 4;
+  for (const b of upcomingList(n)) {
+    const label = `×${b.c}`, w = Math.ceil((ctx.measureText(label).width + U * 0.15) / U);
+    if (x + 1 + w > MAP_C) { txt("…", gx(x + 0.5), gy(1.5), U * 0.7, INK, "center"); break; }
+    drawBloon(gx(x + 0.5), gy(1.43), U * (b.t >= FISH ? 0.135 : 0.27), b.t, b.camo, b.regrow, false, false, 1);
+    txt(label, gx(x + 1.05), gy(1.5), U * 0.55, INK, "left", true, 0, true);
+    ctx.font = `700 ${U * 0.55}px ${MONO}`;
+    x += 1 + w;
   }
 }
-// The layout grid, drawn over everything (G on a keyboard shows and hides it).
-function drawGrid() {
-  if (!showGrid) return;
-  {   // the rows and columns everything is laid out on, numbered, right across the game (press G to hide)
-    const c = "rgba(217,51,77,0.5)", u = rowH();
-    // columns: the map's cells, carried on to both edges; numbered from the map's left edge
-    const top = rowY(0), bot = rowY(railRows());
-    for (let i = -Math.floor(mapOX / u); mapOX + i * u <= W; i++) {
-      const x = mapOX + i * u; line(x, top, x, bot, c, 1);
-      if (mapOX + (i + 1) * u <= W) txt(String(i + 1), x + u / 2, bot - 3, 8, c, "center");
-    }
-    for (let r = 0; r <= railRows(); r++) {
-      const y = rowY(r); line(0, y, W, y, c, 1);
-      if (r < railRows()) { txt(String(r + 1), W - RAIL_R + 1, y + rowH() * 0.7, 8, c, "left"); if (!topBar) txt(String(r + 1), 2, y + rowH() * 0.7, 8, c, "left"); }
-    }
+
+// ---- the comment strip (row 22) ----
+function drawStrip() {
+  rbox(...cell(0, 21, MAP_C, 1), 0, PAPER, null);
+  line(gx(0), gy(21), gx(MAP_C), gy(21), EDGE, 1);
+  const n = Math.min(curRound(), G.total_rounds());
+  txt(text(G.comment(n)), gx(MAP_C / 2), gy(21.5), U * 0.55, INK, "center", false, U * (MAP_C - 1));
+}
+
+// ---- the panel (cols 33-38) ----
+function drawPanel() {
+  rbox(...cell(PANEL, 0, 6, ROWS), 0, PAPER2, null);
+  line(gx(PANEL), gy(0), gx(PANEL), gy(ROWS), EDGE, 1);
+  // money and lives
+  ell(gx(PANEL + 0.6), gy(0.5), U * 0.32, U * 0.32, "#F5C342", "#B8860B", 1.2); txt("$", gx(PANEL + 0.6), gy(0.53), U * 0.4, "#8A6000", "center", true);
+  txt(String(G.money()), gx(PANEL + 1.2), gy(0.55), U * 0.7, INK, "left", true, U * 4.6, true);
+  const hy = gy(1.5); poly(heartPts(gx(PANEL + 0.6), hy, U * 0.3), RED);
+  txt(String(G.lives()), gx(PANEL + 1.2), gy(1.55), U * 0.7, INK, "left", true, U * 4.6, true);
+  // Play and Settings (3x3 each)
+  const inR = G.in_round();
+  const pr = cell(PANEL, 3, 3, 3);
+  rbox(pr[0] + 3, pr[1] + 3, pr[2] - 6, pr[3] - 6, 8, inR ? ORANGE : GREEN, null);
+  const pcx = pr[0] + pr[2] / 2, pcy = pr[1] + pr[3] * 0.42;
+  if (inR) { poly([[pcx - U * 0.7, pcy - U * 0.5], [pcx, pcy], [pcx - U * 0.7, pcy + U * 0.5]], "#fff"); poly([[pcx, pcy - U * 0.5], [pcx + U * 0.7, pcy], [pcx, pcy + U * 0.5]], "#fff"); }
+  else poly([[pcx - U * 0.45, pcy - U * 0.6], [pcx + U * 0.6, pcy], [pcx - U * 0.45, pcy + U * 0.6]], "#fff");
+  txt(inR ? `${SPEEDS[speed]}× Speed` : "Play", pcx, pr[1] + pr[3] * 0.8, U * 0.5, "#fff", "center", true, pr[2] - 10);
+  hit(pr, "play");
+  const sr = cell(PANEL + 3, 3, 3, 3);
+  rbox(sr[0] + 3, sr[1] + 3, sr[2] - 6, sr[3] - 6, 8, card === "settings" ? INK : "#5F5E5A", null);
+  cog(sr[0] + sr[2] / 2, sr[1] + sr[3] * 0.42, U * 0.55);
+  txt("Settings", sr[0] + sr[2] / 2, sr[1] + sr[3] * 0.8, U * 0.5, "#fff", "center", true, sr[2] - 10);
+  hit(sr, "settings");
+  // ten cat cards
+  const money = G.money();
+  for (let k = 0; k < 10; k++) {
+    const r = cell(PANEL + (k % 2) * 3, SHOP_ROW + Math.floor(k / 2) * 3, 3, 3), cost = G.kind_cost(k), afford = money >= cost;
+    const on = placing === k;
+    rbox(r[0] + 2, r[1] + 2, r[2] - 4, r[3] - 4, 6, on ? "#FFF1D6" : PAPER, on ? ORANGE : EDGE, on ? 2.5 : 1);
+    ctx.globalAlpha = afford ? 1 : 0.4;
+    drawCat(r[0] + r[2] / 2, r[1] + r[3] * 0.4, U * 1.5 / 44, k);
+    txt(`$${cost}`, r[0] + r[2] / 2, r[1] + r[3] * 0.84, U * 0.5, afford ? INK : RED, "center", true, r[2] - 8, true);
+    ctx.globalAlpha = 1;
+    hit(r, "shop", k);
   }
 }
-function heart(x, y, r) { ell(x - r * 0.45, y - r * 0.2, r * 0.55, r * 0.55, "#E24B4A"); ell(x + r * 0.45, y - r * 0.2, r * 0.55, r * 0.55, "#E24B4A"); poly([[x - r, y], [x + r, y], [x, y + r]], "#E24B4A"); }
-// Classic settings icon: a big cog, a small cog and a spanner across them.
 function cog(x, y, r) {
-  const u = r / 11, ink = "#444441";
-  gear(x - 4 * u, y - 4 * u, 7.5 * u, 8, ink); gear(x + 6 * u, y + 6 * u, 4.6 * u, 6, ink);
-  const ax = x - 10 * u, ay = y + 10 * u, bx = x + 6.5 * u, by = y - 6.5 * u, d = Math.SQRT1_2;
-  for (const [col, g] of [["#fff", 1.6 * u], [ink, 0]]) {
-    line(ax, ay, bx - d * 2 * u, by + d * 2 * u, col, 3.4 * u + g * 2);
-    ell(ax, ay, 1.7 * u + g, 1.7 * u + g, col); ell(bx, by, 4.4 * u + g, 4.4 * u + g, col);
-  }
-  // the open jaw at the spanner's head
-  const nx = d * 1.6 * u, ny = d * 1.6 * u, tx = bx + d * 5 * u, ty = by - d * 5 * u;
-  poly([[bx + nx, by + ny], [tx + nx, ty + ny], [tx - nx, ty - ny], [bx - nx, by - ny]], "#fff");
-}
-function gear(x, y, r, teeth, col) {
-  const pts = [], step = Math.PI * 2 / teeth;
-  for (let t = 0; t < teeth; t++) for (const [f, k] of [[0, 0.78], [0.12, 1], [0.38, 1], [0.5, 0.78]]) {
-    const a = t * step + step * f; pts.push([x + Math.cos(a) * r * k, y + Math.sin(a) * r * k]);
-  }
-  poly(pts, col); ell(x, y, r * 0.36, r * 0.36, "#fff");
+  const p = []; for (let i = 0; i < 16; i++) { const a = Math.PI * 2 * i / 16, rr = i % 2 ? r * 0.75 : r; p.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr]); }
+  poly(p, "#fff"); ell(x, y, r * 0.35, r * 0.35, "#5F5E5A");
 }
 
-function drawCard(cats) {
-  let idx = -1; for (let i = 0; i < cats.length; i += 9) if (cats[i] === selected) idx = i;
-  if (idx < 0) { selected = 0; return; }
-  const k = cats[idx+1], h = FP(k) / 2, [cx, cy] = cp(cats[idx+2] + h, cats[idx+3] + h);
-  const info = text(G.upgrade_info(k)).split("\n");   // [name, blurb, cost] x 3 tiers x 2 paths
-  const aim = G.cat_target(selected);   // -1: this cat has no targeting choice
-  const cw = 284, rw = cw - 16, ch = 50 + 2 * 56 + 46 + (aim >= 0 ? 44 : 0); let px = cx + 30, py = cy - 40;
-  if (px + cw > W - RAIL_R - 4) px = cx - 30 - cw;
-  px = Math.max(px, RAIL_L + 4);
-  py = Math.max(4, Math.min(py, H - ch - 4));
-  const card = [px, py, cw, ch];
-  box(...card, "#fff", DARK[k], 2, 14); hits.push([card, "noop"]);
-  catFace(px + 20, py + 24, 0.7, k, ""); txt(fullName(k), px + 40, py + 30, 17, INK, "left", 700);
-  const close = [px + cw - 44, py + 6, 36, 36]; box(...close, "#fff", "#D3D1C7", 1, 10);
-  line(close[0] + 12, close[1] + 12, close[0] + 24, close[1] + 24, "#444441", 2.2); line(close[0] + 24, close[1] + 12, close[0] + 12, close[1] + 24, "#444441", 2.2);
-  hits.unshift([close, "close_card"]);
-  let y = py + 48;
-  for (let p = 0; p < 2; p++) {
-    const tier = cats[idx + 5 + p], other = cats[idx + 6 - p];
-    const o = (p * 3 + Math.min(tier + 1, 3) - 1) * 3;   // the next tier, or tier 3 when maxed
-    const maxed = tier >= 3, locked = !maxed && tier === 2 && other === 3;
-    const cost = +info[o + 2], afford = G.money() >= cost, r = [px + 8, y, rw, 50];
-    if (maxed) box(...r, "#E1F5EE", "#5DCAA5", 1, 10);
-    else if (locked) box(...r, "#F1EFE8", "#D3D1C7", 1, 10);
-    else box(...r, "#fff", afford ? GREEN : "#D3D1C7", 2, 10);
-    txt(info[o], r[0] + 8, r[1] + 19, 14, maxed ? "#085041" : locked ? "#888780" : INK, "left", 700);
-    // the blurb gets the full width; shrink it if it's long
-    let bs = 11; ctx.font = `500 ${bs}px system-ui, sans-serif`;
-    while (bs > 8 && ctx.measureText(info[o + 1]).width > rw - 16) { bs--; ctx.font = `500 ${bs}px system-ui, sans-serif`; }
-    txt(info[o + 1], r[0] + 8, r[1] + 38, bs, maxed ? "#0F6E56" : "#5F5E5A", "left", 500);
-    txt(maxed ? "Maxed" : locked ? "Locked" : fmt(cost), r[0] + rw - 8, r[1] + 19, 14,
-        maxed ? "#0F6E56" : (locked || !afford) ? "#888780" : "#3B6D11", "right", 700);
-    for (let t = 0; t < 3; t++) ell(r[0] + rw - 104 + t * 11, r[1] + 14, 4, 4, t < tier ? DARK[k] : "#D3D1C7");   // tier pips
-    if (!maxed && !locked) hits.unshift([r, "upgrade", p + 1]);
-    y += 56;
-  }
-  if (aim >= 0) {   // targeting, like BTD: < First >
-    box(px + 8, y, rw, 38, PAPER, "#D3D1C7", 1, 10);
-    txt(`Target:  ${TARGET_NAMES[aim]}`, px + 8 + rw / 2, y + 25, 14, INK, "center", 700);
-    for (const side of [-1, 1]) {
-      const ar = [px + 8 + (side < 0 ? 0 : rw - 44), y, 44, 38], ax = ar[0] + 22, ay = y + 19;
-      box(...ar, "#fff", "#B4B2A9", 1, 10);
-      poly([[ax + 5 * side, ay], [ax - 4 * side, ay - 7], [ax - 4 * side, ay + 7]], DARK[k]);
-      hits.unshift([ar, "target", side]);
+// ---- the cat card (15 x 19 over the map) ----
+function cardSide(catX) { return catX < MAP_C / 2 ? MAP_C - 15 : 0; }   // the half away from the cat
+function drawCatCard() {
+  let k, info, placed = null;
+  if (selected) {
+    const f = floats(G.cat_card(selected)); if (!f.length) { selected = 0; return; }
+    const c = catList().find(c => c.id === selected);
+    placed = {f, c}; k = f[0];
+  } else if (placing >= 0) { k = placing; info = floats(G.kind_info(k)); }
+  else return;
+  const side = placed ? cardSide(placed.c.x + tileOf(k) / 2) : (preview ? cardSide(preview[0] + 1) : (hover ? cardSide(hover[0] + 1) : 0));
+  const c0 = side, r0 = MAP_ROW, R = (c, r, w, h) => cell(c0 + c, r0 + r, w, h);
+  const all = R(0, 0, 15, 19);
+  rbox(all[0] + 3, all[1] + 3, all[2] - 6, all[3] - 6, 10, "rgba(251,246,236,0.97)", EDGE, 1.5);
+  hit(all, "card");
+  // name (rows 1-2)
+  const nm = R(0, 0, 15, 2);
+  drawCat(gx(c0 + 1.3), gy(r0 + 1.05), U * 1.4 / 44, k);
+  txt(kindName(k), gx(c0 + 2.6), nm[1] + nm[3] / 2, U * 1.0, INK, "left", true, U * 11.5);
+  // damage type and Black/White (row 3)
+  const dmg = placed ? placed.f[1] : info[0];
+  const bw = placed ? [placed.f[15], placed.f[16]] : [info[6], info[7]];
+  const ty = gy(r0 + 2.5);
+  txt(DMG_NAMES[dmg], gx(c0 + 0.7), ty, U * 0.6, MUTED, "left", true);
+  if (k !== VILLAGE) {
+    let x = c0 + 5.6;
+    for (const [i, name] of [[0, "Black"], [1, "White"]]) {
+      drawBloon(gx(x), ty - U * 0.05, U * 0.26, 7 + i, false, false, false, false, 1);
+      txt(name, gx(x + 0.45), ty, U * 0.55, INK, "left", true);
+      tick(gx(x + 2.75), ty, U * 0.28, bw[i] > 0);
+      x += 4.2;
     }
-    y += 44;
   }
-  const sell = [px + 8, y, rw, 38]; box(...sell, "#FCEBEB", "#E24B4A", 1, 10);
-  txt(`Sell for ${fmt(G.sell_value(selected))}`, px + 8 + rw / 2, y + 25, 14, "#791F1F", "center", 700);
-  hits.unshift([sell, "sell"]);
-}
-
-function drawSettings() {
-  hits = [];
-  ctx.fillStyle = "rgba(44,44,42,0.55)"; ctx.fillRect(0, 0, W, H);
-  const ht = inMenu ? 170 : 220;   // no Restart / Quit buttons on the main menu
-  const r = [W / 2 - 150, H / 2 - ht / 2, 300, ht]; box(...r, "#fff", "#5F5E5A", 2, 16);
-  hits.push([[0, 0, W, H], "noop"]);
-  txt("Settings", r[0] + 16, r[1] + 34, 22, INK, "left", 700);
-  txt(`Version ${VERSION}`, r[0] + 16, r[1] + 52, 11, "#888780", "left");
-  const close = [r[0] + 244, r[1] + 10, 40, 40]; box(...close, "#fff", "#D3D1C7", 1, 10);
-  line(close[0] + 13, close[1] + 13, close[0] + 27, close[1] + 27, "#444441", 2.2); line(close[0] + 27, close[1] + 13, close[0] + 13, close[1] + 27, "#444441", 2.2);
-  hits.unshift([close, "close_settings"]);
-  let y = r[1] + 62;
-  for (const [label, on, a] of [["Sound Effects", soundOn, "sound"], ["Music", musicOn, "music"]]) {
-    txt(label, r[0] + 16, y + 24, 16, INK, "left");
-    box(r[0] + 236, y + 8, 48, 28, on ? GREEN : "#B4B2A9", null, 1, 14); ell(r[0] + 236 + (on ? 34 : 14), y + 22, 12, 12, "#fff");
-    hits.unshift([[r[0], y, 300, 44], a]); y += 48;
+  // stats as circles (rows 4-8)
+  const circ = placed ? Array.from(placed.f.slice(2, 7)) : Array.from(info.slice(1, 6));
+  let after = null;
+  if (placed && pending) { const p = floats(G.preview(selected, pending)); if (p.length) after = Array.from(p); }
+  for (let i = 0; i < 5; i++) {
+    const y = gy(r0 + 3.5 + i);
+    txt(STATS[i], gx(c0 + 0.7), y, U * 0.55, INK, "left", true, U * 3.8);
+    const have = i === 4 ? (circ[i] ? 10 : 0) : circ[i], will = after ? (i === 4 ? (after[i] ? 10 : 0) : after[i]) : have;
+    for (let j = 0; j < 10; j++) {   // two circles per grid cell, in the cat's own colour
+      const cx = gx(c0 + 4.75 + j * 0.5), on = j < have, up = !on && j < will, down = on && j >= will;
+      ell(cx, y, U * 0.2, U * 0.2, on && !down ? DARK[k] : up ? `rgba(239,159,39,${0.45 + 0.55 * pulse()})` : "rgba(44,44,42,0.08)", down ? RED : "rgba(44,44,42,0.35)", 1);
+    }
   }
-  if (inMenu) return;
-  const rb = [r[0] + 16, y + 10, 128, 44]; box(...rb, PAPER, "#B4B2A9", 1, 10); txt("Restart Game", rb[0] + 64, rb[1] + 28, 15, INK, "center"); hits.unshift([rb, "restart"]);
-  const qb = [r[0] + 156, y + 10, 128, 44]; box(...qb, "#FCEBEB", "#E24B4A", 1, 10); txt("Quit to Menu", qb[0] + 64, qb[1] + 28, 15, "#791F1F", "center"); hits.unshift([qb, "quit"]);
-}
-
-// the main menu: bloons drift along the track behind a card with the title and buttons
-function drawMenu(route) {
-  hits = [];
-  // a steady parade of bloons along the track, every colour in turn
-  const lens = []; let total = 0;
-  for (let i = 0; i + 3 < route.length; i += 2) { const l = Math.hypot(route[i+2] - route[i], route[i+3] - route[i+1]); lens.push(l); total += l; }
-  for (let k = 0; k < 16; k++) {
-    let d = (menuT * 2.5 + k * total / 16) % total, i = 0;
-    while (i < lens.length - 1 && d > lens[i]) { d -= lens[i]; i++; }
-    const f = Math.max(0, Math.min(1, d / lens[i])), [x, y] = cp(route[2*i] + (route[2*i+2] - route[2*i]) * f, route[2*i+1] + (route[2*i+3] - route[2*i+1]) * f);
-    bloon(x, y - 8 * mapScale * BLOON_LIFT, 8 * mapScale, k % 10, false, false);
+  // three upgrades (rows 9-14, two rows each)
+  const tiers = placed ? Array.from(placed.f.slice(7, 10)) : [0, 0, 0];
+  for (let p = 1; p <= 3; p++) {
+    const r = R(0.4, 8 + (p - 1) * 2, 14.2, 2), have = tiers[p - 1], next = have + 1;
+    const price = placed ? placed.f[11 + p] : -1, maxed = have >= 3, blocked = placed && price < 0 && !maxed;
+    const afford = price >= 0 && G.money() >= price, isPend = pending === p;
+    rbox(r[0] + 2, r[1] + 2, r[2] - 4, r[3] - 4, 6, isPend ? `rgba(255,241,214,${0.6 + 0.4 * pulse()})` : "#FFFFFF", isPend ? ORANGE : EDGE, isPend ? 2.5 : 1);
+    for (let t = 0; t < 3; t++) rbox(r[0] + U * 0.35, r[1] + U * (0.35 + t * 0.45), U * 0.3, U * 0.3, 2, t < have ? GREEN : "rgba(44,44,42,0.15)", null);
+    const showTier = maxed ? 3 : next;
+    const name = text(G.up_name(k, p, showTier)), desc = text(G.up_desc(k, p, showTier));
+    txt(name, r[0] + U * 1.0, r[1] + U * 0.62, U * 0.58, maxed || blocked ? MUTED : INK, "left", true, U * 9.6);
+    txt(desc, r[0] + U * 1.0, r[1] + U * 1.36, U * 0.42, MUTED, "left", false, r[2] - U * 1.3);
+    const tag = maxed ? "Maxed" : blocked ? "Locked" : `$${placed ? price : G.up_cost(k, p, 1)}`;
+    txt(tag, r[0] + r[2] - U * 0.35, r[1] + U * 0.62, U * 0.55, maxed || blocked ? MUTED : afford || !placed ? INK : RED, "right", true, U * 3.2, true);
+    if (placed && !maxed && !blocked) hit(r, "up", p);
   }
-  ctx.fillStyle = "rgba(245,242,232,0.35)"; ctx.fillRect(0, 0, W, H);
-  hits.push([[0, 0, W, H], "noop"]);
-  const cx = W / 2;
-  const rows = [];
-  if (saveRound > 0) rows.push([[`Continue  (Round ${String(saveRound).padStart(2, "0")})`, "continue", true]]);
-  rows.push([["New Game", "new_game", saveRound === 0]]);
-  rows.push([["Best Runs", "best", false], ["Settings", "settings", false]]);
-  const ch = 160 + rows.length * 52 + 8 - 22;   // the card fits its buttons
-  box(cx - 170, 27, 340, ch, "rgba(0,0,0,0.12)", null, 1, 18);
-  box(cx - 170, 22, 340, ch, "rgba(255,255,255,0.96)", "#D3D1C7", 2, 18);
-  txt("Bloons TD Clone", cx + 2, 72, 36, "rgba(0,0,0,0.12)", "center", 700);
-  txt("Bloons TD Clone", cx, 70, 36, INK, "center", 700);
-  txt("Cats vs. Bloons", cx, 92, 13, "#888780", "center");
-  [0, 1, 2, 3, 4].forEach((k, i) => catFace(cx - 112 + i * 56, 124 + Math.sin(menuT * 3 + i * 1.3) * 2, 0.95, k, ""));   // a row of cats, bobbing gently
-  let y = 160;
-  for (const row of rows) {
-    const bw = (260 - 10 * (row.length - 1)) / row.length;
-    row.forEach(([label, a, main], j) => {
-      const r = [cx - 130 + j * (bw + 10), y, bw, 42];
-      const hot = inRect(r, mouse) && !showSettings && !showHowto && !showBest;
-      box(...r, main ? (hot ? "#178A62" : GREEN) : (hot ? "#F1EFE8" : "#fff"), main ? "#0F6E56" : "#B4B2A9", 2, 12);
-      txt(label, r[0] + bw / 2, y + 27, 16, main ? "#fff" : INK, "center", 600);
-      hits.unshift([r, a]);
-    });
-    y += 52;
+  // target (rows 15-16) and sell (rows 17-18)
+  if (placed && k !== VILLAGE) {
+    const tr = R(0.4, 14, 14.2, 2);
+    rbox(tr[0] + 2, tr[1] + 2, tr[2] - 4, tr[3] - 4, 6, "#FFFFFF", EDGE, 1);
+    txt("Target", tr[0] + U * 0.5, tr[1] + tr[3] / 2, U * 0.6, INK, "left", true);
+    const tl = [tr[0] + U * 6, tr[1], U * 1.6, tr[3]], trr = [tr[0] + tr[2] - U * 1.8, tr[1], U * 1.6, tr[3]];
+    txt("<", tl[0] + tl[2] / 2, tr[1] + tr[3] / 2, U * 0.9, INK, "center", true); txt(">", trr[0] + trr[2] / 2, tr[1] + tr[3] / 2, U * 0.9, INK, "center", true);
+    txt(text(G.target_name(placed.f[10])), (tl[0] + tl[2] + trr[0]) / 2, tr[1] + tr[3] / 2, U * 0.65, INK, "center", true);
+    hit(tl, "target", -1); hit(trr, "target", 1);
   }
-}
-
-// Best runs, drawn like the round card: after a win it sits on the map with
-// the new run highlighted; from the main menu it lists this device's top 5.
-function drawBest() {
-  const won = !inMenu, rows = bestRuns.length, RH = 27;
-  const cw = 300, ch = 68 + (rows ? 20 + rows * RH : 30) + 66;
-  const cx = won ? mapOX + MW * mapScale / 2 : W / 2, cy = won ? mapOY + MH * mapScale / 2 : H / 2;
-  const x = cx - cw / 2, y = Math.max(6, cy - ch / 2);
-  hits.unshift([[0, 0, W, H], "noop"]);   // nothing under the card takes taps
-  if (inMenu) { ctx.fillStyle = "rgba(44,44,42,0.35)"; ctx.fillRect(0, 0, W, H); }
-  box(x, y, cw, ch, inMenu ? "#fff" : "rgba(255,255,255,0.95)", GREEN, 2, 12);
-  txt("Best Runs", cx, y + 36, 24, "#5F5E5A", "center", 600);
-  txt(won ? `Round ${G.total_rounds()} Cleared!` : rows ? "Most Lives Left, Then Most Money" : "", cx, y + 58, won ? 15 : 13, won ? "#085041" : "#5F5E5A", "center", won ? 600 : 500);
-  let ry = y + 68;
-  if (rows) {
-    txt("#", x + 22, ry + 12, 12, "#5F5E5A", "left", 500);
-    txt("Lives", x + 168, ry + 12, 12, "#5F5E5A", "right", 500);
-    txt("Money", x + cw - 22, ry + 12, 12, "#5F5E5A", "right", 500);
-    ry += 20;
-    bestRuns.forEach(([lives, money], i) => {
-      const me = i === bestNew, top = ry + i * RH, col = me ? "#085041" : INK;
-      if (me) box(x + 12, top, cw - 24, RH - 2, "#E1F5EE", GREEN, 1.5, 6);
-      txt(i < BEST_MAX ? String(i + 1) : "–", x + 22, top + 18, 16, col, "left", 700);
-      txt(fmt(lives), x + 168, top + 18, 16, col, "right", 700);
-      txt("$" + fmt(money), x + cw - 22, top + 18, 16, col, "right", 700);
-    });
-    ry += rows * RH;
-  } else { txt("Win a game to see your best runs here.", cx, ry + 16, 14, "#5F5E5A", "center", 500); ry += 30; }
-  const by = ry + 14, btn = (bx, w, label, a, main) => {
-    const r = [bx, by, w, 40], hot = inRect(r, mouse);
-    box(...r, main ? (hot ? "#178A62" : GREEN) : (hot ? "#F1EFE8" : "#fff"), main ? "#0F6E56" : GREEN, 2, 10);
-    txt(label, bx + w / 2, by + 26, 16, main ? "#fff" : "#085041", "center", 600); hits.unshift([r, a]);
-  };
-  if (won) { btn(cx - 126, 120, "Play Again", "restart", true); btn(cx + 6, 120, "Main Menu", "menu", false); }
-  else btn(cx - 60, 120, "Back", "close_best", false);
-}
-
-// First-time help: in round 1 of the first game, speech bubbles point at
-// what to do next. Once round 1 is cleared they never show again.
-const TIPS_KEY = "bloons-td-1-clone-tips-done";
-let tipsDone = false, tipT = 0, tipRoundT = 0;
-try { tipsDone = localStorage.getItem(TIPS_KEY) === "1"; } catch (e) {}
-function finishTips() { tipsDone = true; try { localStorage.setItem(TIPS_KEY, "1"); } catch (e) {} }
-function drawTip(cats) {
-  if (tipsDone || G.round() !== 1 || G.phase() >= 2 || placing >= 0 || roundT < 1 || showSettings || showBest || showOver) return;
-  tipT += 1 / 60;
-  const find = a => (hits.find(h => h[1] === a) || [])[0];
-  let msg, at, dir;   // dir: which way the bubble's tail points
-  if (cats.length === 0) {
-    msg = desktop ? "Click a cat, then click the grass." : "Drag a cat onto the grass.";
-    at = find("shop"); dir = "right";
-  } else if (G.phase() === 0) {
-    msg = "Press ▶ to send the bloons."; at = find("play"); dir = "right";
-  } else if (tipRoundT < 6) {
-    tipRoundT += 1 / 60;
-    msg = "Press ▶ again to speed up."; at = find("play"); dir = "right";
+  if (placed) {
+    const sl = R(0.4, 16, 14.2, 2);
+    rbox(sl[0] + 2, sl[1] + 2, sl[2] - 4, sl[3] - 4, 6, pending === -1 ? `rgba(226,75,74,${0.75 + 0.25 * pulse()})` : "#F7DDDC", RED, 1.5);
+    txt(pending === -1 ? `Tap Again To Sell For $${placed.f[11]}` : `Sell For $${placed.f[11]}`, sl[0] + sl[2] / 2, sl[1] + sl[3] / 2, U * 0.65, pending === -1 ? "#fff" : "#A32D2D", "center", true, sl[2] - U);
+    hit(sl, "sell");
   } else {
-    const h = FP(cats[1]) / 2, [cx, cy] = cp(cats[2] + h, cats[3] + h);
-    msg = desktop ? "Click a cat to upgrade it." : "Tap a cat to upgrade it.";
-    at = [cx - 1, cy - 14 * mapScale, 2, 2]; dir = "down";
+    const tr = R(0.4, 14, 14.2, 4);
+    const cost = G.kind_cost(k), afford = G.money() >= cost;
+    txt(`Costs $${cost}`, tr[0] + tr[2] / 2, tr[1] + U * 0.9, U * 0.8, afford ? INK : RED, "center", true, 0, true);
+    txt(!afford ? "Not Enough Money Yet." : preview ? "Tap The Orange Square Again To Buy." : "Tap The Map To Choose A Spot.", tr[0] + tr[2] / 2, tr[1] + U * 2.2, U * 0.6, MUTED, "center", false, tr[2] - U);
+    txt(`${tileOf(k)}×${tileOf(k)} Tiles`, tr[0] + tr[2] / 2, tr[1] + U * 3.2, U * 0.5, MUTED, "center", false);
   }
-  if (!at) return;
-  ctx.font = "600 14px system-ui, sans-serif";
-  const bw = ctx.measureText(msg).width + 24, bh = 34, bob = Math.sin(tipT * 4) * 3;
-  let bx, by;
-  if (dir === "right") { bx = at[0] - bw - 14 + bob; by = at[1] + at[3] / 2 - bh / 2; }
-  else { bx = Math.min(Math.max(at[0] - bw / 2, mapOX + 4), mapOX + MW * mapScale - bw - 4); by = at[1] - bh - 12 + bob; }
-  if (dir === "down" && by < mapOY + 4) { by = at[1] + 28 * mapScale; dir = "up"; }
-  box(bx, by, bw, bh, "rgba(255,255,255,0.97)", GREEN, 2, 10);
-  ctx.beginPath();
-  if (dir === "right") { const ty = by + bh / 2; ctx.moveTo(bx + bw - 1, ty - 7); ctx.lineTo(bx + bw + 9, ty); ctx.lineTo(bx + bw - 1, ty + 7); }
-  else { const tx = Math.min(Math.max(at[0] + at[2] / 2, bx + 14), bx + bw - 14), edge = dir === "down" ? by + bh - 1 : by + 1, tip = dir === "down" ? by + bh + 9 : by - 9;
-    ctx.moveTo(tx - 7, edge); ctx.lineTo(tx, tip); ctx.lineTo(tx + 7, edge); }
-  ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = GREEN; ctx.lineWidth = 2; ctx.stroke();
-  // cover the bubble's border where the tail joins it
-  ctx.fillStyle = "#fff";
-  if (dir === "right") ctx.fillRect(bx + bw - 3, by + bh / 2 - 6, 3, 12); else ctx.fillRect(Math.min(Math.max(at[0] + at[2] / 2, bx + 14), bx + bw - 14) - 6, dir === "down" ? by + bh - 3 : by, 12, 3);
-  txt(msg, bx + bw / 2, by + 22, 14, "#085041", "center", 600);
+}
+function tick(x, y, r, yes) {
+  ell(x, y, r, r, yes ? GREEN : "#C9C3B6");
+  if (yes) { ctx.beginPath(); ctx.moveTo(x - r * 0.5, y); ctx.lineTo(x - r * 0.1, y + r * 0.4); ctx.lineTo(x + r * 0.5, y - r * 0.35); ctx.strokeStyle = "#fff"; ctx.lineWidth = r * 0.28; ctx.stroke(); }
+  else { line(x - r * 0.4, y - r * 0.4, x + r * 0.4, y + r * 0.4, "#fff", r * 0.28); line(x + r * 0.4, y - r * 0.4, x - r * 0.4, y + r * 0.4, "#fff", r * 0.28); }
 }
 
-// Game Over, drawn like the round card: the round the bloons got you on.
-function drawOver() {
-  const cw = 300, ch = 194, cx = mapOX + MW * mapScale / 2, cy = mapOY + MH * mapScale / 2;
-  const x = cx - cw / 2, y = Math.max(6, cy - ch / 2);
-  hits.unshift([[0, 0, W, H], "noop"]);   // nothing under the card takes taps
-  box(x, y, cw, ch, "rgba(255,255,255,0.95)", GREEN, 2, 12);
-  txt("Game Over", cx, y + 36, 24, "#5F5E5A", "center", 600);
-  txt("Out of Lives", cx, y + 58, 15, "#791F1F", "center", 600);
-  txt("Round", cx, y + 86, 12, "#5F5E5A", "center", 600);
-  txt(`${String(G.round()).padStart(2, "0")} / ${G.total_rounds()}`, cx, y + 118, 32, INK, "center", 700);
-  const by = y + ch - 54, btn = (bx, label, a, main) => {
-    const r = [bx, by, 120, 40], hot = inRect(r, mouse);
-    box(...r, main ? (hot ? "#178A62" : GREEN) : (hot ? "#F1EFE8" : "#fff"), main ? "#0F6E56" : GREEN, 2, 10);
-    txt(label, bx + 60, by + 26, 16, main ? "#fff" : "#085041", "center", 600); hits.unshift([r, a]);
+// ---- placing ----
+function drawPlacing() {
+  if (placing < 0) return;
+  const n = tileOf(placing), spot = preview || (hover && !matchMedia("(pointer: coarse)").matches ? hover : null);
+  if (!spot) return;
+  const [x, y] = spot, ok = G.can_place(placing, x, y) === 1;
+  const reach = G.kind_reach(placing);
+  rangeCircle(mx(x + n / 2), my(y + n / 2), reach, ok);
+  if (preview) {
+    const a = 0.35 + 0.45 * pulse();
+    rbox(mx(x), my(y), n * U, n * U, 4, `rgba(239,159,39,${a})`, ORANGE, 2.5);
+  } else rbox(mx(x), my(y), n * U, n * U, 4, ok ? "rgba(255,255,255,0.3)" : "rgba(226,75,74,0.35)", ok ? "#fff" : RED, 1.5);
+  ctx.globalAlpha = ok ? 0.9 : 0.5;
+  drawCat(mx(x + n / 2), my(y + n / 2) - U * 0.15, U * n / 44, placing);
+  ctx.globalAlpha = 1;
+}
+
+// ---- the round card (between rounds) ----
+function drawRoundCard() {
+  // the round number and any new bloon; the comment lives in the strip at the bottom
+  const n = curRound(); if (n > G.total_rounds()) return;
+  const nb = text(G.new_bloon(n)), r = cell(7, MAP_ROW + (nb ? 4 : 7), 18, nb ? 10 : 4);
+  rbox(r[0] + 2, r[1] + 2, r[2] - 4, r[3] - 4, 12, "rgba(251,246,236,0.97)", EDGE, 1.5);
+  txt(`Round ${n}`, r[0] + r[2] / 2, r[1] + U * 1.2, U * 1.1, INK, "center", true);
+  if (nb) {
+    const sy = r[1] + U * 2.3;
+    line(r[0] + U, sy, r[0] + r[2] - U, sy, EDGE, 1);
+    txt("New Bloon", r[0] + r[2] / 2, sy + U * 0.7, U * 0.55, MUTED, "center", true);
+    const b = newBloonOf(n, nb);
+    drawBloon(r[0] + U * 4, sy + U * 3.4, U * (b.t >= FISH ? 0.55 : 0.85), b.t, b.camo, b.regrow, false, false, 1);
+    const lines = bloonNotes(b);
+    txt(lines[0], r[0] + U * 7, sy + U * 2.2, U * 0.75, INK, "left", true, r[2] - U * 8);
+    lines.slice(1).forEach((l, i) => txt(l, r[0] + U * 7, sy + U * (3.2 + i * 0.8), U * 0.55, MUTED, "left", false, r[2] - U * 8));
+  }
+  txt("Press Play When You're Ready.", r[0] + r[2] / 2, r[1] + r[3] - U * 0.9, U * 0.5, MUTED, "center");
+}
+function newBloonOf(n, name) {
+  const list = upcomingList(n);
+  if (name === "Camo") return list.find(b => b.camo) || {t: 0, camo: 1, regrow: 0};
+  if (name === "Regrow") return list.find(b => b.regrow) || {t: 0, camo: 0, regrow: 1};
+  for (let t = 0; t < G.bloon_tiers(); t++) if (text(G.bloon_name(t)) === name) return {t, camo: 0, regrow: 0};
+  return {t: 0, camo: 0, regrow: 0};
+}
+function bloonNotes(b) {
+  const name = b.camo ? `Camo ${text(G.bloon_name(b.t))}` : b.regrow ? `Regrow ${text(G.bloon_name(b.t))}` : text(G.bloon_name(b.t));
+  const v = [name, `Worth ${G.bloon_layers(b.t)} ${G.bloon_layers(b.t) === 1 ? "Life" : "Lives"} And $${G.bloon_layers(b.t)}.`];
+  if (b.camo) v.push("Only cats with Camo Detection can see it.");
+  else if (b.regrow) v.push("Grows its layers back if left alone.");
+  else if (b.t === 7 || b.t === 18) v.push("Magic can't pop it.");
+  else if (b.t === 8 || b.t === 19) v.push("Physical attacks can't pop it.");
+  else if (G.bloon_hits(b.t) > 1) v.push(`Its shell takes ${G.bloon_hits(b.t)} hits.`);
+  return v;
+}
+
+// ---- settings ----
+function drawSettings() {
+  const r = cell(9, MAP_ROW + 5, 14, 8);
+  rbox(r[0], r[1], r[2], r[3], 12, "rgba(251,246,236,0.98)", EDGE, 1.5);
+  hit(r, "card");
+  txt("Settings", r[0] + r[2] / 2, r[1] + U * 1.1, U * 1.0, INK, "center", true);
+  const row = (i, label, value, action) => {
+    const b = [r[0] + U, r[1] + U * (2.8 + i * 1.9), r[2] - U * 2, U * 1.6];
+    rbox(...b, 6, "#FFFFFF", EDGE, 1);
+    txt(label, b[0] + U * 0.5, b[1] + b[3] / 2, U * 0.65, INK, "left", true);
+    if (value !== null) {
+      const tw = [b[0] + b[2] - U * 2.6, b[1] + U * 0.35, U * 2.2, U * 0.9];
+      rbox(...tw, U * 0.45, value ? GREEN : "#C9C3B6", null);
+      ell(value ? tw[0] + tw[2] - U * 0.45 : tw[0] + U * 0.45, tw[1] + tw[3] / 2, U * 0.36, U * 0.36, "#fff");
+    }
+    hit(b, action);
   };
-  btn(cx - 126, "Try Again", "restart", true); btn(cx + 6, "Main Menu", "menu", false);
+  row(0, "Sound", prefs.sound, "sound");
+  if (screen === "game") row(1, "Quit To Home", null, "home");
+  else row(1, "Clear Best Runs", null, "clearbest");
+  txt(screen === "game" ? "Your game saves after every round." : "", r[0] + r[2] / 2, r[1] + r[3] - U * 0.7, U * 0.45, MUTED, "center");
 }
 
-function drawHowto() {
+// ---- Game Over / Best Runs (one shared card) ----
+function drawBest() {
+  const r = cell(5, 3, 22, 16);
+  rbox(r[0], r[1], r[2], r[3], 12, "rgba(251,246,236,0.98)", EDGE, 1.5);
+  hit(r, "card");
+  const fromGame = card === "over";
+  txt(fromGame && !over.won ? "Game Over" : "Best Runs", r[0] + r[2] / 2, r[1] + U * 1.2, U * 1.1, INK, "center", true);
+  const msg = !fromGame ? "These are your best runs." : over.won ? "Proud of you, sweet girl!" : "Out of Lives!";
+  txt(msg, r[0] + r[2] / 2, r[1] + U * 2.4, U * 0.7, fromGame && !over.won ? RED : GREEN, "center", true);
+  // buttons
+  const b1 = [r[0] + U * 4, r[1] + U * 3.3, U * 6.5, U * 1.6], b2 = fromGame ? [r[0] + r[2] - U * 10.5, r[1] + U * 3.3, U * 6.5, U * 1.6] : [r[0] + r[2] / 2 - U * 3.25, r[1] + U * 3.3, U * 6.5, U * 1.6];
+  if (fromGame) { rbox(...b1, 8, GREEN, null); restartIcon(b1[0] + b1[2] / 2, b1[1] + b1[3] / 2, U * 0.5); hit(b1, "new"); }
+  rbox(...b2, 8, "#5F5E5A", null); homeIcon(b2[0] + b2[2] / 2, b2[1] + b2[3] / 2 + U * 0.1, U * 0.55);
+  hit(b2, fromGame ? "home" : "close");
+  // table
+  const best = readBest(), cols = [1.4, 6.5, 11, 15, 19.3], hy = r[1] + U * 5.9;
+  ["#", "Round Cleared", "Lives", "Money", "Setup"].forEach((h, i) => txt(h, r[0] + U * cols[i], hy, U * 0.55, MUTED, "center", true));
+  line(r[0] + U * 0.8, hy + U * 0.55, r[0] + r[2] - U * 0.8, hy + U * 0.55, EDGE, 1);
+  const rows = best.map((b, i) => [i, b]);
+  if (fromGame && over.row === BEST_MAX && over.run) rows.push([-1, over.run]);
+  if (!rows.length) txt("No runs yet. Beat round 1 to get on the board.", r[0] + r[2] / 2, hy + U * 2, U * 0.6, MUTED, "center");
+  rows.forEach(([i, b], j) => {
+    const y = hy + U * (1.4 + j * 1.45), mine = fromGame && (i === over.row || i === -1);
+    if (mine) rbox(r[0] + U * 0.8, y - U * 0.65, r[2] - U * 1.6, U * 1.3, 6, "#FFF1D6", ORANGE, 1.5);
+    txt(i < 0 ? "–" : String(i + 1), r[0] + U * cols[0], y, U * 0.62, INK, "center", true, 0, true);
+    txt(String(b.round), r[0] + U * cols[1], y, U * 0.62, INK, "center", true, 0, true);
+    txt(String(b.lives), r[0] + U * cols[2], y, U * 0.62, INK, "center", true, 0, true);
+    txt(`$${b.money}`, r[0] + U * cols[3], y, U * 0.62, INK, "center", true, 0, true);
+    const vb = [r[0] + U * (cols[4] - 1.3), y - U * 0.5, U * 2.6, U * 1.0];
+    rbox(...vb, 5, "#FFFFFF", EDGE, 1); txt("View", vb[0] + vb[2] / 2, y, U * 0.5, INK, "center", true);
+    hit(vb, "view", b);
+  });
+}
+function restartIcon(x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0.6, Math.PI * 1.8); ctx.strokeStyle = "#fff"; ctx.lineWidth = r * 0.35; ctx.stroke(); poly([[x + r * 0.95, y - r * 1.2], [x + r * 1.15, y - r * 0.1], [x + r * 0.1, y - r * 0.45]], "#fff"); }
+function homeIcon(x, y, r) { poly([[x - r, y], [x, y - r], [x + r, y]], "#fff"); ctx.fillStyle = "#fff"; ctx.fillRect(x - r * 0.7, y, r * 1.4, r * 0.9); }
+
+// the setup a Best Run had at the start of its last round, on the map
+function drawSetup() {
+  for (const c of setupView.cats) { const n = tileOf(c.k); drawCat(mx(c.x + n / 2), my(c.y + n / 2) - U * 0.15, U * n / 44, c.k, c.tiers); }
+  const r = cell(6, MAP_ROW + 0.4, 20, 1.6);
+  rbox(...r, 8, "rgba(44,44,42,0.85)", null);
+  txt(`Setup At The Start Of Round ${setupView.round}. Tap Anywhere To Close.`, r[0] + r[2] / 2, r[1] + r[3] / 2, U * 0.6, "#fff", "center", true, r[2] - U);
+}
+function parseSetup(save) {
+  const f = save.split("|"); const cats = [];
+  for (const c of (f[4] || "").split(";").filter(Boolean)) { const v = c.split(":").map(Number); cats.push({k: v[0], x: v[1], y: v[2], tiers: [v[3], v[4], v[5]]}); }
+  return {cats, round: Number(f[1]) + 1};
+}
+
+// ---- the home screen ----
+function drawMenu() {
+  ctx.fillStyle = "rgba(44,44,42,0.25)"; ctx.fillRect(...cell(0, 0, COLS, ROWS));
+  const c0 = 4, r0 = MAP_ROW, r = cell(c0, r0, 24, 19);
+  rbox(r[0] + 2, r[1] + 2, r[2] - 4, r[3] - 4, 14, "rgba(251,246,236,0.97)", EDGE, 1.5);
+  txt("Erin's First Tower Defence", gx(c0 + 12), gy(r0 + 1.5), U * 1.3, INK, "center", true, U * 22);
+  // all ten cats in a row under the title, one every two cells
+  for (let k = 0; k < 10; k++) drawCat(gx(c0 + 3 + k * 2), gy(r0 + 3.9), U * 1.6 / 44, k);
+  const save = fetchStore(SAVE_KEY);
+  const btn = (i, label, sub, action, col) => {
+    const b = [gx(c0 + 6) + 2, gy(r0 + 6 + i * 2.5) + 2, U * 12 - 4, U * 2 - 4];
+    rbox(...b, 8, col, null);
+    txt(label, b[0] + b[2] / 2, b[1] + b[3] / 2 - (sub ? U * 0.25 : 0), U * 0.75, "#fff", "center", true);
+    if (sub) txt(sub, b[0] + b[2] / 2, b[1] + b[3] / 2 + U * 0.45, U * 0.45, "#fff", "center");
+    hit(b, action);
+  };
+  let i = 0;
+  if (save) btn(i++, "Continue", `Round ${Number(save.split("|")[1]) + 1}`, "continue", GREEN);
+  btn(i++, "New Game", "", "new", save ? "#5F8F3E" : GREEN);
+  btn(i++, "Best Runs", "", "best", "#5F5E5A");
+  btn(i++, "Settings", "", "settings", "#5F5E5A");
+  txt(`Version ${VERSION}`, gx(c0 + 12), gy(r0 + 18.4), U * 0.45, MUTED, "center", false, 0, true);
+}
+
+// ---- the layout grid: every cell, numbered ----
+function drawGrid() {
+  ctx.strokeStyle = "rgba(255,0,128,0.35)"; ctx.lineWidth = 1; ctx.beginPath();
+  for (let c = 0; c <= COLS; c++) { ctx.moveTo(gx(c), gy(0)); ctx.lineTo(gx(c), gy(ROWS)); }
+  for (let r = 0; r <= ROWS; r++) { ctx.moveTo(gx(0), gy(r)); ctx.lineTo(gx(COLS), gy(r)); }
+  ctx.stroke();
+  for (let c = 0; c < COLS; c++) txt(String(c + 1), gx(c + 0.5), gy(0.18), U * 0.28, "#C2185B", "center", true);
+  for (let r = 1; r < ROWS; r++) txt(String(r + 1), gx(0.15), gy(r + 0.18), U * 0.28, "#C2185B", "left", true);
+}
+
+// ---- frame ----
+function frame(t) {
+  now = t; const dt = Math.min(0.1, (t - (last || t)) / 1000); last = t;
+  if (screen === "game" && playing) {
+    acc += dt * SPEEDS[speed];
+    const step = G.step_seconds(), n = Math.floor(acc / step);
+    if (n > 0) { G.advance(Math.min(n, 240)); acc -= n * step; takeFx(); }
+    if (!G.in_round()) { playing = false; roundEnded(); }
+  }
+  draw(dt);
+  requestAnimationFrame(frame);
+}
+function draw(dt) {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = "#5E8442"; ctx.fillRect(0, 0, W, H);
   hits = [];
-  ctx.fillStyle = "rgba(44,44,42,0.55)"; ctx.fillRect(0, 0, W, H);
-  hits.push([[0, 0, W, H], "noop"]);
-  const r = [W / 2 - 260, 50, 520, 290]; box(...r, "#fff", "#5F5E5A", 2, 16);
-  txt("How to Play", r[0] + 20, r[1] + 38, 22, INK, "left", 700);
-  const close = [r[0] + r[2] - 50, r[1] + 10, 40, 40]; box(...close, "#fff", "#D3D1C7", 1, 10);
-  line(close[0] + 13, close[1] + 13, close[0] + 27, close[1] + 27, "#444441", 2.2); line(close[0] + 27, close[1] + 13, close[0] + 13, close[1] + 27, "#444441", 2.2);
-  hits.unshift([close, "close_howto"]);
-  const tips = [
-    [0, "Bloons float along the track. Don't let them reach the end!"],
-    [4, "Pick a cat from the shop on the right, then tap the grass"],
-    [-1, "to place it (or drag it there)."],
-    [2, "Tap a cat to upgrade it, change who it aims at, or sell it."],
-    [5, "The Sniper Cookie hits bloons anywhere on the map."],
-    [3, "Press the green button to send the next round. Press it"],
-    [-1, "again during a round to speed up, all the way to 16x."],
-    [1, "Popping bloons earns money. Survive all 50 rounds to win!"],
-  ];
-  let y = r[1] + 76;
-  for (const [k, t] of tips) {
-    if (k >= 0) catFace(r[0] + 34, y - 5, 0.55, k, ""); else y -= 10;   // the second line of a tip sits closer
-    txt(t, r[0] + 58, y, 14, INK, "left");
-    y += 30;
+  drawMap();
+  if (screen === "menu") {
+    drawBar(); drawStrip(); drawPanel(); hits = [];
+    if (!card) drawMenu();
+    else { ctx.fillStyle = "rgba(44,44,42,0.25)"; ctx.fillRect(...cell(0, 0, COLS, ROWS)); }
+    if (card === "settings") { hits = []; drawSettings(); }
+    else if (card === "best") { hits = []; drawBest(); }
+    else if (card === "setup") { hits = []; drawSetup(); }
+  } else {
+    const cats = catList();
+    if (card === "setup") drawSetup(); else drawCats(cats);
+    const sel = cats.find(c => c.id === selected);
+    if (sel) { const n = tileOf(sel.k); rangeCircle(mx(sel.x + n / 2), my(sel.y + n / 2), sel.reach); }
+    const bl = floats(G.bloons());
+    const r = U * 0.36;
+    for (let i = 0; i < bl.length; i += 8) drawBloon(mx(bl[i + 1]), my(bl[i + 2]) - r * 0.3, r, bl[i], bl[i + 3], bl[i + 4], bl[i + 5], bl[i + 6], bl[i + 7]);
+    drawFx(dt);
+    drawPlacing();
+    drawBar(); drawStrip(); drawPanel();
+    if (card === "setup") { hits = []; }
+    else if (card === "settings") { hits = hits.filter(h => h[4] === "settings"); drawSettings(); }
+    else if (card === "over") { hits = []; drawBest(); }
+    else {
+      if (!G.in_round() && roundCard && placing < 0 && !selected) drawRoundCard();
+      drawCatCard();
+    }
+    if (flash && now - flash.t < 1400) {
+      const r = cell(8, MAP_ROW + 8, 16, 2); ctx.globalAlpha = Math.min(1, (1400 - (now - flash.t)) / 300);
+      rbox(...r, 8, "rgba(44,44,42,0.88)", null); txt(flash.s, r[0] + r[2] / 2, r[1] + r[3] / 2, U * 0.65, "#fff", "center", true, r[2] - U); ctx.globalAlpha = 1;
+    }
+  }
+  if (showGrid) drawGrid();
+}
+function say(s) { flash = {s, t: now}; }
+
+// ---- rounds ----
+function autosave() { if (G.lives() > 0 && G.rounds_played() < G.total_rounds()) store(SAVE_KEY, text(G.save_text())); }
+function roundEnded() {
+  takeFx(); fx = fx.filter(e => e.kind !== 0);
+  pending = 0;
+  const won = G.lives() > 0 && G.rounds_played() >= G.total_rounds();
+  if (G.lives() <= 0 || won) {
+    const cleared = won ? G.rounds_played() : G.rounds_played() - 1;
+    store(SAVE_KEY, null);
+    let row = -1, run = null;
+    if (cleared >= 1) {
+      run = {round: cleared, lives: G.lives(), money: G.money(), setup: roundStartSave};
+      const best = readBest(); best.push(run);
+      best.sort((a, b) => b.round - a.round || b.lives - a.lives || b.money - a.money);
+      row = best.indexOf(run); if (row >= BEST_MAX) row = BEST_MAX;
+      store(BEST_KEY, JSON.stringify(best.slice(0, BEST_MAX)));
+    }
+    over = {won, row, run}; card = "over"; selected = 0; placing = -1; preview = null;
+    return;
+  }
+  autosave(); roundCard = true;
+}
+function startGame(save) {
+  G.reset();
+  if (save) { const n = sendText(save); if (!G.load_save(n)) G.reset(); }
+  screen = "game"; card = null; roundCard = true; playing = false; placing = -1; preview = null; selected = 0; pending = 0; speed = 0; fx = []; over = null;
+  if (!save) store(SAVE_KEY, null);
+}
+
+// ---- input ----
+function act(a, arg) {
+  if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+  if (a !== "up" && a !== "sell") pending = 0;
+  switch (a) {
+    case "play":
+      if (G.in_round()) { speed = (speed + 1) % SPEEDS.length; return; }
+      roundStartSave = text(G.save_text());
+      if (G.start_round()) { playing = true; roundCard = false; placing = -1; preview = null; acc = 0; }
+      return;
+    case "settings": card = card === "settings" ? null : "settings"; return;
+    case "sound": prefs.sound = !prefs.sound; savePrefs(); return;
+    case "home": screen = "menu"; card = null; G.reset(); return;
+    case "clearbest": store(BEST_KEY, null); say("Best Runs Cleared."); card = null; return;
+    case "continue": startGame(fetchStore(SAVE_KEY)); return;
+    case "new": startGame(null); return;
+    case "best": card = "best"; return;
+    case "close": card = null; return;
+    case "view": setupView = {...parseSetup(arg.setup), back: card}; card = "setup"; return;
+    case "shop":
+      selected = 0; preview = null;
+      placing = placing === arg ? -1 : arg; roundCard = false; return;
+    case "up":
+      if (pending !== arg) { pending = arg; return; }
+      if (G.upgrade(selected, arg)) pending = 0; else say("Not Enough Money Yet.");
+      return;
+    case "target": { const f = floats(G.cat_card(selected)); G.set_target(selected, f[10] + arg); return; }
+    case "sell":
+      if (pending !== -1) { pending = -1; return; }
+      G.sell(selected); selected = 0; pending = 0; return;
   }
 }
+function tapMap(x, y) {
+  if (placing >= 0) {
+    if (preview && preview[0] === x && preview[1] === y) {
+      const cost = G.place_cost(placing, x, y);
+      if (G.money() < cost) { say("Not Enough Money Yet."); return; }
+      const id = G.place(placing, x, y);
+      if (id) { placing = -1; preview = null; } else say("A Cat Can't Go There.");
+      return;
+    }
+    // snap so the tapped cell sits inside the cat's tile
+    const n = tileOf(placing), px = Math.max(0, Math.min(MAP_C - n, x - Math.floor((n - 1) / 2))), py = Math.max(0, Math.min(MAP_R - n, y - Math.floor((n - 1) / 2)));
+    if (preview && preview[0] === px && preview[1] === py) { tapMap(px, py); return; }
+    if (G.can_place(placing, px, py)) preview = [px, py]; else { preview = null; say("A Cat Can't Go There."); }
+    return;
+  }
+  const id = G.cat_at(x, y);
+  selected = id && id !== selected ? id : 0; pending = 0;
+  roundCard = false;
+}
+function onTap(px, py) {
+  if (card === "setup") { card = setupView.back || null; setupView = null; return; }
+  for (let i = hits.length - 1; i >= 0; i--) {
+    const [x, y, w, h, a, arg] = hits[i];
+    if (px >= x && py >= y && px <= x + w && py <= y + h) { if (a !== "card") act(a, arg); else if (screen === "game" && !card) pending = 0; return; }
+  }
+  if (card) { if (card !== "over") card = null; return; }
+  if (screen !== "game") return;
+  const cx = Math.floor((px - OX) / U), cy = Math.floor((py - OY) / U) - MAP_ROW;
+  if (cx >= 0 && cx < MAP_C && cy >= 0 && cy < MAP_R) tapMap(cx, cy);
+  else { placing = -1; preview = null; selected = 0; pending = 0; }
+}
+cv.addEventListener("pointerup", e => { e.preventDefault(); onTap(e.clientX, e.clientY); });
+cv.addEventListener("pointermove", e => {
+  if (placing < 0 || preview) { hover = null; return; }
+  const n = tileOf(placing), cx = Math.floor((e.clientX - OX) / U), cy = Math.floor((e.clientY - OY) / U) - MAP_ROW;
+  hover = cx >= 0 && cx < MAP_C && cy >= 0 && cy < MAP_R ? [Math.max(0, Math.min(MAP_C - n, cx - Math.floor((n - 1) / 2))), Math.max(0, Math.min(MAP_R - n, cy - Math.floor((n - 1) / 2)))] : null;
+});
+addEventListener("resize", resize);
 
-boot();
+// ---- start ----
+(async () => {
+  try {
+    const res = await fetch(`eftd.wasm?v=${VERSION}`);
+    if (!res.ok) throw new Error(`eftd.wasm: ${res.status}`);
+    const { instance } = await WebAssembly.instantiate(await res.arrayBuffer(), {});
+    G = instance.exports; mem = G.memory;
+  } catch (e) { document.getElementById("msg").textContent = "Couldn't load the game. " + e.message; return; }
+  try { Object.assign(prefs, JSON.parse(fetchStore(PREFS_KEY) || "{}")); } catch (e) {}
+  const q = new URLSearchParams(location.search);
+  showGrid = q.has("grid") && q.get("grid") !== "0";
+  try { await Promise.race([document.fonts.load(`700 16px "Atkinson Hyperlegible Next"`), new Promise(r => setTimeout(r, 1500))]); await document.fonts.load(`700 16px "Atkinson Hyperlegible Mono"`); } catch (e) {}
+  document.getElementById("msg").remove();
+  resize(); loadMap();
+  window.EFTD = {G, act, onTap, startGame, state: () => ({screen, card, placing, preview, selected, pending, roundCard}), set: o => { for (const k in o) eval(`${k} = o[k]`); }, hits: () => hits, gx, gy, mx, my, U: () => U};
+  requestAnimationFrame(frame);
+})();
 </script>
 </body>
 </html>

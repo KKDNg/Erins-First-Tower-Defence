@@ -1,9 +1,9 @@
 name: Publish to GitHub Pages
 
-# Puts the web game (web/index.html, web/catpop.wasm, web/art) online at
+# Puts the web game (web/index.html, web/eftd.wasm, web/fonts) online at
 # https://kkdng.github.io/Erins-First-Tower-Defence/
 # Runs when the web page changes, and after "Build web game" commits a new
-# catpop.wasm (that commit says [skip ci], so it can't trigger this itself).
+# eftd.wasm (that commit says [skip ci], so it can't trigger this itself).
 on:
   push:
     branches: [main]
@@ -38,10 +38,10 @@ jobs:
           ref: main
       - uses: actions/configure-pages@v5
       - name: Stamp the build
-        # the page loads catpop.wasm?v=<commit> and shows it in Settings
+        # the page loads eftd.wasm?v=<commit> and shows it in Settings
         run: |
           V="${GITHUB_SHA::7}"
-          sed -i "s/const VERSION = \"dev\";/const VERSION = \"$V\";/" web/index.html web/v2/index.html
+          sed -i "s/const VERSION = \"dev\";/const VERSION = \"$V\";/" web/index.html
           grep -n "const VERSION" web/index.html
       - uses: actions/upload-pages-artifact@v3
         with:

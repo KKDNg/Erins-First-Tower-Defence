@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Screenshots of the redesign web game (web/v2) with the layout grid on.
+"""Screenshots of the web game (web/) with the layout grid on.
 
     python3 tools/shots.py [--out DIR] [scene ...]
 
@@ -52,7 +52,7 @@ async def main(out, names):
         for name in names:
             pg = await b.new_page(viewport={"width": 1140, "height": 660}, device_scale_factor=1.5)
             pg.on("pageerror", lambda e, n=name: errors.append(f"{n}: {e}"))
-            await pg.goto(f"http://127.0.0.1:{port}/v2/?grid=1")
+            await pg.goto(f"http://127.0.0.1:{port}/?grid=1")
             await pg.wait_for_function("window.EFTD", timeout=15000)
             for kind, arg in SCENES[name]:
                 if kind == "js": await pg.evaluate(arg)

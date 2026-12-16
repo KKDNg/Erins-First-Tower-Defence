@@ -22,8 +22,7 @@ description: Commit, push and check the online builds for EFTD after any change 
 4. Tell the owner it's pushed (or "nothing to push").
 
 ## Addresses
-- Redesign: https://kkdng.github.io/Erins-First-Tower-Defence/v2/
-- Old live game: https://kkdng.github.io/Erins-First-Tower-Defence/
+- Web game: https://kkdng.github.io/Erins-First-Tower-Defence/ (the only address; new versions replace it)
 
 ## Sync the owner's PC (only when asked)
 1. `H=$(git rev-parse --short HEAD); git bundle create /mnt/user-data/outputs/btd1-$H.bundle main`
