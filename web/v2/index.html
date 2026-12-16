@@ -476,9 +476,9 @@ function drawCatCard() {
     const y = gy(r0 + 3.5 + i);
     txt(STATS[i], gx(c0 + 0.7), y, U * 0.55, INK, "left", true, U * 3.8);
     const have = i === 4 ? (circ[i] ? 10 : 0) : circ[i], will = after ? (i === 4 ? (after[i] ? 10 : 0) : after[i]) : have;
-    for (let j = 0; j < 10; j++) {
-      const cx = gx(c0 + 4.95 + j), on = j < have, up = !on && j < will, down = on && j >= will;
-      ell(cx, y, U * 0.3, U * 0.3, on && !down ? INK : up ? `rgba(239,159,39,${0.45 + 0.55 * pulse()})` : "rgba(44,44,42,0.08)", down ? RED : "rgba(44,44,42,0.35)", 1);
+    for (let j = 0; j < 10; j++) {   // two circles per grid cell, in the cat's own colour
+      const cx = gx(c0 + 4.75 + j * 0.5), on = j < have, up = !on && j < will, down = on && j >= will;
+      ell(cx, y, U * 0.2, U * 0.2, on && !down ? DARK[k] : up ? `rgba(239,159,39,${0.45 + 0.55 * pulse()})` : "rgba(44,44,42,0.08)", down ? RED : "rgba(44,44,42,0.35)", 1);
     }
   }
   // three upgrades (rows 9-14, two rows each)
@@ -611,14 +611,14 @@ function drawBest() {
   rbox(r[0], r[1], r[2], r[3], 12, "rgba(251,246,236,0.98)", EDGE, 1.5);
   hit(r, "card");
   const fromGame = card === "over";
-  txt(fromGame ? "Game Over" : "Best Runs", r[0] + r[2] / 2, r[1] + U * 1.2, U * 1.1, INK, "center", true);
+  txt(fromGame && !over.won ? "Game Over" : "Best Runs", r[0] + r[2] / 2, r[1] + U * 1.2, U * 1.1, INK, "center", true);
   const msg = !fromGame ? "These are your best runs." : over.won ? "Proud of you, sweet girl!" : "Out of Lives!";
   txt(msg, r[0] + r[2] / 2, r[1] + U * 2.4, U * 0.7, fromGame && !over.won ? RED : GREEN, "center", true);
   // buttons
-  const b1 = [r[0] + U * 4, r[1] + U * 3.3, U * 6.5, U * 1.6], b2 = [r[0] + r[2] - U * 10.5, r[1] + U * 3.3, U * 6.5, U * 1.6];
-  rbox(...b1, 8, GREEN, null); restartIcon(b1[0] + U * 0.9, b1[1] + b1[3] / 2, U * 0.4); txt(fromGame ? "Play Again" : "New Game", b1[0] + U * 1.6, b1[1] + b1[3] / 2, U * 0.65, "#fff", "left", true, b1[2] - U * 1.9);
-  rbox(...b2, 8, "#5F5E5A", null); homeIcon(b2[0] + U * 0.9, b2[1] + b2[3] / 2, U * 0.45); txt("Home", b2[0] + U * 1.6, b2[1] + b2[3] / 2, U * 0.65, "#fff", "left", true);
-  hit(b1, "new"); hit(b2, "home");
+  const b1 = [r[0] + U * 4, r[1] + U * 3.3, U * 6.5, U * 1.6], b2 = fromGame ? [r[0] + r[2] - U * 10.5, r[1] + U * 3.3, U * 6.5, U * 1.6] : [r[0] + r[2] / 2 - U * 3.25, r[1] + U * 3.3, U * 6.5, U * 1.6];
+  if (fromGame) { rbox(...b1, 8, GREEN, null); restartIcon(b1[0] + U * 0.9, b1[1] + b1[3] / 2, U * 0.4); txt("Play Again", b1[0] + U * 1.6, b1[1] + b1[3] / 2, U * 0.65, "#fff", "left", true, b1[2] - U * 1.9); hit(b1, "new"); }
+  rbox(...b2, 8, "#5F5E5A", null); homeIcon(b2[0] + U * 0.9, b2[1] + b2[3] / 2, U * 0.45); txt("Main Menu", b2[0] + U * 1.6, b2[1] + b2[3] / 2, U * 0.65, "#fff", "left", true, b2[2] - U * 1.9);
+  hit(b2, fromGame ? "home" : "close");
   // table
   const best = readBest(), cols = [1.4, 6.5, 11, 15, 19.3], hy = r[1] + U * 5.9;
   ["#", "Round Cleared", "Lives", "Money", "Setup"].forEach((h, i) => txt(h, r[0] + U * cols[i], hy, U * 0.55, MUTED, "center", true));
@@ -785,6 +785,7 @@ function act(a, arg) {
     case "continue": startGame(fetchStore(SAVE_KEY)); return;
     case "new": startGame(null); return;
     case "best": card = "best"; return;
+    case "close": card = null; return;
     case "view": setupView = {...parseSetup(arg.setup), back: card}; card = "setup"; return;
     case "shop":
       selected = 0; preview = null;
