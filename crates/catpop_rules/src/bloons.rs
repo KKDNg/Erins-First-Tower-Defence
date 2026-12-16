@@ -48,29 +48,30 @@ pub fn is_fish(t: usize) -> bool {
 
 const BLOONS_CSV: &str = include_str!("../../../data/v2/bloons.csv");
 
-/// Cells per second (Bloons tab, exported to data/v2/bloons.csv).
-pub fn speed(t: usize) -> f32 {
-    static SPEEDS: std::sync::OnceLock<[f32; N]> = std::sync::OnceLock::new();
-    SPEEDS.get_or_init(|| {
-        let mut v = [0.0; N];
+/// One row of data/v2/bloons.csv: speed (Bloons tab) and hits to pop
+/// (Hits To Pop in the Bloons tab: 1, a Ceramic's clay shell, a Fish Blimp's HP).
+fn table() -> &'static [(f32, u32); N] {
+    static T: std::sync::OnceLock<[(f32, u32); N]> = std::sync::OnceLock::new();
+    T.get_or_init(|| {
+        let mut v = [(0.0, 0); N];
         for line in BLOONS_CSV.lines().filter(|l| !l.trim().is_empty() && !l.starts_with('#')).skip(1) {
-            let (name, sp) = line.rsplit_once(',').expect("bloon,speed");
-            let i = by_name(name).unwrap_or_else(|| panic!("unknown bloon {name}"));
-            v[i] = sp.trim().parse().expect("speed");
+            let f: Vec<&str> = line.split(',').map(str::trim).collect();
+            let i = by_name(f[0]).unwrap_or_else(|| panic!("unknown bloon {}", f[0]));
+            v[i] = (f[1].parse().expect("speed"), f[2].parse().expect("hits"));
         }
-        assert!(v.iter().all(|&x| x > 0.0), "every bloon needs a speed");
+        assert!(v.iter().all(|&(s, h)| s > 0.0 && h > 0), "every bloon needs a speed and hits");
         v
-    })[t]
+    })
 }
 
-/// Hits the tier takes before it pops: 1, a Ceramic's clay shell 10,
-/// a Fish Blimp 60 for Red and 10 more per colour.
+/// Cells per second.
+pub fn speed(t: usize) -> f32 {
+    table()[t].0
+}
+
+/// Hits the tier takes before it pops.
 pub fn hits(t: usize) -> u32 {
-    match t {
-        CERAMIC => 10,
-        t if t >= FISH => 60 + 10 * (t - FISH) as u32,
-        _ => 1,
-    }
+    table()[t].1
 }
 
 /// What it pops into. The first child carries on as the same bloon.
