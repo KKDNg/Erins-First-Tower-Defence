@@ -75,6 +75,8 @@ const FP = k => G.cat_size(k);   // a cat's tile is FP x FP cells (Dart Cat 3, o
 let mapScale = 1, mapOX = 0, mapOY = 6, MW = 640, MH = 480;
 
 // UI state
+// Build stamp: the publish step replaces "dev" with the commit it was built from.
+const VERSION = "dev";
 let placing = -1, selected = 0, showSettings = false;
 const SPEEDS = [1, 2, 4, 8, 16];
 const TARGET_NAMES = ["First", "Last", "Close", "Strong"];
@@ -134,7 +136,8 @@ function text(n) { return new TextDecoder().decode(new Uint8Array(mem.buffer, G.
 
 async function boot() {
   try {
-    const bytes = await (await fetch("catpop.wasm")).arrayBuffer();
+    // ?v= ties the rules file to this page, so a cached old one is never used
+    const bytes = await (await fetch(`catpop.wasm?v=${VERSION}`)).arrayBuffer();
     const { instance } = await WebAssembly.instantiate(bytes, {});
     G = instance.exports; mem = G.memory;
   } catch (e) {
@@ -1395,6 +1398,7 @@ function drawSettings() {
   const r = [W / 2 - 150, H / 2 - ht / 2, 300, ht]; box(...r, "#fff", "#5F5E5A", 2, 16);
   hits.push([[0, 0, W, H], "noop"]);
   txt("Settings", r[0] + 16, r[1] + 34, 22, INK, "left", 700);
+  txt(`Version ${VERSION}`, r[0] + 16, r[1] + 52, 11, "#888780", "left");
   const close = [r[0] + 244, r[1] + 10, 40, 40]; box(...close, "#fff", "#D3D1C7", 1, 10);
   line(close[0] + 13, close[1] + 13, close[0] + 27, close[1] + 27, "#444441", 2.2); line(close[0] + 27, close[1] + 13, close[0] + 13, close[1] + 27, "#444441", 2.2);
   hits.unshift([close, "close_settings"]);

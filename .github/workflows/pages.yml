@@ -37,6 +37,12 @@ jobs:
         with:
           ref: main
       - uses: actions/configure-pages@v5
+      - name: Stamp the build
+        # the page loads catpop.wasm?v=<commit> and shows it in Settings
+        run: |
+          V="${GITHUB_SHA::7}"
+          sed -i "s/const VERSION = \"dev\";/const VERSION = \"$V\";/" web/index.html
+          grep -n "const VERSION" web/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
