@@ -1,93 +1,93 @@
 # Exported from the Upgrades tab of the design sheet (16 Dec: path 1 damage-pierce-damage, path 2 speed-pierce-speed, path 3 range-pierce-unique).
 # Up to two stats per upgrade. A number is added to the stat; a word (Purr-fect, Yes) sets it. Specials are built into the rules by slot (cat, path, tier), so names can change.
 cat|path|tier|stat1|value1|stat2|value2|cost|name
-Dart|1|1|Damage|1|||100|Chonky Paws
-Dart|1|2|Pierce|1|||200|Lasagna Lunch
-Dart|1|3|Damage|1|||300|Absolute Unit
+Dart|1|1|Damage|1|||50|Chonky Paws
+Dart|1|2|Pierce|1|||125|Lasagna Lunch
+Dart|1|3|Damage|1|||250|Absolute Unit
 Dart|2|1|Speed|0.5|||50|One Brain Cell
-Dart|2|2|Pierce|1|||150|Bench Sweep
+Dart|2|2|Pierce|1|||125|Bench Sweep
 Dart|2|3|Speed|0.5|||250|3 A.M. Zoomies
 Dart|3|1|Range|1|||50|Window Perch
-Dart|3|2|Pierce|1|||150|Belly Flop
-Dart|3|3|Special||||900|Orange Hairball
-Tack|1|1|Damage|1|||700|Sharpened Pencils
-Tack|1|2|Pierce|1|||750|Drawing Pins
-Tack|1|3|Damage|1|||1125|Compass Point
+Dart|3|2|Pierce|1|||125|Belly Flop
+Dart|3|3|Special||||1000|Orange Hairball
+Tack|1|1|Damage|1|||250|Sharpened Pencils
+Tack|1|2|Pierce|1|||500|Drawing Pins
+Tack|1|3|Damage|1|||1000|Compass Point
 Tack|2|1|Speed|0.5|||250|Red Cordial
-Tack|2|2|Pierce|1|||625|Paper Planes
-Tack|2|3|Speed|0.5|||950|Home Time
-Tack|3|1|Range|1|||350|Front Row Seat
-Tack|3|2|Pierce|1|||675|Spitballs
-Tack|3|3|Damage Type|Purr-fect|||1075|Detention
+Tack|2|2|Pierce|1|||500|Paper Planes
+Tack|2|3|Speed|0.5|||1000|Home Time
+Tack|3|1|Range|1|||250|Front Row Seat
+Tack|3|2|Pierce|1|||500|Spitballs
+Tack|3|3|Damage Type|Purr-fect|||1000|Detention
 Ice|1|1|Stall Duration|0.5|||125|Ice-Make: Floor
-Ice|1|2|Pierce|1|||100|Ice-Make: Lance
-Ice|1|3|Stall Duration|0.5|||425|Iced Shell
+Ice|1|2|Pierce|1|||250|Ice-Make: Lance
+Ice|1|3|Stall Duration|0.5|||500|Iced Shell
 Ice|2|1|Speed|0.5|||125|Stripping Habit
-Ice|2|2|Pierce|1|||100|Ice Geyser
-Ice|2|3|Speed|0.5|||425|Unison Raid
-Ice|3|1|Range|1|||100|Ice-Make: Bow
-Ice|3|2|Pierce|1|||125|Ice-Make: Cannon
-Ice|3|3|Special||||900|Ice Devil Slayer
-Glue|1|1|Stall Duration|0.5|||75|Hard To Get Off
-Glue|1|2|Pierce|1|||100|Right In The Face
-Glue|1|3|Stall Duration|0.5|||300|Stuck On You
-Glue|2|1|Speed|0.5|||75|Early Finish
-Glue|2|2|Pierce|1|||100|Spread It Around
+Ice|2|2|Pierce|1|||250|Ice Geyser
+Ice|2|3|Speed|0.5|||500|Unison Raid
+Ice|3|1|Range|1|||125|Ice-Make: Bow
+Ice|3|2|Pierce|1|||250|Ice-Make: Cannon
+Ice|3|3|Special||||1000|Ice Devil Slayer
+Glue|1|1|Stall Duration|0.5|||50|Hard To Get Off
+Glue|1|2|Pierce|1|||125|Right In The Face
+Glue|1|3|Stall Duration|0.5|||250|Stuck On You
+Glue|2|1|Speed|0.5|||50|Early Finish
+Glue|2|2|Pierce|1|||125|Spread It Around
 Glue|2|3|Speed|0.5|||250|Can't Hold It In
-Glue|3|1|Range|1|||25|Impressive Distance
-Glue|3|2|Pierce|1|||100|Double Load
-Glue|3|3|Slow|0.25|||2000|Thick And Creamy
-Cannon|1|1|Damage|1|||600|Iron Cannonballs
-Cannon|1|2|Blast Radius|0.5|||450|Powder Keg
-Cannon|1|3|Damage|1|||900|Davy Jones' Locker
-Cannon|2|1|Speed|0.5|||425|Grog Ration
-Cannon|2|2|Blast Radius|0.5|||450|Chain Shot
-Cannon|2|3|Speed|0.5|||775|Broadside
+Glue|3|1|Range|1|||50|Impressive Distance
+Glue|3|2|Pierce|1|||125|Double Load
+Glue|3|3|Slow|0.25|||2500|Thick And Creamy
+Cannon|1|1|Damage|1|||250|Iron Cannonballs
+Cannon|1|2|Blast Radius|0.5|||500|Powder Keg
+Cannon|1|3|Damage|1|||1000|Davy Jones' Locker
+Cannon|2|1|Speed|0.5|||250|Grog Ration
+Cannon|2|2|Blast Radius|0.5|||500|Chain Shot
+Cannon|2|3|Speed|0.5|||1000|Broadside
 Cannon|3|1|Range|1|||125|Spyglass
-Cannon|3|2|Blast Radius|0.5|||425|Fire Ship
+Cannon|3|2|Blast Radius|0.5|||250|Fire Ship
 Cannon|3|3|Special||||1000|Man-O'-War
-Wizard|1|1|Damage|1|||650|Stupefy
-Wizard|1|2|Pierce|1|||550|Reducto
-Wizard|1|3|Damage|1|||1075|Expecto Patronum
-Wizard|2|1|Speed|0.5|||300|Time-Turner
-Wizard|2|2|Pierce|1|||375|Incendio
-Wizard|2|3|Speed|0.5|||675|Felix Felicis
+Wizard|1|1|Damage|1|||250|Stupefy
+Wizard|1|2|Pierce|1|||500|Reducto
+Wizard|1|3|Damage|1|||1000|Expecto Patronum
+Wizard|2|1|Speed|0.5|||250|Time-Turner
+Wizard|2|2|Pierce|1|||500|Incendio
+Wizard|2|3|Speed|0.5|||1000|Felix Felicis
 Wizard|3|1|Range|0.5|||125|Marauder's Map
 Wizard|3|2|Pierce|1|||250|Sectumsempra
-Wizard|3|3|Special||||1400|The Elder Wand
-Sniper|1|1|Damage|1|||350|Chocolate Chip
-Sniper|1|2|Damage|1|||350|Double Chocolate
-Sniper|1|3|Damage|1|||525|White Chip Macadamia
-Sniper|2|1|Speed|0.5|||700|Warm From The Oven
-Sniper|2|2|Speed|0.5|||750|Meal Deal
-Sniper|2|3|Bounces|2|||4675|Raspberry Cheesecake
-Sniper|3|1|Camo Detection|Yes|||100|Oatmeal Raisin
-Sniper|3|2|Damage Type|Purr-fect|||900|Rainbow Candy
-Sniper|3|3|Special||||2250|Footlong Cookie
-Ninja|1|1|Damage|1|||1000|Anbu Training
-Ninja|1|2|Pierce|1|||1500|Shadow Shuriken
+Wizard|3|3|Special||||2500|The Elder Wand
+Sniper|1|1|Damage|1|||250|Chocolate Chip
+Sniper|1|2|Damage|1|||500|Double Chocolate
+Sniper|1|3|Damage|1|||1000|White Chip Macadamia
+Sniper|2|1|Speed|0.5|||250|Warm From The Oven
+Sniper|2|2|Speed|0.5|||500|Meal Deal
+Sniper|2|3|Bounces|2|||5000|Raspberry Cheesecake
+Sniper|3|1|Camo Detection|Yes|||125|Oatmeal Raisin
+Sniper|3|2|Damage Type|Purr-fect|||1000|Rainbow Candy
+Sniper|3|3|Special||||2500|Footlong Cookie
+Ninja|1|1|Damage|1|||500|Anbu Training
+Ninja|1|2|Pierce|1|||1000|Shadow Shuriken
 Ninja|1|3|Damage|1|||2500|Amaterasu
-Ninja|2|1|Speed|1|||1000|Crow Clone
-Ninja|2|2|Pierce|1|||1200|Fireball Jutsu
-Ninja|2|3|Speed|1|||1900|Body Flicker
-Ninja|3|1|Range|1|||225|Crow's Eye
-Ninja|3|2|Pierce|1|||700|Totsuka Blade
-Ninja|3|3|Special||||1050|Mangekyō Sharingan
-Village|1|1|Damage (Cats In Range)|1|||350|Espresso Shots
-Village|1|2|Pierce (Cats In Range)|1|||350|Scratching Post
-Village|1|3|Speed (Cats In Range)|0.25|||900|Catnip Latte
-Village|2|1|Money Per Round|150|||475|Tip Jar
-Village|2|2|Discount|0.1|||725|Cat Café
-Village|2|3|Money From Pops|1|||1800|Fish Of The Day
-Village|3|1|Camo Detection|Yes|||475|People Watching
-Village|3|2|Special||||600|Grooming Station
-Village|3|3|Special||||1800|Head Barista
-Super|1|1|Damage|2|Range|0.5|5275|Heat Vision
-Super|1|2|Pierce|2|Range|0.5|9300|Super Breath
-Super|1|3|Damage|2|Range|1|15300|Cat Of Steel
-Super|2|1|Speed|2|Range|0.5|1350|Speeding Bullet
-Super|2|2|Pierce|1|Range|0.5|3850|Up, Up And Away
-Super|2|3|Speed|2|Range|1|5775|Around The World
-Super|3|1|Range|3|||900|X-Ray Vision
-Super|3|2|Pierce|1|Range|1|3000|Fortress Of Solitude
-Super|3|3|Special||Range|1|29775|Last Kitten Of Krypton
+Ninja|2|1|Speed|1|||500|Crow Clone
+Ninja|2|2|Pierce|1|||1000|Fireball Jutsu
+Ninja|2|3|Speed|1|||2500|Body Flicker
+Ninja|3|1|Range|1|||250|Crow's Eye
+Ninja|3|2|Pierce|1|||500|Totsuka Blade
+Ninja|3|3|Special||||1000|Mangekyō Sharingan
+Village|1|1|Damage (Cats In Range)|1|||250|Espresso Shots
+Village|1|2|Pierce (Cats In Range)|1|||500|Scratching Post
+Village|1|3|Speed (Cats In Range)|0.25|||1000|Catnip Latte
+Village|2|1|Money Per Round|150|||250|Tip Jar
+Village|2|2|Discount|0.1|||500|Cat Café
+Village|2|3|Money From Pops|1|||2000|Fish Of The Day
+Village|3|1|Camo Detection|Yes|||250|People Watching
+Village|3|2|Special||||500|Grooming Station
+Village|3|3|Special||||2000|Head Barista
+Super|1|1|Damage|2|Range|0.5|5000|Heat Vision
+Super|1|2|Pierce|2|Range|0.5|10000|Super Breath
+Super|1|3|Damage|2|Range|1|25000|Cat Of Steel
+Super|2|1|Speed|2|Range|0.5|1250|Speeding Bullet
+Super|2|2|Pierce|1|Range|0.5|5000|Up, Up And Away
+Super|2|3|Speed|2|Range|1|10000|Around The World
+Super|3|1|Range|3|||1250|X-Ray Vision
+Super|3|2|Pierce|1|Range|1|2500|Fortress Of Solitude
+Super|3|3|Special||Range|1|25000|Last Kitten Of Krypton

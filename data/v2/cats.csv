@@ -4,8 +4,8 @@
 cat,cost,range,aps,freeze_s,slow,blast,damage,pierce,type,camo,tile
 Dart,100,2,1.5,,,,1,1,Physical,false,3
 Tack,250,1,1.0,,,,1,1,Physical,false,2
-Ice,300,1,0.5,0.5,1,,,6,Stall,false,2
-Glue,325,2,1.0,0.5,0.5,,,1,Stall,false,2
+Ice,250,1,0.5,0.5,1,,,6,Stall,false,2
+Glue,500,2,1.0,0.5,0.5,,,1,Stall,false,2
 Cannon,500,2,1.0,,,1.5,1,,Magical,false,2
 Wizard,750,2,1.0,,,,1,2,Magical,false,2
 Sniper,750,99,0.5,,,,2,1,Physical,false,2
