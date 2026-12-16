@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Bloons TD Clone</title>
+<title>Erin's First Tower Defence</title>
 <link rel="manifest" href="../manifest.json">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -20,7 +20,7 @@ canvas{display:block}
 </style>
 </head>
 <body>
-<canvas id="c" aria-label="Bloons TD Clone"></canvas>
+<canvas id="c" aria-label="Erin's First Tower Defence"></canvas>
 <div id="msg">Loading…</div>
 <script>
 // EFTD (Erin's First Tower Defence), redesign. The rules run in Rust (eftd.wasm,
@@ -63,7 +63,8 @@ let placing = -1, preview = null; // shop cat being placed; [x, y] of the orange
 let selected = 0;                // placed cat whose card is open
 let pending = 0;                 // upgrade path tapped once (two taps to buy)
 let speed = 0;                   // index into SPEEDS
-let prefs = {sound: true, grid: false};
+let prefs = {sound: true};
+let showGrid = false;   // the layout grid: a developer view, only with ?grid=1 in the address
 let fx = [], hover = null, flash = null;
 let roundStartSave = "";         // the setup at the start of the round being played
 let over = null;                 // {won, row} after a run ends
@@ -373,16 +374,19 @@ function drawBar() {
   line(gx(0), gy(2), gx(MAP_C), gy(2), EDGE, 1);
   const n = Math.min(curRound(), G.total_rounds());
   txt("Round", gx(0.3), gy(0.5), U * 0.55, MUTED, "left", true);
-  txt(`${n}/${G.total_rounds()}`, gx(0.3), gy(1.4), U * 0.85, INK, "left", true, U * 3.6, true);
-  line(gx(4), gy(0.25), gx(4), gy(1.75), EDGE, 1);
+  txt(`${String(n).padStart(3, "0")}/${G.total_rounds()}`, gx(0.3), gy(1.5), U * 0.85, INK, "left", true, U * 3.4, true);
+  line(gx(4), gy(0.2), gx(4), gy(1.8), EDGE, 1);
   txt("Upcoming", gx(4.3), gy(0.5), U * 0.55, MUTED, "left", true);
-  let x = 4.3;
+  // each bloon sits in its own cell of row 2, its count in the whole cells after it
+  ctx.font = `700 ${U * 0.55}px ${MONO}`;
+  let x = 4;
   for (const b of upcomingList(n)) {
-    if (x > MAP_C - 2.5) { txt("…", gx(x), gy(1.35), U * 0.7, INK); break; }
-    drawBloon(gx(x + 0.45), gy(1.3), U * (b.t >= FISH ? 0.17 : 0.3), b.t, b.camo, b.regrow, false, false, 1);
-    txt(`×${b.c}`, gx(x + 0.95), gy(1.35), U * 0.55, INK, "left", true, 0, true);
+    const label = `×${b.c}`, w = Math.ceil((ctx.measureText(label).width + U * 0.15) / U);
+    if (x + 1 + w > MAP_C) { txt("…", gx(x + 0.5), gy(1.5), U * 0.7, INK, "center"); break; }
+    drawBloon(gx(x + 0.5), gy(1.43), U * (b.t >= FISH ? 0.135 : 0.27), b.t, b.camo, b.regrow, false, false, 1);
+    txt(label, gx(x + 1.05), gy(1.5), U * 0.55, INK, "left", true, 0, true);
     ctx.font = `700 ${U * 0.55}px ${MONO}`;
-    x += 1.4 + ctx.measureText(`×${b.c}`).width / U;
+    x += 1 + w;
   }
 }
 
@@ -582,11 +586,10 @@ function bloonNotes(b) {
 
 // ---- settings ----
 function drawSettings() {
-  const r = cell(9, MAP_ROW + 4, 14, 11);
+  const r = cell(9, MAP_ROW + 5, 14, 8);
   rbox(r[0], r[1], r[2], r[3], 12, "rgba(251,246,236,0.98)", EDGE, 1.5);
   hit(r, "card");
   txt("Settings", r[0] + r[2] / 2, r[1] + U * 1.1, U * 1.0, INK, "center", true);
-  txt(`Version ${VERSION}`, r[0] + r[2] / 2, r[1] + U * 2.0, U * 0.45, MUTED, "center", false, 0, true);
   const row = (i, label, value, action) => {
     const b = [r[0] + U, r[1] + U * (2.8 + i * 1.9), r[2] - U * 2, U * 1.6];
     rbox(...b, 6, "#FFFFFF", EDGE, 1);
@@ -599,9 +602,8 @@ function drawSettings() {
     hit(b, action);
   };
   row(0, "Sound", prefs.sound, "sound");
-  row(1, "Layout Grid", prefs.grid, "grid");
-  if (screen === "game") row(2, "Quit To Home", null, "home");
-  else row(2, "Clear Best Runs", null, "clearbest");
+  if (screen === "game") row(1, "Quit To Home", null, "home");
+  else row(1, "Clear Best Runs", null, "clearbest");
   txt(screen === "game" ? "Your game saves after every round." : "", r[0] + r[2] / 2, r[1] + r[3] - U * 0.7, U * 0.45, MUTED, "center");
 }
 
@@ -657,14 +659,14 @@ function parseSetup(save) {
 // ---- the home screen ----
 function drawMenu() {
   ctx.fillStyle = "rgba(44,44,42,0.25)"; ctx.fillRect(...cell(0, 0, COLS, ROWS));
-  const r = cell(10, 4, 18, 14);
-  rbox(r[0], r[1], r[2], r[3], 14, "rgba(251,246,236,0.97)", EDGE, 1.5);
-  drawCat(r[0] + U * 3, r[1] + U * 2.1, U * 2.4 / 44, DART);
-  drawCat(r[0] + r[2] - U * 3, r[1] + U * 2.1, U * 2.4 / 44, ICE);
-  txt("Bloons TD Clone", r[0] + r[2] / 2, r[1] + U * 2.0, U * 1.2, INK, "center", true, U * 10);
+  const c0 = 4, r0 = MAP_ROW, r = cell(c0, r0, 24, 19);
+  rbox(r[0] + 2, r[1] + 2, r[2] - 4, r[3] - 4, 14, "rgba(251,246,236,0.97)", EDGE, 1.5);
+  txt("Erin's First Tower Defence", gx(c0 + 12), gy(r0 + 1.5), U * 1.3, INK, "center", true, U * 22);
+  // all ten cats in a row under the title, one every two cells
+  for (let k = 0; k < 10; k++) drawCat(gx(c0 + 3 + k * 2), gy(r0 + 3.9), U * 1.6 / 44, k);
   const save = fetchStore(SAVE_KEY);
   const btn = (i, label, sub, action, col) => {
-    const b = [r[0] + U * 3, r[1] + U * (4.2 + i * 2.3), r[2] - U * 6, U * 1.9];
+    const b = [gx(c0 + 6) + 2, gy(r0 + 6 + i * 2.5) + 2, U * 12 - 4, U * 2 - 4];
     rbox(...b, 8, col, null);
     txt(label, b[0] + b[2] / 2, b[1] + b[3] / 2 - (sub ? U * 0.25 : 0), U * 0.75, "#fff", "center", true);
     if (sub) txt(sub, b[0] + b[2] / 2, b[1] + b[3] / 2 + U * 0.45, U * 0.45, "#fff", "center");
@@ -675,6 +677,7 @@ function drawMenu() {
   btn(i++, "New Game", "", "new", save ? "#5F8F3E" : GREEN);
   btn(i++, "Best Runs", "", "best", "#5F5E5A");
   btn(i++, "Settings", "", "settings", "#5F5E5A");
+  txt(`Version ${VERSION}`, gx(c0 + 12), gy(r0 + 18.4), U * 0.45, MUTED, "center", false, 0, true);
 }
 
 // ---- the layout grid: every cell, numbered ----
@@ -734,7 +737,7 @@ function draw(dt) {
       rbox(...r, 8, "rgba(44,44,42,0.88)", null); txt(flash.s, r[0] + r[2] / 2, r[1] + r[3] / 2, U * 0.65, "#fff", "center", true, r[2] - U); ctx.globalAlpha = 1;
     }
   }
-  if (prefs.grid) drawGrid();
+  if (showGrid) drawGrid();
 }
 function say(s) { flash = {s, t: now}; }
 
@@ -779,7 +782,6 @@ function act(a, arg) {
       return;
     case "settings": card = card === "settings" ? null : "settings"; return;
     case "sound": prefs.sound = !prefs.sound; savePrefs(); return;
-    case "grid": prefs.grid = !prefs.grid; savePrefs(); return;
     case "home": screen = "menu"; card = null; G.reset(); return;
     case "clearbest": store(BEST_KEY, null); say("Best Runs Cleared."); card = null; return;
     case "continue": startGame(fetchStore(SAVE_KEY)); return;
@@ -849,7 +851,7 @@ addEventListener("resize", resize);
   } catch (e) { document.getElementById("msg").textContent = "Couldn't load the game. " + e.message; return; }
   try { Object.assign(prefs, JSON.parse(fetchStore(PREFS_KEY) || "{}")); } catch (e) {}
   const q = new URLSearchParams(location.search);
-  if (q.has("grid")) prefs.grid = q.get("grid") !== "0";
+  showGrid = q.has("grid") && q.get("grid") !== "0";
   try { await Promise.race([document.fonts.load(`700 16px "Atkinson Hyperlegible Next"`), new Promise(r => setTimeout(r, 1500))]); await document.fonts.load(`700 16px "Atkinson Hyperlegible Mono"`); } catch (e) {}
   document.getElementById("msg").remove();
   resize(); loadMap();
