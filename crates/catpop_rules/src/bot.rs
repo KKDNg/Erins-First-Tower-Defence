@@ -85,6 +85,20 @@ impl Bot {
 
     fn score(g: &Game, cats: &[Cat], need: &[f32; POOLS]) -> f32 {
         let mut pool = [0.0f32; POOLS];
+        // Stall cats keep bloons in everyone else's range for longer:
+        // bloon-seconds of stall per second, which multiplies the crowd
+        // pools (Ceramics and Fish Blimps can't be stalled, so not the
+        // heavy ones).
+        let mut stall = 0.0f32;
+        for c in cats {
+            if c.eff.dmg == Dmg::Stall {
+                let e = &c.eff;
+                let n = if e.has(cats::SNOW_GLOBE) { 12.0 } else { e.pierce as f32 };
+                let map = if e.has(cats::BLIZZARD) { 1.5 } else { 1.0 };
+                stall += e.aps * n * e.freeze_s * e.slow * map * cover_cached(g, c, g.reach(c.kind, e));
+            }
+        }
+        let boost = 1.0 + (stall * 0.15).min(0.6);
         for c in cats {
             if c.kind == Kind::Village {
                 continue;
@@ -92,7 +106,7 @@ impl Bot {
             let e = &c.eff;
             let r = if c.kind == Kind::Sniper { 999.0 } else { g.reach(c.kind, e) };
             let cv = cover_cached(g, c, r);
-            let (p, single) = power(c.kind, e);
+            let (p, single) = real_power(g, c);
             if e.dmg == Dmg::Stall {
                 continue;
             }
@@ -101,6 +115,11 @@ impl Bot {
                     continue;
                 }
                 pool[k] += if d.heavy { single } else { p } * cv;
+            }
+        }
+        for (k, d) in POOL.iter().enumerate() {
+            if !d.heavy {
+                pool[k] *= boost;
             }
         }
         let mut s = pool[0] * 1e-3;
@@ -224,6 +243,9 @@ fn new_cat(kind: Kind, at: GridPos, eff: Eff) -> Cat {
 }
 
 thread_local! {
+    /// Measured popping power per (kind, tiers): (crowd, single), each
+    /// per unit of track cover, from a short simulation like the lab's.
+    static MEASURED: std::cell::RefCell<std::collections::HashMap<(usize, [u8; 3]), (f32, f32)>> = Default::default();
     static COVER: std::cell::RefCell<std::collections::HashMap<(i32, i32, usize, u32), f32>> = Default::default();
 }
 
@@ -239,6 +261,71 @@ fn cover(g: &Game, c: (f32, f32), r: f32, k: Kind) -> f32 {
     }
     let n = g.pts.iter().filter(|p| (p.0 - c.0).hypot(p.1 - c.1) <= r).count() as f32;
     1.0 - (-n / 6.0).exp()
+}
+
+/// One cat at its best spot against a steady stream: hits dealt per second.
+fn sim(kind: Kind, build: [u8; 3], stream: &str, count: u32, gap: f32) -> (f32, f32) {
+    use crate::rounds::{parse_bloons, Group};
+    let mut g = Game::default();
+    g.money = 10_000_000;
+    // best spot by cover at this build's range
+    let e = g.data.eff(kind, build);
+    let n = g.tile(kind);
+    let h = n as f32 / 2.0;
+    let r = if kind == Kind::Sniper { 999.0 } else { g.reach(kind, &e) };
+    let mut best = (-1.0f32, GridPos::new(0, 0));
+    for y in 0..g.map.height {
+        for x in 0..g.map.width {
+            let at = GridPos::new(x, y);
+            if g.can_place(kind, at) {
+                let c = cover(&g, (x as f32 + h, y as f32 + h), r, kind);
+                if c > best.0 {
+                    best = (c, at);
+                }
+            }
+        }
+    }
+    let Some(id) = g.place(kind, best.1) else { return (0.0, 1.0) };
+    for (p, &t) in build.iter().enumerate() {
+        for _ in 0..t {
+            if !g.upgrade(id, p as u8 + 1) {
+                return (0.0, best.0.max(0.01));
+            }
+        }
+    }
+    g.rounds = vec![Round { number: 1, groups: vec![Group { items: parse_bloons(stream).unwrap(), count, gap_s: gap, delay_s: 0.0 }] }];
+    g.lives = 1 << 40;
+    g.play_round();
+    (g.cats[0].dealt as f32 / (count as f32 * gap), best.0.max(0.01))
+}
+
+/// Measured (crowd, single) power per unit of cover for a kind and tiers.
+fn measured(kind: Kind, build: [u8; 3]) -> (f32, f32) {
+    if matches!(kind, Kind::Ice | Kind::Glue | Kind::Village) {
+        return (0.0, 0.0);
+    }
+    MEASURED.with(|m| {
+        if let Some(v) = m.borrow().get(&(kind.i(), build)) {
+            return *v;
+        }
+        let (crowd, cv) = sim(kind, build, "Yellow/Green/Blue/Indigo/Violet/Rainbow/Ceramic", 300, 0.1);
+        let (single, cv2) = sim(kind, build, "Red Fish Blimp", 3, 12.0);
+        let v = (crowd / cv, single / cv2);
+        m.borrow_mut().insert((kind.i(), build), v);
+        v
+    })
+}
+
+/// Popping power of a cat as it stands: measured for its own tiers, scaled
+/// by how much other cats (a Village) change its stats.
+fn real_power(g: &Game, c: &Cat) -> (f32, f32) {
+    let (mc, ms) = measured(c.kind, c.bought);
+    let own = g.data.eff(c.kind, c.bought);
+    let (hc, hs) = power(c.kind, &own);
+    let (ac, as_) = power(c.kind, &c.eff);
+    let rc = if hc > 0.0 { ac / hc } else { 1.0 };
+    let rs = if hs > 0.0 { as_ / hs } else { 1.0 };
+    (mc * rc, ms * rs)
 }
 
 /// Rough popping power: (layers per second on a crowd, on one big bloon).
