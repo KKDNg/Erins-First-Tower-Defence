@@ -1,145 +1,145 @@
-# Exported from the Rounds tab of the design sheet (redesign: 100 rounds), sized by the balance bot for a relaxed game (15 Dec 2026).
+# Exported from the Rounds tab of the design sheet (redesign: 100 rounds), sized by the balance bot for a relaxed game (16 Dec 2026).
 # round,group,bloon,count,gap_s,delay_s  (groups in a round play one after another)
 round,group,bloon,count,gap_s,delay_s
-1,1,Red,12,1.0,0
+1,1,Red,12,1.000,0
 2,1,Red,25,0.725,0
-3,1,Orange,20,0.98,0
-4,1,Orange,24,0.58,0
-5,1,Orange/Red,38,0.58,0
-6,1,Orange/Red,44,0.29,0
-7,1,Yellow,20,1.25,0
+3,1,Orange,20,0.980,0
+4,1,Orange,24,0.580,0
+5,1,Orange/Red,38,0.580,0
+6,1,Orange/Red,44,0.290,0
+7,1,Yellow,20,1.250,0
 8,1,Yellow,16,1.102,0
-9,1,Yellow/Orange/Red,66,0.56,0
+9,1,Yellow/Orange/Red,66,0.560,0
 10,1,Yellow/Orange/Red,43,0.413,0
 11,1,Green,28,0.988,0
 12,1,Green,19,0.825,0
-12,2,Camo Red,1,1.0,3
-13,1,Green/Yellow/Orange/Red,56,0.54,0
-14,1,Camo Green/Camo Yellow/Camo Orange/Camo Red,14,1.142,0
-15,1,Blue,23,0.89,0
+12,2,Camo Red,1,1.000,3
+13,1,Green/Yellow/Orange/Red,56,0.540,0
+14,1,Camo Green/Camo Yellow/Camo Orange/Camo Red,30,0.512,0
+15,1,Blue,23,0.890,0
 16,1,Blue,11,0.795,0
-17,1,Blue/Green/Yellow/Orange/Red,45,0.52,0
-17,2,Camo Green,4,0.5,2
+17,1,Blue/Green/Yellow/Orange/Red,45,0.520,0
+17,2,Camo Green,4,0.500,2
 18,1,Camo Blue/Camo Green/Camo Yellow/Camo Orange/Camo Red,22,0.483,0
-19,1,Indigo,23,0.85,0
+19,1,Indigo,23,0.850,0
 20,1,Indigo,9,0.765,0
-21,1,Indigo/Blue/Green/Yellow/Orange/Red,24,0.5,0
+21,1,Indigo/Blue/Green/Yellow/Orange/Red,24,0.500,0
 22,1,Indigo/Blue/Green/Yellow/Orange/Red,12,0.523,0
-22,2,Camo Blue,3,1.0,2
+22,2,Camo Blue,3,1.000,2
 23,1,Violet,7,1.093,0
-24,1,Violet,6,0.98,0
-25,1,Violet/Indigo/Blue/Green/Yellow/Orange/Red,28,0.48,0
+24,1,Violet,6,0.980,0
+25,1,Violet/Indigo/Blue/Green/Yellow/Orange/Red,28,0.480,0
 26,1,Violet/Indigo/Blue/Green/Yellow/Orange/Red,27,0.637,0
-26,2,Camo Indigo,3,1.05,2
+26,2,Camo Indigo,3,1.050,2
 27,1,Black,28,0.995,0
 28,1,Black,16,1.003,0
 29,1,Camo Black/Camo Violet/Camo Indigo/Camo Blue/Camo Green/Camo Yellow/Camo Orange/Camo Red,13,1.188,0
 30,1,Black/Violet/Indigo/Blue/Green/Yellow/Orange/Red,14,0.698,0
-30,2,Camo Black,2,1.5,2
+30,2,Camo Black,2,1.500,2
 31,1,White,23,1.086,0
 32,1,Black/White,13,0.977,0
-33,1,White/Black/Violet/Indigo/Blue/Green/Yellow/Orange/Red,69,0.36,0
+33,1,White/Black/Violet/Indigo/Blue/Green/Yellow/Orange/Red,69,0.360,0
 34,1,White/Black/Violet/Indigo/Blue/Green/Yellow/Orange/Red,37,0.308,0
 35,1,Rainbow,7,1.064,0
 36,1,Camo Rainbow,3,2.208,0
-37,1,Rainbow/White/Black/Violet,21,0.556,0
+37,1,Rainbow/White/Black/Violet,16,0.741,0
 38,1,Rainbow/White/Black/Violet/Indigo/Blue,23,0.458,0
-38,2,Camo Violet,2,1.35,2
-39,1,Black/Yellow,51,0.313,0
-40,1,Regrow Blue,206,0.072,0
-41,1,Camo Regrow Indigo,28,0.498,0
-42,1,Regrow Black/Violet/Indigo/Blue,49,0.265,0
+38,2,Camo Violet,2,1.350,2
+39,1,Black/Yellow,37,0.435,0
+40,1,Regrow Blue,181,0.082,0
+41,1,Camo Regrow Indigo,43,0.320,0
+42,1,Regrow Black/Violet/Indigo/Blue,41,0.318,0
 43,1,Camo Regrow Rainbow/White/Black,7,0.614,0
-43,2,Camo White,1,0.2,2
+43,2,Camo White,1,0.200,2
 44,1,Regrow Indigo/Violet,21,0.209,0
 44,2,Rainbow,13,0.211,4
 44,3,Regrow Indigo/Violet,21,0.209,4
-45,1,Red/Orange/Yellow,839,0.025,0
-46,1,Yellow/Green/Blue/Indigo/Violet/Black/White/Rainbow,54,0.129,0
-46,2,Yellow/Green/Blue/Indigo/Violet/Black/White/Rainbow,54,0.069,3
-46,3,Camo Rainbow,4,0.733,2
-47,1,Regrow Yellow/Green/Blue,669,0.026,0
-48,1,Red/Yellow/Green,1650,0.023,0
-49,1,Black,157,0.056,0
-49,2,Violet,237,0.041,0
-49,3,Camo Black,5,0.225,1
-50,1,Ceramic,18,0.381,0
-51,1,Regrow Ceramic,34,0.403,0
-52,1,Ceramic/Rainbow/Violet,84,0.35,0
-53,1,Ceramic/Rainbow/Black/White,124,0.17,0
-54,1,Black/White,466,0.1,0
-55,1,Camo Yellow,593,0.04,0
-55,2,Orange,237,0.04,0
-55,3,Yellow,593,0.04,0
-55,4,Violet,2,0.1,1
-56,1,Camo Black/Camo Violet/Camo Indigo,552,0.08,0
-56,2,Camo Black,20,0.15,2
-57,1,Ceramic,63,0.73,0
-58,1,Regrow Violet/Indigo/Blue/Green/Yellow/Orange/Red,679,0.04,0
-58,2,Violet/Indigo/Blue/Green/Yellow/Orange/Red,679,0.04,2
-59,1,Regrow Red,8,0.84,0
-59,2,Ceramic,52,0.16,0
-60,1,Red Fish Blimp,1,1.0,0
-61,1,Red Fish Blimp,3,0.81,0
-62,1,Red Fish Blimp,3,0.8,0
-62,2,Regrow Ceramic/Rainbow,8,0.3,2
-63,1,Camo Regrow Ceramic,58,0.3,0
-64,1,Orange Fish Blimp,1,1.0,0
-65,1,Black,425,0.04,0
-65,2,White,425,0.04,1
-65,3,Regrow Black,425,0.04,1
-66,1,Orange Fish Blimp,2,0.8,0
-66,2,Regrow Orange/Black,600,0.04,2
-67,1,Rainbow/Ceramic,142,0.14,0
-67,2,Camo Rainbow,30,0.12,2
-68,1,Yellow Fish Blimp,1,1.0,0
-69,1,Regrow Rainbow,301,0.15,0
-70,1,Yellow Fish Blimp,2,0.7,0
-70,2,Orange Fish Blimp,2,0.7,1
-71,1,Red/Green,1274,0.04,0
-71,2,Camo White,637,0.04,1
-72,1,Green Fish Blimp,1,1.0,0
-73,1,Camo Regrow Red/Orange/Yellow,2139,0.04,0
-74,1,Green Fish Blimp,2,0.7,0
-74,2,Camo Black/Camo White,364,0.1,1
-75,1,Regrow Ceramic,119,0.23,0
-76,1,Blue Fish Blimp,1,1.0,0
-77,1,Ceramic,275,0.11,0
-77,2,Camo Ceramic,20,0.2,2
-78,1,Regrow Ceramic/Rainbow/White/Black/Violet,660,0.05,0
-78,2,Regrow Ceramic/Rainbow/White/Black/Violet,660,0.04,2
-79,1,Red,20,0.36,0
-80,1,Indigo Fish Blimp,1,1.0,0
-81,1,Blue Fish Blimp,3,0.6,0
-81,2,Regrow Ceramic,21,0.1,2
-82,1,Camo Regrow Rainbow,250,0.12,0
-83,1,Green Fish Blimp,4,0.5,0
-83,2,Blue Fish Blimp,2,0.5,1
-84,1,Violet Fish Blimp,1,1.0,0
-85,1,Camo White/Camo Black/Camo Violet,900,0.04,0
-86,1,Indigo Fish Blimp,3,0.5,0
-86,2,Camo Regrow Ceramic,60,0.2,2
-87,1,Red Fish Blimp/Orange Fish Blimp/Yellow Fish Blimp/Green Fish Blimp/Blue Fish Blimp/Indigo Fish Blimp,12,0.5,0
-88,1,Black Fish Blimp,1,1.0,0
-89,1,Camo Regrow Ceramic,120,0.2,0
-90,1,Violet Fish Blimp,3,0.5,0
-90,2,Indigo Fish Blimp,3,0.5,1
-91,1,Camo Red,30,0.4,0
-92,1,White Fish Blimp,1,1.0,0
-93,1,Camo Regrow Ceramic/Rainbow/Camo White/Camo Black/Violet,700,0.05,0
-93,2,Ceramic/Rainbow/Camo White/Camo Black/Violet,700,0.04,2
-94,1,Black Fish Blimp,2,0.6,0
-94,2,White Fish Blimp,2,0.6,1
-95,1,Camo Ceramic,400,0.06,0
-95,2,Violet Fish Blimp,3,0.5,1
-96,1,Rainbow Fish Blimp,1,1.0,0
-97,1,Black Fish Blimp,3,0.5,0
-97,2,White Fish Blimp,3,0.5,1
-97,3,Camo Regrow Rainbow,200,0.08,2
-98,1,Rainbow Fish Blimp,2,1.0,0
-98,2,Camo Regrow Ceramic,80,0.1,2
-99,1,Red,1,1.0,0
-100,1,Black Fish Blimp,3,0.5,0
-100,2,White Fish Blimp,3,0.5,1
-100,3,Rainbow Fish Blimp,3,1.0,2
-100,4,Camo Regrow Ceramic,80,0.1,2
+45,1,Red/Orange/Yellow,964,0.022,0
+46,1,Yellow/Green/Blue/Indigo/Violet/Black/White/Rainbow,76,0.091,0
+46,2,Yellow/Green/Blue/Indigo/Violet/Black/White/Rainbow,76,0.049,3
+46,3,Camo Rainbow,6,0.440,2
+47,1,Regrow Yellow/Green/Blue,848,0.020,0
+48,1,Red/Yellow/Green,1862,0.020,0
+49,1,Black,180,0.049,0
+49,2,Violet,271,0.036,0
+49,3,Camo Black,6,0.180,1
+50,1,Ceramic,30,0.223,0
+51,1,Regrow Ceramic,39,0.350,0
+52,1,Ceramic/Rainbow/Violet,84,0.350,0
+53,1,Ceramic/Rainbow/Black/White,124,0.170,0
+54,1,Black/White,466,0.100,0
+55,1,Camo Yellow,593,0.040,0
+55,2,Orange,237,0.040,0
+55,3,Yellow,593,0.040,0
+55,4,Violet,2,0.100,1
+56,1,Camo Black/Camo Violet/Camo Indigo,552,0.080,0
+56,2,Camo Black,20,0.150,2
+57,1,Ceramic,63,0.730,0
+58,1,Regrow Violet/Indigo/Blue/Green/Yellow/Orange/Red,679,0.040,0
+58,2,Violet/Indigo/Blue/Green/Yellow/Orange/Red,679,0.040,2
+59,1,Regrow Red,8,0.840,0
+59,2,Ceramic,52,0.160,0
+60,1,Red Fish Blimp,1,1.000,0
+61,1,Red Fish Blimp,3,0.810,0
+62,1,Red Fish Blimp,3,0.800,0
+62,2,Regrow Ceramic/Rainbow,8,0.300,2
+63,1,Camo Regrow Ceramic,60,0.290,0
+64,1,Orange Fish Blimp,1,1.000,0
+65,1,Black,425,0.040,0
+65,2,White,425,0.040,1
+65,3,Regrow Black,425,0.040,1
+66,1,Orange Fish Blimp,2,0.800,0
+66,2,Regrow Orange/Black,600,0.040,2
+67,1,Rainbow/Ceramic,142,0.140,0
+67,2,Camo Rainbow,30,0.120,2
+68,1,Yellow Fish Blimp,1,1.000,0
+69,1,Regrow Rainbow,301,0.150,0
+70,1,Yellow Fish Blimp,2,0.700,0
+70,2,Orange Fish Blimp,2,0.700,1
+71,1,Red/Green,1274,0.040,0
+71,2,Camo White,637,0.040,1
+72,1,Green Fish Blimp,1,1.000,0
+73,1,Camo Regrow Red/Orange/Yellow,2139,0.040,0
+74,1,Green Fish Blimp,2,0.700,0
+74,2,Camo Black/Camo White,364,0.100,1
+75,1,Regrow Ceramic,119,0.230,0
+76,1,Blue Fish Blimp,1,1.000,0
+77,1,Ceramic,275,0.110,0
+77,2,Camo Ceramic,20,0.200,2
+78,1,Regrow Ceramic/Rainbow/White/Black/Violet,660,0.050,0
+78,2,Regrow Ceramic/Rainbow/White/Black/Violet,660,0.040,2
+79,1,Red,20,0.360,0
+80,1,Indigo Fish Blimp,1,1.000,0
+81,1,Blue Fish Blimp,3,0.600,0
+81,2,Regrow Ceramic,21,0.100,2
+82,1,Camo Regrow Rainbow,250,0.120,0
+83,1,Green Fish Blimp,4,0.500,0
+83,2,Blue Fish Blimp,2,0.500,1
+84,1,Violet Fish Blimp,1,1.000,0
+85,1,Camo White/Camo Black/Camo Violet,900,0.040,0
+86,1,Indigo Fish Blimp,3,0.500,0
+86,2,Camo Regrow Ceramic,60,0.200,2
+87,1,Red Fish Blimp/Orange Fish Blimp/Yellow Fish Blimp/Green Fish Blimp/Blue Fish Blimp/Indigo Fish Blimp,12,0.500,0
+88,1,Black Fish Blimp,1,1.000,0
+89,1,Camo Regrow Ceramic,120,0.200,0
+90,1,Violet Fish Blimp,3,0.500,0
+90,2,Indigo Fish Blimp,3,0.500,1
+91,1,Camo Red,30,0.400,0
+92,1,White Fish Blimp,1,1.000,0
+93,1,Camo Regrow Ceramic/Rainbow/Camo White/Camo Black/Violet,700,0.050,0
+93,2,Ceramic/Rainbow/Camo White/Camo Black/Violet,700,0.040,2
+94,1,Black Fish Blimp,2,0.600,0
+94,2,White Fish Blimp,2,0.600,1
+95,1,Camo Ceramic,400,0.060,0
+95,2,Violet Fish Blimp,3,0.500,1
+96,1,Rainbow Fish Blimp,1,1.000,0
+97,1,Black Fish Blimp,3,0.500,0
+97,2,White Fish Blimp,3,0.500,1
+97,3,Camo Regrow Rainbow,200,0.080,2
+98,1,Rainbow Fish Blimp,2,1.000,0
+98,2,Camo Regrow Ceramic,80,0.100,2
+99,1,Red,1,1.000,0
+100,1,Black Fish Blimp,3,0.500,0
+100,2,White Fish Blimp,3,0.500,1
+100,3,Rainbow Fish Blimp,3,1.000,2
+100,4,Camo Regrow Ceramic,80,0.100,2

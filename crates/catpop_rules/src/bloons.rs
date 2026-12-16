@@ -86,14 +86,9 @@ pub fn children(t: usize) -> &'static [usize] {
     C[t]
 }
 
-/// Lives lost if it escapes (Bloons tab).
+/// Lives lost if it escapes: one per layer, like its cash (Bloons tab).
 pub fn lives(t: usize) -> u32 {
-    match t {
-        RAINBOW => 10,
-        CERAMIC => 50,
-        t if t >= FISH => 500 + 100 * (t - FISH) as u32,
-        t => t as u32 + 1,
-    }
+    layers(t)
 }
 
 /// Total hits to clear it completely.
@@ -101,9 +96,9 @@ pub fn layers(t: usize) -> u32 {
     hits(t) + children(t).iter().map(|&c| layers(c)).sum::<u32>()
 }
 
-/// Money for clearing it: $1 a layer, and a shell pays $1 when it breaks.
+/// Money for clearing it: $1 a layer, shell hits included.
 pub fn cash(t: usize) -> u32 {
-    1 + children(t).iter().map(|&c| cash(c)).sum::<u32>()
+    layers(t)
 }
 
 /// A Regrow bloon grows back one tier at a time, up to where it started.
@@ -135,10 +130,9 @@ mod tests {
         for (k, w) in want.iter().enumerate() {
             assert_eq!(layers(FISH + k), *w, "{}", NAMES[FISH + k]);
         }
-        assert_eq!(cash(CERAMIC), 59);
-        assert_eq!(cash(FISH), 237);
-        assert_eq!(cash(N - 1), 246);
-        assert_eq!(lives(N - 1), 1400);
+        assert_eq!(cash(CERAMIC), 68);
+        assert_eq!(cash(FISH), 332);
+        assert_eq!(lives(N - 1), 1322);
         assert!((speed(N - 1) - 4.0).abs() < 1e-5);
         assert!((speed(FISH) - 2.0).abs() < 1e-5);
     }

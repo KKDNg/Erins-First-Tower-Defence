@@ -606,6 +606,12 @@ impl Game {
                 b.hp -= take;
                 left -= take;
                 self.cats[ci].dealt += take as u64;
+                // Every layer is $1, shell hits included.
+                self.frac += mult * take as f32;
+                let whole = self.frac.floor();
+                self.frac -= whole;
+                self.money += whole as u64;
+                self.cats[ci].earned += whole as u64;
                 continue;
             }
             left -= 1;
