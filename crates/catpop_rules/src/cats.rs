@@ -187,41 +187,43 @@ pub fn can_buy(bought: [u8; 3], path: u8) -> bool {
 }
 
 // Specials: tier 3 effects (and Village helpers) built in by name.
-pub const HAIRBALL: u32 = 1 << 0;
-pub const TRIPLE: u32 = 1 << 1;
-pub const SCAREDY: u32 = 1 << 2;
-pub const PERMAFROST: u32 = 1 << 3;
-pub const BLIZZARD: u32 = 1 << 4;
-pub const SNEEZE_FIT: u32 = 1 << 5;
-pub const SNOW_GLOBE: u32 = 1 << 6;
-pub const GLUE_HOSE: u32 = 1 << 7;
-pub const GLUE_PUDDLE: u32 = 1 << 8;
-pub const DOUBLE_BARREL: u32 = 1 << 9;
-pub const FIREBALL: u32 = 1 << 10;
-pub const BRAT_TAMER: u32 = 1 << 11;
-pub const CRUMB: u32 = 1 << 12;
-pub const FLASH: u32 = 1 << 13;
-pub const CLONE: u32 = 1 << 14;
-pub const SUN: u32 = 1 << 15;
-pub const ROBO: u32 = 1 << 16;
-pub const SHARPER: u32 = 1 << 17;
-pub const CATNIP: u32 = 1 << 18;
-pub const RADAR: u32 = 1 << 19;
-pub const PARTY: u32 = 1 << 20;
-pub const LOOKOUT: u32 = 1 << 21;
-pub const TOWN_SQUARE: u32 = 1 << 22;
-pub const ARMOURY: u32 = 1 << 23;
-pub const CATNIP_TEA: u32 = 1 << 24;
-pub const FUROCIOUS: u32 = 1 << 25;
-pub const TEAM_SPIRIT: u32 = 1 << 26;
+pub const HAIRBALL: u64 = 1 << 0;
+pub const TRIPLE: u64 = 1 << 1;
+pub const SCAREDY: u64 = 1 << 2;
+pub const PERMAFROST: u64 = 1 << 3;
+pub const BLIZZARD: u64 = 1 << 4;
+pub const SNEEZE_FIT: u64 = 1 << 5;
+pub const SNOW_GLOBE: u64 = 1 << 6;
+pub const GLUE_HOSE: u64 = 1 << 7;
+pub const GLUE_PUDDLE: u64 = 1 << 8;
+pub const DOUBLE_BARREL: u64 = 1 << 9;
+pub const FIREBALL: u64 = 1 << 10;
+pub const BRAT_TAMER: u64 = 1 << 11;
+pub const CRUMB: u64 = 1 << 12;
+pub const FLASH: u64 = 1 << 13;
+pub const CLONE: u64 = 1 << 14;
+pub const SUN: u64 = 1 << 15;
+pub const ROBO: u64 = 1 << 16;
+pub const SHARPER: u64 = 1 << 17;
+pub const CATNIP: u64 = 1 << 18;
+pub const RADAR: u64 = 1 << 19;
+pub const PARTY: u64 = 1 << 20;
+pub const LOOKOUT: u64 = 1 << 21;
+pub const TOWN_SQUARE: u64 = 1 << 22;
+pub const ARMOURY: u64 = 1 << 23;
+pub const CATNIP_TEA: u64 = 1 << 24;
+pub const FUROCIOUS: u64 = 1 << 25;
+pub const TEAM_SPIRIT: u64 = 1 << 26;
 
-pub const PUDDLE: u32 = 1 << 27;
-pub const CRIPPLE: u32 = 1 << 28;
-pub const SEEKING: u32 = 1 << 29;
-pub const CLIPPERS: u32 = 1 << 30;
-pub const PURR_TRAINING: u32 = 1 << 31;
+pub const PUDDLE: u64 = 1 << 27;
+pub const CRIPPLE: u64 = 1 << 28;
+pub const SEEKING: u64 = 1 << 29;
+pub const CLIPPERS: u64 = 1 << 30;
+pub const PURR_TRAINING: u64 = 1 << 31;
+/// Glue Cat path 3, tier 3 (Thick And Creamy): glue sticks to Ceramics and Fish Blimps too.
+pub const STICKY_BIG: u64 = 1 << 32;
 
-const SPECIALS: [(&str, u32); 33] = [
+const SPECIALS: [(&str, u64); 33] = [
     ("Hairball", HAIRBALL), ("Triple Darts", TRIPLE), ("Scaredy Cat", SCAREDY),
     ("Permafrost", PERMAFROST), ("Blizzard", BLIZZARD), ("Sneezing Fit", SNEEZE_FIT),
     ("Snow Globe", SNOW_GLOBE), ("Glue Hose", GLUE_HOSE), ("Glue Puddle", GLUE_PUDDLE),
@@ -259,11 +261,11 @@ pub struct Eff {
     pub give_damage: u32,
     pub give_pierce: u32,
     pub give_speed: f32,
-    pub sp: u32,
+    pub sp: u64,
 }
 
 impl Eff {
-    pub fn has(&self, s: u32) -> bool {
+    pub fn has(&self, s: u64) -> bool {
         self.sp & s != 0
     }
 
@@ -320,6 +322,11 @@ impl Eff {
                 _ => SPECIALS.iter().find(|(n, _)| *n == u.name).map_or(0, |&(_, s)| s),
             };
             self.sp |= s;
+        }
+        // Thick And Creamy (Glue path 3, tier 3): besides its slow, the glue
+        // sticks to Ceramics and Fish Blimps too.
+        if (u.kind, u.path, u.tier) == (Kind::Glue, 3, 3) {
+            self.sp |= STICKY_BIG;
         }
     }
 }

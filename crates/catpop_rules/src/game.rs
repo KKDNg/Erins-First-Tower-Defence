@@ -101,7 +101,7 @@ pub struct Game {
     next_id: u32,
     clock: f32,
     /// Which cat's pops are being paid right now, and its money multiplier.
-    payer: (usize, f32, u32),
+    payer: (usize, f32, u64),
     /// Fractions of a dollar from money multipliers, paid out as they add up.
     frac: f32,
 }
@@ -335,7 +335,7 @@ impl Game {
             return false;
         }
         if e.dmg == Dmg::Stall {
-            return !bloons::immune(b.t, Dmg::Stall);
+            return !bloons::immune(b.t, Dmg::Stall) || e.has(cats::STICKY_BIG);
         }
         !bloons::immune(b.t, e.dmg) && (b.frozen <= 0.0 || matches!(e.dmg, Dmg::Magical | Dmg::Purrfect))
     }

@@ -73,7 +73,7 @@ impl Bot {
                 let edge = at.x == 0 || at.y == 0 || at.x + n >= g.map.width || at.y + n >= g.map.height;
                 match k {
                     Kind::Sniper => edge,
-                    Kind::Tack | Kind::Ice | Kind::Cannon => !edge && legs(g, (at.x as f32 + h, at.y as f32 + h), r.max(1.5) + 0.5) >= 2,
+                    Kind::Tack | Kind::Ice | Kind::Glue | Kind::Cannon => !edge && legs(g, (at.x as f32 + h, at.y as f32 + h), r.max(1.5) + 0.5) >= 2,
                     _ => !edge,
                 }
             });
@@ -113,7 +113,12 @@ impl Bot {
         // pools (Ceramics and Fish Blimps can't be stalled, so not the
         // heavy ones).
         let mut stall = 0.0f32;
+        let mut sticky = 0.0f32;
         for c in cats {
+            if c.eff.has(cats::STICKY_BIG) {
+                let e = &c.eff;
+                sticky += e.aps * e.pierce as f32 * e.freeze_s * e.slow * cover_cached(g, c, g.reach(c.kind, e));
+            }
             if c.eff.dmg == Dmg::Stall {
                 let e = &c.eff;
                 let n = if e.has(cats::SNOW_GLOBE) { 12.0 } else { e.pierce as f32 };
@@ -122,6 +127,8 @@ impl Bot {
             }
         }
         let boost = 1.0 + (stall * 0.15).min(0.6);
+        // Thick And Creamy also slows Ceramics and Fish Blimps.
+        let heavy_boost = 1.0 + (sticky * 0.15).min(0.6);
         for c in cats {
             if c.kind == Kind::Village {
                 continue;
@@ -141,9 +148,7 @@ impl Bot {
             }
         }
         for (k, d) in POOL.iter().enumerate() {
-            if !d.heavy {
-                pool[k] *= boost;
-            }
+            pool[k] *= if d.heavy { heavy_boost } else { boost };
         }
         let mut s = pool[0] * 1e-3;
         // A bloon your cats can't touch leaks whole, so the gated pools
