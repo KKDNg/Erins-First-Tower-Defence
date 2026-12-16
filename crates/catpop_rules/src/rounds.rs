@@ -96,7 +96,7 @@ mod tests {
     fn hundred_rounds() {
         let r = load();
         assert_eq!(r.len(), 100);
-        assert_eq!(r[99].groups.len(), 4);
+        assert_eq!(r[99].groups.len(), 1); // round 100: the Rainbow Fish Blimp debut
         let it = parse_bloons("Camo Regrow Rainbow/White/Camo Black").unwrap();
         assert!(it.iter().all(|i| i.camo && i.regrow));
         let it = parse_bloons("Ceramic/Rainbow/Camo White").unwrap();
