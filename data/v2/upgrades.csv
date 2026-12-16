@@ -28,14 +28,14 @@ Ice|2|3|Speed|0.5|||425|Unison Raid
 Ice|3|1|Range|1|||100|Ice-Make: Bow
 Ice|3|2|Pierce|1|||125|Ice-Make: Cannon
 Ice|3|3|Special||||900|Ice Devil Slayer
-Glue|1|1|Stall Duration|0.5|||100|Hard To Get Off
-Glue|1|2|Pierce|1|||125|Right In The Face
-Glue|1|3|Stall Duration|0.5|||425|Stuck On You
-Glue|2|1|Speed|0.5|||100|Early Finish
-Glue|2|2|Pierce|1|||125|Spread It Around
-Glue|2|3|Speed|0.5|||350|Can't Hold It In
-Glue|3|1|Range|1|||50|Impressive Distance
-Glue|3|2|Pierce|1|||150|Double Load
+Glue|1|1|Stall Duration|0.5|||75|Hard To Get Off
+Glue|1|2|Pierce|1|||100|Right In The Face
+Glue|1|3|Stall Duration|0.5|||300|Stuck On You
+Glue|2|1|Speed|0.5|||75|Early Finish
+Glue|2|2|Pierce|1|||100|Spread It Around
+Glue|2|3|Speed|0.5|||250|Can't Hold It In
+Glue|3|1|Range|1|||25|Impressive Distance
+Glue|3|2|Pierce|1|||100|Double Load
 Glue|3|3|Slow|0.25|||2000|Thick And Creamy
 Cannon|1|1|Damage|1|||600|Iron Cannonballs
 Cannon|1|2|Blast Radius|0.5|||450|Powder Keg

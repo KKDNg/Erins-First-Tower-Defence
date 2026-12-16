@@ -5,10 +5,10 @@
 use catpop_rules::{bot::Bot, game::RoundResult, rounds::Round, Game, Kind};
 
 /// Bot kinds: the cats that pop (the bot leaves Ice and Glue to people).
-// The owner's strategy: Tack, Glue and Cannon at U-bends, Snipers on the
+// The owner's strategy: Tack, Ice, Glue and Cannon at U-bends, Snipers on the
 // edges, Darts (later swapped for Ninjas) and Wizards everywhere else, and
 // Villages (People Watching gives camo sight to the cats around them).
-const KINDS: [Kind; 8] = [Kind::Dart, Kind::Tack, Kind::Glue, Kind::Cannon, Kind::Wizard, Kind::Sniper, Kind::Ninja, Kind::Village];
+const KINDS: [Kind; 9] = [Kind::Dart, Kind::Tack, Kind::Ice, Kind::Glue, Kind::Cannon, Kind::Wizard, Kind::Sniper, Kind::Ninja, Kind::Village];
 /// Relaxed: each round is this share of the biggest the bot clears
 /// without losing a life.
 /// Each round is this share of the biggest the bot clears cleanly (SIZE_MARGIN to change).
