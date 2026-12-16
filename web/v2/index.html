@@ -536,22 +536,22 @@ function drawPlacing() {
 
 // ---- the round card (between rounds) ----
 function drawRoundCard() {
+  // the round number and any new bloon; the comment lives in the strip at the bottom
   const n = curRound(); if (n > G.total_rounds()) return;
-  const nb = text(G.new_bloon(n)), r = cell(7, MAP_ROW + (nb ? 3 : 5), 18, nb ? 13 : 8);
-  rbox(r[0], r[1], r[2], r[3], 12, "rgba(251,246,236,0.97)", EDGE, 1.5);
-  txt(`Round ${n}`, r[0] + r[2] / 2, r[1] + U * 1.1, U * 1.1, INK, "center", true);
-  wrap(text(G.comment(n)), r[0] + r[2] / 2, r[1] + U * 2.6, U * 0.62, INK, r[2] - U * 2, U * 0.85, "center", 4);
+  const nb = text(G.new_bloon(n)), r = cell(7, MAP_ROW + (nb ? 4 : 7), 18, nb ? 10 : 4);
+  rbox(r[0] + 2, r[1] + 2, r[2] - 4, r[3] - 4, 12, "rgba(251,246,236,0.97)", EDGE, 1.5);
+  txt(`Round ${n}`, r[0] + r[2] / 2, r[1] + U * 1.2, U * 1.1, INK, "center", true);
   if (nb) {
-    const sy = r[1] + U * 6.3;
+    const sy = r[1] + U * 2.3;
     line(r[0] + U, sy, r[0] + r[2] - U, sy, EDGE, 1);
     txt("New Bloon", r[0] + r[2] / 2, sy + U * 0.7, U * 0.55, MUTED, "center", true);
     const b = newBloonOf(n, nb);
-    drawBloon(r[0] + U * 4, sy + U * 3.2, U * (b.t >= FISH ? 0.55 : 0.85), b.t, b.camo, b.regrow, false, false, 1);
+    drawBloon(r[0] + U * 4, sy + U * 3.4, U * (b.t >= FISH ? 0.55 : 0.85), b.t, b.camo, b.regrow, false, false, 1);
     const lines = bloonNotes(b);
-    txt(lines[0], r[0] + U * 7, sy + U * 2.0, U * 0.75, INK, "left", true, r[2] - U * 8);
-    lines.slice(1).forEach((l, i) => txt(l, r[0] + U * 7, sy + U * (3.0 + i * 0.8), U * 0.55, MUTED, "left", false, r[2] - U * 8));
+    txt(lines[0], r[0] + U * 7, sy + U * 2.2, U * 0.75, INK, "left", true, r[2] - U * 8);
+    lines.slice(1).forEach((l, i) => txt(l, r[0] + U * 7, sy + U * (3.2 + i * 0.8), U * 0.55, MUTED, "left", false, r[2] - U * 8));
   }
-  txt("Press Play When You're Ready.", r[0] + r[2] / 2, r[1] + r[3] - U * 0.8, U * 0.5, MUTED, "center");
+  txt("Press Play When You're Ready.", r[0] + r[2] / 2, r[1] + r[3] - U * 0.9, U * 0.5, MUTED, "center");
 }
 function newBloonOf(n, name) {
   const list = upcomingList(n);
