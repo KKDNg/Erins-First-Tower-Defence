@@ -156,7 +156,6 @@ function drawCat(cx, cy, s, k, tiers) {
   for (const sd of [-1, 1]) { ell(...P(6 * sd, -1), 2.4 * s, 3.2 * s, eye); ell(...P(6 * sd + 0.8, -2.2), 0.9 * s, 0.9 * s, "#fff"); }
   if (k === NINJA) for (const sd of [-1, 1]) ell(...P(6 * sd, -1), 0.9 * s, 0.9 * s, INK);
   poly([P(-1.5, 3.5), P(1.5, 3.5), P(0, 5.2)], "#ED93B1");
-  tierPips(cx, cy + 21 * s, s, tiers);
 }
 function drawCookie(cx, cy, s, tiers) {
   const P = (x, y) => [cx + x * s, cy + y * s], pts = [];
@@ -166,7 +165,6 @@ function drawCookie(cx, cy, s, tiers) {
   ell(...P(-3, -3), 9 * s, 7 * s, INNER[SNIPER]);
   for (const [x, y] of [[-9, 4], [8, 6], [1, 10], [10, -4], [-10, -5], [-3, 7]]) ell(...P(x, y), 2.1 * s, 1.7 * s, "#4A2A12");
   for (const sd of [-1, 1]) ell(...P(4.5 * sd, -1), 1.7 * s, 1.7 * s, INK);
-  tierPips(cx, cy + 19 * s, s, tiers);
 }
 function drawCafe(cx, cy, s, tiers) {
   const P = (x, y) => [cx + x * s, cy + y * s];
@@ -181,18 +179,7 @@ function drawCafe(cx, cy, s, tiers) {
   // a steaming cup on the sign
   rbox(...P(-5, -16), 10 * s, 8 * s, 2 * s, PAPER, "#8A6A3E", 1 * s);
   ell(...P(0, -11), 2.5 * s, 2 * s, "#8A6A3E");
-  tierPips(cx, cy + 21 * s, s, tiers);
 }
-// three rows of little bars under a placed cat: one row per path
-function tierPips(cx, y, s, tiers) {
-  if (!tiers || tiers.every(t => t === 0)) return;
-  for (let p = 0; p < 3; p++) for (let t = 0; t < 3; t++) {
-    const x = cx + (t - 1) * 5 * s + (p - 1) * 17 * s - 2 * s;
-    ctx.fillStyle = t < tiers[p] ? (tiers[p] === 3 ? ORANGE : GREEN) : "rgba(0,0,0,0.18)";
-    ctx.fillRect(x, y, 4 * s, 2.4 * s);
-  }
-}
-
 // ---- bloons ----
 function bloonCol(t) { return t >= FISH ? (t === 20 ? null : TIER_COL[t - FISH]) : t === CERAMIC ? "#B5651D" : TIER_COL[t]; }
 function drawBloon(x, y, r, t, camo, regrow, frozen, glued, shell) {
@@ -618,8 +605,8 @@ function drawBest() {
   txt(msg, r[0] + r[2] / 2, r[1] + U * 2.4, U * 0.7, fromGame && !over.won ? RED : GREEN, "center", true);
   // buttons
   const b1 = [r[0] + U * 4, r[1] + U * 3.3, U * 6.5, U * 1.6], b2 = fromGame ? [r[0] + r[2] - U * 10.5, r[1] + U * 3.3, U * 6.5, U * 1.6] : [r[0] + r[2] / 2 - U * 3.25, r[1] + U * 3.3, U * 6.5, U * 1.6];
-  if (fromGame) { rbox(...b1, 8, GREEN, null); restartIcon(b1[0] + U * 0.9, b1[1] + b1[3] / 2, U * 0.4); txt("Play Again", b1[0] + U * 1.6, b1[1] + b1[3] / 2, U * 0.65, "#fff", "left", true, b1[2] - U * 1.9); hit(b1, "new"); }
-  rbox(...b2, 8, "#5F5E5A", null); homeIcon(b2[0] + U * 0.9, b2[1] + b2[3] / 2, U * 0.45); txt("Main Menu", b2[0] + U * 1.6, b2[1] + b2[3] / 2, U * 0.65, "#fff", "left", true, b2[2] - U * 1.9);
+  if (fromGame) { rbox(...b1, 8, GREEN, null); restartIcon(b1[0] + b1[2] / 2, b1[1] + b1[3] / 2, U * 0.5); hit(b1, "new"); }
+  rbox(...b2, 8, "#5F5E5A", null); homeIcon(b2[0] + b2[2] / 2, b2[1] + b2[3] / 2 + U * 0.1, U * 0.55);
   hit(b2, fromGame ? "home" : "close");
   // table
   const best = readBest(), cols = [1.4, 6.5, 11, 15, 19.3], hy = r[1] + U * 5.9;
