@@ -60,6 +60,8 @@ pub struct Cat {
     /// Hits it has landed, shell hits included (for the value lab).
     pub dealt: u64,
     pub eff: Eff,
+    /// Index into TARGETS.
+    pub target: u8,
     cd: f32,
     timer: f32,
     burst: u32,
@@ -68,7 +70,7 @@ pub struct Cat {
 
 impl Cat {
     pub fn fresh(id: u32, kind: Kind, at: GridPos, eff: Eff, spent: u32) -> Cat {
-        Cat { id, kind, at, bought: [0; 3], spent, earned: 0, dealt: 0, eff, cd: 0.0, timer: 0.0, burst: 0, count: 0 }
+        Cat { id, kind, at, bought: [0; 3], spent, earned: 0, dealt: 0, eff, target: 0, cd: 0.0, timer: 0.0, burst: 0, count: 0 }
     }
 
     pub fn centre(&self, tile: i32) -> (f32, f32) {
@@ -76,6 +78,30 @@ impl Cat {
         (self.at.x as f32 + h, self.at.y as f32 + h)
     }
 }
+
+/// Something for the screen to draw: an attack, a pop, a blast.
+#[derive(Debug, Clone, Copy)]
+pub struct Fx {
+    pub kind: u8,
+    /// The cat kind (for SHOT) or bloon tier (for POP).
+    pub who: u8,
+    pub x0: f32,
+    pub y0: f32,
+    pub x1: f32,
+    pub y1: f32,
+}
+pub const FX_SHOT: u8 = 0;
+pub const FX_POP: u8 = 1;
+/// Cannon blast at (x0, y0), radius x1.
+pub const FX_BLAST: u8 = 2;
+/// Ice sneeze around (x0, y0), radius x1.
+pub const FX_FREEZE: u8 = 3;
+pub const FX_GLUE: u8 = 4;
+/// Plasma beam from (x0, y0) to (x1, y1).
+pub const FX_BEAM: u8 = 5;
+
+/// Targeting: which bloon in range a cat aims at.
+pub const TARGETS: [&str; 4] = ["First", "Last", "Close", "Strong"];
 
 #[derive(Debug, Clone, Default)]
 pub struct RoundResult {
@@ -104,6 +130,16 @@ pub struct Game {
     payer: (usize, f32, u64),
     /// Fractions of a dollar from money multipliers, paid out as they add up.
     frac: f32,
+    /// The round being played: bloons still to come, as (time, bloon), latest first.
+    spawns: Vec<(f32, rounds::Item)>,
+    time: f32,
+    live: bool,
+    start: (i64, u64),
+    /// How the last finished round went.
+    pub last: Option<RoundResult>,
+    /// Whether to record `fx` (the screen wants them; the bot doesn't).
+    pub record: bool,
+    pub fx: Vec<Fx>,
 }
 
 impl Default for Game {
@@ -120,6 +156,7 @@ impl Game {
         Game {
             data, map, pts, len, rounds, round: 0, money: std::env::var("START").ok().and_then(|v| v.parse().ok()).unwrap_or(START_MONEY), lives: START_LIVES,
             cats: vec![], bloons: vec![], born: vec![], next_id: 1, clock: 0.0, payer: (0, 1.0, 0), frac: 0.0,
+            spawns: vec![], time: 0.0, live: false, start: (0, 0), last: None, record: false, fx: vec![],
         }
     }
 
@@ -228,7 +265,26 @@ impl Game {
 
     /// Play the next round to the end. Returns what happened.
     pub fn play_round(&mut self) -> RoundResult {
-        let Some(r) = self.rounds.get(self.round).cloned() else { return RoundResult::default() };
+        if !self.start_round() {
+            return RoundResult::default();
+        }
+        while self.live {
+            self.step();
+        }
+        self.last.clone().unwrap_or_default()
+    }
+
+    /// Whether a round is being played.
+    pub fn in_round(&self) -> bool {
+        self.live
+    }
+
+    /// Start the next round. False if one is already going, or none are left.
+    pub fn start_round(&mut self) -> bool {
+        if self.live || self.lives <= 0 {
+            return false;
+        }
+        let Some(r) = self.rounds.get(self.round).cloned() else { return false };
         let mut spawns: Vec<(f32, rounds::Item)> = vec![];
         let mut t = 0.0;
         for g in &r.groups {
@@ -240,31 +296,96 @@ impl Game {
             t += g.count.saturating_sub(1) as f32 * g.gap_s;
         }
         spawns.sort_by(|a, b| b.0.total_cmp(&a.0));
-        let (lives0, money0) = (self.lives, self.money);
+        self.spawns = spawns;
+        self.start = (self.lives, self.money);
         self.bloons.clear();
         self.clock = 0.0;
+        self.time = 0.0;
         for c in &mut self.cats {
             c.cd = 0.0;
             c.burst = 0;
         }
-        let mut time = 0.0;
-        while (!spawns.is_empty() || !self.bloons.is_empty()) && time < 1200.0 && self.lives > 0 {
-            while spawns.last().is_some_and(|s| s.0 <= time) {
-                let it = spawns.pop().unwrap().1;
-                self.bloons.push(Bloon::new(it.tier, 0.0, it.camo, it.regrow.then_some(it.tier)));
-            }
-            self.tick();
-            time += DT;
+        self.live = true;
+        true
+    }
+
+    /// Play one step (DT seconds) of the round.
+    pub fn step(&mut self) {
+        if !self.live {
+            return;
         }
-        let lost = (lives0 - self.lives.max(0)) as u32;
-        let cash = self.money - money0;
+        while self.spawns.last().is_some_and(|s| s.0 <= self.time) {
+            let it = self.spawns.pop().unwrap().1;
+            self.bloons.push(Bloon::new(it.tier, 0.0, it.camo, it.regrow.then_some(it.tier)));
+        }
+        self.tick();
+        self.time += DT;
+        if (self.spawns.is_empty() && self.bloons.is_empty()) || self.time >= 1200.0 || self.lives <= 0 {
+            self.finish_round();
+        }
+    }
+
+    fn finish_round(&mut self) {
+        let number = self.rounds[self.round].number;
+        let lost = (self.start.0 - self.lives.max(0)) as u32;
+        let cash = self.money - self.start.1;
+        self.live = false;
+        self.spawns.clear();
+        self.bloons.clear();
         self.round += 1;
         if self.lives > 0 {
-            self.money += round_bonus(r.number);
+            self.money += round_bonus(number);
             // Tip Jar: each Village pays after every round
             self.money += self.cats.iter().filter(|c| c.kind == Kind::Village).map(|c| c.eff.round_pay as u64).sum::<u64>();
         }
-        RoundResult { lives_lost: lost, seconds: time, cash }
+        self.last = Some(RoundResult { lives_lost: lost, seconds: self.time, cash });
+    }
+
+    /// The game between rounds as text, to save and resume later.
+    pub fn save_text(&self) -> String {
+        let cats: Vec<String> = self
+            .cats
+            .iter()
+            .map(|c| format!("{}:{}:{}:{}:{}:{}:{}:{}", c.kind.i(), c.at.x, c.at.y, c.bought[0], c.bought[1], c.bought[2], c.target, c.spent))
+            .collect();
+        format!("EFTD2|{}|{}|{}|{}", self.round, self.money, self.lives, cats.join(";"))
+    }
+
+    /// Resume from `save_text`.
+    pub fn from_save(text: &str) -> Option<Game> {
+        let f: Vec<&str> = text.trim().split('|').collect();
+        if f.len() != 5 || f[0] != "EFTD2" {
+            return None;
+        }
+        let mut g = Game::default();
+        g.round = f[1].parse().ok()?;
+        g.money = f[2].parse().ok()?;
+        g.lives = f[3].parse().ok()?;
+        for c in f[4].split(';').filter(|c| !c.is_empty()) {
+            let v: Vec<i64> = c.split(':').map(|x| x.parse().ok()).collect::<Option<_>>()?;
+            if v.len() != 8 {
+                return None;
+            }
+            let kind = *Kind::ALL.get(v[0] as usize)?;
+            let bought = [v[3] as u8, v[4] as u8, v[5] as u8];
+            let id = g.next_id;
+            g.next_id += 1;
+            let mut cat = Cat::fresh(id, kind, GridPos::new(v[1] as i32, v[2] as i32), g.data.eff(kind, bought), v[7] as u32);
+            cat.bought = bought;
+            cat.target = (v[6] as u8).min(3);
+            g.cats.push(cat);
+        }
+        g.refresh();
+        (g.round <= g.rounds.len()).then_some(g)
+    }
+
+    /// The bloons on the track: (tier, x, y, camo, regrow, frozen, glued, shell left 0-1).
+    pub fn bloon_view(&self) -> impl Iterator<Item = (usize, f32, f32, bool, bool, bool, bool, f32)> + '_ {
+        self.bloons.iter().map(|b| {
+            let (x, y) = self.pos(b.d);
+            let full = bloons::hits(b.t).max(1) as f32;
+            (b.t, x, y, b.camo, b.regrow_to.is_some(), b.frozen > 0.0, b.glue_t > 0.0, b.hp as f32 / full)
+        })
     }
 
     fn tick(&mut self) {
@@ -438,7 +559,32 @@ impl Game {
         }
         cat.count += 1;
         let count = cat.count;
+        let mut ts = ts;
+        match self.cats[ci].target {
+            1 => ts.reverse(),
+            2 => ts.sort_by(|&a, &b| {
+                let da = (pos[a].0 - c.0).hypot(pos[a].1 - c.1);
+                let db = (pos[b].0 - c.0).hypot(pos[b].1 - c.1);
+                da.total_cmp(&db)
+            }),
+            3 => ts.sort_by(|&a, &b| self.bloons[b].t.cmp(&self.bloons[a].t).then(self.bloons[b].d.total_cmp(&self.bloons[a].d))),
+            _ => {}
+        }
         let first = ts[0];
+        if self.record {
+            let p = pos[first];
+            let kind = match k {
+                Kind::Ice => FX_FREEZE,
+                Kind::Glue => FX_GLUE,
+                Kind::Super if e.has(cats::SUN) => FX_BEAM,
+                _ => FX_SHOT,
+            };
+            let (x1, y1) = if kind == FX_FREEZE { (reach, 0.0) } else if kind == FX_BEAM {
+                let l = (p.0 - c.0).hypot(p.1 - c.1).max(1e-3);
+                (c.0 + (p.0 - c.0) / l * reach, c.1 + (p.1 - c.1) / l * reach)
+            } else { p };
+            self.fx.push(Fx { kind, who: k.i() as u8, x0: c.0, y0: c.1, x1, y1 });
+        }
 
         match k {
             Kind::Dart => {
@@ -498,6 +644,9 @@ impl Game {
                 let bombs = if e.has(cats::DOUBLE_BARREL) { 2 } else { 1 };
                 for v in 0..bombs.min(ts.len()) {
                     let p = pos[ts[v]];
+                    if self.record {
+                        self.fx.push(Fx { kind: FX_BLAST, who: k.i() as u8, x0: p.0, y0: p.1, x1: e.blast, y1: 0.0 });
+                    }
                     for i in self.near(&e, pos, p, e.blast, 20, &[]) {
                         self.hit(i, e.damage, e.dmg);
                     }
@@ -622,6 +771,7 @@ impl Game {
             left -= 1;
             self.cats[ci].dealt += 1;
             b.regrow_t = 0.0;
+            let (bt, bd) = (b.t, b.d);
             if b.t <= b.lowest {
                 self.frac += mult;
                 let whole = self.frac.floor();
@@ -629,6 +779,11 @@ impl Game {
                 self.money += whole as u64;
                 self.cats[ci].earned += whole as u64;
             }
+            if self.record {
+                let p = self.pos(bd);
+                self.fx.push(Fx { kind: FX_POP, who: bt as u8, x0: p.0, y0: p.1, x1: 0.0, y1: 0.0 });
+            }
+            let b = &mut self.bloons[i];
             let kids = bloons::children(b.t);
             if kids.is_empty() {
                 b.alive = false;
@@ -773,5 +928,40 @@ mod tests {
             g.place(Kind::Dart, spot(&g, Kind::Dart)).unwrap();
         }
         assert_eq!(g.play_round().lives_lost, 3 * 15);
+    }
+}
+
+#[cfg(test)]
+mod live_tests {
+    use super::*;
+
+    #[test]
+    fn steps_a_round_and_saves() {
+        let mut g = Game::default();
+        g.record = true;
+        let id = g.place(Kind::Dart, GridPos::new(4, 4)).or_else(|| {
+            (0..g.map.height).flat_map(|y| (0..g.map.width).map(move |x| GridPos::new(x, y))).find_map(|p| g.clone().place(Kind::Dart, p).map(|_| p)).and_then(|p| g.place(Kind::Dart, p))
+        });
+        assert!(id.is_some());
+        assert!(g.start_round());
+        assert!(g.in_round());
+        let mut steps = 0;
+        while g.in_round() && steps < 100_000 {
+            g.step();
+            steps += 1;
+        }
+        assert_eq!(g.round, 1);
+        assert!(!g.fx.is_empty());
+        let t = g.save_text();
+        let h = Game::from_save(&t).expect("loads");
+        assert_eq!(h.save_text(), t);
+        assert_eq!(h.cats.len(), 1);
+    }
+
+    #[test]
+    fn every_round_has_a_comment() {
+        let c = crate::rounds::comments();
+        assert!(c.iter().all(|x| !x.1.is_empty()));
+        assert_eq!(c[54].0, "Red Fish Blimp");
     }
 }

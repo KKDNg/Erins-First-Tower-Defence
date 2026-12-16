@@ -36,6 +36,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "catpop_web"
+version = "0.1.0"
+dependencies = [
+ "catpop_core",
+ "catpop_rules",
+]
+
+[[package]]
 name = "gdextension-api"
 version = "0.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

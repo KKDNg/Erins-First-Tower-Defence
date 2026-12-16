@@ -1,0 +1,12 @@
+[package]
+name = "catpop_web"
+version = "0.1.0"
+edition = "2024"
+description = "Web build of EFTD on the redesign's rules (catpop_rules), as plain C-style functions."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+catpop_rules = { path = "../catpop_rules" }
+catpop_core = { path = "../catpop_core" }

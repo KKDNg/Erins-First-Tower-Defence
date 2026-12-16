@@ -103,3 +103,19 @@ mod tests {
         assert_eq!(it.iter().map(|i| i.camo).collect::<Vec<_>>(), [false, false, true]);
     }
 }
+
+/// Each round's pre-round comment and the new bloon it introduces (if any),
+/// from data/v2/comments.csv. Index 0 is round 1.
+pub fn comments() -> Vec<(String, String)> {
+    let mut v = vec![(String::new(), String::new()); 100];
+    for line in include_str!("../../../data/v2/comments.csv").lines().filter(|l| !l.starts_with('#') && !l.trim().is_empty()) {
+        let mut f = line.splitn(3, '|');
+        let (Some(r), Some(nb), Some(c)) = (f.next(), f.next(), f.next()) else { continue };
+        if let Ok(r) = r.parse::<usize>() {
+            if (1..=v.len()).contains(&r) {
+                v[r - 1] = (nb.to_string(), c.to_string());
+            }
+        }
+    }
+    v
+}

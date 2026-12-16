@@ -1,0 +1,603 @@
+//! Web build of EFTD on the redesign's rules (`catpop_rules`): plain C-style
+//! functions the page calls straight from WebAssembly (no extra tooling).
+//! Lists come back as f32 buffers (read with `floats_ptr`), text as UTF-8
+//! (read with `bytes_ptr`).
+
+use std::cell::RefCell;
+
+use catpop_core::GridPos;
+use catpop_rules::bloons::{self, Dmg};
+use catpop_rules::cats::{can_buy, Kind};
+use catpop_rules::game::{self, Game};
+use catpop_rules::rounds;
+
+thread_local! {
+    static GAME: RefCell<Game> = RefCell::new(fresh());
+    static FLOATS: RefCell<Vec<f32>> = const { RefCell::new(Vec::new()) };
+    static BYTES: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
+    static COMMENTS: Vec<(String, String)> = rounds::comments();
+    static SCALES: Scales = scales();
+}
+
+const UPGRADE_TEXT: &str = include_str!("../../../data/v2/upgrade_text.csv");
+
+fn fresh() -> Game {
+    let mut g = Game::default();
+    g.record = true;
+    g
+}
+
+fn with<R>(f: impl FnOnce(&mut Game) -> R) -> R {
+    GAME.with(|g| f(&mut g.borrow_mut()))
+}
+
+fn put_floats(v: Vec<f32>) -> u32 {
+    let n = v.len() as u32;
+    FLOATS.with(|b| *b.borrow_mut() = v);
+    n
+}
+
+fn put_text(s: &str) -> u32 {
+    BYTES.with(|b| *b.borrow_mut() = s.as_bytes().to_vec());
+    s.len() as u32
+}
+
+fn kind(k: i32) -> Option<Kind> {
+    Kind::ALL.get(k as usize).copied()
+}
+
+fn dmg_index(d: Dmg) -> f32 {
+    match d {
+        Dmg::Physical => 0.0,
+        Dmg::Magical => 1.0,
+        Dmg::Stall => 2.0,
+        Dmg::Purrfect => 3.0,
+        _ => 4.0,
+    }
+}
+
+// ---- Stat circles (1 to 10, one straight-line scale per stat for every cat) ----
+
+struct Scales {
+    damage: (f32, f32),
+    pierce: (f32, f32),
+    speed: (f32, f32),
+    range: (f32, f32),
+}
+
+/// Every build a cat can reach: tiers 0-3 per path, only one path at 3.
+fn builds() -> Vec<[u8; 3]> {
+    let mut v = vec![];
+    for a in 0..=3u8 {
+        for b in 0..=3u8 {
+            for c in 0..=3u8 {
+                if [a, b, c].iter().filter(|&&t| t == 3).count() <= 1 {
+                    v.push([a, b, c]);
+                }
+            }
+        }
+    }
+    v
+}
+
+fn scales() -> Scales {
+    let g = Game::default();
+    let mut s = Scales { damage: (f32::MAX, 0.0), pierce: (f32::MAX, 0.0), speed: (f32::MAX, 0.0), range: (f32::MAX, 0.0) };
+    let mut fold = |r: &mut (f32, f32), v: f32| {
+        if v > 0.0 {
+            r.0 = r.0.min(v);
+            r.1 = r.1.max(v);
+        }
+    };
+    for k in Kind::ALL {
+        if k == Kind::Village {
+            continue;
+        }
+        for b in builds() {
+            let e = g.data.eff(k, b);
+            if e.dmg != Dmg::Stall {
+                fold(&mut s.damage, e.damage as f32);
+            }
+            fold(&mut s.pierce, e.pierce as f32);
+            fold(&mut s.speed, e.aps);
+            if k != Kind::Sniper {
+                fold(&mut s.range, g.reach(k, &e));
+            }
+        }
+    }
+    s
+}
+
+fn circles(v: f32, r: (f32, f32)) -> f32 {
+    if v <= 0.0 {
+        return 0.0;
+    }
+    if r.1 <= r.0 {
+        return 1.0;
+    }
+    (1.0 + 9.0 * (v - r.0) / (r.1 - r.0)).round().clamp(1.0, 10.0)
+}
+
+/// Circles for (damage, pierce, speed, range, camo) of a kind with these stats.
+fn stat_circles(g: &Game, k: Kind, e: &catpop_rules::cats::Eff) -> [f32; 5] {
+    SCALES.with(|s| {
+        let damage = if e.dmg == Dmg::Stall || k == Kind::Village { 0.0 } else { circles(e.damage as f32, s.damage) };
+        let pierce = if k == Kind::Village { 0.0 } else { circles(e.pierce as f32, s.pierce) };
+        let speed = if k == Kind::Village { 0.0 } else { circles(e.aps, s.speed) };
+        let range = if k == Kind::Sniper { 10.0 } else { circles(g.reach(k, e), s.range) };
+        [damage, pierce, speed, range, if e.camo { 1.0 } else { 0.0 }]
+    })
+}
+
+/// Whether these stats pop Black and White bloons (1 or 0 each).
+fn pops_bw(k: Kind, e: &catpop_rules::cats::Eff) -> [f32; 2] {
+    if k == Kind::Village {
+        return [0.0, 0.0];
+    }
+    [bloons::BLACK, bloons::WHITE].map(|t| if bloons::immune(t, e.dmg) { 0.0 } else { 1.0 })
+}
+
+// ---- Buffers ----
+
+#[unsafe(no_mangle)]
+pub extern "C" fn floats_ptr() -> *const f32 {
+    FLOATS.with(|b| b.borrow().as_ptr())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn bytes_ptr() -> *const u8 {
+    BYTES.with(|b| b.borrow().as_ptr())
+}
+
+/// Room for `n` bytes of text from the page (for `load_save`).
+#[unsafe(no_mangle)]
+pub extern "C" fn text_in(n: u32) -> *mut u8 {
+    BYTES.with(|b| {
+        let mut b = b.borrow_mut();
+        b.clear();
+        b.resize(n as usize, 0);
+        b.as_mut_ptr()
+    })
+}
+
+// ---- Game ----
+
+#[unsafe(no_mangle)]
+pub extern "C" fn reset() {
+    with(|g| *g = fresh());
+}
+
+/// The game between rounds as save text.
+#[unsafe(no_mangle)]
+pub extern "C" fn save_text() -> u32 {
+    let t = with(|g| g.save_text());
+    put_text(&t)
+}
+
+/// Resume from save text written by `text_in`. 1 if it loaded.
+#[unsafe(no_mangle)]
+pub extern "C" fn load_save(n: u32) -> i32 {
+    let text = BYTES.with(|b| String::from_utf8_lossy(&b.borrow()[..n as usize]).into_owned());
+    match Game::from_save(&text) {
+        Some(mut loaded) => {
+            loaded.record = true;
+            with(|g| *g = loaded);
+            1
+        }
+        None => 0,
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn step_seconds() -> f32 {
+    game::DT
+}
+
+/// Play `steps` steps of the current round (nothing between rounds).
+#[unsafe(no_mangle)]
+pub extern "C" fn advance(steps: i32) {
+    with(|g| {
+        for _ in 0..steps.max(0) {
+            if !g.in_round() {
+                break;
+            }
+            g.step();
+        }
+    });
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn start_round() -> i32 {
+    with(|g| g.start_round()) as i32
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn in_round() -> i32 {
+    with(|g| g.in_round()) as i32
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn money() -> f64 {
+    with(|g| g.money as f64)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn lives() -> f64 {
+    with(|g| g.lives.max(0) as f64)
+}
+
+/// Rounds played so far (the next round is this + 1).
+#[unsafe(no_mangle)]
+pub extern "C" fn rounds_played() -> i32 {
+    with(|g| g.round as i32)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn total_rounds() -> i32 {
+    with(|g| g.rounds.len() as i32)
+}
+
+/// Lives lost in the last finished round (-1 before any).
+#[unsafe(no_mangle)]
+pub extern "C" fn last_lost() -> i32 {
+    with(|g| g.last.as_ref().map_or(-1, |r| r.lives_lost as i32))
+}
+
+// ---- Map ----
+
+#[unsafe(no_mangle)]
+pub extern "C" fn map_width() -> i32 {
+    with(|g| g.map.width)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn map_height() -> i32 {
+    with(|g| g.map.height)
+}
+
+/// Track centre points as x, y pairs, entrance first.
+#[unsafe(no_mangle)]
+pub extern "C" fn route() -> u32 {
+    let v = with(|g| g.pts.iter().flat_map(|p| [p.0, p.1]).collect());
+    put_floats(v)
+}
+
+/// One number per cell, row by row: 0 grass you can build on, 1 track, 2 neither.
+#[unsafe(no_mangle)]
+pub extern "C" fn cells() -> u32 {
+    let v = with(|g| {
+        let mut v = vec![2.0f32; (g.map.width * g.map.height) as usize];
+        for y in 0..g.map.height {
+            for x in 0..g.map.width {
+                if g.map.is_buildable(GridPos::new(x, y)) {
+                    v[(y * g.map.width + x) as usize] = 0.0;
+                }
+            }
+        }
+        for p in &g.map.route {
+            v[(p.y * g.map.width + p.x) as usize] = 1.0;
+        }
+        v
+    });
+    put_floats(v)
+}
+
+// ---- Cat kinds (the shop) ----
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kinds() -> i32 {
+    Kind::ALL.len() as i32
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kind_name(k: i32) -> u32 {
+    put_text(kind(k).map_or("", |k| k.full_name()))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kind_cost(k: i32) -> i32 {
+    kind(k).map_or(0, |k| with(|g| g.data.base(k).cost as i32))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kind_tile(k: i32) -> i32 {
+    kind(k).map_or(2, |k| with(|g| g.tile(k)))
+}
+
+/// Base reach from the cat's centre, in cells (the Sniper's is the whole map: 99).
+#[unsafe(no_mangle)]
+pub extern "C" fn kind_reach(k: i32) -> f32 {
+    kind(k).map_or(0.0, |k| {
+        if k == Kind::Sniper {
+            return 99.0;
+        }
+        with(|g| {
+            let e = g.data.eff(k, [0; 3]);
+            g.reach(k, &e)
+        })
+    })
+}
+
+/// Base stats: damage type (0 Physical, 1 Magical, 2 Stall, 3 Purr-fect, 4 Support),
+/// then circles for damage, pierce, speed, range, camo, then pops Black, pops White.
+#[unsafe(no_mangle)]
+pub extern "C" fn kind_info(k: i32) -> u32 {
+    let v = kind(k).map_or(vec![], |k| {
+        with(|g| {
+            let e = g.data.eff(k, [0; 3]);
+            let c = stat_circles(g, k, &e);
+            let d = if k == Kind::Village { 4.0 } else { dmg_index(e.dmg) };
+            let [b, w] = pops_bw(k, &e);
+            vec![d, c[0], c[1], c[2], c[3], c[4], b, w]
+        })
+    });
+    put_floats(v)
+}
+
+/// Upgrade (kind, path 1-3, tier 1-3): its price.
+#[unsafe(no_mangle)]
+pub extern "C" fn up_cost(k: i32, path: i32, tier: i32) -> i32 {
+    kind(k).map_or(0, |k| with(|g| g.data.up(k, path as u8, tier as u8).map_or(0, |u| u.cost as i32)))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn up_name(k: i32, path: i32, tier: i32) -> u32 {
+    let s = kind(k).map_or(String::new(), |k| with(|g| g.data.up(k, path as u8, tier as u8).map_or(String::new(), |u| u.name.clone())));
+    put_text(&s)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn up_desc(k: i32, path: i32, tier: i32) -> u32 {
+    let i = k as usize * 9 + (path as usize - 1) * 3 + (tier as usize - 1);
+    let s = UPGRADE_TEXT.lines().filter(|l| !l.starts_with('#')).nth(i).unwrap_or("");
+    put_text(s)
+}
+
+// ---- Placing and the cats on the map ----
+
+#[unsafe(no_mangle)]
+pub extern "C" fn can_place(k: i32, x: i32, y: i32) -> i32 {
+    kind(k).map_or(0, |k| with(|g| g.can_place(k, GridPos::new(x, y))) as i32)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn place_cost(k: i32, x: i32, y: i32) -> i32 {
+    kind(k).map_or(0, |k| with(|g| g.place_cost(k, GridPos::new(x, y))) as i32)
+}
+
+/// Place a cat; its id, or 0 if it can't go there or costs too much.
+#[unsafe(no_mangle)]
+pub extern "C" fn place(k: i32, x: i32, y: i32) -> i32 {
+    kind(k).map_or(0, |k| with(|g| g.place(k, GridPos::new(x, y)).unwrap_or(0)) as i32)
+}
+
+/// The id of the cat standing on cell (x, y), or 0.
+#[unsafe(no_mangle)]
+pub extern "C" fn cat_at(x: i32, y: i32) -> i32 {
+    with(|g| {
+        g.cats
+            .iter()
+            .find(|c| {
+                let n = g.tile(c.kind);
+                x >= c.at.x && x < c.at.x + n && y >= c.at.y && y < c.at.y + n
+            })
+            .map_or(0, |c| c.id as i32)
+    })
+}
+
+/// Every cat: id, kind, x, y, tier on paths 1-3, targeting, reach (10 numbers each).
+#[unsafe(no_mangle)]
+pub extern "C" fn cats() -> u32 {
+    let v = with(|g| {
+        g.cats
+            .iter()
+            .flat_map(|c| {
+                let r = if c.kind == Kind::Sniper { 99.0 } else { g.reach(c.kind, &c.eff) };
+                [c.id as f32, c.kind.i() as f32, c.at.x as f32, c.at.y as f32, c.bought[0] as f32, c.bought[1] as f32, c.bought[2] as f32, c.target as f32, r, 0.0]
+            })
+            .collect()
+    });
+    put_floats(v)
+}
+
+/// One cat for its card: kind, damage type, circles (damage, pierce, speed, range, camo),
+/// tiers 1-3, targeting, sell value, next upgrade price on paths 1-3 (-1 if none),
+/// pops Black, pops White.
+#[unsafe(no_mangle)]
+pub extern "C" fn cat_card(id: i32) -> u32 {
+    let v = with(|g| {
+        let Some(c) = g.cats.iter().find(|c| c.id == id as u32) else { return vec![] };
+        let circ = stat_circles(g, c.kind, &c.eff);
+        let d = if c.kind == Kind::Village { 4.0 } else { dmg_index(c.eff.dmg) };
+        let mut v = vec![c.kind.i() as f32, d];
+        v.extend(circ);
+        v.extend(c.bought.map(|t| t as f32));
+        v.push(c.target as f32);
+        v.push(c.spent as f32);
+        for p in 1..=3u8 {
+            v.push(g.upgrade_cost(c.id, p).map_or(-1.0, |x| x as f32));
+        }
+        v.extend(pops_bw(c.kind, &c.eff));
+        v
+    });
+    put_floats(v)
+}
+
+/// Circles (damage, pierce, speed, range, camo) a cat would have after buying the
+/// next tier on `path`; empty if it can't.
+#[unsafe(no_mangle)]
+pub extern "C" fn preview(id: i32, path: i32) -> u32 {
+    let v = with(|g| {
+        let Some(c) = g.cats.iter().find(|c| c.id == id as u32) else { return vec![] };
+        if !can_buy(c.bought, path as u8) {
+            return vec![];
+        }
+        let mut b = c.bought;
+        b[path as usize - 1] += 1;
+        let mut cats = g.cats.clone();
+        if let Some(cc) = cats.iter_mut().find(|x| x.id == c.id) {
+            cc.bought = b;
+        }
+        game::refresh_cats(&g.data, &mut cats);
+        let after = cats.iter().find(|x| x.id == c.id).unwrap();
+        stat_circles(g, c.kind, &after.eff).to_vec()
+    });
+    put_floats(v)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn upgrade(id: i32, path: i32) -> i32 {
+    with(|g| g.upgrade(id as u32, path as u8)) as i32
+}
+
+/// Sell a cat for everything spent on it; the money it gave back.
+#[unsafe(no_mangle)]
+pub extern "C" fn sell(id: i32) -> i32 {
+    with(|g| {
+        let v = g.cats.iter().find(|c| c.id == id as u32).map_or(0, |c| c.spent as i32);
+        if g.sell(id as u32) { v } else { 0 }
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn set_target(id: i32, t: i32) -> i32 {
+    with(|g| match g.cats.iter_mut().find(|c| c.id == id as u32) {
+        Some(c) => {
+            c.target = t.rem_euclid(game::TARGETS.len() as i32) as u8;
+            c.target as i32
+        }
+        None => -1,
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn target_name(t: i32) -> u32 {
+    put_text(game::TARGETS.get(t as usize).copied().unwrap_or(""))
+}
+
+// ---- Bloons and effects ----
+
+/// Every bloon: tier, x, y, camo, regrow, frozen, glued, shell left 0-1 (8 each).
+#[unsafe(no_mangle)]
+pub extern "C" fn bloons() -> u32 {
+    let v = with(|g| {
+        g.bloon_view()
+            .flat_map(|(t, x, y, camo, regrow, frozen, glued, shell)| {
+                [t as f32, x, y, camo as u8 as f32, regrow as u8 as f32, frozen as u8 as f32, glued as u8 as f32, shell]
+            })
+            .collect()
+    });
+    put_floats(v)
+}
+
+/// Effects since the last call: kind, who, x0, y0, x1, y1 (6 each). See `game::FX_*`.
+#[unsafe(no_mangle)]
+pub extern "C" fn take_fx() -> u32 {
+    let v = with(|g| g.fx.drain(..).flat_map(|f| [f.kind as f32, f.who as f32, f.x0, f.y0, f.x1, f.y1]).collect());
+    put_floats(v)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn bloon_name(t: i32) -> u32 {
+    put_text(bloons::NAMES.get(t as usize).copied().unwrap_or(""))
+}
+
+/// How many bloon tiers there are (Red to Rainbow Fish Blimp).
+#[unsafe(no_mangle)]
+pub extern "C" fn bloon_tiers() -> i32 {
+    bloons::N as i32
+}
+
+/// Hits a bloon's shell takes (Ceramic and Fish Blimps; 1 for the rest).
+#[unsafe(no_mangle)]
+pub extern "C" fn bloon_hits(t: i32) -> i32 {
+    bloons::hits(t as usize) as i32
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn bloon_layers(t: i32) -> i32 {
+    bloons::layers(t as usize) as i32
+}
+
+// ---- Rounds ----
+
+/// Round `n`'s pre-round comment (rounds count from 1).
+#[unsafe(no_mangle)]
+pub extern "C" fn comment(n: i32) -> u32 {
+    let s = COMMENTS.with(|c| c.get(n as usize - 1).map_or(String::new(), |x| x.1.clone()));
+    put_text(&s)
+}
+
+/// The new bloon round `n` introduces ("" if none).
+#[unsafe(no_mangle)]
+pub extern "C" fn new_bloon(n: i32) -> u32 {
+    let s = COMMENTS.with(|c| c.get(n as usize - 1).map_or(String::new(), |x| x.0.clone()));
+    put_text(&s)
+}
+
+/// Round `n`'s groups, in order: tier, camo, regrow, count (one entry per bloon type).
+#[unsafe(no_mangle)]
+pub extern "C" fn upcoming(n: i32) -> u32 {
+    let v = with(|g| {
+        let Some(r) = g.rounds.get(n as usize - 1) else { return vec![] };
+        let mut v = vec![];
+        for grp in &r.groups {
+            let k = grp.items.len() as u32;
+            for (i, it) in grp.items.iter().enumerate() {
+                let count = grp.count / k + u32::from((i as u32) < grp.count % k);
+                v.extend([it.tier as f32, it.camo as u8 as f32, it.regrow as u8 as f32, count as f32]);
+            }
+        }
+        v
+    });
+    put_floats(v)
+}
+
+/// Round `n`'s total RBE (layers: also its lives and cash).
+#[unsafe(no_mangle)]
+pub extern "C" fn round_rbe(n: i32) -> f64 {
+    with(|g| g.rounds.get(n as usize - 1).map_or(0.0, |r| r.layers() as f64))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn plays_through_the_bridge() {
+        reset();
+        assert!(map_width() > 0);
+        assert!(route() > 10);
+        let n = cells();
+        assert_eq!(n as i32, map_width() * map_height());
+        assert_eq!(kinds(), 10);
+        // place a Dart somewhere
+        let mut id = 0;
+        'outer: for y in 0..map_height() {
+            for x in 0..map_width() {
+                if can_place(0, x, y) == 1 {
+                    id = place(0, x, y);
+                    break 'outer;
+                }
+            }
+        }
+        assert!(id > 0);
+        assert_eq!(cats(), 10);
+        assert!(cat_card(id) > 10);
+        assert!(preview(id, 1) == 5);
+        assert!(up_desc(0, 1, 1) > 0);
+        assert!(comment(1) > 0);
+        assert_eq!(start_round(), 1);
+        for _ in 0..20000 {
+            advance(10);
+            if in_round() == 0 {
+                break;
+            }
+        }
+        assert_eq!(rounds_played(), 1);
+        assert!(take_fx() > 0);
+        assert!(save_text() > 0);
+        assert!(upcoming(2) >= 4);
+        assert!(round_rbe(1) > 0.0);
+    }
+}
