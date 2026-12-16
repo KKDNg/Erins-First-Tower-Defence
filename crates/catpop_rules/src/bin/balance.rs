@@ -6,10 +6,12 @@ use catpop_rules::{bot::Bot, game::RoundResult, rounds::Round, Game, Kind};
 
 /// Bot kinds: the cats that pop (the bot leaves Ice and Glue to people).
 // The owner's strategy: Tack, Ice and Cannon at U-bends, Snipers on the
-// edges, Darts (later swapped for Ninjas) and Wizards everywhere else.
-const KINDS: [Kind; 7] = [Kind::Dart, Kind::Tack, Kind::Ice, Kind::Cannon, Kind::Wizard, Kind::Sniper, Kind::Ninja];
+// edges, Darts (later swapped for Ninjas) and Wizards everywhere else, and
+// Villages (People Watching gives camo sight to the cats around them).
+const KINDS: [Kind; 8] = [Kind::Dart, Kind::Tack, Kind::Ice, Kind::Cannon, Kind::Wizard, Kind::Sniper, Kind::Ninja, Kind::Village];
 /// Relaxed: each round is this share of the biggest the bot clears
 /// without losing a life.
+/// Each round is this share of the biggest the bot clears cleanly (SIZE_MARGIN to change).
 const MARGIN: f32 = 0.7;
 
 fn scaled(r: &Round, s: f32) -> Round {
@@ -51,6 +53,7 @@ fn main() {
     let bot = Bot::new(&g, &kinds);
     println!("round  lost  lives  money cats  secs  scale  build");
     if mode == "size" {
+        let margin: f32 = std::env::var("SIZE_MARGIN").ok().and_then(|v| v.parse().ok()).unwrap_or(MARGIN);
         let draft = catpop_rules::rounds::parse(&std::fs::read_to_string("data/v2/rounds_draft.csv").unwrap());
         let mut out = String::from("round,group,bloon,count,gap_s,delay_s\n");
         while !g.won() && !g.is_over() {
@@ -62,7 +65,7 @@ fn main() {
                 1.0
             } else {
                 let (mut lo, mut hi) = (0.0f32, 0.125f32);
-                while hi <= 1.0 / MARGIN && clean(&g, &scaled(base, hi)) {
+                while hi <= 1.0 / margin && clean(&g, &scaled(base, hi)) {
                     lo = hi;
                     hi *= 2.0;
                 }
@@ -70,7 +73,7 @@ fn main() {
                     let mid = (lo + hi) / 2.0;
                     if clean(&g, &scaled(base, mid)) { lo = mid } else { hi = mid }
                 }
-                (lo * MARGIN).clamp(0.1, 1.0)
+                (lo * margin).clamp(0.1, 1.0)
             };
             let r = scaled(base, s);
             for (k, gr) in r.groups.iter().enumerate() {

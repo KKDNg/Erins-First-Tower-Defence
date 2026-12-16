@@ -39,8 +39,8 @@ enum Action {
     Place(Kind, GridPos, u8, u8),
     /// `n` more tiers on `path`.
     Upgrade(u32, u8, u8),
-    /// Sell a Dart Cat and put a Ninja Cat in its place, with `n` tiers on `path`.
-    Swap(u32, u8, u8),
+    /// Sell a cat and put a better one on the same spot, with `n` tiers on `path`.
+    Replace(u32, Kind, u8, u8),
 }
 
 pub struct Bot {
@@ -81,6 +81,11 @@ impl Bot {
             spots[k.i()] = v;
         }
         Bot { kinds: kinds.to_vec(), spots }
+    }
+
+    /// Whether the owner's strategy lets kind `k` stand at `at`.
+    fn allowed(&self, k: Kind, at: Option<GridPos>) -> bool {
+        at.map_or(false, |at| self.spots[k.i()].iter().any(|s| s.1 == at))
     }
 
     /// What the next few rounds need from each pool, in layers per second.
@@ -154,15 +159,14 @@ impl Bot {
                 (cats.len() - 1, path, n, g.data.base(k).cost)
             }
             Action::Upgrade(id, path, n) => (cats.iter().position(|c| c.id == id)?, path, n, 0),
-            Action::Swap(id, path, n) => {
+            Action::Replace(id, k, path, n) => {
                 let j = cats.iter().position(|c| c.id == id)?;
                 let old = cats.remove(j);
-                let at = GridPos::new(old.at.x + 1, old.at.y + 1);
-                cats.push(new_cat(Kind::Ninja, at, g.data.eff(Kind::Ninja, [0; 3])));
-                // selling pays back everything spent on the Dart
-                let refund = old.spent;
-                let base = g.data.base(Kind::Ninja).cost;
-                (cats.len() - 1, path, n, base.saturating_sub(refund).max(50))
+                let at = replace_at(g, &old, k)?;
+                cats.push(new_cat(k, at, g.data.eff(k, [0; 3])));
+                // selling pays back everything spent on the old cat
+                let base = g.data.base(k).cost;
+                (cats.len() - 1, path, n, base.saturating_sub(old.spent).max(50))
             }
         };
         for _ in 0..n {
@@ -220,10 +224,14 @@ impl Bot {
                 }
             }
         }
-        if self.kinds.contains(&Kind::Ninja) {
-            for c in g.cats.iter().filter(|c| c.kind == Kind::Dart) {
-                for (path, n) in [(1u8, 0u8), (1, 1), (1, 2), (2, 1), (2, 2), (3, 1), (3, 2)] {
-                    let a = Action::Swap(c.id, path, n);
+        // Sell an old cat on a good spot for a better one on the same spot.
+        for c in g.cats.iter().filter(|c| c.kind != Kind::Village) {
+            for &k in self.kinds.iter().filter(|&&k| k != c.kind && k != Kind::Village) {
+                if !self.allowed(k, replace_at(g, c, k)) {
+                    continue;
+                }
+                for (path, n) in [(1u8, 0u8), (1, 1), (2, 1), (3, 1), (1, 2), (2, 2), (3, 2)] {
+                    let a = Action::Replace(c.id, k, path, n);
                     if let Some((cats, cost)) = Self::try_action(g, a) {
                         options.push(((Self::score(g, &cats, &need) - now) / cost as f32, cost, a));
                     }
@@ -263,10 +271,10 @@ impl Bot {
                     None => false,
                 },
                 Action::Upgrade(id, path, n) => (0..n).all(|_| g.upgrade(id, path)),
-                Action::Swap(id, path, n) => {
-                    let at = g.cats.iter().find(|c| c.id == id).map(|c| GridPos::new(c.at.x + 1, c.at.y + 1));
+                Action::Replace(id, k, path, n) => {
+                    let at = g.cats.iter().find(|c| c.id == id).and_then(|c| replace_at(g, c, k));
                     match at {
-                        Some(at) if g.sell(id) => match g.place(Kind::Ninja, at) {
+                        Some(at) if g.sell(id) => match g.place(k, at) {
                             Some(nid) => (0..n).all(|_| g.upgrade(nid, path)),
                             None => false,
                         },
@@ -279,6 +287,13 @@ impl Bot {
             }
         }
     }
+}
+
+/// Where kind `k` would stand in place of `old`: centred on the old cat's
+/// tile, and only if it fits inside it.
+fn replace_at(g: &Game, old: &Cat, k: Kind) -> Option<GridPos> {
+    let (a, b) = (g.tile(old.kind), g.tile(k));
+    (b <= a).then(|| GridPos::new(old.at.x + (a - b) / 2, old.at.y + (a - b) / 2))
 }
 
 fn new_cat(kind: Kind, at: GridPos, eff: Eff) -> Cat {
@@ -458,8 +473,10 @@ pub fn round_needs(r: &Round) -> [f32; POOLS] {
             }
         }
     }
+    // Plan for more than the estimate: leaking is far worse than overbuying.
+    let margin: f32 = std::env::var("BOT_MARGIN").ok().and_then(|v| v.parse().ok()).unwrap_or(1.5);
     for v in &mut n {
-        *v = *v / span * 1.5;
+        *v = *v / span * margin;
     }
     n
 }
