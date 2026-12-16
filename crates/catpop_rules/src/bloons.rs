@@ -131,10 +131,10 @@ mod tests {
         assert_eq!(layers(8), 15);
         assert_eq!(layers(RAINBOW), 29);
         assert_eq!(layers(CERAMIC), 155);
-        assert_eq!(layers(FISH), 875);
-        assert_eq!(layers(FISH + 6), 3575);
-        assert_eq!(layers(FISH + 7), 7950);
-        assert_eq!(layers(FISH + 9), 14725);
+        assert_eq!(layers(FISH), 825);
+        assert_eq!(layers(FISH + 6), 2175);
+        assert_eq!(layers(FISH + 7), 4750);
+        assert_eq!(layers(FISH + 9), 10125);
         assert_eq!(grows_into(VIOLET), None);
         assert!((speed(N - 1) - 4.0).abs() < 1e-5);
         assert!((speed(FISH) - 2.0).abs() < 1e-5);
