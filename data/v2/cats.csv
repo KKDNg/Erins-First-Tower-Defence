@@ -9,6 +9,6 @@ Glue,500,2,1.0,0.5,0.5,,,1,Stall,false,2
 Cannon,500,2,1.0,,,1.5,1,,Magical,false,2
 Wizard,750,2,1.0,,,,1,2,Magical,false,2
 Sniper,750,99,0.5,,,,2,1,Physical,false,2
-Ninja,1000,2,1.5,,,,1,2,Physical,true,1
+Ninja,1000,2,1.5,,,,1,2,Physical,true,2
 Village,1000,1,,,,,,,Support,false,2
 Super,2500,5,5.0,,,,1,1,Purr-fect,false,2
