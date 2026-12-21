@@ -19,10 +19,8 @@ TARGET = """20 35 35 71 59 57 75 92 90 204 78 80 169 145 151 152 48 240 141 66 2
 45804 16656 44506 52320 25080 51480 30704 27040 63008 63600 64384 2756 71160 117408 62936 178112 80860 238952 69984
 327456 47424 67200"""
 TARGET = [int(x) for x in TARGET.split()]
-# 21 Dec: the owner raised the RBE of rounds 50-100 to 23 times these.
-LATE = 23
-BASE = TARGET
-TARGET = [t * LATE if rnd >= 50 else t for rnd, t in enumerate(BASE, 1)]
+# 21 Dec: the owner raised the RBE of rounds 50-100 to 2.3 times these (whole numbers, halves up).
+TARGET = [(t * 23 + 5) // 10 if rnd >= 50 else t for rnd, t in enumerate(TARGET, 1)]
 
 # BTD6 round lengths in seconds (bloonswiki.com, List of rounds in BTD6).
 BTD6_S = """17.5 19 16.7 17.3 16.5 18.7 26.8 28.9 19 48 19.2 17.4 32.2 26.6 25 16 5 26.8 15.8 5.3 18.1 8 6.8 9 21.1
@@ -124,14 +122,7 @@ def filler(rnd, left, groups):
 
 
 def compose(rnd):
-    # Rounds 61 and 90 are built straight to the target: at the old size one
-    # blimp alone was over it. The rest keep their mix, with 23 times the count.
-    if rnd >= 50 and rnd not in (61, 90):
-        return [[bloons, n * LATE] for bloons, n in build(rnd, BASE[rnd - 1])]
-    return build(rnd, TARGET[rnd - 1])
-
-
-def build(rnd, target):
+    target = TARGET[rnd - 1]
     prop = PROPERTY.get(rnd)
     if rnd == 24:  # "song" pattern with one camo Red on the end
         return [["Blue", 4], [mix(G, Y, O, R), 4], [mix(B, R), 4], ["Camo Red", 1]]
@@ -152,13 +143,13 @@ def build(rnd, target):
         filler(rnd, target - sum(rbe_of(*g) for g in groups), groups)
         return groups
     if rnd == 59:  # tight mix
-        groups = [[mix(K, W), 60], [X, 30], [rF, 2], [mix(V, X), 10]]
+        groups = [[mix(K, W), 138], [X, 69], [rF, 4], [mix(V, X), 23]]
         filler(rnd, target - sum(rbe_of(*g) for g in groups), groups)
         return groups
     if rnd == 50:
-        return finish(rnd, [[rF, 3]], target)
+        return finish(rnd, [[rF, 7]], target)
     if rnd == 100:  # one fortified, everything Rainbow Fish Blimp, then a plain one
-        return finish(rnd, [["Camo Regrow Lightning Fortified " + xF, 1], [xF, 1]], target)
+        return finish(rnd, [["Camo Regrow Lightning Fortified " + xF, 1], [xF, 4]], target)
     groups = []
     for k, (bloons, share) in enumerate(RECIPE[rnd]):
         if k == 0 and prop:
@@ -210,14 +201,14 @@ def timing(rnd, groups):
         step = slot / max(1, n - 1)
         big = "Fish" in bloons
         step = min(step, 6.0 if big else 1.5)
-        step = max(step, (0.2 if rnd >= 50 else 0.6) if big else (0.02 if rnd >= 50 else 0.04))
+        step = max(step, 0.6 if big else 0.04)
         parts = len(bloons.split("/"))
         if style == "calm" and k == 0:
-            gap, turn = 0.12, 0.0
+            gap, turn = 1.2, 0.0
         elif style == "calm":
-            gap, turn = 0.02, 0.0
+            gap, turn = 0.1, 0.0
         elif parts > 1:  # quick within a turn of the mix, a beat between turns
-            gap = max(0.02 if rnd >= 50 else 0.04, step * 0.6)
+            gap = max(0.04, step * 0.6)
             turn = max(gap, step * parts - gap * (parts - 1))
         else:
             gap, turn = step, 0.0
