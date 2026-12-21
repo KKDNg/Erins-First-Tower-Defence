@@ -1,6 +1,6 @@
 //! Value lab: one cat at its best spot against a steady stream, popping
 //! power per $1000 spent, for every build.
-//!   lab            crowd (Yellow..Rainbow and Ceramics) and blimp tests
+//!   lab            crowd (Yellow..Rainbow ) and blimp tests
 use catpop_rules::{bot::Bot, cats::can_buy, rounds::{parse_bloons, Group, Round}, Game, Kind};
 
 fn test(kind: Kind, build: [u8; 3], stream: &str, count: u32, gap: f32) -> Option<(f32, u32)> {
@@ -17,7 +17,7 @@ fn test(kind: Kind, build: [u8; 3], stream: &str, count: u32, gap: f32) -> Optio
         }
     }
     let cost = g.cats[0].spent;
-    g.rounds = vec![Round { number: 1, groups: vec![Group { items: parse_bloons(stream).unwrap(), count, gap_s: gap, delay_s: 0.0 }] }];
+    g.rounds = vec![Round { number: 1, groups: vec![Group { items: parse_bloons(stream).unwrap(), count, gap_s: gap, turn_s: gap, delay_s: 0.0 }] }];
     g.lives = 1 << 40;
     g.play_round();
     let earned = g.cats[0].dealt as f32;
@@ -70,7 +70,7 @@ fn main() {
             continue;
         }
         for b in builds() {
-            let Some((crowd, cost)) = test(k, b, "Yellow/Green/Blue/Indigo/Violet/Rainbow/Ceramic", 600, 0.1) else { continue };
+            let Some((crowd, cost)) = test(k, b, "Yellow/Green/Blue/Indigo/Violet/Rainbow", 600, 0.1) else { continue };
             let (blimp, _) = test(k, b, "Red Fish Blimp", 4, 15.0).unwrap_or((0.0, cost));
             println!("{:8} {}{}{}  {:5}  {:7.1}  {:6.2}  {:7.1}  {:6.2}", k.name(), b[0], b[1], b[2], cost, crowd, crowd / cost as f32 * 1000.0, blimp, blimp / cost as f32 * 1000.0);
         }
@@ -114,7 +114,7 @@ fn stall_uplift(hitter: Kind, stall: Kind, build: [u8; 3], stream: &str, count: 
             }
             spent = (before - g.money) as u32;
         }
-        g.rounds = vec![Round { number: 1, groups: vec![Group { items: parse_bloons(stream).unwrap(), count, gap_s: gap, delay_s: 0.0 }] }];
+        g.rounds = vec![Round { number: 1, groups: vec![Group { items: parse_bloons(stream).unwrap(), count, gap_s: gap, turn_s: gap, delay_s: 0.0 }] }];
         g.lives = 1 << 40;
         let lost = g.play_round().lives_lost as u64;
         let _ = tid;

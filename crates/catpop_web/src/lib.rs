@@ -15,7 +15,7 @@ thread_local! {
     static GAME: RefCell<Game> = RefCell::new(fresh());
     static FLOATS: RefCell<Vec<f32>> = const { RefCell::new(Vec::new()) };
     static BYTES: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
-    static COMMENTS: Vec<(String, String)> = rounds::comments();
+    static COMMENTS: Vec<(String, String, String)> = rounds::comments();
     static SCALES: Scales = scales();
 }
 
@@ -477,13 +477,14 @@ pub extern "C" fn target_name(t: i32) -> u32 {
 
 // ---- Bloons and effects ----
 
-/// Every bloon: tier, x, y, camo, regrow, frozen, glued, shell left 0-1 (8 each).
+/// Every bloon: tier, x, y, camo, regrow, frozen, glued, shell left 0-1,
+/// lightning, fortified (10 each).
 #[unsafe(no_mangle)]
 pub extern "C" fn bloons() -> u32 {
     let v = with(|g| {
         g.bloon_view()
-            .flat_map(|(t, x, y, camo, regrow, frozen, glued, shell)| {
-                [t as f32, x, y, camo as u8 as f32, regrow as u8 as f32, frozen as u8 as f32, glued as u8 as f32, shell]
+            .flat_map(|(t, x, y, camo, regrow, frozen, glued, shell, lightning, fortified)| {
+                [t as f32, x, y, camo as u8 as f32, regrow as u8 as f32, frozen as u8 as f32, glued as u8 as f32, shell, lightning as u8 as f32, fortified as u8 as f32]
             })
             .collect()
     });
@@ -508,7 +509,7 @@ pub extern "C" fn bloon_tiers() -> i32 {
     bloons::N as i32
 }
 
-/// Hits a bloon's shell takes (Ceramic and Fish Blimps; 1 for the rest).
+/// Hits a bloon's shell takes (Rainbow and Fish Blimps; 1 for the rest).
 #[unsafe(no_mangle)]
 pub extern "C" fn bloon_hits(t: i32) -> i32 {
     bloons::hits(t as usize) as i32
@@ -528,14 +529,22 @@ pub extern "C" fn comment(n: i32) -> u32 {
     put_text(&s)
 }
 
-/// The new bloon round `n` introduces ("" if none).
+/// The extra line on round `n`'s card ("" if none).
+#[unsafe(no_mangle)]
+pub extern "C" fn round_note(n: i32) -> u32 {
+    let s = COMMENTS.with(|c| c.get(n as usize - 1).map_or(String::new(), |x| x.2.clone()));
+    put_text(&s)
+}
+
+/// The new bloon or property round `n` introduces ("" if none).
 #[unsafe(no_mangle)]
 pub extern "C" fn new_bloon(n: i32) -> u32 {
     let s = COMMENTS.with(|c| c.get(n as usize - 1).map_or(String::new(), |x| x.0.clone()));
     put_text(&s)
 }
 
-/// Round `n`'s groups, in order: tier, camo, regrow, count (one entry per bloon type).
+/// Round `n`'s groups, in order: tier, camo, regrow, count, lightning, fortified
+/// (one entry per bloon type).
 #[unsafe(no_mangle)]
 pub extern "C" fn upcoming(n: i32) -> u32 {
     let v = with(|g| {
@@ -545,7 +554,7 @@ pub extern "C" fn upcoming(n: i32) -> u32 {
             let k = grp.items.len() as u32;
             for (i, it) in grp.items.iter().enumerate() {
                 let count = grp.count / k + u32::from((i as u32) < grp.count % k);
-                v.extend([it.tier as f32, it.camo as u8 as f32, it.regrow as u8 as f32, count as f32]);
+                v.extend([it.tier as f32, it.camo as u8 as f32, it.regrow as u8 as f32, count as f32, it.lightning as u8 as f32, it.fortified as u8 as f32]);
             }
         }
         v
@@ -597,7 +606,7 @@ mod tests {
         assert_eq!(rounds_played(), 1);
         assert!(take_fx() > 0);
         assert!(save_text() > 0);
-        assert!(upcoming(2) >= 4);
+        assert!(upcoming(2) >= 6);
         assert!(round_rbe(1) > 0.0);
     }
 }

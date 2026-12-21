@@ -5,18 +5,24 @@
 use crate::bloons::{self, Dmg};
 use crate::cats::{self, can_buy, Data, Eff, Kind};
 use crate::rounds::{self, Round};
-use catpop_core::{maps::TRACK_1, GridPos, Map};
+use catpop_core::{GridPos, Map};
+
+/// The track from the sheet's Map tab.
+pub const TRACK: &str = include_str!("../../../data/v2/map.txt");
 
 pub const DT: f32 = 1.0 / 30.0;
-pub const START_MONEY: u64 = 1000;
+pub const START_MONEY: u64 = 2323;
 
-/// Money for clearing a round: $200 after round 1, $2 less each round after.
+/// Money for clearing a round (Round Bonus column of the Rounds tab):
+/// $100 after round 1, $1 less each round after.
 pub fn round_bonus(round: u32) -> u64 {
-    202u64.saturating_sub(2 * round as u64)
+    101u64.saturating_sub(round as u64)
 }
 pub const START_LIVES: i64 = 2323;
 const THAW_GUARD_S: f32 = 0.5;
-const REGROW_S: f32 = 3.0;
+const REGROW_S: f32 = 2.3;
+/// Lightning bloons move this many times faster.
+const LIGHTNING: f32 = 2.3;
 
 #[derive(Debug, Clone)]
 pub struct Bloon {
@@ -25,6 +31,9 @@ pub struct Bloon {
     pub hp: u32,
     pub camo: bool,
     pub regrow_to: Option<usize>,
+    pub lightning: bool,
+    /// Its own shell is 23 times tougher; what pops out of it is normal.
+    pub fortified: bool,
     regrow_t: f32,
     /// Lowest tier it has been: layers above it grew back and pay nothing.
     lowest: usize,
@@ -41,6 +50,7 @@ pub struct Bloon {
 impl Bloon {
     fn new(t: usize, d: f32, camo: bool, regrow_to: Option<usize>) -> Bloon {
         Bloon {
+            lightning: false, fortified: false,
             t, d, hp: bloons::hits(t), camo, regrow_to, regrow_t: 0.0, lowest: t,
             frozen: 0.0, guard: 0.0, glue: 0.0, glue_t: 0.0, perma_t: 0.0, stun: 0.0, zone: false, alive: true,
         }
@@ -150,7 +160,7 @@ impl Default for Game {
 
 impl Game {
     pub fn new(data: Data, rounds: Vec<Round>) -> Game {
-        let map = Map::from_ascii(TRACK_1).expect("track 1");
+        let map = Map::from_ascii(TRACK).expect("track");
         let pts: Vec<(f32, f32)> = map.route.iter().map(|p| (p.x as f32 + 0.5, p.y as f32 + 0.5)).collect();
         let len = pts.len() as f32;
         Game {
@@ -291,9 +301,9 @@ impl Game {
             t += g.delay_s;
             for i in 0..g.count {
                 let it = g.items[i as usize % g.items.len()];
-                spawns.push((t + i as f32 * g.gap_s, it));
+                spawns.push((t + g.offset(i), it));
             }
-            t += g.count.saturating_sub(1) as f32 * g.gap_s;
+            t += g.offset(g.count.saturating_sub(1));
         }
         spawns.sort_by(|a, b| b.0.total_cmp(&a.0));
         self.spawns = spawns;
@@ -316,7 +326,11 @@ impl Game {
         }
         while self.spawns.last().is_some_and(|s| s.0 <= self.time) {
             let it = self.spawns.pop().unwrap().1;
-            self.bloons.push(Bloon::new(it.tier, 0.0, it.camo, it.regrow.then_some(it.tier)));
+            let mut b = Bloon::new(it.tier, 0.0, it.camo, it.regrow.then_some(it.tier));
+            b.lightning = it.lightning;
+            b.fortified = it.fortified;
+            b.hp = it.hits();
+            self.bloons.push(b);
         }
         self.tick();
         self.time += DT;
@@ -379,12 +393,13 @@ impl Game {
         (g.round <= g.rounds.len()).then_some(g)
     }
 
-    /// The bloons on the track: (tier, x, y, camo, regrow, frozen, glued, shell left 0-1).
-    pub fn bloon_view(&self) -> impl Iterator<Item = (usize, f32, f32, bool, bool, bool, bool, f32)> + '_ {
+    /// The bloons on the track: (tier, x, y, camo, regrow, frozen, glued, shell left 0-1,
+    /// lightning, fortified).
+    pub fn bloon_view(&self) -> impl Iterator<Item = (usize, f32, f32, bool, bool, bool, bool, f32, bool, bool)> + '_ {
         self.bloons.iter().map(|b| {
             let (x, y) = self.pos(b.d);
-            let full = bloons::hits(b.t).max(1) as f32;
-            (b.t, x, y, b.camo, b.regrow_to.is_some(), b.frozen > 0.0, b.glue_t > 0.0, b.hp as f32 / full)
+            let full = bloons::hits(b.t).max(1) as f32 * if b.fortified { rounds::FORTIFIED as f32 } else { 1.0 };
+            (b.t, x, y, b.camo, b.regrow_to.is_some(), b.frozen > 0.0, b.glue_t > 0.0, b.hp as f32 / full, b.lightning, b.fortified)
         })
     }
 
@@ -405,6 +420,9 @@ impl Game {
                 continue;
             }
             let mut v = bloons::speed(b.t);
+            if b.lightning {
+                v *= LIGHTNING;
+            }
             if b.glue_t > 0.0 {
                 b.glue_t -= DT;
                 v *= 1.0 - b.glue;
@@ -433,6 +451,9 @@ impl Game {
         self.bloons.retain(|b| {
             if b.d >= len {
                 lost += bloons::lives(b.t) as i64;
+                if b.fortified {
+                    lost += (rounds::FORTIFIED - 1) as i64 * bloons::hits(b.t) as i64;
+                }
                 false
             } else {
                 true
@@ -760,12 +781,16 @@ impl Game {
                 b.hp -= take;
                 left -= take;
                 self.cats[ci].dealt += take as u64;
-                // Every layer is $1, shell hits included.
-                self.frac += mult * take as f32;
-                let whole = self.frac.floor();
-                self.frac -= whole;
-                self.money += whole as u64;
-                self.cats[ci].earned += whole as u64;
+                // $1 a layer (a Rainbow has six). A Fish Blimp's shell pays
+                // only when it pops, and a fortified shell pays no extra
+                // (both are settled at the pop).
+                if !bloons::is_fish(b.t) && !b.fortified && b.t <= b.lowest {
+                    self.frac += mult * take as f32;
+                    let whole = self.frac.floor();
+                    self.frac -= whole;
+                    self.money += whole as u64;
+                    self.cats[ci].earned += whole as u64;
+                }
                 continue;
             }
             left -= 1;
@@ -773,7 +798,8 @@ impl Game {
             b.regrow_t = 0.0;
             let (bt, bd) = (b.t, b.d);
             if b.t <= b.lowest {
-                self.frac += mult;
+                let pays = if b.fortified && !bloons::is_fish(b.t) { bloons::hits(b.t) } else { 1 };
+                self.frac += mult * pays as f32;
                 let whole = self.frac.floor();
                 self.frac -= whole;
                 self.money += whole as u64;
@@ -792,9 +818,11 @@ impl Game {
             for (n, &k) in kids.iter().enumerate().skip(1) {
                 let mut nb = Bloon::new(k, (b.d - 0.2 * n as f32).max(0.0), b.camo, b.regrow_to);
                 nb.frozen = b.frozen;
+                nb.lightning = b.lightning;
                 self.born.push(nb);
             }
             b.t = kids[0];
+            b.fortified = false;
             b.hp = bloons::hits(b.t);
             b.lowest = b.lowest.min(b.t);
         }
@@ -907,7 +935,7 @@ mod tests {
         let mut g = Game::default();
         g.rounds = vec![Round {
             number: 1,
-            groups: vec![rounds::Group { items: rounds::parse_bloons("Camo Red").unwrap(), count: 5, gap_s: 1.0, delay_s: 0.0 }],
+            groups: vec![rounds::Group { items: rounds::parse_bloons("Camo Red").unwrap(), count: 5, gap_s: 1.0, turn_s: 1.0, delay_s: 0.0 }],
         }];
         g.money = 10_000;
         g.place(Kind::Dart, spot(&g, Kind::Dart)).unwrap();
@@ -917,17 +945,43 @@ mod tests {
     }
 
     #[test]
+    fn fortified_and_fish_blimp_money() {
+        let one = |b: &str| Round {
+            number: 1,
+            groups: vec![rounds::Group { items: rounds::parse_bloons(b).unwrap(), count: 1, gap_s: 0.0, turn_s: 0.0, delay_s: 0.0 }],
+        };
+        // Escaping: a fortified Red costs its 23 hits.
+        let mut g = Game::default();
+        g.rounds = vec![one("Fortified Red")];
+        assert_eq!(g.play_round().lives_lost, 23);
+        // Popped: a fortified Rainbow still pays $1 a layer, a Red Fish Blimp's shell only $1.
+        for (name, cash) in [("Fortified Rainbow", 50), ("Red Fish Blimp", 501)] {
+            let mut g = Game::default();
+            g.money = 1_000_000;
+            g.rounds = vec![one(name)];
+            for _ in 0..12 {
+                let id = g.place(Kind::Super, spot(&g, Kind::Super)).unwrap();
+                for _ in 0..3 {
+                    g.upgrade(id, 1);
+                }
+            }
+            let r = g.play_round();
+            assert_eq!((r.lives_lost, r.cash), (0, cash), "{name}");
+        }
+    }
+
+    #[test]
     fn white_shrugs_off_darts() {
         let mut g = Game::default();
         g.rounds = vec![Round {
             number: 1,
-            groups: vec![rounds::Group { items: rounds::parse_bloons("White").unwrap(), count: 3, gap_s: 1.0, delay_s: 0.0 }],
+            groups: vec![rounds::Group { items: rounds::parse_bloons("White").unwrap(), count: 3, gap_s: 1.0, turn_s: 1.0, delay_s: 0.0 }],
         }];
         g.money = 10_000;
         for _ in 0..3 {
             g.place(Kind::Dart, spot(&g, Kind::Dart)).unwrap();
         }
-        assert_eq!(g.play_round().lives_lost, 3 * 15);
+        assert_eq!(g.play_round().lives_lost, 3 * 8);
     }
 }
 
@@ -962,6 +1016,6 @@ mod live_tests {
     fn every_round_has_a_comment() {
         let c = crate::rounds::comments();
         assert!(c.iter().all(|x| !x.1.is_empty()));
-        assert_eq!(c[54].0, "Red Fish Blimp");
+        assert_eq!(c[49].0, "Red Fish Blimp");
     }
 }

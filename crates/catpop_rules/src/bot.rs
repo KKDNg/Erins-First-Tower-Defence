@@ -3,7 +3,7 @@
 //! Before each round it spends its money on whatever adds the most
 //! "team strength" per dollar. Team strength is a few pools of popping
 //! power (everything, Black, White, camo, and single-target power for
-//! Ceramics and Fish Blimps), each worth up to what the next few rounds
+//! Fish Blimps), each worth up to what the next few rounds
 //! need, so the bot covers what's coming instead of piling on one thing.
 
 use crate::bloons::{self, Dmg};
@@ -92,7 +92,7 @@ impl Bot {
     fn needs(g: &Game) -> [f32; POOLS] {
         let mut need = [0.0f32; POOLS];
         // Crowds: the next 3 rounds. Bloons only some cats can pop (Black,
-        // White, camo, Ceramics, Fish Blimps): the next 6, so the right cats
+        // White, camo, Fish Blimps): the next 6, so the right cats
         // are in place before those rounds arrive.
         for (i, r) in g.rounds.iter().skip(g.round).take(6).enumerate() {
             let n = round_needs(r);
@@ -110,7 +110,7 @@ impl Bot {
         let mut pool = [0.0f32; POOLS];
         // Stall cats keep bloons in everyone else's range for longer:
         // bloon-seconds of stall per second, which multiplies the crowd
-        // pools (Ceramics and Fish Blimps can't be stalled, so not the
+        // pools (Fish Blimps can't be stalled, so not the
         // heavy ones).
         let mut stall = 0.0f32;
         let mut sticky = 0.0f32;
@@ -127,7 +127,7 @@ impl Bot {
             }
         }
         let boost = 1.0 + (stall * 0.15).min(0.6);
-        // Thick And Creamy also slows Ceramics and Fish Blimps.
+        // Thick And Creamy also slows Fish Blimps.
         let heavy_boost = 1.0 + (sticky * 0.15).min(0.6);
         for c in cats {
             if c.kind == Kind::Village {
@@ -378,7 +378,7 @@ fn sim(kind: Kind, build: [u8; 3], stream: &str, count: u32, gap: f32) -> (f32, 
             }
         }
     }
-    g.rounds = vec![Round { number: 1, groups: vec![Group { items: parse_bloons(stream).unwrap(), count, gap_s: gap, delay_s: 0.0 }] }];
+    g.rounds = vec![Round { number: 1, groups: vec![Group { items: parse_bloons(stream).unwrap(), count, gap_s: gap, turn_s: gap, delay_s: 0.0 }] }];
     g.lives = 1 << 40;
     g.play_round();
     (g.cats[0].dealt as f32 / (count as f32 * gap), best.0.max(0.01))
@@ -393,7 +393,7 @@ fn measured(kind: Kind, build: [u8; 3]) -> (f32, f32) {
         if let Some(v) = m.borrow().get(&(kind.i(), build)) {
             return *v;
         }
-        let (crowd, cv) = sim(kind, build, "Yellow/Green/Blue/Indigo/Violet/Rainbow/Ceramic", 300, 0.1);
+        let (crowd, cv) = sim(kind, build, "Yellow/Green/Blue/Indigo/Violet/Rainbow", 300, 0.1);
         let (single, cv2) = sim(kind, build, "Red Fish Blimp", 3, 12.0);
         let v = (crowd / cv, single / cv2);
         m.borrow_mut().insert((kind.i(), build), v);
@@ -477,7 +477,7 @@ pub fn round_needs(r: &Round) -> [f32; POOLS] {
                         // a Black or White bloon blocks everything inside it
                         (true, false) if d.forbid.is_some() => bloons::layers(t),
                         (true, false) => 1,
-                        (true, true) if t >= bloons::CERAMIC => bloons::hits(t),
+                        (true, true) if t >= bloons::FISH => bloons::hits(t),
                         (true, true) => 0,
                     }
                 }) as f32;

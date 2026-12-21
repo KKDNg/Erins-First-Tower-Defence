@@ -16,21 +16,23 @@ BEST = "[{round:88,lives:2101,money:51234,setup:'EFTD2|87|3000|2101|0:9:3:2:0:1:
 def place(kinds, ups=0):
     """JS: place one of each kind on the first free spots, each upgraded `ups` times on path 1."""
     return f"""(()=>{{const G=EFTD.G, ids=[]; for(const k of {kinds}){{ let done=false;
-      for(let y=2;y<19&&!done;y++)for(let x=8;x<32&&!done;x++) if(G.can_place(k,x,y)){{ const id=G.place(k,x,y); for(let i=0;i<{ups};i++) G.upgrade(id,1); ids.push(id); done=true; }} }} return ids; }})()"""
+      for(let y=2;y<16&&!done;y++)for(let x=8;x<28&&!done;x++) if(G.can_place(k,x,y)){{ const id=G.place(k,x,y); for(let i=0;i<{ups};i++) G.upgrade(id,1); ids.push(id); done=true; }} }} return ids; }})()"""
 
 # name -> list of steps: ("js", code) runs code, ("wait", ms) waits
 SCENES = {
     "home": [("js", "localStorage.setItem('eftd-v2-save','EFTD2|6|800|2323|'); EFTD.act('home')")],
     "home-settings": [("js", "EFTD.act('home'); EFTD.act('settings')")],
     "best-runs": [("js", f"localStorage.setItem('eftd-v2-best', JSON.stringify({BEST})); EFTD.act('home'); EFTD.act('best')")],
-    "round-card": [("js", "EFTD.startGame('EFTD2|0|1000|2323|')")],
-    "round-card-fish": [("js", "EFTD.startGame('EFTD2|54|1000|2323|')")],
-    "shop-card": [("js", "EFTD.startGame('EFTD2|0|1000|2323|'); EFTD.act('shop', 0)")],
-    "cat-card": [("js", "EFTD.startGame('EFTD2|0|1000|2323|')"), ("js", f"EFTD.set({{selected: {place('[0]')}[0], roundCard: false}})")],
-    "upgrade-pending": [("js", "EFTD.startGame('EFTD2|0|1000|2323|')"), ("js", f"EFTD.set({{selected: {place('[0]')}[0], roundCard: false, pending: 1}})")],
+    "round-card": [("js", "EFTD.startGame('EFTD2|0|2323|2323|')")],
+    "round-card-fish": [("js", "EFTD.startGame('EFTD2|60|1000|2323|')")],
+    "shop-card": [("js", "EFTD.startGame('EFTD2|0|2323|2323|'); EFTD.act('shop', 0)")],
+    "cat-card": [("js", "EFTD.startGame('EFTD2|0|2323|2323|')"), ("js", f"EFTD.set({{selected: {place('[0]')}[0], roundCard: false}})")],
+    "upgrade-pending": [("js", "EFTD.startGame('EFTD2|0|2323|2323|')"), ("js", f"EFTD.set({{selected: {place('[0]')}[0], roundCard: false, pending: 1}})")],
     "village-card": [("js", "EFTD.startGame('EFTD2|10|5000|2323|')"), ("js", f"EFTD.set({{selected: {place('[8]')}[0], roundCard: false}})")],
     "playing": [("js", "EFTD.startGame('EFTD2|30|20000|2323|')"), ("js", place("[2,3,0,7,5]", 2)), ("js", "EFTD.act('play')"), ("wait", 6000)],
-    "settings-in-game": [("js", "EFTD.startGame('EFTD2|0|1000|2323|'); EFTD.act('settings')")],
+    "round-100": [("js", "EFTD.startGame('EFTD2|99|60000|2323|')")],
+    "props": [("js", "EFTD.startGame('EFTD2|99|60000|2323|')"), ("js", "EFTD.act('play')"), ("wait", 5000)],
+    "settings-in-game": [("js", "EFTD.startGame('EFTD2|0|2323|2323|'); EFTD.act('settings')")],
     "game-over": [("js", f"localStorage.setItem('eftd-v2-best', JSON.stringify({BEST})); EFTD.startGame('EFTD2|60|100|40|')"),
                   ("js", "EFTD.act('play'); EFTD.G.advance(400000)"), ("wait", 600)],
 }
@@ -47,7 +49,7 @@ async def main(out, names):
     os.makedirs(out, exist_ok=True)
     port = serve()
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+        b = await p.chromium.launch(executable_path=os.environ.get("CHROME") or None, args=["--no-sandbox"])
         errors = []
         for name in names:
             pg = await b.new_page(viewport={"width": 1140, "height": 660}, device_scale_factor=1.5)

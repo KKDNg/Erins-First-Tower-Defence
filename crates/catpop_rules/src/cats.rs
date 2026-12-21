@@ -220,7 +220,7 @@ pub const CRIPPLE: u64 = 1 << 28;
 pub const SEEKING: u64 = 1 << 29;
 pub const CLIPPERS: u64 = 1 << 30;
 pub const PURR_TRAINING: u64 = 1 << 31;
-/// Glue Cat path 3, tier 3 (Thick And Creamy): glue sticks to Ceramics and Fish Blimps too.
+/// Glue Cat path 3, tier 3 (Thick And Creamy): glue sticks to Fish Blimps too.
 pub const STICKY_BIG: u64 = 1 << 32;
 
 const SPECIALS: [(&str, u64); 33] = [
@@ -324,7 +324,7 @@ impl Eff {
             self.sp |= s;
         }
         // Thick And Creamy (Glue path 3, tier 3): besides its slow, the glue
-        // sticks to Ceramics and Fish Blimps too.
+        // sticks to Fish Blimps too.
         if (u.kind, u.path, u.tier) == (Kind::Glue, 3, 3) {
             self.sp |= STICKY_BIG;
         }

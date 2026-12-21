@@ -1,23 +1,22 @@
 # Exported from the Bloons tab of the design sheet: speed in cells per second, and Hits To Pop (a Fish Blimp's HP).
 bloon,speed,hits
-Red,4.0,1
-Orange,4.5,1
-Yellow,5.0,1
-Green,5.5,1
-Blue,6.0,1
-Indigo,6.5,1
-Violet,7.0,1
-Black,7.5,1
-White,7.5,1
-Rainbow,8.0,1
-Ceramic,6.0,10
-Red Fish Blimp,2.0,50
-Orange Fish Blimp,2.25,100
-Yellow Fish Blimp,2.5,150
-Green Fish Blimp,2.75,200
-Blue Fish Blimp,3.0,250
-Indigo Fish Blimp,3.25,300
-Violet Fish Blimp,3.5,350
-Black Fish Blimp,3.75,400
-White Fish Blimp,3.75,400
-Rainbow Fish Blimp,4.0,500
+Red,2.5,1
+Orange,3,1
+Yellow,3.5,1
+Green,4,1
+Blue,4.5,1
+Indigo,5,1
+Violet,5.5,1
+Black,6,1
+White,6,1
+Rainbow,6.5,6
+Red Fish Blimp,2.5,500
+Orange Fish Blimp,2.25,500
+Yellow Fish Blimp,2,500
+Green Fish Blimp,1.75,500
+Blue Fish Blimp,1.5,500
+Indigo Fish Blimp,1.25,500
+Violet Fish Blimp,1,500
+Black Fish Blimp,0.75,500
+White Fish Blimp,0.75,500
+Rainbow Fish Blimp,0.5,500

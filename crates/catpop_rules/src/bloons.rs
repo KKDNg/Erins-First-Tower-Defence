@@ -1,19 +1,18 @@
 //! Bloon tiers from the Bloons tab, in ascending order of layers:
-//! Red .. White (0-8), Rainbow (9), Ceramic (10), then the ten Fish
-//! Blimps Red .. Rainbow (11-20).
+//! Red .. White (0-8), Rainbow (9), then the ten Fish Blimps
+//! Red .. Rainbow (10-19).
 
-pub const N: usize = 21;
+pub const N: usize = 20;
 pub const BLACK: usize = 7;
 pub const WHITE: usize = 8;
 pub const VIOLET: usize = 6;
 pub const RAINBOW: usize = 9;
-pub const CERAMIC: usize = 10;
-pub const FISH: usize = 11;
-pub const BLACK_FISH: usize = 18;
-pub const WHITE_FISH: usize = 19;
+pub const FISH: usize = 10;
+pub const BLACK_FISH: usize = 17;
+pub const WHITE_FISH: usize = 18;
 
 pub const NAMES: [&str; N] = [
-    "Red", "Orange", "Yellow", "Green", "Blue", "Indigo", "Violet", "Black", "White", "Rainbow", "Ceramic",
+    "Red", "Orange", "Yellow", "Green", "Blue", "Indigo", "Violet", "Black", "White", "Rainbow",
     "Red Fish Blimp", "Orange Fish Blimp", "Yellow Fish Blimp", "Green Fish Blimp", "Blue Fish Blimp",
     "Indigo Fish Blimp", "Violet Fish Blimp", "Black Fish Blimp", "White Fish Blimp", "Rainbow Fish Blimp",
 ];
@@ -50,7 +49,7 @@ pub fn is_fish(t: usize) -> bool {
 const BLOONS_CSV: &str = include_str!("../../../data/v2/bloons.csv");
 
 /// One row of data/v2/bloons.csv: speed (Bloons tab) and hits to pop
-/// (Hits To Pop in the Bloons tab: 1, a Ceramic's clay shell, a Fish Blimp's HP).
+/// (Hits To Pop in the Bloons tab: 1, a Fish Blimp's HP).
 fn table() -> &'static [(f32, u32); N] {
     static T: std::sync::OnceLock<[(f32, u32); N]> = std::sync::OnceLock::new();
     T.get_or_init(|| {
@@ -78,12 +77,11 @@ pub fn hits(t: usize) -> u32 {
 /// What it pops into. The first child carries on as the same bloon.
 pub fn children(t: usize) -> &'static [usize] {
     const C: [&[usize]; N] = [
-        &[], &[0], &[1], &[2], &[3], &[4], &[5], &[6, 6], &[6, 6],
-        &[6, 5, 4, 3, 2, 1, 0],
-        &[9; 5],
-        &[10; 5],
-        &[11], &[12], &[13], &[14], &[15], &[16], &[17, 17], &[17, 17],
-        &[17, 16, 15, 14, 13, 12, 11],
+        &[], &[0], &[1], &[2], &[3], &[4], &[5], &[6], &[6],
+        &[8, 7, 6, 5, 4, 3, 2, 1, 0],
+        &[9; 10],
+        &[10], &[11], &[12], &[13], &[14], &[15], &[16], &[16],
+        &[18, 17, 16, 15, 14, 13, 12, 11, 10],
     ];
     C[t]
 }
@@ -98,9 +96,10 @@ pub fn layers(t: usize) -> u32 {
     hits(t) + children(t).iter().map(|&c| layers(c)).sum::<u32>()
 }
 
-/// Money for clearing it: $1 a layer, shell hits included.
+/// Money for clearing it: $1 a layer, but a Fish Blimp's shell is only $1.
 pub fn cash(t: usize) -> u32 {
-    layers(t)
+    let shell = if is_fish(t) { 1 } else { hits(t) };
+    shell + children(t).iter().map(|&c| cash(c)).sum::<u32>()
 }
 
 /// A Regrow bloon grows back one tier at a time, up to where it started,
@@ -110,13 +109,12 @@ pub fn grows_into(t: usize) -> Option<usize> {
 }
 
 /// Black (and the Black Fish Blimp) shrug off Magical; White (and its
-/// Fish Blimp) shrug off Physical; Ceramics and Fish Blimps can't be
-/// frozen or glued.
+/// Fish Blimp) shrug off Physical; Fish Blimps can't be frozen or glued.
 pub fn immune(t: usize, d: Dmg) -> bool {
     match d {
         Dmg::Magical => t == BLACK || t == BLACK_FISH,
         Dmg::Physical => t == WHITE || t == WHITE_FISH,
-        Dmg::Stall => t >= CERAMIC,
+        Dmg::Stall => t >= FISH,
         Dmg::Purrfect => false,
         Dmg::Support => true,
     }
@@ -127,16 +125,13 @@ mod tests {
     use super::*;
     #[test]
     fn matches_the_bloons_tab() {
-        assert_eq!(layers(7), 15);
-        assert_eq!(layers(8), 15);
-        assert_eq!(layers(RAINBOW), 29);
-        assert_eq!(layers(CERAMIC), 155);
-        assert_eq!(layers(FISH), 825);
-        assert_eq!(layers(FISH + 6), 2175);
-        assert_eq!(layers(FISH + 7), 4750);
-        assert_eq!(layers(FISH + 9), 10125);
+        for (t, rbe) in [(0, 1), (6, 7), (BLACK, 8), (WHITE, 8), (RAINBOW, 50), (FISH, 1000), (FISH + 1, 1500),
+            (BLACK_FISH, 4500), (WHITE_FISH, 4500), (N - 1, 27000)] {
+            assert_eq!(layers(t), rbe, "{}", NAMES[t]);
+        }
+        assert_eq!(cash(FISH), 501);
         assert_eq!(grows_into(VIOLET), None);
-        assert!((speed(N - 1) - 4.0).abs() < 1e-5);
-        assert!((speed(FISH) - 2.0).abs() < 1e-5);
+        assert!((speed(N - 1) - 0.5).abs() < 1e-5);
+        assert!((speed(0) - 2.5).abs() < 1e-5);
     }
 }
