@@ -127,254 +127,259 @@ round,group,bloon,count,gap_s,turn_s,delay_s
 49,2,Red/Orange/Yellow/Green/Blue/Indigo/Violet,280,0.04,0.04,4.2
 49,3,Rainbow,43,0.35,0.35,4.2
 49,4,Red,1,0.00,0.00,4.2
-50,1,Red Fish Blimp,3,6.00,6.00,0.0
-50,2,Rainbow,10,0.78,0.78,1.4
-50,3,White,5,0.49,0.49,1.4
-51,1,Black/White,76,0.06,0.13,0.0
-51,2,Rainbow,28,0.39,0.39,1.6
-51,3,White,2,1.13,1.13,1.6
-51,4,Indigo,1,0.00,0.00,1.6
-52,1,Red Fish Blimp,1,0.00,0.00,0.0
-52,2,Rainbow,34,0.16,0.16,2.4
-52,3,Black/White,93,0.04,0.04,2.4
-52,4,Yellow,1,0.00,0.00,2.4
-53,1,Red Fish Blimp,1,0.00,0.00,0.0
-53,2,Rainbow,24,0.36,0.36,8.8
-53,3,White,6,0.33,0.33,8.8
-54,1,Lightning Red,12,1.20,1.20,0.0
-54,2,Rainbow,97,0.10,0.10,3.0
-54,3,White,1,0.00,0.00,3.0
-54,4,Orange,1,0.00,0.00,3.0
-55,1,Rainbow,21,0.33,0.33,0.0
-55,2,Orange Fish Blimp,2,6.00,6.00,0.7
-55,3,Rainbow,24,0.31,0.31,0.7
-55,4,White,5,0.32,0.32,0.7
-55,5,Indigo,1,0.00,0.00,0.7
-56,1,Rainbow,20,0.25,0.25,0.0
-56,2,Red Fish Blimp,1,0.00,0.00,1.6
-56,3,Black/White,62,0.04,0.07,1.6
-57,1,Red Fish Blimp,2,6.00,6.00,0.0
-57,2,Orange Fish Blimp,1,0.00,0.00,2.3
-57,3,Rainbow,16,0.27,0.27,2.3
-57,4,White,5,0.22,0.22,2.3
-57,5,Green,1,0.00,0.00,2.3
-58,1,Rainbow,35,0.18,0.18,0.0
-58,2,Red Fish Blimp,2,6.00,6.00,5.5
-58,3,Orange Fish Blimp,1,0.00,0.00,5.5
-58,4,Black/White,66,0.04,0.06,5.5
-58,5,Orange,1,0.00,0.00,5.5
-59,1,Black/White,60,0.04,0.04,0.0
-59,2,Rainbow,30,0.14,0.14,3.3
-59,3,Red Fish Blimp,2,4.71,4.71,3.3
-59,4,Violet/Rainbow,10,0.12,0.28,3.3
-59,5,Blue,1,0.00,0.00,3.3
-60,1,Yellow Fish Blimp,1,0.00,0.00,0.0
-60,2,Rainbow,23,0.13,0.13,0.5
-60,3,White,1,0.00,0.00,0.5
-60,4,Indigo,1,0.00,0.00,0.5
-61,1,Fortified Red Fish Blimp,1,0.00,0.00,0.0
-62,1,Camo Red Fish Blimp,2,6.00,6.00,0.0
-62,2,Orange Fish Blimp,2,6.00,6.00,4.2
-62,3,Rainbow,64,0.17,0.17,4.2
-62,4,White,5,0.30,0.30,4.2
-62,5,Violet,1,0.00,0.00,4.2
-63,1,Yellow Fish Blimp,3,3.49,3.49,0.0
-63,2,Orange Fish Blimp,3,3.03,3.03,4.2
-63,3,Red Fish Blimp,3,2.47,2.47,4.2
-63,4,Rainbow,18,0.16,0.16,4.2
-63,5,White,1,0.00,0.00,4.2
-63,6,Blue,1,0.00,0.00,4.2
-64,1,Red Fish Blimp,2,2.43,2.43,0.0
-64,2,Orange Fish Blimp,2,2.97,2.97,0.5
-64,3,Rainbow,25,0.08,0.08,0.5
-64,4,White,1,0.00,0.00,0.5
-64,5,Indigo,1,0.00,0.00,0.5
-65,1,Green Fish Blimp,6,6.00,6.00,0.0
-65,2,Rainbow,39,0.29,0.29,2.0
-65,3,Red Fish Blimp,2,6.00,6.00,2.0
-65,4,White,2,1.00,1.00,2.0
-66,1,Regrow Yellow Fish Blimp,2,6.00,6.00,0.0
-66,2,Red Fish Blimp,2,5.27,5.27,1.1
-66,3,Rainbow,29,0.16,0.16,1.1
-66,4,White,5,0.19,0.19,1.1
-66,5,Indigo,1,0.00,0.00,1.1
-67,1,Yellow Fish Blimp,1,0.00,0.00,0.0
-67,2,Green Fish Blimp,1,0.00,0.00,1.8
-67,3,Red Fish Blimp,1,0.00,0.00,1.8
-67,4,Rainbow,18,0.19,0.19,1.8
-67,5,White,1,0.00,0.00,1.8
-67,6,Orange,1,0.00,0.00,1.8
-68,1,Orange Fish Blimp,2,1.76,1.76,0.0
-68,2,Red Fish Blimp,2,1.44,1.44,1.1
-68,3,Rainbow,12,0.07,0.07,1.1
-68,4,White,3,0.08,0.08,1.1
-68,5,Green,1,0.00,0.00,1.1
-69,1,Green Fish Blimp,1,0.00,0.00,0.0
-69,2,Yellow Fish Blimp,1,0.00,0.00,2.1
-69,3,Orange Fish Blimp,1,0.00,0.00,2.1
-69,4,Rainbow,13,0.40,0.40,2.1
-69,5,White,3,0.47,0.47,2.1
-69,6,Indigo,1,0.00,0.00,2.1
-70,1,Blue Fish Blimp,3,6.00,6.00,0.0
-70,2,Yellow Fish Blimp,1,0.00,0.00,1.0
-70,3,Rainbow,43,0.21,0.21,1.0
-70,4,White,4,0.36,0.36,1.0
-70,5,Orange,1,0.00,0.00,1.0
-71,1,Green Fish Blimp,2,5.12,5.12,0.0
-71,2,Yellow Fish Blimp,1,0.00,0.00,0.7
-71,3,Red Fish Blimp,2,3.24,3.24,0.7
-71,4,Rainbow,5,0.29,0.29,0.7
-71,5,White,3,0.18,0.18,0.7
-71,6,Indigo,1,0.00,0.00,0.7
-72,1,Blue Fish Blimp,1,0.00,0.00,0.0
-72,2,Green Fish Blimp,2,5.16,5.16,1.5
-72,3,Yellow Fish Blimp,1,0.00,0.00,1.5
-72,4,Rainbow,5,0.29,0.29,1.5
-72,5,White,3,0.18,0.18,1.5
-72,6,Indigo,1,0.00,0.00,1.5
-73,1,Blue Fish Blimp,2,5.18,5.18,0.0
-73,2,Green Fish Blimp,1,0.00,0.00,3.4
-73,3,Yellow Fish Blimp,1,0.00,0.00,3.4
-73,4,Rainbow,15,0.13,0.13,3.4
-73,5,Indigo,1,0.00,0.00,3.4
-74,1,Fortified Yellow Fish Blimp,1,0.00,0.00,0.0
-74,2,Green Fish Blimp,1,0.00,0.00,4.0
-74,3,Rainbow,51,0.22,0.22,4.0
-74,4,Green,1,0.00,0.00,4.0
-75,1,Indigo Fish Blimp,4,2.79,2.79,0.0
-75,2,Blue Fish Blimp,2,5.47,5.47,0.6
-75,3,Green Fish Blimp,2,5.00,5.00,0.6
-75,4,Rainbow,8,0.20,0.20,0.6
-75,5,Orange,1,0.00,0.00,0.6
-76,1,Green Fish Blimp,1,0.00,0.00,0.0
-76,2,Yellow Fish Blimp,1,0.00,0.00,0.5
-76,3,Red Fish Blimp,1,0.00,0.00,0.5
-76,4,Rainbow,14,0.08,0.08,0.5
-76,5,White,5,0.06,0.06,0.5
-77,1,Lightning Blue Fish Blimp,3,6.00,6.00,0.0
-77,2,Indigo Fish Blimp,2,6.00,6.00,4.1
-77,3,Green Fish Blimp,2,6.00,6.00,4.1
-77,4,Rainbow,31,0.17,0.17,4.1
-77,5,White,5,0.20,0.20,4.1
-77,6,Indigo,1,0.00,0.00,4.1
-78,1,Indigo Fish Blimp,4,4.05,4.05,0.0
-78,2,Blue Fish Blimp,3,4.87,4.87,7.5
-78,3,Red Fish Blimp,3,2.81,2.81,7.5
-78,4,Rainbow,7,0.32,0.32,7.5
-78,5,White,4,0.19,0.19,7.5
-79,1,Indigo Fish Blimp,5,3.59,3.59,0.0
-79,2,Blue Fish Blimp,5,3.33,3.33,3.8
-79,3,Green Fish Blimp,4,3.62,3.62,3.8
-79,4,Rainbow,66,0.10,0.10,3.8
-79,5,Green,1,0.00,0.00,3.8
-80,1,Violet Fish Blimp,2,2.55,2.55,0.0
-80,2,Indigo Fish Blimp,1,0.00,0.00,0.5
-80,3,Blue Fish Blimp,1,0.00,0.00,0.5
-80,4,Rainbow,43,0.04,0.04,0.5
-80,5,Indigo,1,0.00,0.00,0.5
-81,1,Camo Violet Fish Blimp,4,2.01,2.01,0.0
-81,2,Indigo Fish Blimp,4,1.88,1.88,1.1
-81,3,Blue Fish Blimp,3,2.26,2.26,1.1
-81,4,Yellow Fish Blimp,2,3.02,3.02,1.1
-81,5,Rainbow,30,0.06,0.06,1.1
-81,6,Indigo,1,0.00,0.00,1.1
-82,1,Violet Fish Blimp,6,1.61,1.61,0.0
-82,2,Indigo Fish Blimp,4,2.05,2.05,2.5
-82,3,Blue Fish Blimp,3,2.46,2.46,2.5
-82,4,Rainbow,106,0.04,0.04,2.5
-82,5,White,2,0.21,0.21,2.5
-82,6,Green,1,0.00,0.00,2.5
-83,1,Regrow Violet Fish Blimp,2,6.00,6.00,0.0
-83,2,Indigo Fish Blimp,2,6.00,6.00,6.0
-83,3,Green Fish Blimp,3,4.09,4.09,6.0
-83,4,Rainbow,51,0.10,0.10,6.0
-83,5,White,3,0.23,0.23,6.0
-83,6,Indigo,1,0.00,0.00,6.0
-84,1,Violet Fish Blimp,6,1.45,1.45,0.0
-84,2,Indigo Fish Blimp,4,1.84,1.84,1.0
-84,3,Blue Fish Blimp,4,1.71,1.71,1.0
-84,4,Rainbow,29,0.06,0.06,1.0
-84,5,White,3,0.11,0.11,1.0
-84,6,Indigo,1,0.00,0.00,1.0
-85,1,Black Fish Blimp,4,1.37,1.37,0.0
-85,2,Violet Fish Blimp,2,2.74,2.74,0.5
-85,3,Rainbow,94,0.04,0.04,0.5
-85,4,Green,1,0.00,0.00,0.5
-86,1,Black Fish Blimp,3,3.08,3.08,0.0
-86,2,Violet Fish Blimp,2,4.73,4.73,1.0
-86,3,Indigo Fish Blimp,1,0.00,0.00,1.0
-86,4,Rainbow,40,0.06,0.06,1.0
-86,5,White,5,0.08,0.08,1.0
-87,1,Fortified Black Fish Blimp,1,0.00,0.00,0.0
-87,2,Violet Fish Blimp,5,0.60,0.60,0.9
-87,3,Indigo Fish Blimp,5,0.60,0.60,0.9
-87,4,Rainbow,200,0.04,0.04,0.9
-87,5,White,1,0.00,0.00,0.9
-88,1,Black Fish Blimp,7,0.60,0.60,0.0
-88,2,Violet Fish Blimp,4,0.64,0.64,2.4
-88,3,Blue Fish Blimp,4,0.60,0.60,2.4
-88,4,Rainbow,82,0.04,0.04,2.4
-89,1,Black Fish Blimp,6,1.04,1.04,0.0
-89,2,Violet Fish Blimp,5,1.12,1.12,1.0
-89,3,Indigo Fish Blimp,4,1.25,1.25,1.0
-89,4,Rainbow,67,0.04,0.04,1.0
-89,5,White,4,0.06,0.06,1.0
-89,6,Orange,1,0.00,0.00,1.0
-90,1,White Fish Blimp,1,0.00,0.00,0.0
-91,1,White Fish Blimp,6,1.52,1.52,0.0
-91,2,Black Fish Blimp,5,1.73,1.73,1.2
-91,3,Violet Fish Blimp,4,1.95,1.95,1.2
-91,4,Rainbow,113,0.04,0.04,1.2
-91,5,White,1,0.00,0.00,1.2
-91,6,Orange,1,0.00,0.00,1.2
-92,1,White Fish Blimp,7,0.93,0.93,0.0
-92,2,Black Fish Blimp,7,0.93,0.93,2.5
-92,3,Violet Fish Blimp,7,0.87,0.87,2.5
-92,4,Indigo Fish Blimp,7,0.82,0.82,2.5
-92,5,Rainbow,38,0.04,0.04,2.5
-92,6,White,1,0.00,0.00,2.5
-93,1,White Fish Blimp,5,0.75,0.75,0.0
-93,2,Black Fish Blimp,4,0.89,0.89,2.0
-93,3,Violet Fish Blimp,3,1.09,1.09,2.0
-93,4,Rainbow,208,0.04,0.04,2.0
-93,5,White,4,0.04,0.04,2.0
-93,6,Green,1,0.00,0.00,2.0
-94,1,White Fish Blimp,11,0.60,0.60,0.0
-94,2,Black Fish Blimp,11,0.60,0.60,0.5
-94,3,Violet Fish Blimp,10,0.60,0.60,0.5
-94,4,Indigo Fish Blimp,11,0.60,0.60,0.5
-94,5,Rainbow,12,0.04,0.04,0.5
-94,6,White,1,0.00,0.00,0.5
-94,7,Green,1,0.00,0.00,0.5
-95,1,Rainbow Fish Blimp,2,6.00,6.00,0.0
-95,2,Black Fish Blimp,3,5.17,5.17,1.0
-95,3,White Fish Blimp,2,6.00,6.00,1.0
-95,4,Rainbow,87,0.07,0.07,1.0
-95,5,White,1,0.00,0.00,1.0
-95,6,Orange,1,0.00,0.00,1.0
-96,1,Rainbow Fish Blimp,6,2.36,2.36,0.0
-96,2,White Fish Blimp,8,0.79,0.79,1.6
-96,3,Black Fish Blimp,6,0.96,0.96,1.6
-96,4,Rainbow,279,0.04,0.04,1.6
-96,5,Orange,1,0.00,0.00,1.6
-97,1,Violet Fish Blimp,7,0.60,0.60,0.0
-97,2,White Fish Blimp,4,0.60,0.60,0.6
-97,3,Black Fish Blimp,4,0.60,0.60,0.6
-97,4,Rainbow,119,0.04,0.04,0.6
-97,5,White,4,0.04,0.04,0.6
-97,6,Orange,1,0.00,0.00,0.6
-98,1,Rainbow Fish Blimp,9,0.92,0.92,0.0
-98,2,White Fish Blimp,8,0.60,0.60,3.0
-98,3,Black Fish Blimp,8,0.60,0.60,3.0
-98,4,Violet Fish Blimp,3,0.82,0.82,3.0
-98,5,Rainbow,9,0.04,0.04,3.0
-98,6,Indigo,1,0.00,0.00,3.0
-99,1,Black Fish Blimp,3,1.12,1.12,0.0
-99,2,White Fish Blimp,3,1.12,1.12,0.6
-99,3,Violet Fish Blimp,3,1.05,1.05,0.6
-99,4,Indigo Fish Blimp,2,1.61,1.61,0.6
-99,5,Rainbow,28,0.04,0.04,0.6
-99,6,White,3,0.05,0.05,0.6
-100,1,Camo Regrow Lightning Fortified Rainbow Fish Blimp,1,0.00,0.00,0.0
-100,2,Rainbow Fish Blimp,1,0.00,0.00,0.8
-100,3,Rainbow,44,0.04,0.04,0.8
+50,1,Red Fish Blimp,69,0.25,0.25,0.0
+50,2,Rainbow,230,0.03,0.03,1.4
+50,3,White,115,0.02,0.02,1.4
+51,1,Black/White,1748,0.02,0.02,0.0
+51,2,Rainbow,644,0.02,0.02,1.6
+51,3,White,46,0.03,0.03,1.6
+51,4,Indigo,23,0.03,0.03,1.6
+52,1,Red Fish Blimp,23,0.20,0.20,0.0
+52,2,Rainbow,782,0.02,0.02,2.4
+52,3,Black/White,2139,0.02,0.02,2.4
+52,4,Yellow,23,0.02,0.02,2.4
+53,1,Red Fish Blimp,23,0.34,0.34,0.0
+53,2,Rainbow,552,0.02,0.02,8.8
+53,3,White,138,0.02,0.02,8.8
+54,1,Lightning Red,276,0.12,0.12,0.0
+54,2,Rainbow,2231,0.02,0.02,3.0
+54,3,White,23,0.02,0.02,3.0
+54,4,Orange,23,0.02,0.02,3.0
+55,1,Rainbow,483,0.02,0.02,0.0
+55,2,Orange Fish Blimp,46,0.25,0.25,0.7
+55,3,Rainbow,552,0.02,0.02,0.7
+55,4,White,115,0.02,0.02,0.7
+55,5,Indigo,23,0.02,0.02,0.7
+56,1,Rainbow,460,0.02,0.02,0.0
+56,2,Red Fish Blimp,23,0.22,0.22,1.6
+56,3,Black/White,1426,0.02,0.02,1.6
+57,1,Red Fish Blimp,46,0.20,0.20,0.0
+57,2,Orange Fish Blimp,23,0.25,0.25,2.3
+57,3,Rainbow,368,0.02,0.02,2.3
+57,4,White,115,0.02,0.02,2.3
+57,5,Green,23,0.02,0.02,2.3
+58,1,Rainbow,805,0.02,0.02,0.0
+58,2,Red Fish Blimp,46,0.20,0.20,5.5
+58,3,Orange Fish Blimp,23,0.26,0.26,5.5
+58,4,Black/White,1518,0.02,0.02,5.5
+58,5,Orange,23,0.02,0.02,5.5
+59,1,Black/White,1380,0.02,0.02,0.0
+59,2,Rainbow,690,0.02,0.02,3.3
+59,3,Red Fish Blimp,46,0.20,0.20,3.3
+59,4,Violet/Rainbow,230,0.02,0.02,3.3
+59,5,Blue,23,0.02,0.02,3.3
+60,1,Yellow Fish Blimp,23,0.20,0.20,0.0
+60,2,Rainbow,529,0.02,0.02,0.5
+60,3,White,23,0.02,0.02,0.5
+60,4,Indigo,23,0.02,0.02,0.5
+61,1,Fortified Red Fish Blimp,12,1.19,1.19,0.0
+61,2,Rainbow,123,0.02,0.02,2.0
+61,3,White,5,0.05,0.05,2.0
+62,1,Camo Red Fish Blimp,46,0.20,0.20,0.0
+62,2,Orange Fish Blimp,46,0.23,0.23,4.2
+62,3,Rainbow,1472,0.02,0.02,4.2
+62,4,White,115,0.02,0.02,4.2
+62,5,Violet,23,0.02,0.02,4.2
+63,1,Yellow Fish Blimp,69,0.20,0.20,0.0
+63,2,Orange Fish Blimp,69,0.20,0.20,4.2
+63,3,Red Fish Blimp,69,0.20,0.20,4.2
+63,4,Rainbow,414,0.02,0.02,4.2
+63,5,White,23,0.02,0.02,4.2
+63,6,Blue,23,0.02,0.02,4.2
+64,1,Red Fish Blimp,46,0.20,0.20,0.0
+64,2,Orange Fish Blimp,46,0.20,0.20,0.5
+64,3,Rainbow,575,0.02,0.02,0.5
+64,4,White,23,0.02,0.02,0.5
+64,5,Indigo,23,0.02,0.02,0.5
+65,1,Green Fish Blimp,138,0.22,0.22,0.0
+65,2,Rainbow,897,0.02,0.02,2.0
+65,3,Red Fish Blimp,46,0.25,0.25,2.0
+65,4,White,46,0.02,0.02,2.0
+66,1,Regrow Yellow Fish Blimp,46,0.20,0.20,0.0
+66,2,Red Fish Blimp,46,0.20,0.20,1.1
+66,3,Rainbow,667,0.02,0.02,1.1
+66,4,White,115,0.02,0.02,1.1
+66,5,Indigo,23,0.02,0.02,1.1
+67,1,Yellow Fish Blimp,23,0.22,0.22,0.0
+67,2,Green Fish Blimp,23,0.24,0.24,1.8
+67,3,Red Fish Blimp,23,0.20,0.20,1.8
+67,4,Rainbow,414,0.02,0.02,1.8
+67,5,White,23,0.02,0.02,1.8
+67,6,Orange,23,0.02,0.02,1.8
+68,1,Orange Fish Blimp,46,0.20,0.20,0.0
+68,2,Red Fish Blimp,46,0.20,0.20,1.1
+68,3,Rainbow,276,0.02,0.02,1.1
+68,4,White,69,0.02,0.02,1.1
+68,5,Green,23,0.02,0.02,1.1
+69,1,Green Fish Blimp,23,0.43,0.43,0.0
+69,2,Yellow Fish Blimp,23,0.39,0.39,2.1
+69,3,Orange Fish Blimp,23,0.33,0.33,2.1
+69,4,Rainbow,299,0.02,0.02,2.1
+69,5,White,69,0.02,0.02,2.1
+69,6,Indigo,23,0.02,0.02,2.1
+70,1,Blue Fish Blimp,69,0.27,0.27,0.0
+70,2,Yellow Fish Blimp,23,0.39,0.39,1.0
+70,3,Rainbow,989,0.02,0.02,1.0
+70,4,White,92,0.02,0.02,1.0
+70,5,Orange,23,0.02,0.02,1.0
+71,1,Green Fish Blimp,46,0.20,0.20,0.0
+71,2,Yellow Fish Blimp,23,0.20,0.20,0.7
+71,3,Red Fish Blimp,46,0.20,0.20,0.7
+71,4,Rainbow,115,0.02,0.02,0.7
+71,5,White,69,0.02,0.02,0.7
+71,6,Indigo,23,0.02,0.02,0.7
+72,1,Blue Fish Blimp,23,0.20,0.20,0.0
+72,2,Green Fish Blimp,46,0.20,0.20,1.5
+72,3,Yellow Fish Blimp,23,0.20,0.20,1.5
+72,4,Rainbow,115,0.02,0.02,1.5
+72,5,White,69,0.02,0.02,1.5
+72,6,Indigo,23,0.02,0.02,1.5
+73,1,Blue Fish Blimp,46,0.20,0.20,0.0
+73,2,Green Fish Blimp,23,0.20,0.20,3.4
+73,3,Yellow Fish Blimp,23,0.20,0.20,3.4
+73,4,Rainbow,345,0.02,0.02,3.4
+73,5,Indigo,23,0.02,0.02,3.4
+74,1,Fortified Yellow Fish Blimp,23,1.15,1.15,0.0
+74,2,Green Fish Blimp,23,0.50,0.50,4.0
+74,3,Rainbow,1173,0.02,0.02,4.0
+74,4,Green,23,0.02,0.02,4.0
+75,1,Indigo Fish Blimp,92,0.20,0.20,0.0
+75,2,Blue Fish Blimp,46,0.20,0.20,0.6
+75,3,Green Fish Blimp,46,0.20,0.20,0.6
+75,4,Rainbow,184,0.02,0.02,0.6
+75,5,Orange,23,0.02,0.02,0.6
+76,1,Green Fish Blimp,23,0.20,0.20,0.0
+76,2,Yellow Fish Blimp,23,0.20,0.20,0.5
+76,3,Red Fish Blimp,23,0.20,0.20,0.5
+76,4,Rainbow,322,0.02,0.02,0.5
+76,5,White,115,0.02,0.02,0.5
+77,1,Lightning Blue Fish Blimp,69,0.20,0.20,0.0
+77,2,Indigo Fish Blimp,46,0.24,0.24,4.1
+77,3,Green Fish Blimp,46,0.20,0.20,4.1
+77,4,Rainbow,713,0.02,0.02,4.1
+77,5,White,115,0.02,0.02,4.1
+77,6,Indigo,23,0.02,0.02,4.1
+78,1,Indigo Fish Blimp,92,0.20,0.20,0.0
+78,2,Blue Fish Blimp,69,0.20,0.20,7.5
+78,3,Red Fish Blimp,69,0.20,0.20,7.5
+78,4,Rainbow,161,0.02,0.02,7.5
+78,5,White,92,0.02,0.02,7.5
+79,1,Indigo Fish Blimp,115,0.20,0.20,0.0
+79,2,Blue Fish Blimp,115,0.20,0.20,3.8
+79,3,Green Fish Blimp,92,0.20,0.20,3.8
+79,4,Rainbow,1518,0.02,0.02,3.8
+79,5,Green,23,0.02,0.02,3.8
+80,1,Violet Fish Blimp,46,0.20,0.20,0.0
+80,2,Indigo Fish Blimp,23,0.20,0.20,0.5
+80,3,Blue Fish Blimp,23,0.20,0.20,0.5
+80,4,Rainbow,989,0.02,0.02,0.5
+80,5,Indigo,23,0.02,0.02,0.5
+81,1,Camo Violet Fish Blimp,92,0.20,0.20,0.0
+81,2,Indigo Fish Blimp,92,0.20,0.20,1.1
+81,3,Blue Fish Blimp,69,0.20,0.20,1.1
+81,4,Yellow Fish Blimp,46,0.20,0.20,1.1
+81,5,Rainbow,690,0.02,0.02,1.1
+81,6,Indigo,23,0.02,0.02,1.1
+82,1,Violet Fish Blimp,138,0.20,0.20,0.0
+82,2,Indigo Fish Blimp,92,0.20,0.20,2.5
+82,3,Blue Fish Blimp,69,0.20,0.20,2.5
+82,4,Rainbow,2438,0.02,0.02,2.5
+82,5,White,46,0.02,0.02,2.5
+82,6,Green,23,0.02,0.02,2.5
+83,1,Regrow Violet Fish Blimp,46,0.20,0.20,0.0
+83,2,Indigo Fish Blimp,46,0.20,0.20,6.0
+83,3,Green Fish Blimp,69,0.20,0.20,6.0
+83,4,Rainbow,1173,0.02,0.02,6.0
+83,5,White,69,0.02,0.02,6.0
+83,6,Indigo,23,0.02,0.02,6.0
+84,1,Violet Fish Blimp,138,0.20,0.20,0.0
+84,2,Indigo Fish Blimp,92,0.20,0.20,1.0
+84,3,Blue Fish Blimp,92,0.20,0.20,1.0
+84,4,Rainbow,667,0.02,0.02,1.0
+84,5,White,69,0.02,0.02,1.0
+84,6,Indigo,23,0.02,0.02,1.0
+85,1,Black Fish Blimp,92,0.20,0.20,0.0
+85,2,Violet Fish Blimp,46,0.20,0.20,0.5
+85,3,Rainbow,2162,0.02,0.02,0.5
+85,4,Green,23,0.02,0.02,0.5
+86,1,Black Fish Blimp,69,0.20,0.20,0.0
+86,2,Violet Fish Blimp,46,0.20,0.20,1.0
+86,3,Indigo Fish Blimp,23,0.20,0.20,1.0
+86,4,Rainbow,920,0.02,0.02,1.0
+86,5,White,115,0.02,0.02,1.0
+87,1,Fortified Black Fish Blimp,23,0.20,0.20,0.0
+87,2,Violet Fish Blimp,115,0.20,0.20,0.9
+87,3,Indigo Fish Blimp,115,0.20,0.20,0.9
+87,4,Rainbow,4600,0.02,0.02,0.9
+87,5,White,23,0.02,0.02,0.9
+88,1,Black Fish Blimp,161,0.20,0.20,0.0
+88,2,Violet Fish Blimp,92,0.20,0.20,2.4
+88,3,Blue Fish Blimp,92,0.20,0.20,2.4
+88,4,Rainbow,1886,0.02,0.02,2.4
+89,1,Black Fish Blimp,138,0.20,0.20,0.0
+89,2,Violet Fish Blimp,115,0.20,0.20,1.0
+89,3,Indigo Fish Blimp,92,0.20,0.20,1.0
+89,4,Rainbow,1541,0.02,0.02,1.0
+89,5,White,92,0.02,0.02,1.0
+89,6,Orange,23,0.02,0.02,1.0
+90,1,White Fish Blimp,14,0.74,0.74,0.0
+90,2,Rainbow,7,0.12,0.12,0.5
+90,3,White,4,0.07,0.07,0.5
+90,4,Indigo,1,0.00,0.00,0.5
+91,1,White Fish Blimp,138,0.20,0.20,0.0
+91,2,Black Fish Blimp,115,0.20,0.20,1.2
+91,3,Violet Fish Blimp,92,0.20,0.20,1.2
+91,4,Rainbow,2599,0.02,0.02,1.2
+91,5,White,23,0.02,0.02,1.2
+91,6,Orange,23,0.02,0.02,1.2
+92,1,White Fish Blimp,161,0.20,0.20,0.0
+92,2,Black Fish Blimp,161,0.20,0.20,2.5
+92,3,Violet Fish Blimp,161,0.20,0.20,2.5
+92,4,Indigo Fish Blimp,161,0.20,0.20,2.5
+92,5,Rainbow,874,0.02,0.02,2.5
+92,6,White,23,0.02,0.02,2.5
+93,1,White Fish Blimp,115,0.20,0.20,0.0
+93,2,Black Fish Blimp,92,0.20,0.20,2.0
+93,3,Violet Fish Blimp,69,0.20,0.20,2.0
+93,4,Rainbow,4784,0.02,0.02,2.0
+93,5,White,92,0.02,0.02,2.0
+93,6,Green,23,0.02,0.02,2.0
+94,1,White Fish Blimp,253,0.20,0.20,0.0
+94,2,Black Fish Blimp,253,0.20,0.20,0.5
+94,3,Violet Fish Blimp,230,0.20,0.20,0.5
+94,4,Indigo Fish Blimp,253,0.20,0.20,0.5
+94,5,Rainbow,276,0.02,0.02,0.5
+94,6,White,23,0.02,0.02,0.5
+94,7,Green,23,0.02,0.02,0.5
+95,1,Rainbow Fish Blimp,46,0.46,0.46,0.0
+95,2,Black Fish Blimp,69,0.20,0.20,1.0
+95,3,White Fish Blimp,46,0.20,0.20,1.0
+95,4,Rainbow,2001,0.02,0.02,1.0
+95,5,White,23,0.02,0.02,1.0
+95,6,Orange,23,0.02,0.02,1.0
+96,1,Rainbow Fish Blimp,138,0.20,0.20,0.0
+96,2,White Fish Blimp,184,0.20,0.20,1.6
+96,3,Black Fish Blimp,138,0.20,0.20,1.6
+96,4,Rainbow,6417,0.02,0.02,1.6
+96,5,Orange,23,0.02,0.02,1.6
+97,1,Violet Fish Blimp,161,0.20,0.20,0.0
+97,2,White Fish Blimp,92,0.20,0.20,0.6
+97,3,Black Fish Blimp,92,0.20,0.20,0.6
+97,4,Rainbow,2737,0.02,0.02,0.6
+97,5,White,92,0.02,0.02,0.6
+97,6,Orange,23,0.02,0.02,0.6
+98,1,Rainbow Fish Blimp,207,0.20,0.20,0.0
+98,2,White Fish Blimp,184,0.20,0.20,3.0
+98,3,Black Fish Blimp,184,0.20,0.20,3.0
+98,4,Violet Fish Blimp,69,0.20,0.20,3.0
+98,5,Rainbow,207,0.02,0.02,3.0
+98,6,Indigo,23,0.02,0.02,3.0
+99,1,Black Fish Blimp,69,0.20,0.20,0.0
+99,2,White Fish Blimp,69,0.20,0.20,0.6
+99,3,Violet Fish Blimp,69,0.20,0.20,0.6
+99,4,Indigo Fish Blimp,46,0.20,0.20,0.6
+99,5,Rainbow,644,0.02,0.02,0.6
+99,6,White,69,0.02,0.02,0.6
+100,1,Camo Regrow Lightning Fortified Rainbow Fish Blimp,23,0.20,0.20,0.0
+100,2,Rainbow Fish Blimp,23,0.20,0.20,0.8
+100,3,Rainbow,1012,0.02,0.02,0.8
