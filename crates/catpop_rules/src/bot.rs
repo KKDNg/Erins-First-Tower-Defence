@@ -117,20 +117,19 @@ impl Bot {
         for c in cats {
             if c.eff.has(cats::STICKY_BIG) {
                 let e = &c.eff;
-                sticky += e.aps * e.pierce as f32 * e.freeze_s * e.slow * cover_cached(g, c, g.reach(c.kind, e));
+                sticky += e.aps * e.pierce.max(1) as f32 * e.freeze_s * e.slow * cover_cached(g, c, g.reach(c.kind, e));
             }
             if c.eff.dmg == Dmg::Stall {
                 let e = &c.eff;
-                let n = if e.has(cats::SNOW_GLOBE) { 12.0 } else { e.pierce as f32 };
-                let map = if e.has(cats::BLIZZARD) { 1.5 } else { 1.0 };
-                stall += e.aps * n * e.freeze_s * e.slow * map * cover_cached(g, c, g.reach(c.kind, e));
+                let n = e.pierce.max(1) as f32;
+                stall += e.aps * n * e.freeze_s * e.slow * cover_cached(g, c, g.reach(c.kind, e));
             }
         }
         let boost = 1.0 + (stall * 0.15).min(0.6);
         // Thick And Creamy also slows Fish Blimps.
         let heavy_boost = 1.0 + (sticky * 0.15).min(0.6);
         for c in cats {
-            if c.kind == Kind::Village {
+            if c.kind == Kind::Cafe {
                 continue;
             }
             let e = &c.eff;
@@ -198,7 +197,7 @@ impl Bot {
         let now = Self::score(g, &g.cats, &need);
         let mut options: Vec<(f32, u32, Action)> = vec![];
         for &k in &self.kinds {
-            let picks: Vec<GridPos> = if k == Kind::Village {
+            let picks: Vec<GridPos> = if k == Kind::Cafe {
                 // where the most cats would be in its circle
                 let e = g.data.eff(k, [0; 3]);
                 let r = g.reach(k, &e);
@@ -217,7 +216,7 @@ impl Bot {
                 self.spots[k.i()].iter().find(|s| g.can_place(k, s.1)).map(|s| s.1).into_iter().collect()
             };
             for at in picks {
-                for (path, n) in [(1u8, 0u8), (1, 1), (1, 2), (1, 3), (2, 1), (2, 2), (2, 3), (3, 1), (3, 2), (3, 3)] {
+                for (path, n) in [(1u8, 0u8), (1, 1), (1, 2), (1, 3), (1, 4), (2, 1), (2, 2), (2, 3), (2, 4), (3, 1), (3, 2), (3, 3), (3, 4)] {
                     let a = Action::Place(k, at, path, n);
                     if let Some((cats, cost)) = Self::try_action(g, a) {
                         options.push(((Self::score(g, &cats, &need) - now) / cost as f32, cost, a));
@@ -227,7 +226,7 @@ impl Bot {
         }
         for c in &g.cats {
             for path in 1..=3u8 {
-                for n in 1..=3u8 {
+                for n in 1..=4u8 {
                     let a = Action::Upgrade(c.id, path, n);
                     if let Some((cats, cost)) = Self::try_action(g, a) {
                         options.push(((Self::score(g, &cats, &need) - now) / cost as f32, cost, a));
@@ -236,12 +235,12 @@ impl Bot {
             }
         }
         // Sell an old cat on a good spot for a better one on the same spot.
-        for c in g.cats.iter().filter(|c| c.kind != Kind::Village) {
-            for &k in self.kinds.iter().filter(|&&k| k != c.kind && k != Kind::Village) {
+        for c in g.cats.iter().filter(|c| c.kind != Kind::Cafe) {
+            for &k in self.kinds.iter().filter(|&&k| k != c.kind && k != Kind::Cafe) {
                 if !self.allowed(k, replace_at(g, c, k)) {
                     continue;
                 }
-                for (path, n) in [(1u8, 0u8), (1, 1), (2, 1), (3, 1), (1, 2), (2, 2), (3, 2)] {
+                for (path, n) in [(1u8, 0u8), (1, 1), (2, 1), (3, 1), (1, 2), (2, 2), (3, 2), (1, 3), (2, 3), (3, 3)] {
                     let a = Action::Replace(c.id, k, path, n);
                     if let Some((cats, cost)) = Self::try_action(g, a) {
                         options.push(((Self::score(g, &cats, &need) - now) / cost as f32, cost, a));
@@ -386,7 +385,7 @@ fn sim(kind: Kind, build: [u8; 3], stream: &str, count: u32, gap: f32) -> (f32, 
 
 /// Measured (crowd, single) power per unit of cover for a kind and tiers.
 fn measured(kind: Kind, build: [u8; 3]) -> (f32, f32) {
-    if matches!(kind, Kind::Ice | Kind::Glue | Kind::Village) {
+    if matches!(kind, Kind::Ice | Kind::Glue | Kind::Cafe) {
         return (0.0, 0.0);
     }
     MEASURED.with(|m| {
@@ -416,42 +415,18 @@ fn real_power(g: &Game, c: &Cat) -> (f32, f32) {
 /// Rough popping power: (layers per second on a crowd, on one big bloon).
 pub fn power(k: Kind, e: &Eff) -> (f32, f32) {
     let d = e.damage as f32;
-    let a = e.aps * if e.has(cats::CLONE) { 2.0 } else { 1.0 } * if e.has(cats::PARTY) { 1.25 } else { 1.0 };
-    let p = e.pierce as f32;
+    let a = e.aps * if e.has(cats::PARTY) { 1.25 } else { 1.0 };
+    let p = e.pierce.max(1) as f32;
+    let n = e.projectiles.max(1) as f32;
+    let one = a * (d + e.blimp as f32);
     let (crowd, single) = match k {
-        Kind::Dart => {
-            let v = if e.has(cats::TRIPLE) { 2.5 } else { 1.0 };
-            let hair = if e.has(cats::HAIRBALL) { 20.0 * d / 2.5 * 0.5 } else { 0.0 };
-            (a * p * d * v + hair, a * d * v)
-        }
-        Kind::Tack => {
-            let s = if e.has(cats::SCAREDY) { 2.0 } else { 1.0 };
-            (a * 8.0 * p * d * 0.3 * s, a * d * s)
-        }
-        Kind::Cannon => {
-            let b = if e.has(cats::DOUBLE_BARREL) { 2.0 } else { 1.0 };
-            (a * d * 3.0 * (e.blast / 1.5).powi(2) * b, a * d * b)
-        }
-        Kind::Wizard => {
-            let n = if e.has(cats::BRAT_TAMER) { p + 4.0 } else { p };
-            let f = if e.has(cats::FIREBALL) { 3.0 * d } else { 0.0 };
-            (a * (n * d * 0.7 + f), a * d)
-        }
-        Kind::Sniper => {
-            let n = 1.0 + e.bounces as f32 + if e.has(cats::CRUMB) { 2.0 } else { 0.0 };
-            (a * d * n, a * d)
-        }
-        Kind::Ninja => (a * p * d * 0.7, a * d),
-        Kind::Super => {
-            if e.has(cats::SUN) {
-                (a * d * 6.0, a * d)
-            } else {
-                let r = if e.has(cats::ROBO) { 2.0 } else { 1.0 };
-                (a * p * d * 0.8 * r, a * d * r)
-            }
-        }
+        Kind::Dart | Kind::Mage | Kind::Ninja => (a * n * p * d * 0.7, one),
+        Kind::Tack => (a * n * p * d * 0.3, one),
+        Kind::Cannon => (a * n * d * (p + 4.0 * e.blast) * 0.7, one),
+        Kind::Sniper => (a * d * (1.0 + e.pierce as f32), one),
+        Kind::Super => (a * n * p * d * 0.8, one),
         // Stall cats don't pop; the bot leaves them for people.
-        Kind::Ice | Kind::Glue | Kind::Village => (0.0, 0.0),
+        Kind::Ice | Kind::Glue | Kind::Cafe => (0.0, 0.0),
     };
     (crowd, single)
 }

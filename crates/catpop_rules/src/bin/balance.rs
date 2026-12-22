@@ -5,7 +5,7 @@ use catpop_rules::{bot::Bot, game::RoundResult, Game, Kind};
 // The owner's strategy: Tack, Ice, Glue and Cannon at U-bends, Snipers on the
 // edges, Darts (later swapped for Ninjas) and Wizards everywhere else, and
 // Villages (People Watching gives camo sight to the cats around them).
-const KINDS: [Kind; 9] = [Kind::Dart, Kind::Tack, Kind::Ice, Kind::Glue, Kind::Cannon, Kind::Wizard, Kind::Sniper, Kind::Ninja, Kind::Village];
+const KINDS: [Kind; 9] = [Kind::Dart, Kind::Tack, Kind::Ice, Kind::Glue, Kind::Cannon, Kind::Mage, Kind::Sniper, Kind::Ninja, Kind::Cafe];
 fn build(g: &Game) -> String {
     let mut v: Vec<String> = g.cats.iter().map(|c| format!("{}{}{}{}", &c.kind.name()[..2], c.bought[0], c.bought[1], c.bought[2])).collect();
     v.sort();
@@ -21,7 +21,7 @@ fn main() {
     let mut kinds = KINDS.to_vec();
     // Testing switch: BOT_VILLAGE=1 lets the bot use Villages too.
     if std::env::var("BOT_VILLAGE").is_ok() {
-        kinds.push(Kind::Village);
+        kinds.push(Kind::Cafe);
     }
     let bot = Bot::new(&g, &kinds);
     println!("round  lost  lives  money cats  secs  scale  build");

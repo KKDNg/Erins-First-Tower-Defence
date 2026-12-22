@@ -66,7 +66,7 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some("stall") { stall_report(); return; }
     println!("cat      build  cost   crowd/s  per$1k   blimp/s  per$1k");
     for k in Kind::ALL {
-        if matches!(k, Kind::Ice | Kind::Glue | Kind::Village) {
+        if matches!(k, Kind::Ice | Kind::Glue | Kind::Cafe) {
             continue;
         }
         for b in builds() {

@@ -137,7 +137,7 @@ pub struct Game {
     next_id: u32,
     clock: f32,
     /// Which cat's pops are being paid right now, and its money multiplier.
-    payer: (usize, f32, u64),
+    payer: (usize, f32),
     /// Fractions of a dollar from money multipliers, paid out as they add up.
     frac: f32,
     /// The round being played: bloons still to come, as (time, bloon), latest first.
@@ -165,7 +165,7 @@ impl Game {
         let len = pts.len() as f32;
         Game {
             data, map, pts, len, rounds, round: 0, money: std::env::var("START").ok().and_then(|v| v.parse().ok()).unwrap_or(START_MONEY), lives: START_LIVES,
-            cats: vec![], bloons: vec![], born: vec![], next_id: 1, clock: 0.0, payer: (0, 1.0, 0), frac: 0.0,
+            cats: vec![], bloons: vec![], born: vec![], next_id: 1, clock: 0.0, payer: (0, 1.0), frac: 0.0,
             spawns: vec![], time: 0.0, live: false, start: (0, 0), last: None, record: false, fx: vec![],
         }
     }
@@ -192,7 +192,7 @@ impl Game {
 
     /// How far a cat reaches from its centre.
     pub fn reach(&self, k: Kind, e: &Eff) -> f32 {
-        self.tile(k) as f32 / 2.0 + e.range
+        e.range
     }
 
     // ---- Building -------------------------------------------------------
@@ -212,8 +212,8 @@ impl Game {
         let n = self.tile(k) as f32;
         self.cats
             .iter()
-            .filter(|v| v.kind == Kind::Village && v.eff.discount > 0.0)
-            .filter(|v| touches(v.centre(self.tile(Kind::Village)), self.reach(Kind::Village, &v.eff), at, n))
+            .filter(|v| v.kind == Kind::Cafe && v.eff.discount > 0.0)
+            .filter(|v| touches(v.centre(self.tile(Kind::Cafe)), self.reach(Kind::Cafe, &v.eff), at, n))
             .map(|v| v.eff.discount)
             .fold(0.0, f32::max)
     }
@@ -349,8 +349,6 @@ impl Game {
         self.round += 1;
         if self.lives > 0 {
             self.money += round_bonus(number);
-            // Tip Jar: each Village pays after every round
-            self.money += self.cats.iter().filter(|c| c.kind == Kind::Village).map(|c| c.eff.round_pay as u64).sum::<u64>();
         }
         self.last = Some(RoundResult { lives_lost: lost, seconds: self.time, cash });
     }
@@ -477,7 +475,7 @@ impl Game {
             return false;
         }
         if e.dmg == Dmg::Stall {
-            return !bloons::immune(b.t, Dmg::Stall) || e.has(cats::STICKY_BIG);
+            return !bloons::immune(b.t, Dmg::Stall) || (e.has(cats::STICKY_BIG) && bloons::is_fish(b.t));
         }
         !bloons::immune(b.t, e.dmg) && (b.frozen <= 0.0 || matches!(e.dmg, Dmg::Magical | Dmg::Purrfect))
     }
@@ -507,50 +505,17 @@ impl Game {
 
     fn act(&mut self, ci: usize, pos: &[(f32, f32)]) {
         let k = self.cats[ci].kind;
-        if k == Kind::Village {
+        if k == Kind::Cafe {
             return;
         }
         let e = self.cats[ci].eff.clone();
         let c = self.cats[ci].centre(self.tile(k));
-        let mut reach = if k == Kind::Sniper { 999.0 } else { self.reach(k, &e) };
-        if e.has(cats::SEEKING) {
-            reach *= 1.5;
-        }
-        self.payer = (ci, e.money, e.sp);
-
-        // Always-on zones: Snow Globe and Glue Puddle.
-        if e.has(cats::SNOW_GLOBE) || e.has(cats::GLUE_PUDDLE) {
-            for i in self.targets(&e, pos, c, reach) {
-                let b = &mut self.bloons[i];
-                if e.has(cats::SNOW_GLOBE) {
-                    b.zone = true;
-                }
-                if e.has(cats::GLUE_PUDDLE) {
-                    b.glue = b.glue.max(e.slow);
-                    b.glue_t = b.glue_t.max(5.0);
-                }
-            }
-        }
-        // Hairball: every 2.5 s it rolls along the track near the cat.
-        if e.has(cats::HAIRBALL) {
-            self.cats[ci].timer += DT;
-            if self.cats[ci].timer >= 2.5 {
-                let ts = self.targets(&e, pos, c, reach + 2.0);
-                if !ts.is_empty() {
-                    self.cats[ci].timer = 0.0;
-                    for i in ts.into_iter().take(20) {
-                        self.hit(i, e.damage, e.dmg);
-                    }
-                }
-            }
-        }
+        let reach = if k == Kind::Sniper { 999.0 } else { self.reach(k, &e) };
+        self.payer = (ci, e.money);
 
         let mut aps = e.aps;
         if e.has(cats::PARTY) && self.clock % 20.0 < 5.0 {
-            aps *= 2.0;
-        }
-        if e.has(cats::CLONE) {
-            aps *= 2.0;
+            aps *= 1.5;
         }
         let cat = &mut self.cats[ci];
         cat.cd -= DT;
@@ -562,24 +527,9 @@ impl Game {
             self.cats[ci].cd = 0.0;
             return;
         }
-        if e.has(cats::SCAREDY) {
-            let close = self.tile(k) as f32 / 2.0 + 1.0;
-            if ts.iter().any(|&i| (pos[i].0 - c.0).hypot(pos[i].1 - c.1) <= close) {
-                aps *= 3.0;
-            }
-        }
         let cat = &mut self.cats[ci];
-        if cat.burst > 0 {
-            cat.burst -= 1;
-            cat.cd += 0.25;
-        } else {
-            cat.cd += 1.0 / aps;
-            if e.has(cats::SNEEZE_FIT) {
-                cat.burst = 2;
-            }
-        }
+        cat.cd += 1.0 / aps;
         cat.count += 1;
-        let count = cat.count;
         let mut ts = ts;
         match self.cats[ci].target {
             1 => ts.reverse(),
@@ -597,50 +547,47 @@ impl Game {
             let kind = match k {
                 Kind::Ice => FX_FREEZE,
                 Kind::Glue => FX_GLUE,
-                Kind::Super if e.has(cats::SUN) => FX_BEAM,
                 _ => FX_SHOT,
             };
-            let (x1, y1) = if kind == FX_FREEZE { (reach, 0.0) } else if kind == FX_BEAM {
-                let l = (p.0 - c.0).hypot(p.1 - c.1).max(1e-3);
-                (c.0 + (p.0 - c.0) / l * reach, c.1 + (p.1 - c.1) / l * reach)
-            } else { p };
+            let (x1, y1) = if kind == FX_FREEZE { (reach, 0.0) } else { p };
             self.fx.push(Fx { kind, who: k.i() as u8, x0: c.0, y0: c.1, x1, y1 });
         }
 
+        let shots = e.projectiles.max(1) as usize;
         match k {
-            Kind::Dart => {
-                let volleys = if e.has(cats::TRIPLE) { 3 } else { 1 };
-                for v in 0..volleys.min(ts.len()) {
-                    self.volley(&e, pos, ts[v], e.pierce as usize, 1.0);
+            Kind::Dart | Kind::Mage | Kind::Ninja | Kind::Super => {
+                // Each projectile flies at a different bloon and pops `pierce` bloons.
+                let spread = if k == Kind::Super { 0.6 } else { 1.0 };
+                for v in 0..shots.min(ts.len()) {
+                    self.volley(&e, pos, ts[v], e.pierce.max(1) as usize, spread);
                 }
             }
             Kind::Tack => {
-                // Eight spikes: each flies one way and pops `pierce` bloons.
-                let mut by_dir: [Vec<(f32, usize)>; 8] = Default::default();
+                // `projectiles` spikes in a ring: each flies one way and pops `pierce` bloons.
+                let n = shots;
+                let mut by_dir: Vec<Vec<(f32, usize)>> = vec![vec![]; n];
                 for &i in &ts {
                     let a = (pos[i].1 - c.1).atan2(pos[i].0 - c.0);
-                    let o = (((a / std::f32::consts::TAU) * 8.0).round() as i32).rem_euclid(8) as usize;
+                    let o = (((a / std::f32::consts::TAU) * n as f32).round() as i32).rem_euclid(n as i32) as usize;
                     by_dir[o].push(((pos[i].0 - c.0).hypot(pos[i].1 - c.1), i));
                 }
                 for dir in &mut by_dir {
                     dir.sort_by(|a, b| a.0.total_cmp(&b.0));
-                    for &(_, i) in dir.iter().take(e.pierce as usize) {
+                    for &(_, i) in dir.iter().take(e.pierce.max(1) as usize) {
                         self.hit(i, e.damage, e.dmg);
                     }
                 }
             }
             Kind::Ice => {
-                let all: Vec<usize> = if e.has(cats::BLIZZARD) { self.targets(&e, pos, c, 999.0) } else { vec![] };
-                let n = if e.has(cats::SNOW_GLOBE) { usize::MAX } else { e.pierce as usize };
-                for i in ts.into_iter().take(n) {
-                    self.freeze(i, e.freeze_s, e.has(cats::PERMAFROST));
-                }
-                for i in all {
-                    self.freeze(i, 0.5, e.has(cats::PERMAFROST));
+                for i in ts.into_iter().take(e.pierce.max(1) as usize) {
+                    self.freeze(i, e.freeze_s);
+                    if e.damage > 0 {
+                        self.hit(i, e.damage, Dmg::Purrfect);
+                    }
                 }
             }
             Kind::Glue => {
-                let n = e.pierce as usize;
+                let n = e.pierce.max(1) as usize;
                 let fresh: Vec<usize> = ts
                     .iter()
                     .copied()
@@ -651,87 +598,37 @@ impl Game {
                     let b = &mut self.bloons[i];
                     b.glue = b.glue.max(e.slow);
                     b.glue_t = e.freeze_s;
-                }
-                if e.has(cats::PUDDLE) {
-                    // the puddle glues whatever crosses it near the target
-                    for i in self.near(&e, pos, pos[first], 1.0, 50, &[]) {
-                        let b = &mut self.bloons[i];
-                        b.glue = b.glue.max(e.slow);
-                        b.glue_t = b.glue_t.max(e.freeze_s * 0.5);
+                    if e.damage > 0 {
+                        self.hit(i, e.damage, Dmg::Purrfect);
                     }
                 }
             }
             Kind::Cannon => {
-                let bombs = if e.has(cats::DOUBLE_BARREL) { 2 } else { 1 };
-                for v in 0..bombs.min(ts.len()) {
+                // A bomb hits the bloons within its blast, up to pierce + 4 per cell of blast radius.
+                let cap = e.pierce.max(1) as usize + (4.0 * e.blast).round() as usize;
+                for v in 0..shots.min(ts.len()) {
                     let p = pos[ts[v]];
                     if self.record {
                         self.fx.push(Fx { kind: FX_BLAST, who: k.i() as u8, x0: p.0, y0: p.1, x1: e.blast, y1: 0.0 });
                     }
-                    for i in self.near(&e, pos, p, e.blast, 20, &[]) {
-                        self.hit(i, e.damage, e.dmg);
-                    }
-                }
-            }
-            Kind::Wizard => {
-                let (n, spread) = if e.has(cats::BRAT_TAMER) { (e.pierce + 4, 1.5) } else { (e.pierce, 1.0) };
-                self.volley(&e, pos, first, n as usize, spread);
-                if e.has(cats::FIREBALL) {
-                    for i in self.near(&e, pos, pos[first], 1.0, 10, &[]) {
+                    for i in self.near(&e, pos, p, e.blast.max(0.3), cap, &[]) {
                         self.hit(i, e.damage, e.dmg);
                     }
                 }
             }
             Kind::Sniper => {
+                // One shot at the target, then `pierce` more bloons nearby (bounces, shrapnel).
                 self.hit(first, e.damage, e.dmg);
                 let mut done = vec![first];
                 let mut at = pos[first];
-                for _ in 0..e.bounces {
+                for _ in 0..e.pierce {
                     let Some(&j) = self.near(&e, pos, at, 2.0, 1, &done).first() else { break };
                     self.hit(j, e.damage, e.dmg);
                     done.push(j);
                     at = pos[j];
                 }
-                if e.has(cats::CRUMB) {
-                    for i in self.near(&e, pos, pos[first], 1.0, 3, &done) {
-                        self.hit(i, e.damage, e.dmg);
-                    }
-                }
             }
-            Kind::Ninja => {
-                self.volley(&e, pos, first, e.pierce as usize, 1.0);
-                if e.has(cats::FLASH) && count % 3 == 0 {
-                    for i in self.near(&e, pos, pos[first], 1.5, 50, &[]) {
-                        if !bloons::immune(self.bloons[i].t, Dmg::Stall) {
-                            self.bloons[i].stun = self.bloons[i].stun.max(1.0);
-                        }
-                    }
-                }
-            }
-            Kind::Super => {
-                if e.has(cats::SUN) {
-                    // A beam from the cat through the target to the edge of its range.
-                    let p = pos[first];
-                    let l = (p.0 - c.0).hypot(p.1 - c.1).max(1e-3);
-                    let dir = ((p.0 - c.0) / l, (p.1 - c.1) / l);
-                    for i in ts {
-                        let (x, y) = (pos[i].0 - c.0, pos[i].1 - c.1);
-                        let along = x * dir.0 + y * dir.1;
-                        if along >= 0.0 && (x * dir.1 - y * dir.0).abs() <= 0.6 {
-                            self.hit(i, e.damage, e.dmg);
-                        }
-                    }
-                } else {
-                    self.volley(&e, pos, first, e.pierce as usize, 0.6);
-                }
-                if e.has(cats::ROBO) {
-                    let ts2 = self.targets(&e, pos, c, reach);
-                    if let Some(&j) = ts2.iter().find(|&&j| j != first) {
-                        self.volley(&e, pos, j, e.pierce as usize, 0.6);
-                    }
-                }
-            }
-            Kind::Village => {}
+            Kind::Cafe => {}
         }
     }
 
@@ -745,30 +642,31 @@ impl Game {
         }
     }
 
-    fn freeze(&mut self, i: usize, s: f32, perma: bool) {
+    fn freeze(&mut self, i: usize, s: f32) {
         let b = &mut self.bloons[i];
         if b.guard > 0.0 || bloons::immune(b.t, Dmg::Stall) {
             return;
         }
         b.frozen = b.frozen.max(s);
-        if perma {
-            b.perma_t = 3.0 + s;
-        }
     }
 
     /// Pop up to `layers` layers off bloon `i` with damage of type `ty`.
     fn hit(&mut self, i: usize, layers: u32, ty: Dmg) {
-        let (ci, mult, sp) = self.payer;
+        let (ci, mult) = self.payer;
         let mut left = layers;
         {
+            let e = &self.cats[ci].eff;
             let b = &mut self.bloons[i];
-            if sp & cats::CLIPPERS != 0 {
+            if e.has(cats::CLIPPERS) {
                 b.regrow_to = None;
             }
-            if sp & cats::CRIPPLE != 0 && bloons::is_fish(b.t) {
-                left += 2;
-                b.glue = b.glue.max(0.5);
-                b.glue_t = b.glue_t.max(2.0);
+            if bloons::is_fish(b.t) {
+                left += e.blimp;
+            }
+            // Mage Cat's Soothing Mist, Ninja Cat's decoy: hits also stall.
+            if e.dmg != Dmg::Stall && e.freeze_s > 0.0 && e.slow > 0.0 && !bloons::immune(b.t, Dmg::Stall) {
+                b.glue = b.glue.max(e.slow);
+                b.glue_t = b.glue_t.max(e.freeze_s);
             }
         }
         while left > 0 {
@@ -836,54 +734,52 @@ pub fn touches(c: (f32, f32), r: f32, at: GridPos, n: f32) -> bool {
     (x - c.0).hypot(y - c.1) <= r
 }
 
-/// Recompute every cat's stats, with the best Village help in range.
-/// Two Villages don't stack: each kind of help comes from the best one.
+/// The base Cat Cafe gives cats in its range this much range.
+pub const CAFE_RANGE: f32 = 1.0;
+
+/// Recompute every cat's stats, with the best Cat Cafe help in range.
+/// Two Cafes don't stack: each kind of help comes from the best one.
 pub fn refresh_cats(data: &Data, cats: &mut [Cat]) {
-    let villages: Vec<((f32, f32), f32, Eff)> = cats
+    let cafes: Vec<((f32, f32), f32, Eff)> = cats
         .iter()
-        .filter(|c| c.kind == Kind::Village)
+        .filter(|c| c.kind == Kind::Cafe)
         .map(|c| {
-            let e = data.eff(Kind::Village, c.bought);
-            (c.centre(data.base(Kind::Village).tile), data.base(Kind::Village).tile as f32 / 2.0 + e.range, e)
+            let e = data.eff(Kind::Cafe, c.bought);
+            (c.centre(data.base(Kind::Cafe).tile), e.range, e)
         })
         .collect();
     for i in 0..cats.len() {
         let (k, bought) = (cats[i].kind, cats[i].bought);
         let mut e = data.eff(k, bought);
-        if k != Kind::Village {
+        if k != Kind::Cafe {
             let (at, n) = (cats[i].at, data.base(k).tile as f32);
-            // The base Village gives +1.0 range. Path 1 adds damage, pierce,
-            // then speed; path 3 camo, stops regrowth, then Purr-fect.
-            // Each kind of help comes from the best Village in range.
-            let (mut dmg, mut pierce, mut spd, mut rng, mut money) = (0u32, 0u32, 0.0f32, 0.0f32, 1.0f32);
-            let (mut camo, mut clip, mut purr) = (false, false, false);
-            for (vc, vr, v) in &villages {
+            let (mut spd, mut money) = (0.0f32, 1.0f32);
+            let (mut camo, mut clip, mut purr, mut party, mut near) = (false, false, false, false, false);
+            for (vc, vr, v) in &cafes {
                 if !touches(*vc, *vr, at, n) {
                     continue;
                 }
-                rng = rng.max(1.0);
-                dmg = dmg.max(v.give_damage);
-                pierce = pierce.max(v.give_pierce);
+                near = true;
                 spd = spd.max(v.give_speed);
                 money = money.max(v.money);
                 camo |= v.camo;
                 clip |= v.has(cats::CLIPPERS);
                 purr |= v.has(cats::PURR_TRAINING);
+                party |= v.has(cats::PARTY);
             }
-            if e.damage > 0 {
-                e.damage += dmg;
-            }
-            if e.dmg != Dmg::Stall {
-                e.pierce += pierce;
+            if near {
+                e.range += CAFE_RANGE;
             }
             if e.aps > 0.0 {
-                e.aps += spd;
+                e.aps *= 1.0 + spd;
             }
-            e.range += rng;
             e.money = money;
             e.camo |= camo;
             if clip {
                 e.sp |= cats::CLIPPERS;
+            }
+            if party {
+                e.sp |= cats::PARTY;
             }
             if purr && matches!(e.dmg, Dmg::Physical | Dmg::Magical) {
                 e.dmg = Dmg::Purrfect;
@@ -959,9 +855,11 @@ mod tests {
             let mut g = Game::default();
             g.money = 1_000_000;
             g.rounds = vec![one(name)];
-            for _ in 0..12 {
-                let id = g.place(Kind::Super, spot(&g, Kind::Super)).unwrap();
-                for _ in 0..3 {
+            // Super is Physical and White shrugs that off, so Mages share the work.
+            for n in 0..12 {
+                let k = if n % 2 == 0 { Kind::Super } else { Kind::Mage };
+                let id = g.place(k, spot(&g, k)).unwrap();
+                for _ in 0..4 {
                     g.upgrade(id, 1);
                 }
             }

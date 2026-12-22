@@ -65,13 +65,13 @@ struct Scales {
     range: (f32, f32),
 }
 
-/// Every build a cat can reach: tiers 0-3 per path, only one path at 3.
+/// Every build a cat can reach: tiers 0-4 per path, only one path past tier 2.
 fn builds() -> Vec<[u8; 3]> {
     let mut v = vec![];
-    for a in 0..=3u8 {
-        for b in 0..=3u8 {
-            for c in 0..=3u8 {
-                if [a, b, c].iter().filter(|&&t| t == 3).count() <= 1 {
+    for a in 0..=4u8 {
+        for b in 0..=4u8 {
+            for c in 0..=4u8 {
+                if [a, b, c].iter().filter(|&&t| t > 2).count() <= 1 {
                     v.push([a, b, c]);
                 }
             }
@@ -90,7 +90,7 @@ fn scales() -> Scales {
         }
     };
     for k in Kind::ALL {
-        if k == Kind::Village {
+        if k == Kind::Cafe {
             continue;
         }
         for b in builds() {
@@ -121,9 +121,9 @@ fn circles(v: f32, r: (f32, f32)) -> f32 {
 /// Circles for (damage, pierce, speed, range, camo) of a kind with these stats.
 fn stat_circles(g: &Game, k: Kind, e: &catpop_rules::cats::Eff) -> [f32; 5] {
     SCALES.with(|s| {
-        let damage = if e.dmg == Dmg::Stall || k == Kind::Village { 0.0 } else { circles(e.damage as f32, s.damage) };
-        let pierce = if k == Kind::Village { 0.0 } else { circles(e.pierce as f32, s.pierce) };
-        let speed = if k == Kind::Village { 0.0 } else { circles(e.aps, s.speed) };
+        let damage = if e.dmg == Dmg::Stall || k == Kind::Cafe { 0.0 } else { circles(e.damage as f32, s.damage) };
+        let pierce = if k == Kind::Cafe { 0.0 } else { circles(e.pierce as f32, s.pierce) };
+        let speed = if k == Kind::Cafe { 0.0 } else { circles(e.aps, s.speed) };
         let range = if k == Kind::Sniper { 10.0 } else { circles(g.reach(k, e), s.range) };
         [damage, pierce, speed, range, if e.camo { 1.0 } else { 0.0 }]
     })
@@ -131,7 +131,7 @@ fn stat_circles(g: &Game, k: Kind, e: &catpop_rules::cats::Eff) -> [f32; 5] {
 
 /// Whether these stats pop Black and White bloons (1 or 0 each).
 fn pops_bw(k: Kind, e: &catpop_rules::cats::Eff) -> [f32; 2] {
-    if k == Kind::Village {
+    if k == Kind::Cafe {
         return [0.0, 0.0];
     }
     [bloons::BLACK, bloons::WHITE].map(|t| if bloons::immune(t, e.dmg) { 0.0 } else { 1.0 })
@@ -326,7 +326,7 @@ pub extern "C" fn kind_info(k: i32) -> u32 {
         with(|g| {
             let e = g.data.eff(k, [0; 3]);
             let c = stat_circles(g, k, &e);
-            let d = if k == Kind::Village { 4.0 } else { dmg_index(e.dmg) };
+            let d = if k == Kind::Cafe { 4.0 } else { dmg_index(e.dmg) };
             let [b, w] = pops_bw(k, &e);
             vec![d, c[0], c[1], c[2], c[3], c[4], b, w]
         })
@@ -334,7 +334,7 @@ pub extern "C" fn kind_info(k: i32) -> u32 {
     put_floats(v)
 }
 
-/// Upgrade (kind, path 1-3, tier 1-3): its price.
+/// Upgrade (kind, path 1-3, tier 1-4): its price.
 #[unsafe(no_mangle)]
 pub extern "C" fn up_cost(k: i32, path: i32, tier: i32) -> i32 {
     kind(k).map_or(0, |k| with(|g| g.data.up(k, path as u8, tier as u8).map_or(0, |u| u.cost as i32)))
@@ -348,7 +348,7 @@ pub extern "C" fn up_name(k: i32, path: i32, tier: i32) -> u32 {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn up_desc(k: i32, path: i32, tier: i32) -> u32 {
-    let i = k as usize * 9 + (path as usize - 1) * 3 + (tier as usize - 1);
+    let i = k as usize * 12 + (path as usize - 1) * 4 + (tier as usize - 1);
     let s = UPGRADE_TEXT.lines().filter(|l| !l.starts_with('#')).nth(i).unwrap_or("");
     put_text(s)
 }
@@ -408,7 +408,7 @@ pub extern "C" fn cat_card(id: i32) -> u32 {
     let v = with(|g| {
         let Some(c) = g.cats.iter().find(|c| c.id == id as u32) else { return vec![] };
         let circ = stat_circles(g, c.kind, &c.eff);
-        let d = if c.kind == Kind::Village { 4.0 } else { dmg_index(c.eff.dmg) };
+        let d = if c.kind == Kind::Cafe { 4.0 } else { dmg_index(c.eff.dmg) };
         let mut v = vec![c.kind.i() as f32, d];
         v.extend(circ);
         v.extend(c.bought.map(|t| t as f32));
