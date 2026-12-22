@@ -3,13 +3,13 @@
 # slow = share of speed a stall takes away (Ice 1 = a full stop, Glue 0.5); damage = layers per hit; blimp = extra layers against Fish Blimps;
 # pierce = bloons per attack; projectiles = shots per attack; tile = footprint in cells.
 cat,cost,range,aps,freeze_s,slow,blast,damage,blimp,pierce,projectiles,type,camo,tile
-Dart,155,2,2,0,0,0,1,0,1,1,Physical,false,2
-Mage,600,3,3,0,0,0,1,0,2,1,Magical,false,1
-Tack,1060,1,2,0,0,0,1,0,2,8,Physical,false,1
-Cannon,1200,3,2,0,0,1,1,0,1,1,Magical,false,1
-Sniper,1430,99,1,0,0,0,2,0,0,1,Physical,false,1
-Cafe,1670,3,0,0,0,0,0,0,0,0,Support,false,1
-Glue,1920,3.5,2,0.5,0.5,0,0,0,0,1,Stall,false,1
-Ice,2150,1.5,1,1.25,1,0,0,0,8,1,Stall,false,1
-Ninja,2400,4,4,0,0,0,1,0,2,1,Physical,true,1
-Super,7700,6,6,0,0,0,1,0,3,1,Physical,false,1
+Dart,250,2,2,0,0,0,1,0,1,1,Physical,false,2
+Mage,500,3,3,0,0,0,1,0,2,1,Magical,false,1
+Tack,1000,1,2,0,0,0,1,0,2,8,Physical,false,1
+Cannon,1250,3,2,0,0,1,1,0,1,1,Magical,false,1
+Sniper,1500,99,1,0,0,0,2,0,0,1,Physical,false,1
+Cafe,1750,3,0,0,0,0,0,0,0,0,Support,false,1
+Glue,2000,3.5,2,0.5,0.5,0,0,0,0,1,Stall,false,1
+Ice,2250,1.5,1,1.25,1,0,0,0,8,1,Stall,false,1
+Ninja,2500,4,4,0,0,0,1,0,2,1,Physical,true,1
+Super,7500,6,6,0,0,0,1,0,3,1,Physical,false,1
