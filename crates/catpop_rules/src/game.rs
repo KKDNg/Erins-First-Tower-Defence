@@ -847,7 +847,7 @@ impl Game {
                 b.hp -= take;
                 left -= take;
                 self.cats[ci].dealt += take as u64;
-                // $1 a layer (a Rainbow has six). A Fish Blimp's shell pays
+                // $1 a layer (a Rainbow has twenty). A Fish Blimp's shell pays
                 // only when it pops, and a fortified shell pays no extra
                 // (both are settled at the pop).
                 if !bloons::is_fish(b.t) && !b.fortified && b.t <= b.lowest {
@@ -884,6 +884,10 @@ impl Game {
                 self.fx.push(Fx { kind: FX_POP, who: bt as u8, x0: p.0, y0: p.1, x1: 0.0, y1: 0.0 });
             }
             let b = &mut self.bloons[i];
+            // One shot can't do more than a Rainbow's or Fish Blimp's shell has left (Mechanics: Damage).
+            if b.t == bloons::RAINBOW || bloons::is_fish(b.t) {
+                left = 0;
+            }
             let kids = bloons::children(b.t);
             if kids.is_empty() {
                 b.alive = false;
@@ -992,6 +996,16 @@ mod tests {
     }
 
     #[test]
+    fn shells_soak_up_extra_damage() {
+        let mut g = Game::default();
+        g.money = 100_000;
+        g.place(Kind::Sniper, GridPos::new(0, 0)).unwrap();
+        g.bloons.push(Bloon::new(bloons::RAINBOW, 10.0, false, None));
+        g.hit(0, 1000, Dmg::Purrfect);
+        assert_eq!((g.bloons[0].t, g.cats[0].dealt), (bloons::WHITE, 20));
+    }
+
+    #[test]
     fn darts_pop_round_one() {
         let mut g = Game::default();
         let at = spot(&g, Kind::Dart);
@@ -1027,7 +1041,7 @@ mod tests {
         g.rounds = vec![one("Fortified Red")];
         assert_eq!(g.play_round().lives_lost, 23);
         // Popped: a fortified Rainbow still pays $1 a layer, a Red Fish Blimp's shell only $1.
-        for (name, cash) in [("Fortified Rainbow", 50), ("Red Fish Blimp", 501)] {
+        for (name, cash) in [("Fortified Rainbow", 64), ("Red Fish Blimp", 641)] {
             let mut g = Game::default();
             g.money = 1_000_000;
             g.rounds = vec![one(name)];

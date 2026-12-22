@@ -459,6 +459,13 @@ pub fn round_needs(r: &Round) -> [f32; POOLS] {
                         (true, true) => 0,
                     }
                 }) as f32;
+                // A Fortified shell takes 23 times the hits: a big one is a job for heavy hitters.
+                if it.fortified && d.forbid.map_or(true, |f| !bloons::immune(it.tier, f)) {
+                    let extra = (crate::rounds::FORTIFIED - 1) * bloons::hits(it.tier);
+                    if !d.heavy || extra >= 200 {
+                        n[k] += extra as f32;
+                    }
+                }
             }
         }
     }

@@ -13,6 +13,7 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 - Build rules: `cargo build -q --release -p catpop_rules`
 - Tests: `cargo test -q -p catpop_rules -p catpop_web 2>&1 | grep -E "test result|panicked|error"`
 - Bot: `./target/release/balance report 2>&1 | tail -3` (money column is after the round's income)
+- Stress test (strength of every build, 40 s): `./target/release/stress > /tmp/stress.csv`, then `python3 tools/stress_prices.py K` (K = 25 now) and `python3 tools/apply_prices.py`. Do this first, then the bot.
 - CI: `gh run list -R KKDNg/erins-first-tower-defence -L 3`
 
 ## Standing rules
