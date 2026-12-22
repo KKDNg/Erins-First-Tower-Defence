@@ -149,8 +149,6 @@ pub struct Game {
     party_pops: Vec<usize>,
     /// Acid puddles on the track: (distance, seconds left, cat that made it).
     puddles: Vec<(f32, f32, usize)>,
-    /// Free Dart Cats waiting to be placed (Franchise).
-    pub free_darts: u32,
     cur_pos: Vec<(f32, f32)>,
     /// Fractions of a dollar from money multipliers, paid out as they add up.
     frac: f32,
@@ -179,7 +177,7 @@ impl Game {
         let len = pts.len() as f32;
         Game {
             data, map, pts, len, rounds, round: 0, money: std::env::var("START").ok().and_then(|v| v.parse().ok()).unwrap_or(START_MONEY), lives: START_LIVES,
-            cats: vec![], bloons: vec![], born: vec![], next_id: 1, clock: 0.0, payer: (0, 1.0), party_pops: vec![], puddles: vec![], free_darts: 0, cur_pos: vec![], frac: 0.0,
+            cats: vec![], bloons: vec![], born: vec![], next_id: 1, clock: 0.0, payer: (0, 1.0), party_pops: vec![], puddles: vec![], cur_pos: vec![], frac: 0.0,
             spawns: vec![], time: 0.0, live: false, start: (0, 0), last: None, record: false, fx: vec![],
         }
     }
@@ -233,9 +231,6 @@ impl Game {
     }
 
     pub fn place_cost(&self, k: Kind, at: GridPos) -> u32 {
-        if k == Kind::Dart && self.free_darts > 0 {
-            return 0;
-        }
         (self.data.base(k).cost as f32 * (1.0 - self.discount(k, at))).round() as u32
     }
 
@@ -243,9 +238,6 @@ impl Game {
         let cost = self.place_cost(k, at);
         if self.money < cost as u64 || !self.can_place(k, at) {
             return None;
-        }
-        if cost == 0 && k == Kind::Dart && self.free_darts > 0 {
-            self.free_darts -= 1;
         }
         self.money -= cost as u64;
         let id = self.next_id;
@@ -261,8 +253,11 @@ impl Game {
         if !can_buy(c.bought, path) {
             return None;
         }
-        let full = self.data.up(c.kind, path, c.bought[path as usize - 1] + 1)?.cost;
-        Some((full as f32 * (1.0 - self.discount(c.kind, c.at))).round() as u32)
+        let tier = c.bought[path as usize - 1] + 1;
+        let full = self.data.up(c.kind, path, tier)?.cost;
+        // The Cat Cafe discount covers upgrades of tier 3 or less.
+        let off = if tier <= 3 { self.discount(c.kind, c.at) } else { 0.0 };
+        Some((full as f32 * (1.0 - off)).round() as u32)
     }
 
     pub fn upgrade(&mut self, id: u32, path: u8) -> bool {
@@ -369,8 +364,8 @@ impl Game {
         self.round += 1;
         if self.lives > 0 {
             self.money += round_bonus(number);
-            let fr = self.cats.iter().filter(|c| c.eff.x.franchise).count() as u32;
-            self.free_darts = (self.free_darts + fr).min(3);
+            // Cat Cafe income (path 3, tiers 1 and 4).
+            self.money += self.cats.iter().map(|c| c.eff.income as u64).sum::<u64>();
         }
         self.puddles.clear();
         self.last = Some(RoundResult { lives_lost: lost, seconds: self.time, cash });
@@ -1099,20 +1094,19 @@ mod live_tests {
     }
 
     #[test]
-    fn franchise_gives_a_free_dart_cat() {
+    fn cafe_income_is_paid_after_the_round() {
         let mut g = Game::default();
         g.money = 100000;
         let id = g.place(Kind::Cafe, GridPos::new(10, 10)).unwrap();
         let c = g.cats.iter().position(|c| c.id == id).unwrap();
-        g.cats[c].bought = [0, 0, 4];
+        g.cats[c].bought = [0, 0, 1];
         g.refresh();
-        assert!(g.cats[c].eff.x.franchise);
+        let before = g.money;
         g.start_round();
         for _ in 0..100000 {
             if !g.live { break; }
             g.step();
         }
-        assert_eq!(g.free_darts, 1);
-        assert_eq!(g.place_cost(Kind::Dart, GridPos::new(2, 2)), 0);
+        assert_eq!(g.money - before, cats::INCOME_1 as u64 + crate::game::round_bonus(1));
     }
 }

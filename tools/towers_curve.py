@@ -15,6 +15,24 @@ def price(F, B):
         if mid * ratio(mid, B) < F: lo = mid
         else: hi = mid
     return hi
+def load_csv():
+    """Put the sheet's current stats (data/v2) into the power model."""
+    cats = [l.rstrip("\n").split(",") for l in open("data/v2/cats.csv") if l.strip() and not l.startswith("#") and not l.startswith("cat,")]
+    ups = [l.rstrip("\n").split("|") for l in open("data/v2/upgrades.csv") if l.strip() and not l.startswith("#") and not l.startswith("cat|")]
+    for i, c in enumerate(cats):
+        b = list(tc.BASE[tc.ORDER[i]])
+        b[0], b[1], b[2], b[3] = float(c[7]), float(c[8]), float(c[9]), float(c[3])
+        b[4] = float(c[2]) if c[2] != "99" else 0
+        tc.BASE[tc.ORDER[i]] = tuple(b)
+    new = []
+    for old, u in zip(tc.U, ups):
+        assert (old[0].split()[-1] if old[0].startswith("Cat") else old[0].split()[0])[:4] == u[0][:4] and old[1] == int(u[1]) and old[2] == int(u[2]), (old[:3], u[:3])
+        st = (float(u[3]), float(u[4]), float(u[5]), float(u[6]), float(u[7]), float(u[8]), float(u[9]), float(u[10]), float(u[11]))
+        new.append((old[0], old[1], old[2], old[3], st, old[5], old[6], old[7], old[8]))
+    tc.U[:] = new
+    import towers_data
+    towers_data.U[:] = new
+
 def fair():
     out = {}
     for cat in tc.ORDER:
@@ -30,7 +48,11 @@ def fair():
                 g = max(g, 0.08 * x[2])
                 out[(cat, path, x[2])] = c0 * g
     return out
-def rnd(p): return int(round(p / 5) * 5) if p < 500 else int(round(p / 10) * 10) if p < 2000 else int(round(p / 50) * 50)
+def rnd(p):
+    """Prices under $1000 are multiples of $125, from $1000 up multiples of $250."""
+    q = max(125, int(round(p / 125.0)) * 125)
+    return q if q < 1000 else int(round(p / 250.0)) * 250
+CAFE3 = {1: 750, 2: 1000, 3: 3000, 4: 3750}   # Cat Cafe path 3 is money: priced by payback, not by the power model
 def build(K, B):
     F = fair(); up = {}
     for cat in tc.ORDER:
@@ -41,8 +63,21 @@ def build(K, B):
                 p = max(p, prev * 1.15)   # tier 4 dearest on its path
                 up[(cat, path, t)] = p; prev = p
     base = [price(K * tc.COST[c], B) for c in tc.ORDER]
-    return [rnd(b) for b in base], {k: rnd(v) for k, v in up.items()}
+    base = [rnd(b) for b in base]
+    for i in range(1, 10):
+        if base[i] <= base[i - 1]: base[i] = base[i - 1] + (125 if base[i - 1] < 1000 else 250)
+    out = {}
+    for cat in tc.ORDER:
+        for path in (1, 2, 3):
+            prev = 0
+            for t in range(1, 5):
+                p = rnd(up[(cat, path, t)])
+                if cat == "Cat Cafe" and path == 3: p = CAFE3[t]
+                if p <= prev: p = prev + (125 if prev < 1000 else 250)   # each tier dearer than the one before
+                out[(cat, path, t)] = p; prev = p
+    return base, out
 if __name__ == "__main__":
+    load_csv()
     K = float(sys.argv[1]); B = float(sys.argv[2]) if len(sys.argv) > 2 else 0.1
     base, up = build(K, B)
     ok = all(base[i] < base[i + 1] for i in range(9))

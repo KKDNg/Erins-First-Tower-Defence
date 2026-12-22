@@ -449,18 +449,16 @@ function drawPanel() {
   // ten cat cards
   const money = G.money();
   for (let k = 0; k < 10; k++) {
-    const r = cell(PANEL + (k % 2) * 3, SHOP_ROW + Math.floor(k / 2) * 3, 3, 3), cost = shopCost(k), afford = money >= cost;
+    const r = cell(PANEL + (k % 2) * 3, SHOP_ROW + Math.floor(k / 2) * 3, 3, 3), cost = G.kind_cost(k), afford = money >= cost;
     const on = placing === k;
     rbox(r[0] + 2, r[1] + 2, r[2] - 4, r[3] - 4, 6, on ? "#FFF1D6" : PAPER, on ? ORANGE : EDGE, on ? 2.5 : 1);
     ctx.globalAlpha = afford ? 1 : 0.4;
     drawCat(r[0] + r[2] / 2, r[1] + r[3] * 0.4, U * 1.5 / 44, k);
-    txt(cost ? `$${cost}` : "Free", r[0] + r[2] / 2, r[1] + r[3] * 0.84, U * 0.5, afford ? INK : RED, "center", true, r[2] - 8, true);
+    txt(`$${cost}`, r[0] + r[2] / 2, r[1] + r[3] * 0.84, U * 0.5, afford ? INK : RED, "center", true, r[2] - 8, true);
     ctx.globalAlpha = 1;
     hit(r, "shop", k);
   }
 }
-// Franchise gives free Dart Cats; the first shop cat (Dart) costs nothing while one waits.
-function shopCost(k) { return k === DART && G.free_darts && G.free_darts() > 0 ? 0 : G.kind_cost(k); }
 function cog(x, y, r) {
   const p = []; for (let i = 0; i < 16; i++) { const a = Math.PI * 2 * i / 16, rr = i % 2 ? r * 0.75 : r; p.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr]); }
   poly(p, "#fff"); ell(x, y, r * 0.35, r * 0.35, "#5F5E5A");
@@ -545,8 +543,8 @@ function drawCatCard() {
     hit(sl, "sell");
   } else {
     const tr = R(0.4, 14, 14.2, 4);
-    const cost = shopCost(k), afford = G.money() >= cost;
-    txt(cost ? `Costs $${cost}` : "Free Dart Cat", tr[0] + tr[2] / 2, tr[1] + U * 0.9, U * 0.8, afford ? INK : RED, "center", true, 0, true);
+    const cost = G.kind_cost(k), afford = G.money() >= cost;
+    txt(`Costs $${cost}`, tr[0] + tr[2] / 2, tr[1] + U * 0.9, U * 0.8, afford ? INK : RED, "center", true, 0, true);
     txt(!afford ? "Not Enough Money Yet." : preview ? "Tap The Orange Square Again To Buy." : "Tap The Map To Choose A Spot.", tr[0] + tr[2] / 2, tr[1] + U * 2.2, U * 0.6, MUTED, "center", false, tr[2] - U);
     txt(`${tileOf(k)}×${tileOf(k)} Tiles`, tr[0] + tr[2] / 2, tr[1] + U * 3.2, U * 0.5, MUTED, "center", false);
   }

@@ -178,6 +178,7 @@ impl Data {
             money: 1.0,
             discount: 0.0,
             give_speed: 0.0,
+            income: 0,
             sp: 0,
             x: Sp::default(),
         };
@@ -212,6 +213,9 @@ pub const CLIPPERS: u64 = 1 << 1;
 /// Cat Cafe: cats in range deal Purr-fect damage (Secret Menu).
 pub const PURR_TRAINING: u64 = 1 << 2;
 /// Cat Cafe: every 20 s, cats in range attack faster for 5 s (Double Espresso).
+/// Cat Cafe path 3: money paid after every round by tier 1 and tier 4.
+pub const INCOME_1: u32 = 30;
+pub const INCOME_4: u32 = 150;
 pub const PARTY: u64 = 1 << 3;
 
 /// Special abilities built in by slot (cat, path, tier); the sheet's Effect text says what they do.
@@ -259,8 +263,6 @@ pub struct Sp {
     pub acid: bool,
     /// A bloon that pops while glued leaves an acid puddle on the track (Melting Pot).
     pub puddle: bool,
-    /// A free Dart Cat arrives every round (Franchise).
-    pub franchise: bool,
     /// Every 8 s a crow decoy pushes bloons back and stalls them 0.8 s.
     pub decoy: bool,
 }
@@ -288,6 +290,8 @@ pub struct Eff {
     pub discount: f32,
     /// Cat Cafe: speed added (as a share) to every cat in its range.
     pub give_speed: f32,
+    /// Cat Cafe: money paid into the bank after every round.
+    pub income: u32,
     pub sp: u64,
 }
 
@@ -316,10 +320,11 @@ impl Eff {
             (Kind::Cafe, 2, 1) => self.sp |= CLIPPERS,
             (Kind::Cafe, 2, 3) => self.sp |= PURR_TRAINING,
             (Kind::Cafe, 2, 4) => self.sp |= PARTY,
-            (Kind::Cafe, 3, 1) => self.discount = 0.10,
-            (Kind::Cafe, 3, 2) => self.discount = 0.15,
-            (Kind::Cafe, 3, 3) => self.money = 1.25,
-            (Kind::Cafe, 3, 4) => self.money = 1.5,
+            // Path 3 is money: a fixed income, a discount, $1 more a layer, a bigger fixed income.
+            (Kind::Cafe, 3, 1) => self.income += INCOME_1,
+            (Kind::Cafe, 3, 2) => self.discount = 0.10,
+            (Kind::Cafe, 3, 3) => self.money = 2.0,
+            (Kind::Cafe, 3, 4) => self.income += INCOME_4,
             _ => {}
         }
         // The other specials.
@@ -338,7 +343,6 @@ impl Eff {
             (Kind::Sniper, 1, 4) => x.cripple = true,
             (Kind::Glue, 1, 2) => x.acid = true,
             (Kind::Glue, 1, 4) => { x.melt = true; x.puddle = true; }
-            (Kind::Cafe, 3, 4) => x.franchise = true,
             (Kind::Ninja, 2, 3) => x.decoy = true,
             (Kind::Glue, 3, 4) => x.glue_party = true,
             (Kind::Ice, 1, 1) => x.slow_thaw = true,
@@ -369,9 +373,9 @@ mod tests {
         let e = d.eff(Kind::Dart, [2, 0, 2]);
         assert_eq!((e.damage, e.pierce, e.blimp, e.range, e.camo), (1, 2, 1, 3.0, true));
         let s = d.eff(Kind::Sniper, [4, 0, 0]);
-        assert_eq!((s.damage, s.blimp), (12, 20));
+        assert_eq!((s.damage, s.blimp), (19, 20));
         let sup = d.eff(Kind::Super, [0, 2, 4]);
-        assert_eq!(sup.range, 6.0 + 2.0);
+        assert_eq!(sup.range, 6.0);
         assert_eq!(d.eff(Kind::Tack, [0, 0, 4]).projectiles, 32);
         assert!(d.eff(Kind::Ice, [4, 0, 0]).has(STICKY_BIG));
         assert!(d.eff(Kind::Glue, [0, 0, 3]).has(STICKY_BIG));
