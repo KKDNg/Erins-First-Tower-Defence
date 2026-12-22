@@ -3,6 +3,8 @@
 
 Writes data/v2/rounds.csv (the game reads it) and data/v2/rounds_sheet.json
 (the same groups, for copying into the Rounds tab).
+NOTE (23 Dec): rounds 45-100 were since fitted by tools/fit_rounds.py for the 20-hit Rainbow, and this
+file still counts a Rainbow as 6 hits. Do not re-run it without updating RBE and SHELL first.
 """
 import json
 

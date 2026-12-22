@@ -69,10 +69,10 @@ Cafe|2|1|0|0|0|0|0|0|0|0|0|0|125|Pest Control
 Cafe|2|2|0|0|0|0|0|0|0|0|1|0|250|Camo Menu
 Cafe|2|3|0|0|0|0|0|0|0|0|0|0|375|Secret Menu
 Cafe|2|4|0|0|0|0|0|0|0|0|0|0|500|Double Espresso
-Cafe|3|1|0|0|0|0|0|0|0|0|0|0|750|Loyalty Card
-Cafe|3|2|0|0|0|0|0|0|0|0|0|0|1000|Bulk Buying
-Cafe|3|3|0|0|0|0|0|0|0|0|0|0|3000|Tip Jar
-Cafe|3|4|0|0|0|0|0|0|0|0|0|0|3750|Franchise
+Cafe|3|1|0|0|0|0|0|0|0|0|0|0|500|Loyalty Card
+Cafe|3|2|0|0|0|0|0|0|0|0|0|0|750|Bulk Buying
+Cafe|3|3|0|0|0|0|0|0|0|0|0|0|14000|Tip Jar
+Cafe|3|4|0|0|0|0|0|0|0|0|0|0|15000|Franchise
 Glue|1|1|0|0|0|0|0|0|0.5|0|0|0|125|Soaker
 Glue|1|2|1|0|0|0|0|0|0|0|0|0|250|Acid Drip
 Glue|1|3|0|0|1|0|0|0|0|0|0|0|375|Double Splat
@@ -84,7 +84,7 @@ Glue|2|4|0|0|0|1|0|0|0|0|0|0|500|Glue Hose
 Glue|3|1|0|0|0|0|0|0|0.5|0|0|0|125|Sticky Stuff
 Glue|3|2|0|0|0|0|0|0|0|0.25|0|0|250|Extra Sticky
 Glue|3|3|0|0|0|0|0|0|0.5|0|0|0|500|Blimp Glue
-Glue|3|4|0|0|0|0|0|0|0.5|0.25|0|0|625|Glue Bomb Party
+Glue|3|4|0|0|0|0|0|0|0.5|0|0|0|625|Glue Bomb Party
 Ice|1|1|0|0|0|0|0|0|0.5|0|0|0|125|Slow Thaw
 Ice|1|2|0|0|0|0|0|0|0|0|1|0|250|Cold Eyes
 Ice|1|3|1|0|0|0|0|0|0|0|0|0|375|Brittle Breeze

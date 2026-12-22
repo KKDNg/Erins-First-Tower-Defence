@@ -463,7 +463,10 @@ pub fn round_needs(r: &Round) -> [f32; POOLS] {
                 if it.fortified && d.forbid.map_or(true, |f| !bloons::immune(it.tier, f)) {
                     let extra = (crate::rounds::FORTIFIED - 1) * bloons::hits(it.tier);
                     if !d.heavy || extra >= 200 {
-                        n[k] += extra as f32;
+                        // They come in one burst, not spread over the round: plan as if it lasted 8 s
+                        // (Fish Blimps are slow enough for the usual average).
+                        let burst = if bloons::is_fish(it.tier) { 1.0 } else { span / 8.0 };
+                        n[k] += extra as f32 * burst;
                     }
                 }
             }

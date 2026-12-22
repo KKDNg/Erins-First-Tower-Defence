@@ -1,6 +1,7 @@
 //! Stress test: waves of bloons that keep growing until they overwhelm one
 //! build, to measure how strong it is.
 //!   stress            every build of every cat, as CSV
+//!   stress money      what Cat Cafe path 3 earns
 //!   stress weights    what the 100 rounds are made of
 //!
 //! Waves last 10 s and each sends 50% more layers than the last, from as
@@ -225,7 +226,51 @@ fn weights() {
     println!("plain {:.3} camo {:.3} blimp shells {:.3} of {} layers", plain as f32 / all, camo as f32 / all, shell as f32 / all, all);
 }
 
+/// What Cat Cafe's money path earns, in dollars a round: the same team of
+/// four stands in its circle and plays each of the 100 rounds, with and
+/// without the upgrade. The discount is what it takes off that team's price.
+fn money() {
+    let mut base = rich();
+    let at = spots(&base, Kind::Cafe, 2.5)[0];
+    let c0 = centre(&base, Kind::Cafe, at);
+    assert!(give(&mut base, Kind::Cafe, at, [0; 3]));
+    let mut full = 0u32;
+    for (tk, tb) in TEAM {
+        let r = base.data.eff(tk, tb).range;
+        let s = spots(&base, tk, r).into_iter().find(|&s| {
+            let c = centre(&base, tk, s);
+            (c.0 - c0.0).hypot(c.1 - c0.1) <= 2.0
+        });
+        assert!(give(&mut base, tk, s.expect("room"), tb));
+        full += base.cats.last().unwrap().spent;
+    }
+    println!("team ${full}, 10% of it ${}", full / 10);
+    let play = |build: u8| -> Vec<u64> {
+        let mut g = base.clone();
+        let id = g.cats[0].id;
+        for _ in 0..build {
+            assert!(g.upgrade(id, 3));
+        }
+        (0..100).map(|n| {
+            let mut h = g.clone();
+            h.round = n;
+            h.lives = 1 << 40;
+            let before = h.money;
+            h.play_round();
+            h.money - before
+        }).collect()
+    };
+    let runs: Vec<Vec<u64>> = std::thread::scope(|s| (0..=4u8).map(|t| { let play = &play; s.spawn(move || play(t)) }).collect::<Vec<_>>().into_iter().map(|h| h.join().unwrap()).collect());
+    for t in 1..=4 {
+        let gain = |a: usize, b: usize| (a..b).map(|n| runs[t][n] as f32 - runs[t - 1][n] as f32).sum::<f32>() / (b - a) as f32;
+        println!("tier {t}: ${:.0} a round over all 100 (rounds 1-25 ${:.0}, 26-50 ${:.0}, 51-75 ${:.0}, 76-100 ${:.0})", gain(0, 100), gain(0, 25), gain(25, 50), gain(50, 75), gain(75, 100));
+    }
+}
+
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("money") {
+        return money();
+    }
     if std::env::args().nth(1).as_deref() == Some("weights") {
         return weights();
     }

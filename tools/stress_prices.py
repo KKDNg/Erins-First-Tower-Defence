@@ -1,13 +1,20 @@
-"""Prices from the stress test (target/release/stress > /tmp/stress.csv).
+"""Prices from the stress test (target/release/stress > /tmp/stress.csv; target/release/stress money > /tmp/stress_money.txt).
 Strength V of a build = what it pops, weighted like the 100 rounds: 71% bloons, 29% Fish Blimp shells
 (the average round's share), with a tenth of the bloon part only for builds that can see Camo.
 A price P gives strength per dollar  ratio(P) = 1 - B ln(P / 100)  of the reference deal, so
 P x ratio(P) = K x V. Then the owner's rules: shop prices rise, tiers rise, no upgrade beats a fresh
 copy of the cat, multiples of 125 under 1000 and of 250 from 1000.
 Usage: python3 tools/stress_prices.py K [B]   (writes /tmp/curve.json for tools/apply_prices.py)"""
-import csv, json, math, sys
+import csv, json, math, re, sys
 sys.path.insert(0, "tools")
-from towers_curve import price, CAFE3
+from towers_curve import price
+PAYBACK = 15   # Cat Cafe path 3 is money: each tier pays for itself in about 15 rounds
+def cafe3(path="/tmp/stress_money.txt"):
+    """Prices for Cat Cafe path 3 from `stress money`: what each tier earns a round x PAYBACK
+    (Bulk Buying costs what it saves on one team of four cats)."""
+    t = open(path).read(); out = {2: rnd(float(re.search(r"10% of it \$(\d+)", t)[1]))}
+    for n in (1, 3, 4): out[n] = rnd(PAYBACK * float(re.search(rf"tier {n}: \$(\d+)", t)[1]))
+    return out
 ORDER = ["Dart", "Mage", "Tack", "Cannon", "Sniper", "Cafe", "Glue", "Ice", "Ninja", "Super"]
 def load(path="/tmp/stress.csv"):
     V = {}
@@ -28,6 +35,7 @@ def isotonic(xs):
             y, n = b.pop(); z, m = b.pop(); b.append([(y * n + z * m) / (n + m), n + m])
     return [math.exp(v) for v, n in b for _ in range(n)]
 def build(K, B=0.1, V=None):
+    CAFE3 = cafe3()
     V = V or load()
     base = [rnd(p) for p in isotonic([price(K * max(V[c, 0, 0, 0], 0.5), B) for c in ORDER])]
     for i in range(1, 10):

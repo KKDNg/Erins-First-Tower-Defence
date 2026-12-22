@@ -13,7 +13,7 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 - Build rules: `cargo build -q --release -p catpop_rules`
 - Tests: `cargo test -q -p catpop_rules -p catpop_web 2>&1 | grep -E "test result|panicked|error"`
 - Bot: `./target/release/balance report 2>&1 | tail -3` (money column is after the round's income)
-- Stress test (strength of every build, 40 s): `./target/release/stress > /tmp/stress.csv`, then `python3 tools/stress_prices.py K` (K = 25 now) and `python3 tools/apply_prices.py`. Do this first, then the bot.
+- Stress test (strength of every build, 40 s): `./target/release/stress > /tmp/stress.csv` and `./target/release/stress money > /tmp/stress_money.txt`, then `python3 tools/stress_prices.py K` (K = 25 now) and `python3 tools/apply_prices.py`. Do this first, then the bot.
 - CI: `gh run list -R KKDNg/erins-first-tower-defence -L 3`
 
 ## Standing rules
@@ -24,6 +24,7 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 - No song lyrics. Upgrade descriptions are qualitative and silly.
 - Title Case for labels (small words too, unit letters like "(s)" stay lowercase); sentences end with a full stop. Numbers have no commas.
 - Every screenshot shown to the owner has the layout grid on (`?grid=1`; skill: screenshots). The grid is never shown to players.
+- Cat Cafe is a cat tree with a sleeping cat on top: upgrades only add to it, and the cat never leaves (what it sits on may change).
 - Balance by changing prices, not stats. Cheaper cats are the better deals; each shop cat costs more than the one before; tier 3 is the dearest on its path; no upgrade beats a fresh copy of the cat.
 - Ask critical questions and suggest improvements. Ask when unsure.
 - Noisy jobs (bot runs, CI logs, long test output) go to the `log-reader` helper agent, which returns only the answer.
