@@ -60,7 +60,7 @@ def check():
                 v,m = state(cat,ups)
                 for name,i in (("damage",0),("blimp",1),("pierce",2),("speed",3)):
                     if v[i]>CAPS[{"damage":"d","blimp":"b","pierce":"p","speed":"s"}[name]]: msgs.append((cat,name,v[i],top,lo))
-                if v[4]-BASE[cat][4]>3: msgs.append((cat,"range gain",v[4]-BASE[cat][4],top,lo))
+                if v[4]-BASE[cat][4]>2: msgs.append((cat,"range gain",v[4]-BASE[cat][4],top,lo))
     return msgs
 if __name__=="__main__":
     P = prices()
