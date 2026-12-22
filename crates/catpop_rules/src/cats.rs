@@ -179,6 +179,7 @@ impl Data {
             discount: 0.0,
             give_speed: 0.0,
             sp: 0,
+            x: Sp::default(),
         };
         for path in 1..=3u8 {
             for tier in 1..=bought[path as usize - 1] {
@@ -213,9 +214,53 @@ pub const PURR_TRAINING: u64 = 1 << 2;
 /// Cat Cafe: every 20 s, cats in range attack faster for 5 s (Double Espresso).
 pub const PARTY: u64 = 1 << 3;
 
+/// Special abilities built in by slot (cat, path, tier); the sheet's Effect text says what they do.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Sp {
+    /// Hits can pop Frozen bloons whatever the damage type.
+    pub pop_frozen: bool,
+    /// Every Nth attack is a critical hit (double damage).
+    pub crit_every: u32,
+    /// Cells a hit bloon is pushed back along the track.
+    pub knock: f32,
+    pub strip_regrow: bool,
+    pub strip_camo: bool,
+    /// Seconds a hit bloon is stunned.
+    pub stun_hit: f32,
+    /// Hit bloons burn: one layer a second for 3 s.
+    pub burn: bool,
+    /// Extra bloons a hit chains to (and briefly stuns).
+    pub chain: u32,
+    /// Every 5th attack stuns the bloons around the target.
+    pub quake: bool,
+    /// Every 4th attack calls a murder of crows (3 more bloons, pierce 6).
+    pub crows: bool,
+    /// Every 4th attack throws an explosive tag.
+    pub bomb: bool,
+    /// Every 3.5 s the strongest bloon is tagged and blasted.
+    pub amaterasu: bool,
+    /// Bloons in range are slowed a little.
+    pub cold_aura: bool,
+    /// Can freeze a bloon right after it thaws.
+    pub rethaw: bool,
+    /// Bloons stay slow after thawing.
+    pub slow_thaw: bool,
+    /// Extra layers against frozen bloons.
+    pub frozen_bonus: u32,
+    /// Bloons hit take one extra layer from every cat's attacks.
+    pub vuln: bool,
+    /// Glue also splashes onto the bloons near the target.
+    pub melt: bool,
+    /// A glued bloon that pops stuns the bloons around it.
+    pub glue_party: bool,
+    /// Hits slow Fish Blimps even though they can't be glued.
+    pub cripple: bool,
+}
+
 /// A cat's stats right now.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Eff {
+    pub x: Sp,
     pub range: f32,
     pub aps: f32,
     pub damage: u32,
@@ -269,6 +314,35 @@ impl Eff {
             (Kind::Cafe, 3, 4) => self.money = 1.5,
             _ => {}
         }
+        // The other specials.
+        let x = &mut self.x;
+        match (u.kind, u.path, u.tier) {
+            (Kind::Dart, 1, 3) | (Kind::Sniper, 1, 1) | (Kind::Ninja, 3, 1) => x.pop_frozen = true,
+            (Kind::Dart, 3, 3) => x.crit_every = 10,
+            (Kind::Dart, 3, 4) => x.crit_every = 5,
+            (Kind::Mage, 1, 3) => x.knock = 0.4,
+            (Kind::Mage, 1, 4) => x.strip_regrow = true,
+            (Kind::Mage, 2, 4) => x.quake = true,
+            (Kind::Mage, 3, 3) | (Kind::Tack, 1, 3) | (Kind::Ninja, 3, 3) => x.burn = true,
+            (Kind::Mage, 3, 4) => x.chain = 4,
+            (Kind::Cannon, 1, 3) => x.knock = 0.5,
+            (Kind::Cannon, 1, 4) => x.stun_hit = 0.5,
+            (Kind::Sniper, 1, 4) => x.cripple = true,
+            (Kind::Glue, 1, 4) => x.melt = true,
+            (Kind::Glue, 3, 4) => x.glue_party = true,
+            (Kind::Ice, 1, 1) => x.slow_thaw = true,
+            (Kind::Ice, 1, 3) => { x.strip_camo = true; x.strip_regrow = true; }
+            (Kind::Ice, 1, 4) => x.frozen_bonus = 1,
+            (Kind::Ice, 2, 3) => x.cold_aura = true,
+            (Kind::Ice, 3, 2) => x.rethaw = true,
+            (Kind::Ninja, 1, 4) => x.crows = true,
+            (Kind::Ninja, 2, 2) => { x.strip_camo = true; x.strip_regrow = true; }
+            (Kind::Ninja, 2, 4) => x.vuln = true,
+            (Kind::Ninja, 3, 2) => x.bomb = true,
+            (Kind::Ninja, 3, 4) => x.amaterasu = true,
+            (Kind::Super, 3, 1) => x.knock = 0.3,
+            _ => {}
+        }
     }
 }
 
@@ -290,6 +364,19 @@ mod tests {
         assert_eq!(d.eff(Kind::Tack, [0, 0, 4]).projectiles, 32);
         assert!(d.eff(Kind::Ice, [4, 0, 0]).has(STICKY_BIG));
         assert!(d.eff(Kind::Glue, [0, 0, 3]).has(STICKY_BIG));
+    }
+
+    #[test]
+    fn specials_follow_their_slots() {
+        let d = Data::load();
+        assert!(d.eff(Kind::Dart, [1, 0, 0]).x.pop_frozen == false);
+        assert!(d.eff(Kind::Dart, [3, 0, 0]).x.pop_frozen);
+        assert_eq!(d.eff(Kind::Dart, [0, 0, 4]).x.crit_every, 5);
+        assert_eq!(d.eff(Kind::Mage, [0, 0, 4]).x.chain, 4);
+        assert!(d.eff(Kind::Ninja, [0, 4, 0]).x.vuln);
+        assert!(d.eff(Kind::Ninja, [0, 0, 4]).x.amaterasu);
+        assert!(d.eff(Kind::Ice, [0, 2, 0]).x.cold_aura == false);
+        assert!(d.eff(Kind::Ice, [0, 3, 0]).x.cold_aura);
     }
 
     #[test]

@@ -45,6 +45,11 @@ pub struct Bloon {
     stun: f32,
     zone: bool,
     alive: bool,
+    burn_t: f32,
+    burn_cd: f32,
+    burn_by: usize,
+    vuln: bool,
+    thaw_slow: bool,
 }
 
 impl Bloon {
@@ -53,6 +58,7 @@ impl Bloon {
             lightning: false, fortified: false,
             t, d, hp: bloons::hits(t), camo, regrow_to, regrow_t: 0.0, lowest: t,
             frozen: 0.0, guard: 0.0, glue: 0.0, glue_t: 0.0, perma_t: 0.0, stun: 0.0, zone: false, alive: true,
+            burn_t: 0.0, burn_cd: 0.0, burn_by: 0, vuln: false, thaw_slow: false,
         }
     }
 }
@@ -138,6 +144,9 @@ pub struct Game {
     clock: f32,
     /// Which cat's pops are being paid right now, and its money multiplier.
     payer: (usize, f32),
+    /// Bloons that popped while glued (Glue Bomb Party), and where everything is now.
+    party_pops: Vec<usize>,
+    cur_pos: Vec<(f32, f32)>,
     /// Fractions of a dollar from money multipliers, paid out as they add up.
     frac: f32,
     /// The round being played: bloons still to come, as (time, bloon), latest first.
@@ -165,7 +174,7 @@ impl Game {
         let len = pts.len() as f32;
         Game {
             data, map, pts, len, rounds, round: 0, money: std::env::var("START").ok().and_then(|v| v.parse().ok()).unwrap_or(START_MONEY), lives: START_LIVES,
-            cats: vec![], bloons: vec![], born: vec![], next_id: 1, clock: 0.0, payer: (0, 1.0), frac: 0.0,
+            cats: vec![], bloons: vec![], born: vec![], next_id: 1, clock: 0.0, payer: (0, 1.0), party_pops: vec![], cur_pos: vec![], frac: 0.0,
             spawns: vec![], time: 0.0, live: false, start: (0, 0), last: None, record: false, fx: vec![],
         }
     }
@@ -409,6 +418,9 @@ impl Game {
                 b.frozen -= DT;
                 if b.frozen <= 0.0 {
                     b.guard = THAW_GUARD_S;
+                    if b.thaw_slow {
+                        b.perma_t = 3.0;
+                    }
                 }
                 continue;
             }
@@ -461,8 +473,22 @@ impl Game {
         for b in &mut self.bloons {
             b.zone = false;
         }
+        // Burning bloons lose a layer a second, paid to the cat that lit them.
+        let burning: Vec<(usize, usize)> = self.bloons.iter().enumerate()
+            .filter_map(|(i, b)| (b.alive && b.burn_t > 0.0).then_some((i, b.burn_by))).collect();
+        for (i, by) in burning {
+            let b = &mut self.bloons[i];
+            b.burn_t -= DT;
+            b.burn_cd -= DT;
+            if b.burn_cd <= 0.0 && by < self.cats.len() {
+                b.burn_cd = 1.0;
+                self.payer = (by, self.cats[by].eff.money);
+                self.hit(i, 1, Dmg::Purrfect);
+            }
+        }
         // Cats act, furthest-along bloon first.
         let pos: Vec<(f32, f32)> = self.bloons.iter().map(|b| self.pos(b.d)).collect();
+        self.cur_pos = pos.clone();
         for ci in 0..self.cats.len() {
             self.act(ci, &pos);
         }
@@ -477,7 +503,7 @@ impl Game {
         if e.dmg == Dmg::Stall {
             return !bloons::immune(b.t, Dmg::Stall) || (e.has(cats::STICKY_BIG) && bloons::is_fish(b.t));
         }
-        !bloons::immune(b.t, e.dmg) && (b.frozen <= 0.0 || matches!(e.dmg, Dmg::Magical | Dmg::Purrfect))
+        !bloons::immune(b.t, e.dmg) && (b.frozen <= 0.0 || e.x.pop_frozen || matches!(e.dmg, Dmg::Magical | Dmg::Purrfect))
     }
 
     /// Bloons this cat could hit within `r` of `c`, furthest along first.
@@ -508,10 +534,30 @@ impl Game {
         if k == Kind::Cafe {
             return;
         }
-        let e = self.cats[ci].eff.clone();
+        let mut e = self.cats[ci].eff.clone();
         let c = self.cats[ci].centre(self.tile(k));
         let reach = if k == Kind::Sniper { 999.0 } else { self.reach(k, &e) };
         self.payer = (ci, e.money);
+        // Always-on: Cold Aura slows everything in range a little.
+        if e.x.cold_aura {
+            for i in self.targets(&e, pos, c, reach) {
+                let b = &mut self.bloons[i];
+                b.glue = b.glue.max(0.25);
+                b.glue_t = b.glue_t.max(0.2);
+            }
+        }
+        // Amaterasu: every 3.5 s the strongest bloon (Fish Blimps first) burns in black flames.
+        if e.x.amaterasu {
+            self.cats[ci].timer += DT;
+            if self.cats[ci].timer >= 3.5 {
+                let ts = self.targets(&e, pos, c, reach);
+                let pick = ts.iter().copied().max_by_key(|&i| (bloons::is_fish(self.bloons[i].t), self.bloons[i].t));
+                if let Some(i) = pick {
+                    self.cats[ci].timer = 0.0;
+                    self.hit(i, 12, Dmg::Purrfect);
+                }
+            }
+        }
 
         let mut aps = e.aps;
         if e.has(cats::PARTY) && self.clock % 20.0 < 5.0 {
@@ -530,6 +576,10 @@ impl Game {
         let cat = &mut self.cats[ci];
         cat.cd += 1.0 / aps;
         cat.count += 1;
+        let count = cat.count;
+        if e.x.crit_every > 0 && count % e.x.crit_every == 0 {
+            e.damage *= 2;
+        }
         let mut ts = ts;
         match self.cats[ci].target {
             1 => ts.reverse(),
@@ -579,8 +629,8 @@ impl Game {
                 }
             }
             Kind::Ice => {
-                for i in ts.into_iter().take(e.pierce.max(1) as usize) {
-                    self.freeze(i, e.freeze_s);
+                for i in ts.iter().copied().take(e.pierce.max(1) as usize) {
+                    self.freeze(i, &e);
                     if e.damage > 0 {
                         self.hit(i, e.damage, Dmg::Purrfect);
                     }
@@ -600,6 +650,14 @@ impl Game {
                     b.glue_t = e.freeze_s;
                     if e.damage > 0 {
                         self.hit(i, e.damage, Dmg::Purrfect);
+                    }
+                }
+                if e.x.melt {
+                    // Melting Pot: the acid splashes onto the bloons beside the target.
+                    for i in self.near(&e, pos, pos[first], 1.0, 20, &[]) {
+                        let b = &mut self.bloons[i];
+                        b.glue = b.glue.max(e.slow);
+                        b.glue_t = b.glue_t.max(e.freeze_s * 0.5);
                     }
                 }
             }
@@ -630,6 +688,39 @@ impl Game {
             }
             Kind::Cafe => {}
         }
+        // Specials that ride on top of the attack.
+        if e.x.chain > 0 {
+            for i in self.near(&e, pos, pos[first], 2.5, e.x.chain as usize, &[first]) {
+                self.hit(i, e.damage, e.dmg);
+                if !bloons::immune(self.bloons[i].t, Dmg::Stall) {
+                    self.bloons[i].stun = self.bloons[i].stun.max(0.3);
+                }
+            }
+        }
+        if e.x.quake && count % 5 == 0 {
+            for i in self.near(&e, pos, pos[first], 1.5, 20, &[]) {
+                if !bloons::immune(self.bloons[i].t, Dmg::Stall) {
+                    self.bloons[i].stun = self.bloons[i].stun.max(1.5);
+                }
+            }
+        }
+        if e.x.crows && count % 4 == 0 {
+            for v in 1..ts.len().min(4) {
+                self.volley(&e, pos, ts[v], 6, 1.0);
+            }
+        }
+        if e.x.bomb && count % 4 == 0 {
+            for i in self.near(&e, pos, pos[first], 1.0 + e.blast, 20, &[]) {
+                self.hit(i, e.damage * 2, e.dmg);
+            }
+        }
+        for j in std::mem::take(&mut self.party_pops) {
+            for i in self.near(&e, pos, pos[j], 1.5, 20, &[j]) {
+                if !bloons::immune(self.bloons[i].t, Dmg::Stall) {
+                    self.bloons[i].stun = self.bloons[i].stun.max(1.0);
+                }
+            }
+        }
     }
 
     /// Hit `first`, then the bloons nearest it, `n` bloons in all.
@@ -642,12 +733,19 @@ impl Game {
         }
     }
 
-    fn freeze(&mut self, i: usize, s: f32) {
+    fn freeze(&mut self, i: usize, e: &Eff) {
         let b = &mut self.bloons[i];
-        if b.guard > 0.0 || bloons::immune(b.t, Dmg::Stall) {
+        if (b.guard > 0.0 && !e.x.rethaw) || bloons::immune(b.t, Dmg::Stall) {
             return;
         }
-        b.frozen = b.frozen.max(s);
+        b.frozen = b.frozen.max(e.freeze_s);
+        b.thaw_slow = e.x.slow_thaw;
+        if e.x.strip_camo {
+            b.camo = false;
+        }
+        if e.x.strip_regrow {
+            b.regrow_to = None;
+        }
     }
 
     /// Pop up to `layers` layers off bloon `i` with damage of type `ty`.
@@ -657,11 +755,40 @@ impl Game {
         {
             let e = &self.cats[ci].eff;
             let b = &mut self.bloons[i];
-            if e.has(cats::CLIPPERS) {
+            if e.has(cats::CLIPPERS) || e.x.strip_regrow {
                 b.regrow_to = None;
             }
-            if bloons::is_fish(b.t) {
+            if e.x.strip_camo {
+                b.camo = false;
+            }
+            let fish = bloons::is_fish(b.t);
+            if fish {
                 left += e.blimp;
+                if e.x.cripple {
+                    b.glue = b.glue.max(0.5);
+                    b.glue_t = b.glue_t.max(2.0);
+                }
+            }
+            if b.vuln {
+                left += 1;
+            }
+            if e.x.vuln {
+                b.vuln = true;
+            }
+            if b.frozen > 0.0 {
+                left += e.x.frozen_bonus;
+            }
+            if !fish {
+                if e.x.knock > 0.0 {
+                    b.d = (b.d - e.x.knock).max(0.0);
+                }
+                if e.x.stun_hit > 0.0 {
+                    b.stun = b.stun.max(e.x.stun_hit);
+                }
+            }
+            if e.x.burn {
+                b.burn_t = 3.0;
+                b.burn_by = ci;
             }
             // Mage Cat's Soothing Mist, Ninja Cat's decoy: hits also stall.
             if e.dmg != Dmg::Stall && e.freeze_s > 0.0 && e.slow > 0.0 && !bloons::immune(b.t, Dmg::Stall) {
@@ -694,6 +821,10 @@ impl Game {
             left -= 1;
             self.cats[ci].dealt += 1;
             b.regrow_t = 0.0;
+            if b.glue_t > 0.0 && self.cats[ci].eff.x.glue_party {
+                self.party_pops.push(i);
+            }
+            let b = &mut self.bloons[i];
             let (bt, bd) = (b.t, b.d);
             if b.t <= b.lowest {
                 let pays = if b.fortified && !bloons::is_fish(b.t) { bloons::hits(b.t) } else { 1 };
