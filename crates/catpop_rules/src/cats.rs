@@ -263,8 +263,6 @@ pub struct Sp {
     pub franchise: bool,
     /// Every 8 s a crow decoy pushes bloons back and stalls them 0.8 s.
     pub decoy: bool,
-    /// Every 10 s the strongest bloon on the whole map is struck (Darkshift).
-    pub darkshift: bool,
 }
 
 /// A cat's stats right now.
@@ -342,7 +340,6 @@ impl Eff {
             (Kind::Glue, 1, 4) => { x.melt = true; x.puddle = true; }
             (Kind::Cafe, 3, 4) => x.franchise = true,
             (Kind::Ninja, 2, 3) => x.decoy = true,
-            (Kind::Super, 3, 4) => x.darkshift = true,
             (Kind::Glue, 3, 4) => x.glue_party = true,
             (Kind::Ice, 1, 1) => x.slow_thaw = true,
             (Kind::Ice, 1, 3) => { x.strip_camo = true; x.strip_regrow = true; }

@@ -592,17 +592,6 @@ impl Game {
                 }
             }
         }
-        // Darkshift: every 10 s the Super Cat strikes the strongest bloon anywhere.
-        if e.x.darkshift {
-            self.cats[ci].timer += DT;
-            if self.cats[ci].timer >= 10.0 {
-                let pick = (0..self.bloons.len()).filter(|&i| self.bloons[i].alive).max_by_key(|&i| (bloons::is_fish(self.bloons[i].t), self.bloons[i].t));
-                if let Some(i) = pick {
-                    self.cats[ci].timer = 0.0;
-                    self.hit(i, 20, Dmg::Purrfect);
-                }
-            }
-        }
         // Amaterasu: every 3.5 s the strongest bloon (Fish Blimps first) burns in black flames.
         if e.x.amaterasu {
             self.cats[ci].timer += DT;
@@ -617,8 +606,9 @@ impl Game {
         }
 
         let mut aps = e.aps;
-        if e.has(cats::PARTY) && self.clock % 20.0 < 5.0 {
-            aps *= 1.5;
+        if e.has(cats::PARTY) {
+            // Double Espresso is passive now: the old 5 s of double speed in every 20 s, averaged out.
+            aps *= 1.125;
         }
         let cat = &mut self.cats[ci];
         cat.cd -= DT;

@@ -417,7 +417,7 @@ fn real_power(g: &Game, c: &Cat) -> (f32, f32) {
 /// Rough popping power: (layers per second on a crowd, on one big bloon).
 pub fn power(k: Kind, e: &Eff) -> (f32, f32) {
     let d = e.damage as f32;
-    let a = e.aps * if e.has(cats::PARTY) { 1.25 } else { 1.0 };
+    let a = e.aps * if e.has(cats::PARTY) { 1.125 } else { 1.0 };
     let p = e.pierce.max(1) as f32;
     let n = e.projectiles.max(1) as f32;
     let one = a * (d + e.blimp as f32);
