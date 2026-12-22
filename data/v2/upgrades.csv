@@ -1,123 +1,123 @@
 # Exported from the Upgrades tab of the design sheet (22 Dec: four tiers per path; every number is added to the cat's stat).
 # Specials are built into the rules by slot (cat, path, tier), so names can change.
 cat|path|tier|damage|blimp|pierce|speed|range|blast|stall|slow|camo|projectiles|cost|name
-Dart|1|1|0|0|1|0|0|0|0|0|0|0|100|Chonky Paws
-Dart|1|2|0|1|0|0|0|0|0|0|0|0|110|Fat Cat Energy
-Dart|1|3|1|0|0|0|0|0|0|0|0|0|275|Spiky Hairball
-Dart|1|4|0|2|1|0|0|0|0|0|0|0|350|Juggernaut Hairball
-Dart|2|1|0|0|0|1|0|0|0|0|0|0|75|One Brain Cell
-Dart|2|2|0|0|0|1|0|0|0|0|0|0|85|Zoomies
-Dart|2|3|0|0|0|0|0|0|0|0|0|2|170|Triple Darts
-Dart|2|4|0|0|0|0|0|0|0|0|0|2|210|Dart Storm
+Dart|1|1|0|0|1|0|0|0|0|0|0|0|105|Chonky Paws
+Dart|1|2|0|1|0|0|0|0|0|0|0|0|115|Fat Cat Energy
+Dart|1|3|1|0|0|0|0|0|0|0|0|0|285|Spiky Hairball
+Dart|1|4|0|2|1|0|0|0|0|0|0|0|365|Juggernaut Hairball
+Dart|2|1|0|0|0|1|0|0|0|0|0|0|80|One Brain Cell
+Dart|2|2|0|0|0|1|0|0|0|0|0|0|90|Zoomies
+Dart|2|3|0|0|0|0|0|0|0|0|0|2|175|Triple Darts
+Dart|2|4|0|0|0|0|0|0|0|0|0|2|220|Dart Storm
 Dart|3|1|0|0|0|0|0.5|0|0|0|0|0|15|Window Perch
 Dart|3|2|0|0|0|0|0.5|0|0|0|1|0|65|Eagle Eyes
-Dart|3|3|0|1|0|0|0.5|0|0|0|0|0|125|Crossbow Cat
-Dart|3|4|0|2|0|0|0|0|0|0|0|0|240|Lucky Streak
-Mage|1|1|0|0|0|1|0|0|0|0|0|0|160|Flowing Stance
-Mage|1|2|0|0|0|0|0|0|0.5|0.25|0|0|190|Soothing Mist
-Mage|1|3|0|0|2|0|0|0|0|0|0|0|840|Water Whip
-Mage|1|4|0|1|1|0|0|0|0|0|0|0|995|Tidal Surge
-Mage|2|1|0|0|1|0|0|0|0|0|0|0|195|Grounded Posture
-Mage|2|2|0|0|0|0|0|0|0|0|1|0|225|Seismic Sense
-Mage|2|3|1|2|0|0|0|0|0|0|0|0|980|Boulder Toss
-Mage|2|4|0|2|1|0|0|0|0|0|0|0|1120|Earthquake
+Dart|3|3|0|1|0|0|0.5|0|0|0|0|0|130|Crossbow Cat
+Dart|3|4|0|2|0|0|0|0|0|0|0|0|250|Lucky Streak
+Mage|1|1|0|0|0|1|0|0|0|0|0|0|165|Flowing Stance
+Mage|1|2|0|0|0|0|0|0|0.5|0.25|0|0|195|Soothing Mist
+Mage|1|3|0|0|2|0|0|0|0|0|0|0|870|Water Whip
+Mage|1|4|0|1|1|0|0|0|0|0|0|0|1030|Tidal Surge
+Mage|2|1|0|0|1|0|0|0|0|0|0|0|200|Grounded Posture
+Mage|2|2|0|0|0|0|0|0|0|0|1|0|235|Seismic Sense
+Mage|2|3|1|2|0|0|0|0|0|0|0|0|1015|Boulder Toss
+Mage|2|4|0|2|1|0|0|0|0|0|0|0|1160|Earthquake
 Mage|3|1|0|0|0|0|0.5|0|0|0|0|0|40|Focused Breath
-Mage|3|2|0|0|1|0|0|0|0|0|0|0|225|Blazing Heat
-Mage|3|3|0|0|0|1|0|0|0|0|0|0|600|Fireball
-Mage|3|4|0|2|2|0|0|0|0|0|0|0|1920|Lightning Bending
-Tack|1|1|0|0|0|1|0|0|0|0|0|0|400|Zoomy Spikes
-Tack|1|2|0|0|0|1|0|0|0|0|0|0|455|Hair Trigger
-Tack|1|3|0|1|1|0|0|0|0|0|0|0|1720|Fire Cat
-Tack|1|4|0|1|1|0|0|0|0|0|0|0|2870|Ring Of Fire
-Tack|2|1|0|0|0|0|0.5|0|0|0|0|0|180|Big Floof
-Tack|2|2|0|0|1|0|0.5|0|0|0|0|0|635|Long Whiskers
-Tack|2|3|0|0|1|0|0.5|0|0|0|0|0|770|Porcupine Quills
-Tack|2|4|0|2|0|0|0|0|0|0|0|0|880|Spike Rain
-Tack|3|1|0|0|1|0|0|0|0|0|0|0|315|Sharp Hair
-Tack|3|2|0|0|1|0|0|0|0|0|0|0|365|Sharper Hair
-Tack|3|3|0|0|0|0|0|0|0|0|0|8|800|Sixteen Spikes
-Tack|3|4|0|0|0|0|0|0|0|0|0|16|925|Thirty-Two Spikes
-Cannon|1|1|0|0|1|0|0|0.5|0|0|0|0|485|Bigger Bombs
-Cannon|1|2|0|1|1|0|0|0|0|0|0|0|555|Heavy Bombs
-Cannon|1|3|1|0|0|0|0|0.5|0|0|0|0|2520|Huge Bombs
-Cannon|1|4|0|2|1|0|0.5|0.5|0|0|0|0|2870|Shockwave Bombs
-Cannon|2|1|0|0|0|1|0|0|0|0|0|0|440|Short Fuse
-Cannon|2|2|0|0|0|1|0.5|0|0|0|0|0|615|Fish Missiles
-Cannon|2|3|0|5|0|0|0|0|0|0|0|0|965|Blimp Mauler
-Cannon|2|4|0|5|0|0|0.5|0|0|0|0|0|1330|Blimp Buster
+Mage|3|2|0|0|1|0|0|0|0|0|0|0|235|Blazing Heat
+Mage|3|3|0|0|0|1|0|0|0|0|0|0|620|Fireball
+Mage|3|4|0|2|2|0|0|0|0|0|0|0|1990|Lightning Bending
+Tack|1|1|0|0|0|1|0|0|0|0|0|0|415|Zoomy Spikes
+Tack|1|2|0|0|0|1|0|0|0|0|0|0|470|Hair Trigger
+Tack|1|3|0|1|1|0|0|0|0|0|0|0|1780|Fire Cat
+Tack|1|4|0|1|1|0|0|0|0|0|0|0|2975|Ring Of Fire
+Tack|2|1|0|0|0|0|0.5|0|0|0|0|0|185|Big Floof
+Tack|2|2|0|0|1|0|0.5|0|0|0|0|0|660|Long Whiskers
+Tack|2|3|0|0|1|0|0.5|0|0|0|0|0|800|Porcupine Quills
+Tack|2|4|0|2|0|0|0|0|0|0|0|0|910|Spike Rain
+Tack|3|1|0|0|1|0|0|0|0|0|0|0|325|Sharp Hair
+Tack|3|2|0|0|1|0|0|0|0|0|0|0|380|Sharper Hair
+Tack|3|3|0|0|0|0|0|0|0|0|0|8|830|Sixteen Spikes
+Tack|3|4|0|0|0|0|0|0|0|0|0|16|960|Thirty-Two Spikes
+Cannon|1|1|0|0|1|0|0|0.5|0|0|0|0|500|Bigger Bombs
+Cannon|1|2|0|1|1|0|0|0|0|0|0|0|575|Heavy Bombs
+Cannon|1|3|1|0|0|0|0|0.5|0|0|0|0|2610|Huge Bombs
+Cannon|1|4|0|2|1|0|0.5|0.5|0|0|0|0|2975|Shockwave Bombs
+Cannon|2|1|0|0|0|1|0|0|0|0|0|0|455|Short Fuse
+Cannon|2|2|0|0|0|1|0.5|0|0|0|0|0|635|Fish Missiles
+Cannon|2|3|0|5|0|0|0|0|0|0|0|0|1000|Blimp Mauler
+Cannon|2|4|0|5|0|0|0.5|0|0|0|0|0|1380|Blimp Buster
 Cannon|3|1|0|0|0|0|0.5|0|0|0|0|0|70|Long Toss
-Cannon|3|2|0|0|3|0|0|0|0|0|0|0|555|Frag Bombs
-Cannon|3|3|0|0|2|0|0|0.5|0|0|0|0|770|Cluster Bombs
-Cannon|3|4|0|0|3|0|0|0|0|0|0|0|1580|Cluster Of Clusters
-Sniper|1|1|1|0|0|0|0|0|0|0|0|0|520|Choc-Chip
-Sniper|1|2|2|0|0|0|0|0|0|0|0|0|1090|Double Choc
-Sniper|1|3|3|4|0|0|0|0|0|0|0|0|2490|One Tough Cookie
-Sniper|1|4|4|16|0|0|0|0|0|0|0|0|6090|Burnt To A Crisp
-Sniper|2|1|1|0|0|0|0|0|0|0|1|0|825|Night Vision
-Sniper|2|2|0|0|1|0|0|0|0|0|0|0|950|Crumb Shot
-Sniper|2|3|0|0|1|0|0|0|0|0|0|0|1150|Ricochet
-Sniper|2|4|1|0|1|0|0|0|0|0|0|0|2660|Sweetheart Spree
-Sniper|3|1|0|0|0|1|0|0|0|0|0|0|1035|Sugar Rush
-Sniper|3|2|0|0|0|1|0|0|0|0|0|0|1190|Sprinkles
-Sniper|3|3|0|0|0|1|0|0|0|0|0|0|1360|Cookie Jar Spree
-Sniper|3|4|0|0|0|2|0|0|0|0|0|0|2450|Cookie Monster Mode
-Cafe|1|1|0|0|0|0|0.5|0|0|0|0|0|295|Bigger Terrace
-Cafe|1|2|0|0|0|0|0|0|0|0|0|0|560|Quick Service
-Cafe|1|3|0|0|0|0|0.5|0|0|0|0|0|1050|Barista Cat
-Cafe|1|4|0|0|0|0|0|0|0|0|0|0|1820|Happy Hour
-Cafe|2|1|0|0|0|0|0|0|0|0|0|0|295|Pest Control
-Cafe|2|2|0|0|0|0|0|0|0|0|1|0|560|Camo Menu
-Cafe|2|3|0|0|0|0|0|0|0|0|0|0|1050|Secret Menu
-Cafe|2|4|0|0|0|0|0|0|0|0|0|0|1820|Double Espresso
-Cafe|3|1|0|0|0|0|0|0|0|0|0|0|355|Loyalty Card
-Cafe|3|2|0|0|0|0|0|0|0|0|0|0|670|Bulk Buying
-Cafe|3|3|0|0|0|0|0|0|0|0|0|0|1260|Tip Jar
-Cafe|3|4|0|0|0|0|0.5|0|0|0|0|0|2185|Franchise
-Glue|1|1|0|0|0|0|0|0|0.5|0|0|0|330|Soaker
-Glue|1|2|1|0|0|0|0|0|0|0|0|0|630|Acid Drip
-Glue|1|3|0|0|1|0|0|0|0|0|0|0|1190|Double Splat
-Glue|1|4|2|0|0|0|0|0|0|0|0|0|2210|Melting Pot
-Glue|2|1|0|0|1|0|0|0|0|0|0|0|330|Twin Squirts
-Glue|2|2|0|0|1|0|0|0|0|0|0|0|630|Glue Splatter
-Glue|2|3|0|0|0|1|0|0|0|0|0|0|1190|Glue Gun
-Glue|2|4|0|0|0|1|0|0|0|0|0|0|2045|Glue Hose
-Glue|3|1|0|0|0|0|0|0|0.5|0|0|0|330|Sticky Stuff
-Glue|3|2|0|0|0|0|0|0|0|0.25|0|0|630|Extra Sticky
-Glue|3|3|0|0|0|0|0|0|0.5|0|0|0|1330|Blimp Glue
-Glue|3|4|0|0|0|0|0|0|0.5|0.25|0|0|2210|Glue Bomb Party
-Ice|1|1|0|0|0|0|0|0|0.5|0|0|0|370|Slow Thaw
-Ice|1|2|0|0|0|0|0|0|0|0|1|0|700|Cold Eyes
-Ice|1|3|1|0|0|0|0|0|0|0|0|0|1315|Brittle Breeze
-Ice|1|4|1|2|0|0|0|0|0|0|0|0|2450|Absolute Frost
-Ice|2|1|0|0|0|0|0|0|0.5|0|0|0|370|Runny Nose
-Ice|2|2|0|0|2|0|0|0|0|0|0|0|700|Hay Fever
-Ice|2|3|0|0|2|0|0.5|0|0|0|0|0|1315|Cold Aura
-Ice|2|4|0|0|0|1|0|0|0.5|0|0|0|2270|Snow Globe
-Ice|3|1|0|0|0|0|0.5|0|0|0|0|0|370|Bigger Sneeze
-Ice|3|2|0|0|0|0|0|0|0.5|0|0|0|700|Re-Freezer
-Ice|3|3|0|0|0|1|0.5|0|0|0|0|0|1315|Ice Bombs
-Ice|3|4|0|0|4|1|0.5|0|0|0|0|0|2270|Blizzard
-Ninja|1|1|0|0|1|0|0|0|0|0|0|0|650|Sharp Shuriken
-Ninja|1|2|0|0|1|0|0|0|0|0|0|0|740|Seeking Kunai
-Ninja|1|3|0|0|0|0|0|0|0|0|0|1|1960|Double Throw
-Ninja|1|4|0|2|0|0|0|0|0|0|0|3|4130|Crow Volley
-Ninja|2|1|0|0|0|1|0.5|0|0|0|0|0|525|Ninja Discipline
-Ninja|2|2|0|0|1|0|0|0|0|0|0|0|1160|Sharingan Gaze
-Ninja|2|3|0|0|0|0|0|0|0.8|1|0|0|1345|Crow Substitution
-Ninja|2|4|1|1|0|0|0|0|0|0|0|0|4690|Tsukuyomi
-Ninja|3|1|0|0|1|0|0|0|0|0|0|0|650|Heated Kunai
-Ninja|3|2|0|0|0|0|0|0.5|0|0|0|0|2130|Paper Bomb
-Ninja|3|3|0|2|0|0|0|0|0|0|0|0|2560|Fireball Jutsu
-Ninja|3|4|0|8|1|0|0|0|0|0|0|0|6370|Amaterasu
-Super|1|1|0|0|2|0|0|0|0|0|0|0|2435|Laser Eyes
-Super|1|2|0|2|1|0|0|0|0|0|0|0|2800|Plasma Eyes
-Super|1|3|1|2|0|0|0|0|0|0|0|0|10220|Sun Power
-Super|1|4|1|4|2|0|0|0|0|0|0|0|22050|Sun God
-Super|2|1|0|0|0|0|0.5|0|0|0|0|0|345|Super Range
-Super|2|2|0|0|0|2|0.5|0|0|0|0|0|1805|Epic Range
-Super|2|3|0|0|0|2|0|0|0|0|0|1|5180|Robo Cat
-Super|2|4|0|0|0|2|0|0|0|0|0|1|5950|Doom Gun
-Super|3|1|0|0|1|0|0|0|0|0|0|0|1860|Knockback Paws
-Super|3|2|0|0|0|0|0.5|0|0|0|1|0|2140|X-Ray Vision
-Super|3|3|0|2|2|0|0|0|0|0|0|0|4270|Dark Blades
-Super|3|4|0|4|3|0|0.5|0|0|0|0|0|9240|Champion Blades
+Cannon|3|2|0|0|3|0|0|0|0|0|0|0|575|Frag Bombs
+Cannon|3|3|0|0|2|0|0|0.5|0|0|0|0|800|Cluster Bombs
+Cannon|3|4|0|0|3|0|0|0|0|0|0|0|1635|Cluster Of Clusters
+Sniper|1|1|1|0|0|0|0|0|0|0|0|0|540|Choc-Chip
+Sniper|1|2|2|0|0|0|0|0|0|0|0|0|1130|Double Choc
+Sniper|1|3|3|4|0|0|0|0|0|0|0|0|2580|One Tough Cookie
+Sniper|1|4|4|16|0|0|0|0|0|0|0|0|6310|Burnt To A Crisp
+Sniper|2|1|1|0|0|0|0|0|0|0|1|0|855|Night Vision
+Sniper|2|2|0|0|1|0|0|0|0|0|0|0|985|Crumb Shot
+Sniper|2|3|0|0|1|0|0|0|0|0|0|0|1190|Ricochet
+Sniper|2|4|1|0|1|0|0|0|0|0|0|0|2755|Sweetheart Spree
+Sniper|3|1|0|0|0|1|0|0|0|0|0|0|1070|Sugar Rush
+Sniper|3|2|0|0|0|1|0|0|0|0|0|0|1230|Sprinkles
+Sniper|3|3|0|0|0|1|0|0|0|0|0|0|1410|Cookie Jar Spree
+Sniper|3|4|0|0|0|2|0|0|0|0|0|0|2540|Cookie Monster Mode
+Cafe|1|1|0|0|0|0|0.5|0|0|0|0|0|305|Bigger Terrace
+Cafe|1|2|0|0|0|0|0|0|0|0|0|0|580|Quick Service
+Cafe|1|3|0|0|0|0|0.5|0|0|0|0|0|1090|Barista Cat
+Cafe|1|4|0|0|0|0|0|0|0|0|0|0|1885|Happy Hour
+Cafe|2|1|0|0|0|0|0|0|0|0|0|0|305|Pest Control
+Cafe|2|2|0|0|0|0|0|0|0|0|1|0|580|Camo Menu
+Cafe|2|3|0|0|0|0|0|0|0|0|0|0|1090|Secret Menu
+Cafe|2|4|0|0|0|0|0|0|0|0|0|0|1885|Double Espresso
+Cafe|3|1|0|0|0|0|0|0|0|0|0|0|370|Loyalty Card
+Cafe|3|2|0|0|0|0|0|0|0|0|0|0|695|Bulk Buying
+Cafe|3|3|0|0|0|0|0|0|0|0|0|0|1305|Tip Jar
+Cafe|3|4|0|0|0|0|0.5|0|0|0|0|0|2265|Franchise
+Glue|1|1|0|0|0|0|0|0|0.5|0|0|0|340|Soaker
+Glue|1|2|1|0|0|0|0|0|0|0|0|0|655|Acid Drip
+Glue|1|3|0|0|1|0|0|0|0|0|0|0|1230|Double Splat
+Glue|1|4|2|0|0|0|0|0|0|0|0|0|2290|Melting Pot
+Glue|2|1|0|0|1|0|0|0|0|0|0|0|340|Twin Squirts
+Glue|2|2|0|0|1|0|0|0|0|0|0|0|655|Glue Splatter
+Glue|2|3|0|0|0|1|0|0|0|0|0|0|1230|Glue Gun
+Glue|2|4|0|0|0|1|0|0|0|0|0|0|2120|Glue Hose
+Glue|3|1|0|0|0|0|0|0|0.5|0|0|0|340|Sticky Stuff
+Glue|3|2|0|0|0|0|0|0|0|0.25|0|0|655|Extra Sticky
+Glue|3|3|0|0|0|0|0|0|0.5|0|0|0|1380|Blimp Glue
+Glue|3|4|0|0|0|0|0|0|0.5|0.25|0|0|2290|Glue Bomb Party
+Ice|1|1|0|0|0|0|0|0|0.5|0|0|0|385|Slow Thaw
+Ice|1|2|0|0|0|0|0|0|0|0|1|0|725|Cold Eyes
+Ice|1|3|1|0|0|0|0|0|0|0|0|0|1360|Brittle Breeze
+Ice|1|4|1|2|0|0|0|0|0|0|0|0|2540|Absolute Frost
+Ice|2|1|0|0|0|0|0|0|0.5|0|0|0|385|Runny Nose
+Ice|2|2|0|0|2|0|0|0|0|0|0|0|725|Hay Fever
+Ice|2|3|0|0|2|0|0.5|0|0|0|0|0|1360|Cold Aura
+Ice|2|4|0|0|0|1|0|0|0.5|0|0|0|2350|Snow Globe
+Ice|3|1|0|0|0|0|0.5|0|0|0|0|0|385|Bigger Sneeze
+Ice|3|2|0|0|0|0|0|0|0.5|0|0|0|725|Re-Freezer
+Ice|3|3|0|0|0|1|0.5|0|0|0|0|0|1360|Ice Bombs
+Ice|3|4|0|0|4|1|0.5|0|0|0|0|0|2350|Blizzard
+Ninja|1|1|0|0|1|0|0|0|0|0|0|0|675|Sharp Shuriken
+Ninja|1|2|0|0|1|0|0|0|0|0|0|0|765|Seeking Kunai
+Ninja|1|3|0|0|0|0|0|0|0|0|0|1|2030|Double Throw
+Ninja|1|4|0|2|0|0|0|0|0|0|0|3|4280|Crow Volley
+Ninja|2|1|0|0|0|1|0.5|0|0|0|0|0|545|Ninja Discipline
+Ninja|2|2|0|0|1|0|0|0|0|0|0|0|1200|Sharingan Gaze
+Ninja|2|3|0|0|0|0|0|0|0.8|1|0|0|1395|Crow Substitution
+Ninja|2|4|1|1|0|0|0|0|0|0|0|0|4860|Tsukuyomi
+Ninja|3|1|0|0|1|0|0|0|0|0|0|0|675|Heated Kunai
+Ninja|3|2|0|0|0|0|0|0.5|0|0|0|0|2205|Paper Bomb
+Ninja|3|3|0|2|0|0|0|0|0|0|0|0|2650|Fireball Jutsu
+Ninja|3|4|0|8|1|0|0|0|0|0|0|0|6600|Amaterasu
+Super|1|1|0|0|2|0|0|0|0|0|0|0|2520|Laser Eyes
+Super|1|2|0|2|1|0|0|0|0|0|0|0|2900|Plasma Eyes
+Super|1|3|1|2|0|0|0|0|0|0|0|0|10585|Sun Power
+Super|1|4|1|4|2|0|0|0|0|0|0|0|22840|Sun God
+Super|2|1|0|0|0|0|0.5|0|0|0|0|0|355|Super Range
+Super|2|2|0|0|0|2|0.5|0|0|0|0|0|1870|Epic Range
+Super|2|3|0|0|0|2|0|0|0|0|0|1|5365|Robo Cat
+Super|2|4|0|0|0|2|0|0|0|0|0|1|6165|Doom Gun
+Super|3|1|0|0|1|0|0|0|0|0|0|0|1925|Knockback Paws
+Super|3|2|0|0|0|0|0.5|0|0|0|1|0|2215|X-Ray Vision
+Super|3|3|0|2|2|0|0|0|0|0|0|0|4420|Dark Blades
+Super|3|4|0|4|3|0|0.5|0|0|0|0|0|9570|Champion Blades

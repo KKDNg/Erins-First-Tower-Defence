@@ -221,6 +221,12 @@ pub extern "C" fn money() -> f64 {
     with(|g| g.money as f64)
 }
 
+/// Free Dart Cats waiting to be placed (Franchise).
+#[unsafe(no_mangle)]
+pub extern "C" fn free_darts() -> i32 {
+    with(|g| g.free_darts as i32)
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn lives() -> f64 {
     with(|g| g.lives.max(0) as f64)

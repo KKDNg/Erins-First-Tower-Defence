@@ -255,6 +255,16 @@ pub struct Sp {
     pub glue_party: bool,
     /// Hits slow Fish Blimps even though they can't be glued.
     pub cripple: bool,
+    /// Glued bloons lose a layer every 3 s while the glue lasts (Acid Drip).
+    pub acid: bool,
+    /// A bloon that pops while glued leaves an acid puddle on the track (Melting Pot).
+    pub puddle: bool,
+    /// A free Dart Cat arrives every round (Franchise).
+    pub franchise: bool,
+    /// Every 8 s a crow decoy pushes bloons back and stalls them 0.8 s.
+    pub decoy: bool,
+    /// Every 10 s the strongest bloon on the whole map is struck (Darkshift).
+    pub darkshift: bool,
 }
 
 /// A cat's stats right now.
@@ -328,7 +338,11 @@ impl Eff {
             (Kind::Cannon, 1, 3) => x.knock = 0.5,
             (Kind::Cannon, 1, 4) => x.stun_hit = 0.5,
             (Kind::Sniper, 1, 4) => x.cripple = true,
-            (Kind::Glue, 1, 4) => x.melt = true,
+            (Kind::Glue, 1, 2) => x.acid = true,
+            (Kind::Glue, 1, 4) => { x.melt = true; x.puddle = true; }
+            (Kind::Cafe, 3, 4) => x.franchise = true,
+            (Kind::Ninja, 2, 3) => x.decoy = true,
+            (Kind::Super, 3, 4) => x.darkshift = true,
             (Kind::Glue, 3, 4) => x.glue_party = true,
             (Kind::Ice, 1, 1) => x.slow_thaw = true,
             (Kind::Ice, 1, 3) => { x.strip_camo = true; x.strip_regrow = true; }

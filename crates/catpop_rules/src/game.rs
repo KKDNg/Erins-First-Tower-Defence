@@ -46,6 +46,7 @@ pub struct Bloon {
     zone: bool,
     alive: bool,
     burn_t: f32,
+    burn_p: f32,
     burn_cd: f32,
     burn_by: usize,
     vuln: bool,
@@ -58,7 +59,7 @@ impl Bloon {
             lightning: false, fortified: false,
             t, d, hp: bloons::hits(t), camo, regrow_to, regrow_t: 0.0, lowest: t,
             frozen: 0.0, guard: 0.0, glue: 0.0, glue_t: 0.0, perma_t: 0.0, stun: 0.0, zone: false, alive: true,
-            burn_t: 0.0, burn_cd: 0.0, burn_by: 0, vuln: false, thaw_slow: false,
+            burn_t: 0.0, burn_p: 1.0, burn_cd: 0.0, burn_by: 0, vuln: false, thaw_slow: false,
         }
     }
 }
@@ -146,6 +147,10 @@ pub struct Game {
     payer: (usize, f32),
     /// Bloons that popped while glued (Glue Bomb Party), and where everything is now.
     party_pops: Vec<usize>,
+    /// Acid puddles on the track: (distance, seconds left, cat that made it).
+    puddles: Vec<(f32, f32, usize)>,
+    /// Free Dart Cats waiting to be placed (Franchise).
+    pub free_darts: u32,
     cur_pos: Vec<(f32, f32)>,
     /// Fractions of a dollar from money multipliers, paid out as they add up.
     frac: f32,
@@ -174,7 +179,7 @@ impl Game {
         let len = pts.len() as f32;
         Game {
             data, map, pts, len, rounds, round: 0, money: std::env::var("START").ok().and_then(|v| v.parse().ok()).unwrap_or(START_MONEY), lives: START_LIVES,
-            cats: vec![], bloons: vec![], born: vec![], next_id: 1, clock: 0.0, payer: (0, 1.0), party_pops: vec![], cur_pos: vec![], frac: 0.0,
+            cats: vec![], bloons: vec![], born: vec![], next_id: 1, clock: 0.0, payer: (0, 1.0), party_pops: vec![], puddles: vec![], free_darts: 0, cur_pos: vec![], frac: 0.0,
             spawns: vec![], time: 0.0, live: false, start: (0, 0), last: None, record: false, fx: vec![],
         }
     }
@@ -228,6 +233,9 @@ impl Game {
     }
 
     pub fn place_cost(&self, k: Kind, at: GridPos) -> u32 {
+        if k == Kind::Dart && self.free_darts > 0 {
+            return 0;
+        }
         (self.data.base(k).cost as f32 * (1.0 - self.discount(k, at))).round() as u32
     }
 
@@ -235,6 +243,9 @@ impl Game {
         let cost = self.place_cost(k, at);
         if self.money < cost as u64 || !self.can_place(k, at) {
             return None;
+        }
+        if cost == 0 && k == Kind::Dart && self.free_darts > 0 {
+            self.free_darts -= 1;
         }
         self.money -= cost as u64;
         let id = self.next_id;
@@ -358,7 +369,10 @@ impl Game {
         self.round += 1;
         if self.lives > 0 {
             self.money += round_bonus(number);
+            let fr = self.cats.iter().filter(|c| c.eff.x.franchise).count() as u32;
+            self.free_darts = (self.free_darts + fr).min(3);
         }
+        self.puddles.clear();
         self.last = Some(RoundResult { lives_lost: lost, seconds: self.time, cash });
     }
 
@@ -473,6 +487,19 @@ impl Game {
         for b in &mut self.bloons {
             b.zone = false;
         }
+        // Acid puddles set bloons crossing them burning.
+        self.puddles.iter_mut().for_each(|p| p.1 -= DT);
+        self.puddles.retain(|p| p.1 > 0.0);
+        for &(d, _, by) in &self.puddles {
+            for b in self.bloons.iter_mut().filter(|b| b.alive && (b.d - d).abs() < 0.5) {
+                if b.burn_t <= 0.0 {
+                    b.burn_cd = 0.0;
+                }
+                b.burn_t = b.burn_t.max(1.5);
+                b.burn_p = 1.0;
+                b.burn_by = by;
+            }
+        }
         // Burning bloons lose a layer a second, paid to the cat that lit them.
         let burning: Vec<(usize, usize)> = self.bloons.iter().enumerate()
             .filter_map(|(i, b)| (b.alive && b.burn_t > 0.0).then_some((i, b.burn_by))).collect();
@@ -481,7 +508,7 @@ impl Game {
             b.burn_t -= DT;
             b.burn_cd -= DT;
             if b.burn_cd <= 0.0 && by < self.cats.len() {
-                b.burn_cd = 1.0;
+                b.burn_cd = b.burn_p;
                 self.payer = (by, self.cats[by].eff.money);
                 self.hit(i, 1, Dmg::Purrfect);
             }
@@ -544,6 +571,36 @@ impl Game {
                 let b = &mut self.bloons[i];
                 b.glue = b.glue.max(0.25);
                 b.glue_t = b.glue_t.max(0.2);
+            }
+        }
+        // Crow Substitution: a decoy shoves the leaders back and stalls them.
+        if e.x.decoy {
+            self.cats[ci].timer += DT;
+            if self.cats[ci].timer >= 8.0 {
+                let ts = self.targets(&e, pos, c, reach);
+                if let Some(&first) = ts.first() {
+                    self.cats[ci].timer = 0.0;
+                    for i in self.near(&e, pos, pos[first], 1.5, 20, &[]) {
+                        let b = &mut self.bloons[i];
+                        if !bloons::is_fish(b.t) {
+                            b.d = (b.d - 1.0).max(0.0);
+                        }
+                        if !bloons::immune(b.t, Dmg::Stall) {
+                            b.stun = b.stun.max(0.8);
+                        }
+                    }
+                }
+            }
+        }
+        // Darkshift: every 10 s the Super Cat strikes the strongest bloon anywhere.
+        if e.x.darkshift {
+            self.cats[ci].timer += DT;
+            if self.cats[ci].timer >= 10.0 {
+                let pick = (0..self.bloons.len()).filter(|&i| self.bloons[i].alive).max_by_key(|&i| (bloons::is_fish(self.bloons[i].t), self.bloons[i].t));
+                if let Some(i) = pick {
+                    self.cats[ci].timer = 0.0;
+                    self.hit(i, 20, Dmg::Purrfect);
+                }
             }
         }
         // Amaterasu: every 3.5 s the strongest bloon (Fish Blimps first) burns in black flames.
@@ -648,16 +705,14 @@ impl Game {
                     let b = &mut self.bloons[i];
                     b.glue = b.glue.max(e.slow);
                     b.glue_t = e.freeze_s;
+                    if e.x.acid {
+                        b.burn_t = e.freeze_s;
+                        b.burn_p = 3.0;
+                        b.burn_cd = 3.0;
+                        b.burn_by = ci;
+                    }
                     if e.damage > 0 {
                         self.hit(i, e.damage, Dmg::Purrfect);
-                    }
-                }
-                if e.x.melt {
-                    // Melting Pot: the acid splashes onto the bloons beside the target.
-                    for i in self.near(&e, pos, pos[first], 1.0, 20, &[]) {
-                        let b = &mut self.bloons[i];
-                        b.glue = b.glue.max(e.slow);
-                        b.glue_t = b.glue_t.max(e.freeze_s * 0.5);
                     }
                 }
             }
@@ -788,6 +843,7 @@ impl Game {
             }
             if e.x.burn {
                 b.burn_t = 3.0;
+                b.burn_p = 1.0;
                 b.burn_by = ci;
             }
             // Mage Cat's Soothing Mist, Ninja Cat's decoy: hits also stall.
@@ -823,6 +879,10 @@ impl Game {
             b.regrow_t = 0.0;
             if b.glue_t > 0.0 && self.cats[ci].eff.x.glue_party {
                 self.party_pops.push(i);
+            }
+            if b.glue_t > 0.0 && self.cats[ci].eff.x.puddle {
+                let d = self.bloons[i].d;
+                self.puddles.push((d, 5.0, ci));
             }
             let b = &mut self.bloons[i];
             let (bt, bd) = (b.t, b.d);
@@ -1046,5 +1106,23 @@ mod live_tests {
         let c = crate::rounds::comments();
         assert!(c.iter().all(|x| !x.1.is_empty()));
         assert_eq!(c[49].0, "Red Fish Blimp");
+    }
+
+    #[test]
+    fn franchise_gives_a_free_dart_cat() {
+        let mut g = Game::default();
+        g.money = 100000;
+        let id = g.place(Kind::Cafe, GridPos::new(10, 10)).unwrap();
+        let c = g.cats.iter().position(|c| c.id == id).unwrap();
+        g.cats[c].bought = [0, 0, 4];
+        g.refresh();
+        assert!(g.cats[c].eff.x.franchise);
+        g.start_round();
+        for _ in 0..100000 {
+            if !g.live { break; }
+            g.step();
+        }
+        assert_eq!(g.free_darts, 1);
+        assert_eq!(g.place_cost(Kind::Dart, GridPos::new(2, 2)), 0);
     }
 }
