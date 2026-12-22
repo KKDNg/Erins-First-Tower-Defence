@@ -136,11 +136,13 @@ impl Bot {
             let r = if c.kind == Kind::Sniper { 999.0 } else { g.reach(c.kind, e) };
             let cv = cover_cached(g, c, r);
             let (p, single) = real_power(g, c);
-            if e.dmg == Dmg::Stall {
+            if e.dmg == Dmg::Stall && e.damage == 0 {
                 continue;
             }
+            // Stall cats with damage hit as Purr-fect.
+            let dm = if e.dmg == Dmg::Stall { Dmg::Purrfect } else { e.dmg };
             for (k, d) in POOL.iter().enumerate() {
-                if (d.camo && !e.camo) || d.forbid == Some(e.dmg) {
+                if (d.camo && !e.camo) || d.forbid == Some(dm) {
                     continue;
                 }
                 pool[k] += if d.heavy { single } else { p } * cv;
@@ -235,8 +237,8 @@ impl Bot {
             }
         }
         // Sell an old cat on a good spot for a better one on the same spot.
-        for c in g.cats.iter().filter(|c| c.kind != Kind::Cafe) {
-            for &k in self.kinds.iter().filter(|&&k| k != c.kind && k != Kind::Cafe) {
+        for c in g.cats.iter() {
+            for &k in self.kinds.iter() {
                 if !self.allowed(k, replace_at(g, c, k)) {
                     continue;
                 }
@@ -385,7 +387,7 @@ fn sim(kind: Kind, build: [u8; 3], stream: &str, count: u32, gap: f32) -> (f32, 
 
 /// Measured (crowd, single) power per unit of cover for a kind and tiers.
 fn measured(kind: Kind, build: [u8; 3]) -> (f32, f32) {
-    if matches!(kind, Kind::Ice | Kind::Glue | Kind::Cafe) {
+    if kind == Kind::Cafe {
         return (0.0, 0.0);
     }
     MEASURED.with(|m| {
@@ -425,8 +427,9 @@ pub fn power(k: Kind, e: &Eff) -> (f32, f32) {
         Kind::Cannon => (a * n * d * (p + 4.0 * e.blast) * 0.7, one),
         Kind::Sniper => (a * d * (1.0 + e.pierce as f32), one),
         Kind::Super => (a * n * p * d * 0.8, one),
-        // Stall cats don't pop; the bot leaves them for people.
-        Kind::Ice | Kind::Glue | Kind::Cafe => (0.0, 0.0),
+        // Stall cats only pop once an upgrade gives them damage.
+        Kind::Ice | Kind::Glue => (a * p * d * 0.5, one),
+        Kind::Cafe => (0.0, 0.0),
     };
     (crowd, single)
 }

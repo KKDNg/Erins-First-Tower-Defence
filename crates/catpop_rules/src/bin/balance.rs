@@ -1,11 +1,11 @@
 //! Plays the 100 rounds in data/v2/rounds.csv with the bot:  balance report
 use catpop_rules::{bot::Bot, game::RoundResult, Game, Kind};
 
-/// Bot kinds: the cats that pop (the bot leaves Ice and Glue to people).
+/// Bot kinds: every cat in the shop. BOT_ONLY=Dart,Ice limits it to some kinds.
 // The owner's strategy: Tack, Ice, Glue and Cannon at U-bends, Snipers on the
 // edges, Darts (later swapped for Ninjas) and Wizards everywhere else, and
 // Villages (People Watching gives camo sight to the cats around them).
-const KINDS: [Kind; 9] = [Kind::Dart, Kind::Tack, Kind::Ice, Kind::Glue, Kind::Cannon, Kind::Mage, Kind::Sniper, Kind::Ninja, Kind::Cafe];
+const KINDS: [Kind; 10] = [Kind::Dart, Kind::Tack, Kind::Ice, Kind::Glue, Kind::Cannon, Kind::Mage, Kind::Sniper, Kind::Ninja, Kind::Cafe, Kind::Super];
 fn build(g: &Game) -> String {
     let mut v: Vec<String> = g.cats.iter().map(|c| format!("{}{}{}{}", &c.kind.name()[..2], c.bought[0], c.bought[1], c.bought[2])).collect();
     v.sort();
@@ -19,6 +19,10 @@ fn line(g: &Game, r: &RoundResult, extra: &str) {
 fn main() {
     let mut g = Game::default();
     let mut kinds = KINDS.to_vec();
+    if let Ok(only) = std::env::var("BOT_ONLY") {
+        let names: Vec<&str> = only.split(',').collect();
+        kinds.retain(|k| names.contains(&k.name()));
+    }
     // Testing switch: BOT_VILLAGE=1 lets the bot use Villages too.
     if std::env::var("BOT_VILLAGE").is_ok() {
         kinds.push(Kind::Cafe);
