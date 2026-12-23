@@ -243,7 +243,7 @@ pub struct Sp {
     pub chain: u32,
     /// Every 5th attack stuns the bloons around the target.
     pub quake: bool,
-    /// Every 4th attack calls a murder of crows (3 more bloons, pierce 6).
+    /// Susanoo: every 4th swing of the sword is a giant one (3 more bloons, pierce 6).
     pub crows: bool,
     /// Every 4th attack throws an explosive tag.
     pub bomb: bool,
