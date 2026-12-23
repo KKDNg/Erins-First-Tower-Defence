@@ -980,6 +980,26 @@ function iceHorn(x, y, h, f, lean = 0) {   // a horn of ice bursting out of the 
   if (f < 0.4) for (let i = 0; i < 5; i++) { const b = -0.4 - i * 0.6, d = h * (0.3 + f * 1.5); ell(x + Math.cos(b) * d, y + Math.sin(b) * d * 0.7 + h * f, h * 0.05, h * 0.05, "#D3EBFA", "#5C9CCB", 0.7); } ctx.restore();
 }
 const ICE_LEAD = 0.14, iceLead = L => L && L[0] && !(L[0] === 1 && L[1] >= 4) ? ICE_LEAD : 0;   // seconds her range shows before the attack; No Upgrades and Mahapadma are circles already
+function tackCircle(X, Y, R, [p, tier], t, life) {   // Tack Cat's range: a circle, different for each upgrade, that races out ahead of the shots
+  const TAU = Math.PI * 2, g = 1 - (1 - Math.min(1, t / 0.07)) ** 2, d = R * (0.35 + 0.65 * g), A = Math.max(0, Math.min(1, (life - t) / (life * 0.45))), at = (b, m) => [X + Math.cos(b) * d * m, Y + Math.sin(b) * d * m]; if (!A) return;
+  const ring = (n, m, col, w) => { ctx.beginPath(); for (let i = 0; i < n; i++) { const q = at(i * TAU / n, m(i)); i ? ctx.lineTo(...q) : ctx.moveTo(...q); } ctx.closePath(); ctx.lineJoin = "round"; ctx.strokeStyle = col; ctx.lineWidth = U * w; ctx.stroke(); };
+  ctx.globalAlpha = A;
+  if (!p) {   // No Upgrades: a shivering zigzag, like its mouth
+    const j = Math.sin(now / 14) * 0.012, m = i => (i % 2 ? 0.94 : 1) + (i % 4 < 2 ? j : -j); ell(X, Y, d, d, "rgba(255,255,255,0.14)"); ring(56, m, "#6B6872", 0.1); ring(56, m, "#F4F2F8", 0.045);
+  } else if (p === 1) {   // Hissy Fit: angry red claw marks all the way round
+    ell(X, Y, d, d, "rgba(226,75,58,0.13)"); for (let i = 0; i < 10; i++) for (let j = -1; j <= 1; j++) { const b = i * TAU / 10 + 0.31, m = 0.94 + j * 0.06, w = 0.2 - Math.abs(j) * 0.04, out = [], back = []; for (let q = 0; q <= 6; q++) { const u = q / 6, h = Math.sin(Math.PI * u) * 0.018; out.push(at(b + (u - 0.5) * 2 * w + j * 0.05, m + h)); back.unshift(at(b + (u - 0.5) * 2 * w + j * 0.05, m - h)); } poly([...out, ...back], "#D8402F", "#7E1A12", U * 0.02); }
+  } else if (p === 2 && tier < 4) {   // Porcupine Quills: a fence of little quills, standing on end
+    ell(X, Y, d, d, "rgba(122,74,36,0.12)"); for (let i = 0; i < 48; i++) { const b = i * TAU / 48, h = i % 2 ? 0.1 : 0.15, e = 0.013; poly([at(b - e, 1 - h), at(b, 1.0), at(b + e, 1 - h)], i % 2 ? "#8A5A34" : "#F6EBD8", "#3A2010", U * 0.025); }
+  } else if (p === 2) {   // Spike Rain: ripples, like rain landing in a puddle
+    ell(X, Y, d, d, "rgba(120,170,205,0.2)"); for (const [o, w] of [[0, 0.07], [0.13, 0.05], [0.26, 0.035]]) ring(72, i => 1 - o + Math.sin(i * TAU / 6 + now / 60) * 0.012, o ? "rgba(255,255,255,0.85)" : "#4F87AD", w);
+    for (let i = 0; i < 12; i++) { const q = at(i * 2.4, 0.3 + (i * 5 % 7) * 0.09), z = (t * 3 + i * 0.17) % 1; ctx.globalAlpha = A * (1 - z); ell(...q, U * 0.22 * z, U * 0.12 * z, null, "#FFFFFF", U * 0.03); }
+  } else if (tier < 4) {   // Sixteen Spikes: its studded steel hoop, grown huge and spinning
+    ell(X, Y, d * 0.95, d * 0.95, null, "#4F565E", U * 0.2); ell(X, Y, d * 0.95, d * 0.95, null, "#C3CAD2", U * 0.14); for (let i = 0; i < 24; i++) { const q = at(i * TAU / 24 + t * 2.5, 0.95); ell(...q, U * 0.05, U * 0.05, "#F4F6F8", "#4F565E", U * 0.018); }
+  } else {   // Thirty-Two Spikes: a dandelion clock's round head of white fluff
+    ell(X, Y, d, d, "rgba(255,255,255,0.2)"); for (let i = 0; i < 40; i++) { const b = i * TAU / 40 + t * 0.5, m = i % 2 ? 0.86 : 0.92; for (const o of [-0.07, -0.03, 0.03, 0.07]) line(...at(b, m), ...at(b + o, m + 0.09), "#FFFFFF", U * 0.028); line(...at(b, m - 0.1), ...at(b, m), "rgba(125,120,110,0.7)", U * 0.022); }
+  }
+  ctx.globalAlpha = 1;
+}
 function iceCircle(X, Y, d, [p, tier], t) {   // Ice Cat's range just before an attack; d is its size so far
   const TAU = Math.PI * 2, A = ctx.globalAlpha, at = (b, m) => [X + Math.cos(b) * d * m, Y + Math.sin(b) * d * m];
   if (p === 1) {   // Grauhorn: the ground freezes over and cracks, with a jagged edge
@@ -1126,6 +1146,7 @@ function drawFx(dt) {
       const k = e.who;
       const L = e.look, is = (kk, p, t = 3) => L && k === kk && L[0] === p && L[1] >= t;
       if (k === NINJA && L) { ninja(X, Y, mx(e.x1), my(e.y1), f, L, e.n || 0); continue; }
+      if (k === TACK && !is(TACK, 1, 4)) tackCircle(X, Y, (e.reach || 1.5) * U, L || [0, 0], e.t, e.life);   // Ring Of Fire is a circle already
       const shot = (px, py, ang) => {
       if (is(DART, 1)) hairball(px, py - (1 - f) * U * 1.1 - Math.sin(Math.PI * f) * U * 0.7, U * (L[1] >= 4 ? 0.38 : 0.2), now / 80, L[1] >= 4 ? 15 : 11);   // lobbed from over the head
       else if (is(DART, 3, 4)) crownAt(px, py, U / 22, now / 50);
