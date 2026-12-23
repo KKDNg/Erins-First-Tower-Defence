@@ -1491,11 +1491,11 @@ function drawStrip() {
 function drawPanel() {
   rbox(...cell(PANEL, 0, 6, ROWS), 0, PAPER2, null);
   line(gx(PANEL), gy(0), gx(PANEL), gy(ROWS), EDGE, 1);
-  // money and lives
-  ell(gx(PANEL + 0.6), gy(MONEY_ROW + 0.5), U * 0.32, U * 0.32, "#F5C342", "#B8860B", 1.2); txt("$", gx(PANEL + 0.6), gy(MONEY_ROW + 0.53), U * 0.4, "#8A6000", "center", true);
-  txt(String(G.money()), gx(PANEL + 1.2), gy(MONEY_ROW + 0.55), U * 0.7, INK, "left", true, U * 4.6, true);
-  poly(heartPts(gx(PANEL + 0.6), gy(MONEY_ROW + 1.5), U * 0.3), RED);
-  txt(String(G.lives()), gx(PANEL + 1.2), gy(MONEY_ROW + 1.55), U * 0.7, INK, "left", true, U * 4.6, true);
+  // money and lives: icons in the last column, numbers right-aligned beside them
+  ell(gx(PANEL + 5.5), gy(MONEY_ROW + 0.5), U * 0.32, U * 0.32, "#F5C342", "#B8860B", 1.2); txt("$", gx(PANEL + 5.5), gy(MONEY_ROW + 0.53), U * 0.4, "#8A6000", "center", true);
+  txt(String(G.money()), gx(PANEL + 4.95), gy(MONEY_ROW + 0.55), U * 0.7, INK, "right", true, U * 4.6, true);
+  poly(heartPts(gx(PANEL + 5.5), gy(MONEY_ROW + 1.5), U * 0.3), RED);
+  txt(String(G.lives()), gx(PANEL + 4.95), gy(MONEY_ROW + 1.55), U * 0.7, INK, "right", true, U * 4.6, true);
   // Play and Settings (3 x 2 each, like the cat cards)
   const inR = G.in_round();
   const pr = cell(PANEL, PLAY_ROW, 3, 2);
