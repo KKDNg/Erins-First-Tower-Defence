@@ -202,7 +202,7 @@ function drawCat(cx, cy, s, k, tiers) {
   const inPaw = k === GLUE && pose && (!look || look[0] === 1 && look[1] === 3);   // Glue Cat points its bottle while squirting
   if (k === GLUE && !inPaw && !(look && look[0] >= 2)) { poly([P(10, 4), P(17, 4), P(16, 16), P(11, 16)], "#FFFFFF", "#A0915E", 1 * s); poly([P(12, 0), P(15, 0), P(14.5, 4), P(12.5, 4)], ORANGE); }   // a glue bottle
   if (k === CANNON) { poly([P(-16, -9), P(16, -9), P(10, -17), P(0, -21), P(-10, -17)], INK); star(...P(0, -14), 2.6 * s, "#FFFFFF"); }   // pirate hat
-  if (k === MAGE) { poly([P(-13, -9), P(13, -9), P(3, -30)], "#534AB7", "#3C3489", 1 * s); star(...P(1, -18), 2.4 * s, "#F5C342"); }
+  if (k === MAGE && !(look && look[0] === 2 && look[1] >= 4)) { poly([P(-13, -9), P(13, -9), P(3, -30)], "#534AB7", "#3C3489", 1 * s); star(...P(1, -18), 2.4 * s, "#F5C342"); }
   if (k === NINJA) { poly([P(-14.6, -8), P(14.6, -8), P(14.9, -4.6), P(-14.9, -4.6)], "#7A5BC0", "#3C2A6E", 0.7 * s); ctx.beginPath(); ctx.moveTo(...P(13.4, -6)); ctx.bezierCurveTo(...P(12.4, -14), ...P(17, -20), ...P(23.5, -22)); ctx.bezierCurveTo(...P(24, -15), ...P(20.4, -8.6), ...P(13.4, -6)); ctx.closePath(); ctx.fillStyle = "#3B3560"; ctx.fill(); ctx.strokeStyle = "#14121F"; ctx.lineWidth = 0.9 * s; ctx.stroke();
     line(...P(13.4, -6), ...P(21.4, -19.6), "#8A80C4", 0.7 * s); for (const [a, b, c, d] of [[21.8, -14.4, 18.4, -14], [19, -10.4, 16, -10.4]]) line(...P(a, b), ...P(c, d), "#14121F", 0.9 * s); }   // a violet headband with a crow feather in it
   if (k === SUPER) { line(...P(-14, -8.6), ...P(14, -8.6), "#7A4A1E", 2.2 * s); for (const d of [-1, 1]) { ell(...P(4.8 * d, -9.6), 4.3 * s, 3.3 * s, night ? "#8E8AA8" : "#9FE3F2", "#7A4A1E", 1.4 * s); line(...P(4.8 * d - 1.6, -10), ...P(4.8 * d + 0.4, -11.4), "#FFFFFF", 0.9 * s); } }   // flying goggles
@@ -386,6 +386,8 @@ function lookBehind(cx, cy, s, k, tiers) {
     if (path === 1 && tier >= 4) { ctx.beginPath(); ctx.ellipse(cx, cy + 6 * s, 21 * s, 7 * s, -0.12, Math.PI, TAU); ctx.strokeStyle = "#2F7FC4"; ctx.lineWidth = 4 * s; ctx.stroke(); ctx.strokeStyle = "#8CCBF5"; ctx.lineWidth = 2 * s; ctx.stroke(); }
     if (path === 2 && tier >= 4) for (const pts of [[[-6, 17], [-13, 16], [-17, 19], [-24, 17]], [[-13, 16], [-18, 13], [-22, 13]], [[-4, 18], [-8, 22], [-14, 22], [-17, 25]], [[4, 18], [6, 22], [12, 23], [15, 26]], [[6, 17], [13, 18], [18, 15], [25, 17]], [[18, 15], [21, 12]]]) {   // Melon Lord: cracks in the ground
       ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(...P(...p)) : ctx.moveTo(...P(...p))); ctx.lineJoin = "round"; ctx.strokeStyle = "#4A3A22"; ctx.lineWidth = 2 * s; ctx.stroke(); }
+    if (path === 2 && tier >= 4) for (let i = 0; i < 9; i++) {   // a cape of melon leaves
+      const w = Math.sin(now / 420 + i) * 0.05, a = Math.PI * (0.03 + 0.94 * i / 8) + w, c = Math.cos(a), d = Math.sin(a), Q = (u, v) => P(c * u - d * v, 4 + (d * u + c * v) * 0.86); ctx.beginPath(); ctx.moveTo(...Q(8, 0)); ctx.quadraticCurveTo(...Q(14, -7), ...Q(23, 0)); ctx.quadraticCurveTo(...Q(14, 7), ...Q(8, 0)); ctx.closePath(); ctx.fillStyle = i % 2 ? "#5FA13C" : "#437F2B"; ctx.fill(); ctx.strokeStyle = "#24491A"; ctx.lineWidth = 0.9 * s; ctx.stroke(); line(...Q(9, 0), ...Q(20, 0), "#A6D47C", 0.7 * s); }
   }
   if (k === ICE) {
     if (path === 1) {
@@ -456,6 +458,25 @@ function lookBehind(cx, cy, s, k, tiers) {
     }
   }
 }
+function melon(x, y, r, s, tilt = 0) {   // a little round watermelon
+  ctx.save(); ctx.translate(x, y); ctx.rotate(tilt); ell(0, 0, r * 1.12, r, "#5DB04A", "#1F4A1C", 1 * s); ctx.beginPath(); ctx.ellipse(0, 0, r * 1.06, r * 0.94, 0, 0, Math.PI * 2); ctx.clip();
+  for (const q of [-0.8, -0.27, 0.27, 0.8]) { ctx.beginPath(); for (let i = 0; i <= 8; i++) { const v = -1 + i / 4, u = q * Math.sqrt(Math.max(0, 1.05 - v * v)) * 1.1 + (i % 2 ? 0.07 : -0.07); i ? ctx.lineTo(u * r, v * r) : ctx.moveTo(u * r, v * r); } ctx.lineJoin = "round"; ctx.strokeStyle = "#2C6B2A"; ctx.lineWidth = r * 0.2; ctx.stroke(); }
+  ctx.restore(); ell(x - r * 0.4, y - r * 0.45, r * 0.24, r * 0.15, "rgba(255,255,255,0.5)");
+}
+function melonLord(P, s) {   // Melon Lord: half a watermelon for a helmet, a curly vine moustache, and a pile of melons
+  const dome = () => { ctx.beginPath(); ctx.moveTo(...P(-16.4, -5.6)); ctx.bezierCurveTo(...P(-17.6, -28), ...P(17.6, -28), ...P(16.4, -5.6)); ctx.quadraticCurveTo(...P(0, -10.4), ...P(-16.4, -5.6)); ctx.closePath(); };
+  ctx.lineJoin = "round"; dome(); ctx.fillStyle = "#5DB04A"; ctx.fill(); ctx.save(); dome(); ctx.clip();
+  for (const q of [-13.2, -6.8, 0, 6.8, 13.2]) { ctx.beginPath(); for (let i = 0; i <= 8; i++) { const f = i / 8, u = q * Math.sin(Math.PI * (0.12 + 0.42 * f)) + (i % 2 ? 0.9 : -0.9), v = -23.6 + f * 18; i ? ctx.lineTo(...P(u, v)) : ctx.moveTo(...P(u, v)); } ctx.strokeStyle = "#2C6B2A"; ctx.lineWidth = 2.7 * s; ctx.stroke(); }
+  ctx.restore(); dome(); ctx.strokeStyle = "#1F4A1C"; ctx.lineWidth = 1.2 * s; ctx.stroke(); ell(...P(-7.6, -17.4), 2.6 * s, 1.5 * s, "rgba(255,255,255,0.45)");
+  const rim = (w, col) => { ctx.beginPath(); ctx.moveTo(...P(-16.6, -5.6)); ctx.quadraticCurveTo(...P(0, -10.8), ...P(16.6, -5.6)); ctx.lineCap = "round"; ctx.strokeStyle = col; ctx.lineWidth = w * s; ctx.stroke(); };
+  rim(5, "#1F4A1C"); rim(3.8, "#F4F7DC"); rim(2.2, "#F0525F"); for (const u of [-11, -5.6, 0, 5.6, 11]) ell(...P(u, -8.2 + u * u * 0.0094), 0.55 * s, 0.85 * s, "#2B1416");   // the cut edge: white, pink and pips
+  for (const d of [-1, 1]) { poly([P(13.6 * d, -12), P(12.6 * d, -23), P(6 * d, -18.6)], FUR[MAGE], DARK[MAGE], 1 * s); poly([P(11.8 * d, -14.6), P(11.6 * d, -20), P(8.2 * d, -17.6)], INNER[MAGE]); }   // ears poke through
+  ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(...P(0, -22)); ctx.bezierCurveTo(...P(-1, -27), ...P(3, -29), ...P(5, -26.4)); ctx.bezierCurveTo(...P(6.4, -24), ...P(2.8, -23.6), ...P(3.6, -26)); ctx.strokeStyle = "#1F4A1C"; ctx.lineWidth = 2.6 * s; ctx.stroke(); ctx.strokeStyle = "#8CC45A"; ctx.lineWidth = 1.2 * s; ctx.stroke();   // a curly stalk and a leaf
+  ctx.beginPath(); ctx.moveTo(...P(0, -23)); ctx.quadraticCurveTo(...P(-4, -30), ...P(-10, -27.4)); ctx.quadraticCurveTo(...P(-6.4, -22), ...P(0, -23)); ctx.closePath(); ctx.fillStyle = "#6DB048"; ctx.fill(); ctx.strokeStyle = "#24491A"; ctx.lineWidth = 0.9 * s; ctx.stroke();
+  for (const d of [-1, 1]) {   // stern brows, and a moustache of curly vine
+    line(...P(9.4 * d, -5.4), ...P(3.4 * d, -3.6), "#2F2A66", 1.7 * s); ctx.beginPath(); ctx.moveTo(...P(0.4 * d, 6)); ctx.bezierCurveTo(...P(4 * d, 4.4), ...P(7 * d, 9.4), ...P(10.6 * d, 7.2)); ctx.bezierCurveTo(...P(13.4 * d, 5), ...P(10.4 * d, 2.6), ...P(9.4 * d, 5)); ctx.strokeStyle = "#24491A"; ctx.lineWidth = 2.6 * s; ctx.stroke(); ctx.strokeStyle = "#7DBF50"; ctx.lineWidth = 1.3 * s; ctx.stroke(); }
+  melon(...P(20.6, 15.6), 4.6 * s, s, 0.2); melon(...P(12.4, 17), 4 * s, s, -0.3); melon(...P(17, 9.6), 3.7 * s, s, 0.6);
+}
 function lookFront(cx, cy, s, k, tiers) {
   const look = lookOf(tiers); if (!look) return;
   const [path, tier] = look, P = (x, y) => [cx + x * s, cy + y * s];
@@ -507,7 +528,8 @@ function lookFront(cx, cy, s, k, tiers) {
         for (let i = 0; i < 4; i++) { const a = now / 700 + i * Math.PI / 2; if (Math.sin(a) > 0) ell(...P(Math.cos(a) * 21, 6 + Math.sin(a) * 7 - Math.cos(a) * 2.4), 1.7 * s, 1.7 * s, "#FFFFFF", "#2F7FC4", 0.7 * s); }
       }
     }
-    if (path === 2) for (const [x, y, rx, ry, c] of [[14, 16, 4.6, 3.5, "#9A9488"], [21, 16.6, 4, 3, "#B4AEA2"], [17.6, 11.6, 3.7, 2.9, "#8A8478"]]) { ell(...P(x, y), rx * s, ry * s, c, "#4A463E", 1 * s); ell(...P(x - 1, y - 1), rx * 0.35 * s, ry * 0.25 * s, "rgba(255,255,255,0.45)"); }
+    if (path === 2 && tier >= 4) melonLord(P, s);
+    else if (path === 2) for (const [x, y, rx, ry, c] of [[14, 16, 4.6, 3.5, "#9A9488"], [21, 16.6, 4, 3, "#B4AEA2"], [17.6, 11.6, 3.7, 2.9, "#8A8478"]]) { ell(...P(x, y), rx * s, ry * s, c, "#4A463E", 1 * s); ell(...P(x - 1, y - 1), rx * 0.35 * s, ry * 0.25 * s, "rgba(255,255,255,0.45)"); }
     if (path === 3 && tier === 3) { paw(14, 9); flame(cx + 15.5 * s, cy + 4 * s, 9.5 * s); }
     if (path === 3 && tier >= 4) [[-15, -2], [15.5, -3], [-9, 13], [10, 14], [-7.5, -8], [18, 8], [-18, 8]].forEach(([x, y], i) => { if ((Math.floor(now / 110) + i * 3) % 5) zap(...P(x, y), 4.4 * s); });
   }
