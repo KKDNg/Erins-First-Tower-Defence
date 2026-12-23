@@ -1494,7 +1494,7 @@ function drawPanel() {
     rbox(r[0] + 2, r[1] + 2, r[2] - 4, r[3] - 4, 6, on ? "#FFF1D6" : PAPER, on ? ORANGE : EDGE, on ? 2.5 : 1);
     ctx.globalAlpha = afford ? 1 : 0.4;
     restingCat(r[0] + r[2] / 2, r[1] + r[3] * 0.4, U * 1.5 / 44, k);
-    txt(`$${cost}`, r[0] + r[2] / 2, r[1] + r[3] * 0.84, U * 0.5, afford ? INK : RED, "center", true, r[2] - 8, true);
+    txt(String(cost), r[0] + r[2] / 2, r[1] + r[3] * 0.84, U * 0.5, afford ? INK : RED, "center", true, r[2] - 8, true);
     ctx.globalAlpha = 1;
     hit(r, "shop", k);
   }
