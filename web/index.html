@@ -948,7 +948,8 @@ function drawMap() {
   const L = route.length;   // carry the track off the edge the way it was heading
   pts.push([mx(2 * route[L - 2] - route[L - 4]), my(2 * route[L - 1] - route[L - 3])]);
   ctx.save(); ctx.beginPath(); ctx.rect(...cell(0, MAP_ROW, MAP_C, MAP_R)); ctx.clip();
-  for (const [col, lw] of [["#B79363", 1.2], ["#E6CF9C", 0.95], ["#EAD6A8", 0.45]]) {
+  // each path keeps inside its own cells, so two that touch have a clear line between them
+  for (const [col, lw] of [["#B79363", 1.13], ["#E6CF9C", 0.87], ["#EAD6A8", 0.42]]) {
     ctx.beginPath(); ctx.moveTo(...pts[0]); for (const p of pts.slice(1)) ctx.lineTo(...p);
     ctx.strokeStyle = col; ctx.lineWidth = lw * U; ctx.lineJoin = "miter"; ctx.lineCap = "butt"; ctx.stroke();
   }
