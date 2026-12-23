@@ -12,6 +12,7 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 - Cards show points as circles: 2 points each, 10 circles (Range 3, Camo 1), filled to the nearest quarter.
 - Upgrade look pictures: `python3 tools/looks.py /tmp/looks Dart Mage Tack` (looks are drawn by lookBehind/lookFront in web/index.html).
 - Moving pictures of every attack and look: `python3 tools/attacks.py /tmp/attacks Dart Mage` (GIFs, half speed).
+- How smooth a packed late round is: `python3 tools/busy.py` (frames a second, normal and slowed down). Things that repeat are drawn once with `stamp` in web/index.html.
 - Card pictures (every cat, every upgrade): `python3 tools/cards.py --out /tmp/eftd-cards`.
 
 ## Commands (quiet versions)

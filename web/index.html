@@ -142,6 +142,34 @@ function hit(r, action, arg) { hits.push([...r, action, arg]); }
 
 // ---- cats ----
 // A cat drawn centred at (cx, cy); s = 1 for a cat about 40px wide.
+// ---- ready-made pictures: anything that looks the same from one frame to the next is drawn once and reused, so busy rounds stay smooth ----
+const stamps = new Map(); let stampAt = "", busy = 16, saving = false, calm = 0;   // `busy`: how long a frame takes lately, in milliseconds
+let waiting = [], oldest = 0, turns = 10;   // only a few moving pictures are redrawn in each frame, fewer when it struggles; the ones that have waited longest go first
+const myTurn = age => { waiting.push(age); return age >= oldest && turns-- > 0; };
+function shareOut() { const n = busy < 19 ? 10 : busy < 26 ? 8 : busy < 40 ? 6 : 4; turns = n; waiting.sort((a, b) => b - a); oldest = waiting.length > n ? waiting[n - 1] : 0; waiting = []; }
+function stamp(key, w, h, draw, ttl = Infinity) {   // a picture w by h (in page units), drawn again after `ttl` milliseconds if it moves
+  const size = `${U}|${DPR}`; if (size !== stampAt || stamps.size > 600) { stamps.clear(); stampAt = size; }
+  let p = stamps.get(key); if (p && now >= p.t && (now - p.t < ttl || !myTurn((now - p.t) * 0.4))) return p.cv;   // fighting cats go before resting ones
+  if (!p) { const c = document.createElement("canvas"); c.width = Math.ceil(w * DPR); c.height = Math.ceil(h * DPR); p = {cv: c, ctx: c.getContext("2d")}; stamps.set(key, p); }
+  const keep = ctx, had = pose; ctx = p.ctx; pose = null; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, p.cv.width, p.cv.height); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.globalAlpha = 1;
+  draw(); ctx = keep; pose = had; p.t = now; return p.cv;
+}
+const sharp = v => Math.round(v * DPR) / DPR;   // whole screen pixels keep a ready-made picture crisp
+function putStamp(cv, x, y) { ctx.drawImage(cv, sharp(x), sharp(y), cv.width / DPR, cv.height / DPR); }
+function restingCat(cx, cy, s, k, tiers) {   // a cat that isn't attacking; its flames, crows and glows move 14 times a second
+  const look = lookOf(tiers), z = 48 * s; putStamp(stamp(`cat${k}|${look || ""}|${s.toFixed(3)}`, z * 2, z * 2, () => drawCat(z, z, s, k, tiers), look || k === CAFE ? 70 : Infinity), cx - z, cy - z);
+}
+const actors = new Map();   // attacking cats' pictures, only used while the game is struggling
+function actingCat(cx, cy, s, c) {   // smooth when it can be; on a slow device or in a packed round, attacking cats move at most 30 times a second instead
+  if (!saving) { if (actors.size) actors.clear(); drawAttacker(cx, cy, s, c); return; }
+  const z = 58 * s, px = Math.ceil(z * 2 * DPR); let p = actors.get(c.id); if (!p || p.cv.width !== px) { const v = document.createElement("canvas"); v.width = v.height = px; p = {cv: v, ctx: v.getContext("2d"), t: -1e9}; actors.set(c.id, p); }
+  if (now < p.t || now - p.t > 30 && myTurn(now - p.t)) { const keep = ctx; ctx = p.ctx; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, px, px); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.globalAlpha = 1; drawAttacker(z, z, s, c); ctx = keep; p.t = now; }
+  putStamp(p.cv, cx - z, cy - z);
+}
+function bloonPic(x, y, r, t, camo, regrow, frozen, glued, shell, lightning, fortified) {   // a bloon on the map
+  const step = t >= FISH ? Math.ceil(shell * 1e3) : t === RAINBOW ? Math.ceil((1 - shell) * 4) : 0; if (t >= FISH && shell < 1) { drawBloon(x, y, r, t, camo, regrow, frozen, glued, shell, lightning, fortified); return; }   // a hurt Fish Blimp's numbers keep changing
+  const z = t >= FISH ? r * 4.6 : r * 2.4; putStamp(stamp(`b${[t, camo, regrow, frozen, glued, step, lightning, fortified]}|${r.toFixed(2)}`, z * 2, z * 2, () => drawBloon(z, z, r, t, camo, regrow, frozen, glued, shell, lightning, fortified)), x - z, y - z);
+}
 function drawCat(cx, cy, s, k, tiers) {
   const P = (x, y) => [cx + x * s, cy + y * s];
   if (k === SNIPER) { drawCookie(cx, cy, s, tiers); return; }
@@ -840,6 +868,7 @@ function loadMap() {
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let y = 0; y < MAP_R; y++) for (let x = 0; x < MAP_C; x++) if (cellKinds[y * MAP_C + x] !== 1 && rnd() < 0.08) decor.push([x + rnd() * 0.6 + 0.2, y + rnd() * 0.6 + 0.2, Math.floor(rnd() * 3)]);
 }
+function putMap() { ctx.drawImage(stamp(`map${placing >= 0}|${W}|${H}|${OX}|${OY}`, W, H, drawMap), 0, 0, Math.ceil(W * DPR) / DPR, Math.ceil(H * DPR) / DPR); }
 function drawMap() {
   ctx.fillStyle = "#B3D886"; ctx.fillRect(...cell(0, MAP_ROW, MAP_C, MAP_R));
   ctx.fillStyle = "#ABD27D";
@@ -880,12 +909,12 @@ function drawCats(cats) {
   for (const c of cats) {
     const n = tileOf(c.k), cx = mx(c.x + n / 2), cy = my(c.y + n / 2);
     if (c.id === selected) { rbox(mx(c.x) + 1, my(c.y) + 1, n * U - 2, n * U - 2, 4, "rgba(255,255,255,0.35)", ORANGE, 2); }
-    drawAttacker(cx, cy - U * 0.15, U * n / 44, c);
+    if (attacks.has(c.id)) actingCat(cx, cy - U * 0.15, U * n / 44, c); else restingCat(cx, cy - U * 0.15, U * n / 44, c.k, c.tiers);
   }
 }
 // A cat on the map, moving as it attacks. Runs in real time, so fast cats and 4x speed don't flicker.
 function drawAttacker(cx, cy, s, c) {
-  const a = attacks.get(c.id), k = c.k; if (!a) { drawCat(cx, cy, s, k, c.tiers); return; }
+  const a = attacks.get(c.id), k = c.k; if (!a) { restingCat(cx, cy, s, k, c.tiers); return; }
   const {dx, dy} = a, t = k === ICE ? a.t - iceLead(lookOf(c.tiers)) : a.t, p = Math.max(0, Math.min(1, t / 0.05, (0.34 - t) / 0.2)), q = Math.min(1, t / 0.34), look = lookOf(c.tiers), path = look ? look[0] : 0;
   const at = (d, y = 0) => [cx + dx * d * s, cy + (dy * d + y) * s];
   const moved = (mx, my, rot, sx = 1, sy = 1) => { ctx.save(); ctx.translate(cx + mx * s, cy + my * s + 17 * s); ctx.rotate(rot); ctx.scale(sx, sy); ctx.translate(-cx, -cy - 17 * s); drawCat(cx, cy, s, k, c.tiers); ctx.restore(); };
@@ -1042,6 +1071,9 @@ function iceHorn(x, y, h, f, lean = 0) {   // a horn of ice bursting out of the 
   if (f < 0.4) for (let i = 0; i < 5; i++) { const b = -0.4 - i * 0.6, d = h * (0.3 + f * 1.5); ell(x + Math.cos(b) * d, y + Math.sin(b) * d * 0.7 + h * f, h * 0.05, h * 0.05, "#D3EBFA", "#5C9CCB", 0.7); } ctx.restore();
 }
 const ICE_LEAD = 0.14, iceLead = L => L && L[0] && !(L[0] === 1 && L[1] >= 4) ? ICE_LEAD : 0;   // seconds her range shows before the attack; No Upgrades and Mahapadma are circles already
+function fluffArt(X, Y, d) {
+  const TAU = Math.PI * 2, at = (b, m) => [X + Math.cos(b) * d * m, Y + Math.sin(b) * d * m]; ell(X, Y, d, d, "rgba(255,255,255,0.2)"); for (let i = 0; i < 40; i++) { const b = i * TAU / 40, m = i % 2 ? 0.86 : 0.92; for (const o of [-0.07, -0.03, 0.03, 0.07]) line(...at(b, m), ...at(b + o, m + 0.09), "#FFFFFF", U * 0.028); line(...at(b, m - 0.1), ...at(b, m), "rgba(125,120,110,0.7)", U * 0.022); }
+}
 function tackCircle(X, Y, R, [p, tier], t, life) {   // Tack Cat's range: a circle, different for each upgrade, that races out ahead of the shots
   const TAU = Math.PI * 2, g = 1 - (1 - Math.min(1, t / 0.07)) ** 2, d = R * (0.35 + 0.65 * g), A = Math.max(0, Math.min(1, (life - t) / (life * 0.45))), at = (b, m) => [X + Math.cos(b) * d * m, Y + Math.sin(b) * d * m]; if (!A) return;
   const ring = (n, m, col, w) => { ctx.beginPath(); for (let i = 0; i < n; i++) { const q = at(i * TAU / n, m(i)); i ? ctx.lineTo(...q) : ctx.moveTo(...q); } ctx.closePath(); ctx.lineJoin = "round"; ctx.strokeStyle = col; ctx.lineWidth = U * w; ctx.stroke(); };
@@ -1058,7 +1090,7 @@ function tackCircle(X, Y, R, [p, tier], t, life) {   // Tack Cat's range: a circ
   } else if (tier < 4) {   // Sixteen Spikes: its studded steel hoop, grown huge and spinning
     ell(X, Y, d * 0.95, d * 0.95, null, "#4F565E", U * 0.2); ell(X, Y, d * 0.95, d * 0.95, null, "#C3CAD2", U * 0.14); for (let i = 0; i < 24; i++) { const q = at(i * TAU / 24 + t * 2.5, 0.95); ell(...q, U * 0.05, U * 0.05, "#F4F6F8", "#4F565E", U * 0.018); }
   } else {   // Thirty-Two Spikes: a dandelion clock's round head of white fluff
-    ell(X, Y, d, d, "rgba(255,255,255,0.2)"); for (let i = 0; i < 40; i++) { const b = i * TAU / 40 + t * 0.5, m = i % 2 ? 0.86 : 0.92; for (const o of [-0.07, -0.03, 0.03, 0.07]) line(...at(b, m), ...at(b + o, m + 0.09), "#FFFFFF", U * 0.028); line(...at(b, m - 0.1), ...at(b, m), "rgba(125,120,110,0.7)", U * 0.022); }
+    const z = R * 1.06, p = stamp(`fluff${R.toFixed(1)}`, z * 2, z * 2, () => fluffArt(z, z, R)); ctx.save(); ctx.translate(X, Y); ctx.rotate(t * 0.5); ctx.scale(d / R, d / R); ctx.drawImage(p, -z, -z, p.width / DPR, p.height / DPR); ctx.restore();
   }
   ctx.globalAlpha = 1;
 }
@@ -1155,7 +1187,10 @@ function fireRing(x, y, r, f) {   // an unbroken circle of fire, burning outward
   }
   ctx.restore();
 }
-function tuft(x, y, ang, len, col, edge) {   // a flying clump of hair: thin curved strands, tips first
+function tuft(x, y, ang, len, col, edge) {   // one ready-made clump, turned and placed
+  const z = len * 1.3, p = stamp(`tuft${len.toFixed(1)}${col}`, z * 2, z * 2, () => tuftArt(z, z, 0, len, col, edge)); ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.drawImage(p, -z, -z, p.width / DPR, p.height / DPR); ctx.restore();
+}
+function tuftArt(x, y, ang, len, col, edge) {   // a flying clump of hair: thin curved strands, tips first
   ctx.save(); ctx.translate(x - Math.cos(ang) * len * 0.5, y - Math.sin(ang) * len * 0.5); ctx.rotate(ang);
   for (const [a, l, b] of [[-0.42, 0.78, -0.16], [0.42, 0.8, 0.16], [-0.2, 0.95, 0.12], [0.22, 0.92, -0.12], [0, 1.08, 0.08]]) {
     const c = Math.cos(a), d = Math.sin(a), w = 0.075, Q = (u, v) => [(c * u - d * v) * len, (d * u + c * v) * len];
@@ -1173,7 +1208,7 @@ function rangeCircle(cx, cy, r, ok = true) {
 const shotLife = e => e.kind === 0 && e.who === SUPER ? !e.look ? 0.2 : [[0.2, 0.22], [0.13, 0.13], [0.24, 0.36]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.kind === 0 && e.who === NINJA && e.look ? [[0.3, 0.34], [0.32, 0.36], [0.32, 0.5]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.kind === 3 ? !e.look ? 0.45 : [[0.6, 0.8], [0.8, 0.75], [0.32, 0.55]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] + iceLead(e.look) : e.kind === 4 ? !e.look ? 0.28 : [[0.28, 0.5], [0.25, 0.32], [0.42, 0.62]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.who === SNIPER && e.kind === 0 ? e.look && e.look[1] >= 4 ? [0, 0.4, 0.4, 0.18][e.look[0]] : 0.24 : e.kind === 2 ? !e.look ? 0.34 : e.look[0] === 3 ? (e.look[1] >= 4 ? 0.85 : 0.6) : e.look[0] === 1 && e.look[1] >= 4 ? 0.55 : 0.42 : e.kind === 0 && e.who === CANNON && !(e.look && (e.look[0] === 2 || e.look[0] === 3 && e.look[1] >= 4)) ? 0.2 : e.kind === 0 && e.who === TACK && e.look && e.look[1] >= 4 ? [0, 0.36, 0.62, 0.55][e.look[0]] : e.kind === 0 && (e.who === TACK || e.who === DART && e.look && e.look[0] === 1) ? 0.24 : [0.14, 0.2, 0.28, 0.32, 0.25, 0.14][e.kind] || 0.2;   // seconds each effect lasts
 let bombLook = null, bombTime = 0;
 function takeFx() {
-  const f = floats(G.take_fx()), owners = f.length ? catList() : [];
+  const f = floats(G.take_fx()), owners = f.length ? catList() : [], popped = new Set();
   for (let i = 0; i < f.length; i += 6) {
     const e = {kind: f[i], who: f[i + 1], x0: f[i + 2], y0: f[i + 3], x1: f[i + 4], y1: f[i + 5], t: 0};
     if (e.kind === 0 || e.kind >= 3) {
@@ -1192,7 +1227,7 @@ function takeFx() {
     }
     if (e.kind === 2) e.look = bombLook;
     e.life = shotLife(e); if (e.kind === 0 && e.who === CANNON) { bombLook = e.look; bombTime = e.life; } if (e.kind === 2) e.t = -bombTime;   // each blast follows its own shot
-    if (e.kind === 1) { playPop(); }
+    if (e.kind === 1) { playPop(); const spot = `${Math.round(e.x0 * 4)},${Math.round(e.y0 * 4)}`; if (popped.has(spot)) continue; popped.add(spot); }   // one star for many pops in the same spot
     fx.push(e);
   }
   if (fx.length > 500) fx.splice(0, fx.length - 500);
@@ -1239,7 +1274,8 @@ function drawFx(dt) {
           else if (is(TACK, 2)) { const h = (1.15 + (R - 1.0) * f) * U; quill(X + c * h, Y + g * h, b, U * 0.72); }
           else if (is(TACK, 3, 4)) {   // dandelion seeds: a puff, then a slow drift
             const q = 1 - (1 - f) ** 2, h = (0.45 + (R - 0.45) * q * (i % 2 ? 0.8 : 1)) * U, m = b + Math.sin(f * 7 + i * 1.9) * 0.07, u = X + Math.cos(m) * h, v = Y + Math.sin(m) * h - Math.sin(f * 5 + i) * U * 0.06;
-            ctx.globalAlpha = Math.min(1, a * 2.5); line(u - Math.cos(m) * U * 0.24, v - Math.sin(m) * U * 0.24, u, v, "#8A8478", 1.2); ell(u - Math.cos(m) * U * 0.26, v - Math.sin(m) * U * 0.26, U * 0.045, U * 0.045, "#7A5534"); for (let t = -2; t <= 2; t++) line(u, v, u + Math.cos(m + t * 0.5) * U * 0.17, v + Math.sin(m + t * 0.5) * U * 0.17, "#FFFFFF", 1.4); ctx.globalAlpha = 1;
+            const z = U * 0.36, p = stamp("seed", z * 2, z * 2, () => { line(z - U * 0.24, z, z, z, "#8A8478", 1.2); ell(z - U * 0.26, z, U * 0.045, U * 0.045, "#7A5534"); for (let t = -2; t <= 2; t++) line(z, z, z + Math.cos(t * 0.5) * U * 0.17, z + Math.sin(t * 0.5) * U * 0.17, "#FFFFFF", 1.4); });
+            ctx.save(); ctx.globalAlpha = Math.min(1, a * 2.5); ctx.translate(u, v); ctx.rotate(m); ctx.drawImage(p, -z, -z, p.width / DPR, p.height / DPR); ctx.restore(); ctx.globalAlpha = 1;
           } else if (is(TACK, 3)) poly([[x + c * U * 0.3, y + g * U * 0.3], [x - g * U * 0.1, y + c * U * 0.1], [x + g * U * 0.1, y - c * U * 0.1]], "#D5DAE0", "#4F565E", 1.3);   // steel spikes off the hoop
           else tuft(x, y, b, U * 0.55, "#C4C2B9", "#5F5E5A"); }
         if (is(TACK, 1)) { ctx.save(); ctx.globalAlpha = Math.min(1, a * 2.5); ctx.font = `700 ${U * 0.4}px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = U * 0.1; ctx.strokeText("Hiss!", X, Y - U * (0.95 + 0.25 * f)); ctx.fillStyle = "#A32D2D"; ctx.fillText("Hiss!", X, Y - U * (0.95 + 0.25 * f)); ctx.restore(); }
@@ -1363,7 +1399,7 @@ function drawPanel() {
     const on = placing === k;
     rbox(r[0] + 2, r[1] + 2, r[2] - 4, r[3] - 4, 6, on ? "#FFF1D6" : PAPER, on ? ORANGE : EDGE, on ? 2.5 : 1);
     ctx.globalAlpha = afford ? 1 : 0.4;
-    drawCat(r[0] + r[2] / 2, r[1] + r[3] * 0.4, U * 1.5 / 44, k);
+    restingCat(r[0] + r[2] / 2, r[1] + r[3] * 0.4, U * 1.5 / 44, k);
     txt(`$${cost}`, r[0] + r[2] / 2, r[1] + r[3] * 0.84, U * 0.5, afford ? INK : RED, "center", true, r[2] - 8, true);
     ctx.globalAlpha = 1;
     hit(r, "shop", k);
@@ -1649,7 +1685,8 @@ function drawGrid() {
 
 // ---- frame ----
 function frame(t) {
-  now = t; const dt = Math.min(0.1, (t - (last || t)) / 1000); last = t;
+  now = t; const dt = Math.min(0.1, (t - (last || t)) / 1000); last = t; shareOut(); busy += (dt * 1000 - busy) * 0.08;
+  if (busy > 21) { saving = true; calm = 0; } else if (saving && busy < 18 && (calm += dt) > 6) saving = false;   // struggling, until it has run smoothly for six seconds
   if (screen === "game" && playing) {
     acc += dt * SPEEDS[speed];
     const step = G.step_seconds(), n = Math.floor(acc / step);
@@ -1664,7 +1701,7 @@ function draw(dt) {
   if (turned) ctx.setTransform(0, DPR, -DPR, 0, H * DPR, 0); else ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = "#5E8442"; ctx.fillRect(0, 0, W, H);
   hits = [];
-  drawMap();
+  putMap();
   if (screen === "menu") {
     drawMenu();
     if (card) { hits = []; ctx.fillStyle = "rgba(44,44,42,0.35)"; ctx.fillRect(0, 0, W, H); }
@@ -1678,7 +1715,7 @@ function draw(dt) {
     if (sel) { const n = tileOf(sel.k); rangeCircle(mx(sel.x + n / 2), my(sel.y + n / 2), sel.reach); }
     const bl = floats(G.bloons());
     const r = U * 0.36;
-    for (let i = 0; i < bl.length; i += 10) drawBloon(mx(bl[i + 1]), my(bl[i + 2]) - r * 0.3, r, bl[i], bl[i + 3], bl[i + 4], bl[i + 5], bl[i + 6], bl[i + 7], bl[i + 8], bl[i + 9]);
+    for (let i = 0; i < bl.length; i += 10) bloonPic(mx(bl[i + 1]), my(bl[i + 2]) - r * 0.3, r, bl[i], bl[i + 3], bl[i + 4], bl[i + 5], bl[i + 6], bl[i + 7], bl[i + 8], bl[i + 9]);
     drawMoons(dt); drawFx(dt);
     drawPlacing();
     drawBar(); drawStrip(); drawPanel();
