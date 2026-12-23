@@ -19,8 +19,8 @@ SETUP = """([k,name,L,secs])=>{ window.requestAnimationFrame=()=>0; let T=0; con
      const m=Math.hypot(bx,by); if(!c.a||c.a.t>.2)c.a={t:0,last:0,fly:c.a?c.a.fly:0,dx:bx/m,dy:by/m}; else c.a.last=0; c.a.look=look; c.a.to=[bx,by]; e.n=e.hits=c.a.n=c.n2=(c.n2||0)+1; }
    if(c.hit&&T>=c.hit){ c.hit=0; c.popped=T; if(k===CANNON){const b={kind:2,who:k,x0:bx,y0:by,x1:look&&look[0]===1?1.15:.95,t:0,look};b.life=shotLife(b);c.fx.push(b);} if(k!==GLUE&&k!==ICE)c.fx.push({kind:1,who:0,x0:bx,y0:by,t:0,life:.2}); }
    if(c.a){ c.a.t+=dt; c.a.last+=dt; c.a.fly=Math.max(0,Math.min(1,c.a.fly+(c.a.last<.45?dt*7:-dt*4))); attacks.set(c.id,c.a); }
-   if(k===NINJA) drawMoons(dt);
    if(k!==CAFE){ const since=c.popped===undefined?9:T-c.popped, r=U*.36; if(since>.16||k===GLUE||k===ICE) drawBloon(mx(bx),my(by)-r*.3,r,0,0,0,k===ICE&&since<.6?1:0,k===GLUE&&since<.6?1:0,1,0,0); }
+   if(k===NINJA) drawMoons(dt);
    drawAttacker(mx(0),my(0)-U*.15,U*(two?2:1)/44,{id:c.id,k,tiers:c.t}); attacks.delete(c.id);
    const keep=fx; fx=c.fx; drawFx(dt); c.fx=fx; fx=keep; ctx.restore(); }
   drawGrid(); }; }"""

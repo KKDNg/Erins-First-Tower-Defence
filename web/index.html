@@ -181,7 +181,8 @@ function drawCat(cx, cy, s, k, tiers) {
   for (const sd of [-1, 1]) {
     if (spooky) { const g = pose ? 1 + pose.fly * 0.2 : 1; ell(...P(6 * sd, -1), 4.2 * g * s, 4.8 * g * s, `rgba(255,59,59,${0.25 * g + 0.25 * pulse()})`); }
     ell(...P(6 * sd, -1), 2.4 * s, 3.2 * s, eyes[sd < 0 ? 0 : 1], null); ell(...P(6 * sd + 0.8, -2.2), 0.9 * s, 0.9 * s, "#fff");
-    if (k === NINJA) ell(...P(6 * sd, -0.6), 0.8 * s, 2.2 * s, INK);
+    if (spooky) moonIris(...P(6 * sd, -1), 4 * s, sd < 0 ? 0 : Math.PI);
+    else if (k === NINJA) ell(...P(6 * sd, -0.6), 0.8 * s, 2.2 * s, INK);
   }
   if (k === NINJA && look && look[0] === 3 && look[1] >= 4 && pose && pose.fly > 0.05) {   // Amaterasu: one eye shut, the other red and staring
     const g = pose.fly, sd = pose.dx < 0 ? -1 : 1, e = P(6 * sd, -1); ell(...P(-6 * sd, -1), 3.2 * s, 3.9 * s, FUR[k]); line(...P(-6 * sd - 2.6, -0.6), ...P(-6 * sd + 2.6, -0.6), "#F5A623", 1.2 * s);
@@ -1024,10 +1025,16 @@ function ninja(X, Y, x, y, f, L, n, hits = 1) {   // Ninja Cat's upgraded attack
   }
   ctx.globalAlpha = 1;
 }
-function drawMoons(dt) {   // Tsukuyomi, under the bloons: a small violet moon rises behind its target (kept small: the owner found a big one distracting)
+function moonIris(x, y, q, turn = 0) {   // Tsukuyomi's own eye: a red cat's eye, with a golden crescent moon curled round its slit pupil
+  ell(x, y, q, q, "#C8283C", "#3A0A18", q * 0.16);  ctx.save(); ctx.translate(x, y); ctx.rotate(turn);
+  ctx.beginPath(); ctx.arc(0, 0, q * 0.8, 0.83, Math.PI * 2 - 0.83); ctx.arc(q * 0.316, 0, q * 0.632, -1.208, 1.208, true); ctx.closePath(); ctx.fillStyle = "#FFD978"; ctx.fill(); ctx.restore();
+  poly([[x, y - q * 0.62], [x + q * 0.2, y], [x, y + q * 0.62], [x - q * 0.2, y]], "#1A0A18"); ell(x - q * 0.36, y - q * 0.42, q * 0.15, q * 0.15, "#FFFFFF");
+}
+function drawMoons(dt) {   // Tsukuyomi, over the bloons: one small eye opens just above its target (kept small: the owner found a big effect distracting)
   for (const m of attacks.values()) { if (!m.to || !m.look || m.look[0] !== 2 || m.look[1] < 4 || !m.fly) continue;
-    const h = Math.min(1, dt * 14); m.moon = m.moon ? [m.moon[0] + (m.to[0] - m.moon[0]) * h, m.moon[1] + (m.to[1] - m.moon[1]) * h] : [...m.to]; const g = m.fly, q = U * 0.46, x = mx(m.moon[0]), y = my(m.moon[1]) - U * 0.2 + U * 0.3 * (1 - g);
-    ctx.globalAlpha = 0.9 * g; ell(x, y, q, q, "#B9A4F0", "#5B3FA0", U * 0.04); for (const [u, v, z] of [[-0.6, -0.45, 0.16], [0.62, -0.3, 0.13], [0.05, -0.75, 0.12]]) ell(x + u * q, y + v * q, z * q, z * q, "#A189E0"); ctx.globalAlpha = 1; }
+    const h = Math.min(1, dt * 14); m.moon = m.moon ? [m.moon[0] + (m.to[0] - m.moon[0]) * h, m.moon[1] + (m.to[1] - m.moon[1]) * h] : [...m.to]; const g = Math.min(1, m.fly * 1.1), w = U * 0.46, H = U * 0.3 * g, x = mx(m.moon[0]), y = my(m.moon[1]) - U * 0.82;
+    const lid = () => { ctx.beginPath(); ctx.moveTo(x - w, y + H * 0.15); ctx.quadraticCurveTo(x - w * 0.1, y - H * 2, x + w, y - H * 0.15); ctx.quadraticCurveTo(x + w * 0.1, y + H * 1.9, x - w, y + H * 0.15); ctx.closePath(); };
+    ctx.save(); lid(); ctx.fillStyle = "#F3ECFB"; ctx.fill(); ctx.save(); ctx.clip(); moonIris(x, y, U * 0.25, now / 1500); ctx.restore(); lid(); ctx.lineJoin = "round"; ctx.strokeStyle = "#2E2348"; ctx.lineWidth = U * 0.065; ctx.stroke(); ctx.restore(); }
 }
 function iceHorn(x, y, h, f, lean = 0) {   // a horn of ice bursting out of the ground; f from 0 to 1 is its life
   const g = f < 0.14 ? f / 0.14 * 1.15 : f < 0.24 ? 1.15 - (f - 0.14) * 1.5 : 1, a = f < 0.7 ? 1 : (1 - f) / 0.3; ctx.save(); ctx.globalAlpha *= a;
@@ -1671,9 +1678,8 @@ function draw(dt) {
     if (sel) { const n = tileOf(sel.k); rangeCircle(mx(sel.x + n / 2), my(sel.y + n / 2), sel.reach); }
     const bl = floats(G.bloons());
     const r = U * 0.36;
-    drawMoons(dt);
     for (let i = 0; i < bl.length; i += 10) drawBloon(mx(bl[i + 1]), my(bl[i + 2]) - r * 0.3, r, bl[i], bl[i + 3], bl[i + 4], bl[i + 5], bl[i + 6], bl[i + 7], bl[i + 8], bl[i + 9]);
-    drawFx(dt);
+    drawMoons(dt); drawFx(dt);
     drawPlacing();
     drawBar(); drawStrip(); drawPanel();
     if (card === "setup") { hits = []; }
