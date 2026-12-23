@@ -40,7 +40,7 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 - Attack effects stay small, never hide the bloons for long, and keep the cat's face clear. Ice Cat and Tack Cat show their range first, with a different circle for each upgrade.
 - Glue Cat's jokes stay innuendo: nothing explicit in the pictures.
 - Mobile first: one landscape layout, and a computer just shows it bigger.
-- No song lyrics. Upgrade descriptions are qualitative and silly.
+- No song lyrics. Upgrade descriptions are qualitative and silly, except Cat Cafe: its lines say exactly what the upgrade does first (with numbers), then a short joke.
 - Title Case for labels (small words too, unit letters like "(s)" stay lowercase); sentences end with a full stop. Numbers have no commas.
 - Every screenshot shown to the owner has the layout grid on (`?grid=1`; skill: screenshots). The grid is never shown to players.
 - Cat Cafe is a cat tree with a sleeping cat on top: upgrades only add to it, and the cat never leaves (what it sits on may change).
