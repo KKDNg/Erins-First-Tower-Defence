@@ -29,15 +29,15 @@ canvas{display:block}
 // built from crates/catpop_web on top of crates/catpop_rules); this page only
 // draws and forwards taps.
 //
-// The screen is a grid of 37 columns x 20 rows of square cells:
+// The screen is a grid of 37 columns x 21 rows of square cells:
 //   rows 1-2              the bar: Round, Upcoming and money; under them the number, the bloons and lives
-//   rows 3-19, cols 1-33  the map (33 x 17)
-//   row 20, cols 1-33     the comment strip
-//   rows 3-20, cols 34-37  the panel: Play + Settings, ten cats (each button 2 wide, 3 tall)
+//   rows 3-20, cols 1-33  the map (33 x 18)
+//   row 21, cols 1-33     the comment strip
+//   rows 4-21, cols 34-37  the panel: Play + Settings, ten cats (each button 2 wide, 3 tall)
 "use strict";
 const VERSION = "dev";
 const BTN = 2, BTN_H = 3, PER_ROW = 2;   // the panel's buttons (Play, Settings, the cats) are BTN x BTN_H cells, this many side by side
-const MAP_C = 33, MAP_R = 17, MAP_ROW = 2, ROWS = MAP_ROW + MAP_R + 1, PANEL = MAP_C, PANEL_W = BTN * PER_ROW, COLS = PANEL + PANEL_W;
+const MAP_C = 33, MAP_R = 18, MAP_ROW = 2, ROWS = MAP_ROW + MAP_R + 1, PANEL = MAP_C, PANEL_W = BTN * PER_ROW, COLS = PANEL + PANEL_W;
 const MONEY_ROW = 0, SHOP_ROW = ROWS - Math.ceil(10 / PER_ROW) * BTN_H, PLAY_ROW = SHOP_ROW - BTN_H;   // first rows of money (lives under it), of Play and Settings, and of the cats (0-based)
 const FONT = `"Atkinson Hyperlegible Next", system-ui, sans-serif`;
 const MONO = `"Atkinson Hyperlegible Mono", ui-monospace, monospace`;
