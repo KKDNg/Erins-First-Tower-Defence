@@ -1,4 +1,4 @@
-# Synced from the "Map" tab of the EFTD Reference sheet (28 x 18).
+# Synced from the "Map" tab of the EFTD Reference sheet (28 x 17).
 # . grass   S entrance   E exit   > < v ^ path: which way bloons go from that cell (paths may touch)
 .....S....................E.
 .v<<<<.>>>>v.>>>>v.>>v....^.
@@ -7,12 +7,11 @@
 .v.....^...v.^...v.^.v....^.
 .v.....^...v.^<.v<.^.>v...^.
 .v.....^...v..^.v..^..v...^.
-.>>>v..^...v..^.v..^..v...^.
-....v..^...v..^.v..^..>v..^.
-.v<<<..^.v<<..^.v..^...v..^.
+.>>>v..^.v<<..^.v..^..v...^.
+.v<<<..^.v....^.v..^..>v..^.
 .v.....^.v....^.v..^...v..^.
-.v.....^.>v..>^.>v.^...>v.^.
-.v.....^..v..^...v.^....v.^.
+.v.....^.>v...^.v..^...v..^.
+.v.....^..v..>^.>v.^...>v.^.
 .v.....^..>v.^...v.^....v.^.
 .v.....^...v.^...v.^....v.^.
 .>>>>v.^...v.^...v.^....>>^.
