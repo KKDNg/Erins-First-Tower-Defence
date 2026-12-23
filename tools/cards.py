@@ -76,7 +76,7 @@ async def main(out):
                   EFTD.set({selected:id,roundCard:false,pending:0}); const f=G.cat_card(id), a=new Float32Array(mem.buffer,G.floats_ptr(),f); return [id,ok,a[12]]; }""", [k, b])
                 assert r[0] and r[1], (k, b, r)
                 await pg.wait_for_timeout(60)
-                im = Image.open(io.BytesIO(await pg.screenshot(clip={"x": 0, "y": 2 * 26, "width": 16 * 26, "height": 17 * 26})))
+                im = Image.open(io.BytesIO(await pg.screenshot(clip={"x": 13 * 26, "y": 2 * 26, "width": 16 * 26, "height": 17 * 26})))
                 x, y = gap + (i % 4) * (cw + gap), 90 + (i // 4) * (ch + cap + head + gap)
                 size = 28
                 while d.textlength(title, font=F(size, True)) > cw: size -= 1

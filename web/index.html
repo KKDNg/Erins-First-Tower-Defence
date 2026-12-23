@@ -1566,13 +1566,12 @@ function cog(x, y, r) {
   poly(p, "#fff"); ell(x, y, r * 0.35, r * 0.35, TEAL);
 }
 
-// ---- the cat card (16 wide, 17 tall: the whole height of the map; columns 14-29, or 1-16 for a cat on the right). Everything starts one column in, and every line of text is in the middle of its row ----
-// Columns and rows as seen on the screen with the card on the right (the owner's layout):
+// ---- the cat card (16 wide, 17 tall: the whole height of the map; always columns 14-29, wherever the cat is). Everything starts one column in, and every line of text is in the middle of its row ----
+// Columns and rows as seen on the screen (the owner's layout):
 //   rows 3-4    the cat, centred in columns 15-16; its name and damage type from 19; Black in 25 with its tick in 26, White in 28 and 29
 //   rows 5-10   six stats from column 15, circles in 19-23, one a row; Target and under it Sell in 25-29, 3 rows each
 //   rows 11-19  three upgrades, 3 rows each: name and price, what it does, the joke
 const CARD_W = 16, CARD_H = 17, CARD_TEXT = 0.55;   // CARD_TEXT is the size of both description lines on every card, in cells
-function cardSide(catX) { return catX < MAP_C / 2 ? MAP_C - CARD_W : 0; }   // the half away from the cat
 function splitDesc(d) { const i = d.search(/[.!?]\s(?!.*[.!?]\s)/); return i < 0 ? [d, ""] : [d.slice(0, i + 1), d.slice(i + 2)]; }   // what the upgrade does, and the joke (always the last sentence)
 const boxes = new Map();
 function catBox(k, tiers) {   // the middle and size of a cat's picture as it is drawn (hats, bombs and all, but not its shadow), at scale 1 from the cat's own centre
@@ -1584,7 +1583,7 @@ function catBox(k, tiers) {   // the middle and size of a cat's picture as it is
 function drawCatCard() {   // only for a cat on the map; placing shows no card
   if (!selected) return;
   const f = floats(G.cat_card(selected)); if (!f.length) { selected = 0; return; }
-  const c = catList().find(c => c.id === selected), k = f[0], c0 = cardSide(c.x + tileOf(k) / 2), r0 = MAP_ROW, sell = f[12], target = f[11];
+  const c = catList().find(c => c.id === selected), k = f[0], c0 = MAP_C - CARD_W, r0 = MAP_ROW, sell = f[12], target = f[11];
   const R = (c, r, w, h) => cell(c0 + c, r0 + r, w, h), X = c => gx(c0 + c), Y = r => gy(r0 + r), tiers = Array.from(f.slice(8, 11)), cafe = k === CAFE;
   const all = R(0, 0, CARD_W, CARD_H);
   rbox(all[0] + 2, all[1] + 2, all[2] - 4, all[3] - 4, 10, "rgba(247,255,251,0.98)", EDGE, 1.5);
@@ -1613,7 +1612,7 @@ function drawCatCard() {   // only for a cat on the map; placing shows no card
   }
   const sl = R(11, 5, 5, 3), sure = pending === -1;
   rbox(sl[0] + 5, sl[1] + 2, sl[2] - 10, sl[3] - 4, 6, sure ? `rgba(226,75,74,${0.75 + 0.25 * pulse()})` : PINK, sure ? RED : ROSE, 1.5);
-  txt(sure ? "Tap Again" : "Sell", X(13.5), Y(5.5), U * 0.6, sure ? "#fff" : ROSE, "center", true); txt(String(sell), X(13.5), Y(7), U * 1.4, sure ? "#fff" : ROSE, "center", true);   // the value is centred in rows 9-10, as big as fits five digits (a full Cat Cafe sells for 30500)
+  txt(sure ? "Tap Again" : "Sell", X(13.5), Y(5.5), U * 0.6, sure ? "#fff" : ROSE, "center", true); txt(String(sell), X(13.5), Y(7), U * 1.3, sure ? "#fff" : ROSE, "center", true);   // the value is centred in rows 9-10, as big as fits five digits (a full Cat Cafe sells for 30500)
   hit(sl, "sell");
   // three upgrades, three rows each
   for (let p = 1; p <= 3; p++) {
