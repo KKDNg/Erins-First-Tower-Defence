@@ -16,7 +16,6 @@ thread_local! {
     static FLOATS: RefCell<Vec<f32>> = const { RefCell::new(Vec::new()) };
     static BYTES: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
     static COMMENTS: Vec<(String, String, String)> = rounds::comments();
-    static SCALES: Scales = scales();
 }
 
 const UPGRADE_TEXT: &str = include_str!("../../../data/v2/upgrade_text.csv");
@@ -56,77 +55,17 @@ fn dmg_index(d: Dmg) -> f32 {
     }
 }
 
-// ---- Stat circles (1 to 10, one straight-line scale per stat for every cat) ----
+// ---- Stats for the cards ----
 
-struct Scales {
-    damage: (f32, f32),
-    pierce: (f32, f32),
-    speed: (f32, f32),
-    range: (f32, f32),
-}
-
-/// Every build a cat can reach: tiers 0-4 per path, only one path past tier 2.
-fn builds() -> Vec<[u8; 3]> {
-    let mut v = vec![];
-    for a in 0..=4u8 {
-        for b in 0..=4u8 {
-            for c in 0..=4u8 {
-                if [a, b, c].iter().filter(|&&t| t > 2).count() <= 1 {
-                    v.push([a, b, c]);
-                }
-            }
-        }
+/// (damage, blimp bonus, pierce, speed, range, camo) as plain points: the page draws
+/// one circle for every two. The Sniper reaches the whole map, shown as the top range, 6.
+fn stat_points(g: &Game, k: Kind, e: &catpop_rules::cats::Eff) -> [f32; 6] {
+    let range = if k == Kind::Sniper { 6.0 } else { g.reach(k, e) };
+    let camo = if e.camo { 1.0 } else { 0.0 };
+    if k == Kind::Cafe {
+        return [0.0, 0.0, 0.0, 0.0, range, camo];
     }
-    v
-}
-
-fn scales() -> Scales {
-    let g = Game::default();
-    let mut s = Scales { damage: (f32::MAX, 0.0), pierce: (f32::MAX, 0.0), speed: (f32::MAX, 0.0), range: (f32::MAX, 0.0) };
-    let mut fold = |r: &mut (f32, f32), v: f32| {
-        if v > 0.0 {
-            r.0 = r.0.min(v);
-            r.1 = r.1.max(v);
-        }
-    };
-    for k in Kind::ALL {
-        if k == Kind::Cafe {
-            continue;
-        }
-        for b in builds() {
-            let e = g.data.eff(k, b);
-            if e.dmg != Dmg::Stall {
-                fold(&mut s.damage, e.damage as f32);
-            }
-            fold(&mut s.pierce, e.pierce as f32);
-            fold(&mut s.speed, e.aps);
-            if k != Kind::Sniper {
-                fold(&mut s.range, g.reach(k, &e));
-            }
-        }
-    }
-    s
-}
-
-fn circles(v: f32, r: (f32, f32)) -> f32 {
-    if v <= 0.0 {
-        return 0.0;
-    }
-    if r.1 <= r.0 {
-        return 1.0;
-    }
-    (1.0 + 9.0 * (v - r.0) / (r.1 - r.0)).round().clamp(1.0, 10.0)
-}
-
-/// Circles for (damage, pierce, speed, range, camo) of a kind with these stats.
-fn stat_circles(g: &Game, k: Kind, e: &catpop_rules::cats::Eff) -> [f32; 5] {
-    SCALES.with(|s| {
-        let damage = if e.dmg == Dmg::Stall || k == Kind::Cafe { 0.0 } else { circles(e.damage as f32, s.damage) };
-        let pierce = if k == Kind::Cafe { 0.0 } else { circles(e.pierce as f32, s.pierce) };
-        let speed = if k == Kind::Cafe { 0.0 } else { circles(e.aps, s.speed) };
-        let range = if k == Kind::Sniper { 10.0 } else { circles(g.reach(k, e), s.range) };
-        [damage, pierce, speed, range, if e.camo { 1.0 } else { 0.0 }]
-    })
+    [e.damage as f32, e.blimp as f32, e.pierce as f32, e.aps, range, camo]
 }
 
 /// Whether these stats pop Black and White bloons (1 or 0 each).
@@ -319,16 +258,16 @@ pub extern "C" fn kind_reach(k: i32) -> f32 {
 }
 
 /// Base stats: damage type (0 Physical, 1 Magical, 2 Stall, 3 Purr-fect, 4 Support),
-/// then circles for damage, pierce, speed, range, camo, then pops Black, pops White.
+/// then points for damage, blimp bonus, pierce, speed, range, camo, then pops Black, pops White.
 #[unsafe(no_mangle)]
 pub extern "C" fn kind_info(k: i32) -> u32 {
     let v = kind(k).map_or(vec![], |k| {
         with(|g| {
             let e = g.data.eff(k, [0; 3]);
-            let c = stat_circles(g, k, &e);
+            let c = stat_points(g, k, &e);
             let d = if k == Kind::Cafe { 4.0 } else { dmg_index(e.dmg) };
             let [b, w] = pops_bw(k, &e);
-            vec![d, c[0], c[1], c[2], c[3], c[4], b, w]
+            vec![d, c[0], c[1], c[2], c[3], c[4], c[5], b, w]
         })
     });
     put_floats(v)
@@ -400,14 +339,14 @@ pub extern "C" fn cats() -> u32 {
     put_floats(v)
 }
 
-/// One cat for its card: kind, damage type, circles (damage, pierce, speed, range, camo),
+/// One cat for its card: kind, damage type, points (damage, blimp bonus, pierce, speed, range, camo),
 /// tiers 1-3, targeting, sell value, next upgrade price on paths 1-3 (-1 if none),
 /// pops Black, pops White.
 #[unsafe(no_mangle)]
 pub extern "C" fn cat_card(id: i32) -> u32 {
     let v = with(|g| {
         let Some(c) = g.cats.iter().find(|c| c.id == id as u32) else { return vec![] };
-        let circ = stat_circles(g, c.kind, &c.eff);
+        let circ = stat_points(g, c.kind, &c.eff);
         let d = if c.kind == Kind::Cafe { 4.0 } else { dmg_index(c.eff.dmg) };
         let mut v = vec![c.kind.i() as f32, d];
         v.extend(circ);
@@ -423,7 +362,7 @@ pub extern "C" fn cat_card(id: i32) -> u32 {
     put_floats(v)
 }
 
-/// Circles (damage, pierce, speed, range, camo) a cat would have after buying the
+/// Points (damage, blimp bonus, pierce, speed, range, camo) a cat would have after buying the
 /// next tier on `path`; empty if it can't.
 #[unsafe(no_mangle)]
 pub extern "C" fn preview(id: i32, path: i32) -> u32 {
@@ -440,7 +379,7 @@ pub extern "C" fn preview(id: i32, path: i32) -> u32 {
         }
         game::refresh_cats(&g.data, &mut cats);
         let after = cats.iter().find(|x| x.id == c.id).unwrap();
-        stat_circles(g, c.kind, &after.eff).to_vec()
+        stat_points(g, c.kind, &after.eff).to_vec()
     });
     put_floats(v)
 }
@@ -593,7 +532,7 @@ mod tests {
         assert!(id > 0);
         assert_eq!(cats(), 10);
         assert!(cat_card(id) > 10);
-        assert!(preview(id, 1) == 5);
+        assert!(preview(id, 1) == 6);
         assert!(up_desc(0, 1, 1) > 0);
         assert!(comment(1) > 0);
         assert_eq!(start_round(), 1);

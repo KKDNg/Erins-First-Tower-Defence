@@ -45,7 +45,9 @@ const FUR   = ["#EF9F27", "#CECBF6", "#B4B2A9", "#9A6A3E", "#D9A05B", "#F2D2A9",
 const DARK  = ["#854F0B", "#534AB7", "#5F5E5A", "#4A2A12", "#7A4A1E", "#8A6A3E", "#A0915E", "#185FA5", "#1E1E1C", "#7A5A3A"];
 const INNER = ["#FAC775", "#EEEDFE", "#F1EFE8", "#D9A066", "#F2C98A", "#FFF3E0", "#FFFDF3", "#B5D4F4", "#888780", "#FBEFE0"];
 const DMG_NAMES = ["Physical", "Magical", "Stall", "Purr-fect", "Support"];
-const STATS = ["Damage", "Pierce", "Speed", "Range", "Camo Detection"];
+// Card stats: name, how many circles, points per circle, card row, label column, first circle's column.
+const STATS = [["Damage", 10, 2, 0, 0.7, 4.75], ["Blimp Bonus", 10, 2, 1, 0.7, 4.75], ["Pierce", 10, 2, 2, 0.7, 4.75], ["Speed", 10, 2, 3, 0.7, 4.75],
+  ["Range", 3, 2, 4, 0.7, 4.75], ["Camo Detection", 1, 1, 4, 7.6, 11.75]];
 const TIER_COL = ["#E24B4A", "#EF9F27", "#F5C342", "#639922", "#378ADD", "#3C3489", "#8E4FC9", "#2C2C2A", "#F1EFE8"];
 const RAINBOW = 9, FISH = 10;
 const SPEEDS = [1, 2, 4];
@@ -528,11 +530,11 @@ function drawCatCard() {
   hit(all, "card");
   // name (rows 1-2)
   const nm = R(0, 0, 15, 2);
-  drawCat(gx(c0 + 1.3), gy(r0 + (k === CAFE ? 1.27 : 1.05)), U * (k === CAFE ? 1.15 : 1.4) / 44, k, placed ? Array.from(placed.f.slice(7, 10)) : undefined);
+  drawCat(gx(c0 + 1.3), gy(r0 + (k === CAFE ? 1.27 : 1.05)), U * (k === CAFE ? 1.15 : 1.4) / 44, k, placed ? Array.from(placed.f.slice(8, 11)) : undefined);
   txt(kindName(k), gx(c0 + 2.6), nm[1] + nm[3] / 2, U * 1.0, INK, "left", true, U * 11.5);
   // damage type and Black/White (row 3)
   const dmg = placed ? placed.f[1] : info[0];
-  const bw = placed ? [placed.f[15], placed.f[16]] : [info[6], info[7]];
+  const bw = placed ? [placed.f[16], placed.f[17]] : [info[7], info[8]];
   const ty = gy(r0 + 2.5);
   txt(DMG_NAMES[dmg], gx(c0 + 0.7), ty, U * 0.6, MUTED, "left", true);
   if (k !== CAFE) {
@@ -545,23 +547,19 @@ function drawCatCard() {
     }
   }
   // stats as circles (rows 4-8)
-  const circ = placed ? Array.from(placed.f.slice(2, 7)) : Array.from(info.slice(1, 6));
+  const circ = placed ? Array.from(placed.f.slice(2, 8)) : Array.from(info.slice(1, 7));
   let after = null;
   if (placed && pending) { const p = floats(G.preview(selected, pending)); if (p.length) after = Array.from(p); }
-  for (let i = 0; i < 5; i++) {
-    const y = gy(r0 + 3.5 + i);
-    txt(STATS[i], gx(c0 + 0.7), y, U * 0.55, INK, "left", true, U * 3.8);
-    const have = i === 4 ? (circ[i] ? 10 : 0) : circ[i], will = after ? (i === 4 ? (after[i] ? 10 : 0) : after[i]) : have;
-    for (let j = 0; j < 10; j++) {   // two circles per grid cell, in the cat's own colour
-      const cx = gx(c0 + 4.75 + j * 0.5), on = j < have, up = !on && j < will, down = on && j >= will;
-      ell(cx, y, U * 0.2, U * 0.2, on && !down ? DARK[k] : up ? `rgba(239,159,39,${0.45 + 0.55 * pulse()})` : "rgba(44,44,42,0.08)", down ? RED : "rgba(44,44,42,0.35)", 1);
-    }
-  }
+  STATS.forEach(([name, count, per, row, lx, x0], i) => {
+    const y = gy(r0 + 3.5 + row), have = circ[i] / per, will = after ? after[i] / per : have;
+    txt(name, gx(c0 + lx), y, U * 0.55, INK, "left", true, U * 3.8);
+    for (let j = 0; j < count; j++) statCircle(gx(c0 + x0 + j * 0.5), y, U * 0.21, have - j, will - j, DARK[k]);   // two circles per grid cell
+  });
   // three upgrades (rows 9-14, two rows each)
-  const tiers = placed ? Array.from(placed.f.slice(7, 10)) : [0, 0, 0];
+  const tiers = placed ? Array.from(placed.f.slice(8, 11)) : [0, 0, 0];
   for (let p = 1; p <= 3; p++) {
     const r = R(0.4, 8 + (p - 1) * 2, 14.2, 2), have = tiers[p - 1], next = have + 1;
-    const price = placed ? placed.f[11 + p] : -1, maxed = have >= 4, blocked = placed && price < 0 && !maxed;
+    const price = placed ? placed.f[12 + p] : -1, maxed = have >= 4, blocked = placed && price < 0 && !maxed;
     const afford = price >= 0 && G.money() >= price, isPend = pending === p;
     rbox(r[0] + 2, r[1] + 2, r[2] - 4, r[3] - 4, 6, isPend ? `rgba(255,241,214,${0.6 + 0.4 * pulse()})` : "#FFFFFF", isPend ? ORANGE : EDGE, isPend ? 2.5 : 1);
     for (let t = 0; t < 4; t++) rbox(r[0] + U * 0.35, r[1] + U * (0.25 + t * 0.38), U * 0.26, U * 0.26, 2, t < have ? GREEN : "rgba(44,44,42,0.15)", null);
@@ -580,13 +578,13 @@ function drawCatCard() {
     txt("Target", tr[0] + U * 0.5, tr[1] + tr[3] / 2, U * 0.6, INK, "left", true);
     const tl = [tr[0] + U * 6, tr[1], U * 1.6, tr[3]], trr = [tr[0] + tr[2] - U * 1.8, tr[1], U * 1.6, tr[3]];
     txt("<", tl[0] + tl[2] / 2, tr[1] + tr[3] / 2, U * 0.9, INK, "center", true); txt(">", trr[0] + trr[2] / 2, tr[1] + tr[3] / 2, U * 0.9, INK, "center", true);
-    txt(text(G.target_name(placed.f[10])), (tl[0] + tl[2] + trr[0]) / 2, tr[1] + tr[3] / 2, U * 0.65, INK, "center", true);
+    txt(text(G.target_name(placed.f[11])), (tl[0] + tl[2] + trr[0]) / 2, tr[1] + tr[3] / 2, U * 0.65, INK, "center", true);
     hit(tl, "target", -1); hit(trr, "target", 1);
   }
   if (placed) {
     const sl = R(0.4, 16, 14.2, 2);
     rbox(sl[0] + 2, sl[1] + 2, sl[2] - 4, sl[3] - 4, 6, pending === -1 ? `rgba(226,75,74,${0.75 + 0.25 * pulse()})` : "#F7DDDC", RED, 1.5);
-    txt(pending === -1 ? `Tap Again To Sell For $${placed.f[11]}` : `Sell For $${placed.f[11]}`, sl[0] + sl[2] / 2, sl[1] + sl[3] / 2, U * 0.65, pending === -1 ? "#fff" : "#A32D2D", "center", true, sl[2] - U);
+    txt(pending === -1 ? `Tap Again To Sell For $${placed.f[12]}` : `Sell For $${placed.f[12]}`, sl[0] + sl[2] / 2, sl[1] + sl[3] / 2, U * 0.65, pending === -1 ? "#fff" : "#A32D2D", "center", true, sl[2] - U);
     hit(sl, "sell");
   } else {
     const tr = R(0.4, 14, 14.2, 4);
@@ -595,6 +593,17 @@ function drawCatCard() {
     txt(!afford ? "Not Enough Money Yet." : preview ? "Tap The Orange Square Again To Buy." : "Tap The Map To Choose A Spot.", tr[0] + tr[2] / 2, tr[1] + U * 2.2, U * 0.6, MUTED, "center", false, tr[2] - U);
     txt(`${tileOf(k)}×${tileOf(k)} Tiles`, tr[0] + tr[2] / 2, tr[1] + U * 3.2, U * 0.5, MUTED, "center", false);
   }
+}
+// One stat circle: `have` of it filled in the cat's colour (to the nearest quarter), and
+// up to `will` in pulsing orange while an upgrade is being previewed.
+function statCircle(x, y, r, have, will, col) {
+  const q = v => Math.max(0, Math.min(1, Math.round(v * 4) / 4)), a = q(have), b = q(will), top = -Math.PI / 2;
+  const slice = (v, fill) => { if (v <= 0) return; ctx.beginPath(); if (v < 1) ctx.moveTo(x, y); ctx.arc(x, y, r, top, top - Math.PI * 2 * v, true); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); };
+  ell(x, y, r, r, "rgba(44,44,42,0.08)");
+  if (b > a) slice(b, `rgba(239,159,39,${0.45 + 0.55 * pulse()})`);
+  slice(a, col);
+  if ((Math.max(a, b) * 4) % 2) { line(x - r, y, x + r, y, "rgba(44,44,42,0.45)", 0.8); line(x, y - r, x, y + r, "rgba(44,44,42,0.45)", 0.8); }   // quarters
+  ell(x, y, r, r, null, b < a ? RED : "rgba(44,44,42,0.45)", 1);
 }
 function tick(x, y, r, yes) {
   ell(x, y, r, r, yes ? GREEN : "#C9C3B6");
@@ -881,7 +890,7 @@ function act(a, arg) {
       if (pending !== arg) { pending = arg; return; }
       if (G.upgrade(selected, arg)) pending = 0; else say("Not Enough Money Yet.");
       return;
-    case "target": { const f = floats(G.cat_card(selected)); G.set_target(selected, f[10] + arg); return; }
+    case "target": { const f = floats(G.cat_card(selected)); G.set_target(selected, f[11] + arg); return; }
     case "sell":
       if (pending !== -1) { pending = -1; return; }
       G.sell(selected); selected = 0; pending = 0; return;

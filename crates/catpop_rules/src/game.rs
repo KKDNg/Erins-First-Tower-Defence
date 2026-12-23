@@ -255,8 +255,8 @@ impl Game {
         }
         let tier = c.bought[path as usize - 1] + 1;
         let full = self.data.up(c.kind, path, tier)?.cost;
-        // The Cat Cafe discount covers upgrades of tier 3 or less.
-        let off = if tier <= 3 { self.discount(c.kind, c.at) } else { 0.0 };
+        // The Cat Cafe discount covers upgrades of tier 3 or less, but never a Cat Cafe's own.
+        let off = if tier <= 3 && c.kind != Kind::Cafe { self.discount(c.kind, c.at) } else { 0.0 };
         Some((full as f32 * (1.0 - off)).round() as u32)
     }
 
@@ -1003,6 +1003,20 @@ mod tests {
         g.bloons.push(Bloon::new(bloons::RAINBOW, 10.0, false, None));
         g.hit(0, 1000, Dmg::Purrfect);
         assert_eq!((g.bloons[0].t, g.cats[0].dealt), (bloons::WHITE, 20));
+    }
+
+    #[test]
+    fn bulk_buying_skips_the_cafe_itself() {
+        let mut g = Game::default();
+        g.money = 1_000_000;
+        let id = g.place(Kind::Cafe, spot(&g, Kind::Cafe)).unwrap();
+        g.upgrade(id, 3);
+        g.upgrade(id, 3);
+        assert_eq!(g.upgrade_cost(id, 3), Some(g.data.up(Kind::Cafe, 3, 3).unwrap().cost));
+        let c = g.cats[0].at;
+        let near = (0..g.map.height).flat_map(|y| (0..g.map.width).map(move |x| GridPos::new(x, y))).find(|&p| (p.x - c.x).abs() <= 1 && (p.y - c.y).abs() <= 1 && g.can_place(Kind::Mage, p)).unwrap();
+        let m = g.place(Kind::Mage, near).unwrap();
+        assert!(g.upgrade_cost(m, 1).unwrap() < g.data.up(Kind::Mage, 1, 1).unwrap().cost);
     }
 
     #[test]
