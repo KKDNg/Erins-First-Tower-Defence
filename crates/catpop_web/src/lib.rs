@@ -422,8 +422,8 @@ pub extern "C" fn target_name(t: i32) -> u32 {
 pub extern "C" fn bloons() -> u32 {
     let v = with(|g| {
         g.bloon_view()
-            .flat_map(|(t, x, y, camo, regrow, frozen, glued, shell, lightning, fortified)| {
-                [t as f32, x, y, camo as u8 as f32, regrow as u8 as f32, frozen as u8 as f32, glued as u8 as f32, shell, lightning as u8 as f32, fortified as u8 as f32]
+            .flat_map(|(t, x, y, camo, regrow, frozen, glued, shell, lightning, fortified, way)| {
+                [t as f32, x, y, camo as u8 as f32, regrow as u8 as f32, frozen as u8 as f32, glued as u8 as f32, shell, lightning as u8 as f32, fortified as u8 as f32, way as f32]
             })
             .collect()
     });

@@ -41,10 +41,10 @@ def stats(k, b, spent):
         if inc: m.append(f"${inc} A Round")
         if b[2] >= 2: m.append("10% Off")
         if b[2] >= 3: m.append("+$1 A Layer")
-        return [f"Range {rtxt}  |  Total ${spent}", "Gives: " + (", ".join((give + m)[:3]) or "More Range" if b != [0, 0, 0] else "Gives: Nothing Yet"[7:]), ", ".join((give + m)[3:]) or " "]
+        return [f"Range {rtxt}  |  Total {spent}", "Gives: " + (", ".join((give + m)[:3]) or "More Range" if b != [0, 0, 0] else "Gives: Nothing Yet"[7:]), ", ".join((give + m)[3:]) or " "]
     l2 = f"Speed {n(aps)}  |  Range {rtxt}  |  Camo {'Yes' if camo else 'No'}"
     l1 = f"Damage {n(dmg)}  |  Blimp Bonus {n(blimp)}  |  Pierce {n(pierce)}"
-    ex = [f"Total ${spent}"]
+    ex = [f"Total {spent}"]
     if proj > 1: ex.append(f"Projectiles {n(proj)}")
     if blast: ex.append(f"Blast {n(blast)}")
     if stall: ex.append(f"Stall {n(stall)} s")
@@ -64,8 +64,8 @@ async def main(out):
             for path in range(3):
                 for t in range(1, 5):
                     b = [0, 0, 0]; b[path] = t; up = next(u for u in UPS if u[0] == CATS[k][0] and int(u[1]) == path + 1 and int(u[2]) == t)
-                    cells.append((f"Path {path + 1}, Tier {t}: {up[-1]} (${up[-2]})", b))
-            cells += [(f"No Upgrades (${CATS[k][1]})", [0, 0, 0])] + [(f"Fully Upgraded {'-'.join(map(str, b))}", b) for b in ([4, 2, 2], [2, 4, 2], [2, 2, 4])]
+                    cells.append((f"Path {path + 1}, Tier {t}: {up[-1]} ({up[-2]})", b))
+            cells += [(f"No Upgrades ({CATS[k][1]})", [0, 0, 0])] + [(f"Fully Upgraded {'-'.join(map(str, b))}", b) for b in ([4, 2, 2], [2, 4, 2], [2, 2, 4])]
             U = 52; cw, ch, cap, head = 15 * U, 15 * U, 150, 58; gap = 24
             sheet = Image.new("RGB", (4 * (cw + gap) + gap, 90 + 4 * (ch + cap + head + gap)), "#F1E9D8"); d = ImageDraw.Draw(sheet)
             d.text((gap, 20), NAMES[k], font=F(48, True), fill="#2C2C2A")

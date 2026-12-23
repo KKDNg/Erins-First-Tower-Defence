@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Checks that no ready-made picture (`stamp`, `actingCat`) is cut off at its edges, for every cat, look and bloon.
-    python3 tools/check_pictures.py      should print [4024, {}]
+    python3 tools/check_pictures.py      should print [4264, {}]
 """
 import asyncio, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import shots
@@ -10,7 +10,7 @@ JS="""()=>{window.requestAnimationFrame=()=>0;const bad=[];let n=0;const edge=(c
  saving=true;busy=30;
  for(let k=0;k<10;k++)for(const t of tiers){const s=U*(k?1:2)/44;for(let f=0;f<12;f++){now=5000+f*377;stamps.clear();restingCat(300,200,s,k,t);edge([...stamps.values()][0].cv,'rest '+k+' '+t);
    if(k!==5)for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){actors.clear();turns=9;oldest=0;attacks.set(77,{t:f*.03,last:f*.03,fly:f<8?1:.5,dx,dy,n:f,look:lookOf(t),to:[5,5]});actingCat(300,200,s,{id:77,k,tiers:t});edge(actors.get(77).cv,'act '+k+' '+t);attacks.delete(77)}}}
- for(let t=0;t<20;t++)for(const m of [0,1])for(const fz of [0,1])for(const fo of [0,1]){try{stamps.clear();bloonPic(300,200,U*.36,t,m,t<10?m:0,fz,m,.5,m,fo);for(const v of stamps.values())edge(v.cv,'bloon '+t)}catch(e){bad.push('err '+t+e)}}
+ for(let t=0;t<20;t++)for(const m of [0,1])for(const fz of [0,1])for(const fo of [0,1])for(const way of t<10?[0]:[0,1,2,3]){try{stamps.clear();bloonPic(300,200,U*.36,t,m,t<10?m:0,fz,m,.5,m,fo,way);for(const v of stamps.values())edge(v.cv,'bloon '+t)}catch(e){bad.push('err '+t+e)}}
  const c={};bad.forEach(b=>c[b]=(c[b]||0)+1);return [n,c]}"""
 async def main():
     port=shots.serve()

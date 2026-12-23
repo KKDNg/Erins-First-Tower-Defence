@@ -17,7 +17,7 @@ Tabs: Map, Bloons, Rounds, Towers (Maxed Towers table from row 13), Upgrades. Ro
 - Text left-aligned and never wraps. Headings centred. Columns fitted to their content.
 - Title Case for labels (small words too); sentences end with a full stop.
 - The Bloons tab stays in ascending order by Layer.
-- Upgrade descriptions are qualitative and silly, themed per cat.
+- Upgrade descriptions say what the upgrade does first (with numbers), then one short joke sentence, themed per cat. Run `python3 tools/check_text.py` after changing them.
 
 ## Syncing to the game
 - `data/v2/*.csv` mirror the tabs (bloons, cats, upgrades, rounds, comments, upgrade_text). Update them from the sheet, never the other way round without asking.

@@ -322,6 +322,8 @@ impl Eff {
             (Kind::Glue, 3, 3) | (Kind::Ice, 1, 4) => self.sp |= STICKY_BIG,
             // Hissy Fit and Ring Of Fire: fire hits as both Physical and Magical (the owner's rule).
             (Kind::Tack, 1, 3) => self.dmg = Dmg::Purrfect,
+            // Plasma Vision: from here on Super Cat pops both Black and White (the owner's rule).
+            (Kind::Super, 1, 2) => self.dmg = Dmg::Purrfect,
             (Kind::Cafe, 1, 2) => self.give_speed += 0.10,
             (Kind::Cafe, 1, 3) => self.give_speed += 0.10,
             (Kind::Cafe, 1, 4) => self.give_speed += 0.20,
@@ -398,6 +400,9 @@ mod tests {
         assert_eq!(d.eff(Kind::Tack, [3, 2, 2]).dmg, Dmg::Purrfect);
         assert_eq!(d.eff(Kind::Tack, [4, 2, 2]).dmg, Dmg::Purrfect);
         assert_eq!(d.eff(Kind::Tack, [2, 4, 2]).dmg, Dmg::Physical);
+        assert_eq!(d.eff(Kind::Super, [1, 4, 2]).dmg, Dmg::Physical);
+        assert_eq!(d.eff(Kind::Super, [2, 0, 0]).dmg, Dmg::Purrfect);
+        assert_eq!(d.eff(Kind::Super, [2, 4, 2]).dmg, Dmg::Purrfect);
         assert_eq!(d.eff(Kind::Dart, [0, 0, 4]).x.crit_every, 5);
         assert_eq!(d.eff(Kind::Mage, [0, 0, 4]).x.chain, 4);
         assert!(d.eff(Kind::Ninja, [0, 4, 0]).x.vuln);

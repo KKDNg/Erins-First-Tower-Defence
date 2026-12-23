@@ -18,7 +18,8 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 - Upgrade look pictures: `python3 tools/looks.py /tmp/looks Dart Mage Tack` (looks are drawn by lookBehind/lookFront in web/index.html).
 - Moving pictures of every attack and look: `python3 tools/attacks.py /tmp/attacks Dart Mage` (GIFs, half speed).
 - How smooth a packed late round is: `python3 tools/busy.py` (frames a second, normal and slowed down). Things that repeat are drawn once with `stamp` in web/index.html.
-- A busy round at 2X and 4X (pictures and a film): `python3 tools/midround.py`.
+- Fish Blimps: four pictures each (`drawFish`; ways 0 right, 1 down, 2 left, 3 up, from `heading` in the rules), each kind 7% bigger than the last (`fishL`). Art sheet: `python3 tools/fish.py`.
+- A busy round at 1X, 2X and 4X (pictures and a film): `python3 tools/midround.py`.
 - A cat attacking in real rounds: `python3 tools/ingame.py Mage` (8 pictures in one, in /tmp/send).
 - Checks after any drawing change: `python3 tools/tap_test.py` (phone, upright, desktop, pane), `python3 tools/check_pictures.py` (nothing cut off), `python3 tools/overlap.py` (animations fit between attacks).
 - Attack code in web/index.html: `drawAttacker` (the cat's movement), `lookBehind`/`lookFront` (looks, which read `pose` while attacking), `mageShot`, `ninja`, `superShot`, `icing`, `gluing`, `blast` and `drawFx` (shots), `shotLife` (seconds), `shotPace`/`movePace` (speeds them up to fit the cat's real attack speed and the game speed).
@@ -42,7 +43,7 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 - Attack effects stay small, never hide the bloons for long, and keep the cat's face clear. Ice Cat and Tack Cat show their range first, with a different circle for each upgrade.
 - Glue Cat's jokes stay innuendo: nothing explicit in the pictures.
 - Mobile first: one landscape layout, and a computer just shows it bigger.
-- No song lyrics. Upgrade descriptions are qualitative and silly, except Cat Cafe: its lines say exactly what the upgrade does first (with numbers), then a short joke.
+- No song lyrics. Every upgrade description says exactly what the upgrade does first (with numbers), then a short joke, which is always the last sentence (the card puts it on its own line). All cards use the same letter sizes: check with `python3 tools/check_text.py`.
 - Title Case for labels (small words too, unit letters like "(s)" stay lowercase); sentences end with a full stop. Numbers have no commas.
 - Every screenshot shown to the owner has the layout grid on (`?grid=1`; skill: screenshots). The grid is never shown to players.
 - Cat Cafe is a cat tree with a sleeping cat on top: upgrades only add to it, and the cat never leaves (what it sits on may change).

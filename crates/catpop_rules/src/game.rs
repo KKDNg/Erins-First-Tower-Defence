@@ -208,6 +208,18 @@ impl Game {
         (a.0 + (b.0 - a.0) * f, a.1 + (b.1 - a.1) * f)
     }
 
+    /// The way the track goes at `d`: 0 right, 1 down, 2 left, 3 up.
+    pub fn heading(&self, d: f32) -> u8 {
+        let i = ((d - 0.5).clamp(0.0, self.len - 1.0) as usize).min(self.pts.len() - 2);
+        let (dx, dy) = (self.pts[i + 1].0 - self.pts[i].0, self.pts[i + 1].1 - self.pts[i].1);
+        match (dx.abs() > dy.abs(), dx > 0.0, dy > 0.0) {
+            (true, true, _) => 0,
+            (true, false, _) => 2,
+            (false, _, true) => 1,
+            (false, _, false) => 3,
+        }
+    }
+
     /// How far a cat reaches from its centre.
     pub fn reach(&self, k: Kind, e: &Eff) -> f32 {
         e.range
@@ -421,12 +433,13 @@ impl Game {
     }
 
     /// The bloons on the track: (tier, x, y, camo, regrow, frozen, glued, shell left 0-1,
-    /// lightning, fortified).
-    pub fn bloon_view(&self) -> impl Iterator<Item = (usize, f32, f32, bool, bool, bool, bool, f32, bool, bool)> + '_ {
+    /// lightning, fortified, way it is going: 0 right, 1 down, 2 left, 3 up).
+    #[allow(clippy::type_complexity)]
+    pub fn bloon_view(&self) -> impl Iterator<Item = (usize, f32, f32, bool, bool, bool, bool, f32, bool, bool, u8)> + '_ {
         self.bloons.iter().map(|b| {
             let (x, y) = self.pos(b.d);
             let full = bloons::hits(b.t).max(1) as f32 * if b.fortified { rounds::FORTIFIED as f32 } else { 1.0 };
-            (b.t, x, y, b.camo, b.regrow_to.is_some(), b.frozen > 0.0, b.glue_t > 0.0, b.hp as f32 / full, b.lightning, b.fortified)
+            (b.t, x, y, b.camo, b.regrow_to.is_some(), b.frozen > 0.0, b.glue_t > 0.0, b.hp as f32 / full, b.lightning, b.fortified, self.heading(b.d))
         })
     }
 
@@ -686,7 +699,7 @@ impl Game {
                 }
             }
             Kind::Glue => {
-                let n = e.pierce.max(1) as usize;
+                let n = 1 + e.pierce as usize;   // one bloon a squirt, and one more for each Pierce
                 let fresh: Vec<usize> = ts
                     .iter()
                     .copied()
@@ -698,10 +711,13 @@ impl Game {
                     b.glue = b.glue.max(e.slow);
                     b.glue_t = e.freeze_s;
                     if e.x.acid {
-                        b.burn_t = e.freeze_s;
-                        b.burn_p = 3.0;
-                        b.burn_cd = 3.0;
-                        b.burn_by = ci;
+                        // Gluing it again keeps the drip going rather than starting its 3 s over.
+                        if b.burn_t <= 0.0 {
+                            b.burn_cd = 3.0;
+                            b.burn_p = 3.0;
+                            b.burn_by = ci;
+                        }
+                        b.burn_t = b.burn_t.max(e.freeze_s);
                     }
                     if e.damage > 0 {
                         self.hit(i, e.damage, Dmg::Purrfect);
@@ -1024,6 +1040,58 @@ mod tests {
         let near = (0..g.map.height).flat_map(|y| (0..g.map.width).map(move |x| GridPos::new(x, y))).find(|&p| (p.x - c.x).abs() <= 1 && (p.y - c.y).abs() <= 1 && g.can_place(Kind::Mage, p)).unwrap();
         let m = g.place(Kind::Mage, near).unwrap();
         assert!(g.upgrade_cost(m, 1).unwrap() < g.data.up(Kind::Mage, 1, 1).unwrap().cost);
+    }
+
+    #[test]
+    fn each_glue_pierce_is_one_more_bloon() {
+        for (buys, glued) in [(0, 1), (1, 2), (2, 3)] {
+            let mut g = Game::default();
+            g.money = 1_000_000;
+            let id = g.place(Kind::Glue, spot(&g, Kind::Glue)).unwrap();
+            for _ in 0..buys {
+                g.upgrade(id, 2);
+            }
+            let c = g.cats[0].centre(1);
+            let d = (0..(g.len * 10.0) as usize).map(|i| i as f32 / 10.0).find(|&d| { let p = g.pos(d); (p.0 - c.0).hypot(p.1 - c.1) < 1.2 }).unwrap();
+            for _ in 0..5 {
+                g.bloons.push(Bloon::new(6, d, false, None));
+            }
+            let pos: Vec<(f32, f32)> = g.bloons.iter().map(|b| g.pos(b.d)).collect();
+            g.act(0, &pos);
+            assert_eq!(g.bloons.iter().filter(|b| b.glue_t > 0.0).count(), glued);
+        }
+    }
+
+    #[test]
+    fn slow_drip_drips_while_the_glue_holds() {
+        let mut g = Game::default();
+        g.money = 1_000_000;
+        let id = g.place(Kind::Glue, spot(&g, Kind::Glue)).unwrap();
+        g.upgrade(id, 1);
+        g.upgrade(id, 1);
+        let c = g.cats[0].centre(1);
+        let d = (0..(g.len * 10.0) as usize).map(|i| i as f32 / 10.0).find(|&d| { let p = g.pos(d); (p.0 - c.0).hypot(p.1 - c.1) < 1.2 }).unwrap();
+        g.bloons.push(Bloon::new(bloons::RAINBOW, d, false, None));
+        let pos = vec![g.pos(d)];
+        g.act(0, &pos);
+        for _ in 0..(1.0 / DT) as usize {
+            g.bloons[0].burn_t -= DT;
+            g.bloons[0].burn_cd -= DT;
+            g.bloons[0].glue_t = 0.5;
+            g.cats[0].cd = 0.0;
+            g.act(0, &pos);
+        }
+        assert!(g.bloons[0].burn_cd < 2.1, "gluing again must not start the drip over: {}", g.bloons[0].burn_cd);
+    }
+
+    #[test]
+    fn headings_follow_the_arrows() {
+        let g = Game::default();
+        for i in 0..g.pts.len() - 1 {
+            let h = g.heading(i as f32 + 0.9);
+            let (dx, dy) = [(1.0, 0.0), (0.0, 1.0), (-1.0, 0.0), (0.0, -1.0)][h as usize];
+            assert!((g.pts[i].0 + dx - g.pts[i + 1].0).abs() < 0.01 && (g.pts[i].1 + dy - g.pts[i + 1].1).abs() < 0.01, "cell {i}");
+        }
     }
 
     #[test]
