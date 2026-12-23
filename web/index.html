@@ -69,6 +69,7 @@ let prefs = {sound: true};
 let showGrid = false;   // the layout grid: a developer view, only with ?grid=1 in the address
 let fx = [], hover = null, flash = null;
 let attacks = new Map();   // cats that just attacked: id -> {t: seconds since, dx, dy: which way, look, last: seconds since the latest shot}
+let pose = null;            // the attack of the cat being drawn, for looks whose paws do something
 let puff = 0, lift = 0;     // for the cat being drawn: how far Tack Cat's hair stands up (0 to 1), how high it floats
 let roundStartSave = "";         // the setup at the start of the round being played
 let over = null;                 // {won, row} after a run ends
@@ -206,6 +207,21 @@ function dartAt(x, y, ang, len, s, tip = "#5F5E5A") {   // a dart from its tail 
   poly([Q(-0.05, -2), Q(0.22, 0), Q(-0.05, 2)], "#E24B4A", "#8E2A22", 0.5 * s);
   poly([Q(1.05, 0), Q(0.74, -1.7), Q(0.74, 1.7)], tip, INK, 0.5 * s);
 }
+function crownAt(x, y, s, rot = 0) {   // a tiny crown, from the middle of its band
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  poly([[-6, 0], [-7.4, -8], [-3.2, -4.4], [0, -9.6], [3.2, -4.4], [7.4, -8], [6, 0]].map(p => [p[0] * s, p[1] * s]), "#F5C342", "#8A6000", 1 * s);
+  for (const [u, c] of [[-3.4, "#E24B4A"], [0, "#378ADD"], [3.4, "#E24B4A"]]) ell(u * s, -1.9 * s, 1 * s, 1 * s, c);
+  ctx.restore();
+}
+function crossbow(x, y, s, ang, load, tip, kick, paw) {   // held in both paws and aimed along `ang`; load 0 to 1 pulls the string back, a bolt shows when tip is a colour
+  ctx.save(); ctx.translate(x - Math.cos(ang) * kick * 4 * s, y - Math.sin(ang) * kick * 4 * s); ctx.rotate(ang); const Q = (u, v) => [u * s, v * s];
+  line(...Q(-9, 0), ...Q(17, 0), "#4A2A12", 5 * s); line(...Q(-9, 0), ...Q(17, 0), "#9A6A3E", 3.2 * s);
+  const nock = 11 - 9 * load, bend = 1.5 * load; line(...Q(11 - bend, -12), ...Q(nock, 0), "#F1EFE8", 0.9 * s); line(...Q(11 - bend, 12), ...Q(nock, 0), "#F1EFE8", 0.9 * s);
+  if (tip && load > 0) { line(...Q(nock, 0), ...Q(nock + 19, 0), "#D9B07A", 1.5 * s); poly([Q(nock + 24, 0), Q(nock + 18, -2.6), Q(nock + 18, 2.6)], tip, INK, 0.6 * s); }
+  ctx.beginPath(); ctx.moveTo(...Q(11 - bend, -12)); ctx.quadraticCurveTo(...Q(21, -6), ...Q(18, 0)); ctx.quadraticCurveTo(...Q(21, 6), ...Q(11 - bend, 12)); ctx.lineCap = "round"; ctx.strokeStyle = "#4A2A12"; ctx.lineWidth = 3.4 * s; ctx.stroke(); ctx.strokeStyle = "#C98B4E"; ctx.lineWidth = 1.9 * s; ctx.stroke();
+  for (const u of [-4, 8]) ell(...Q(u, 2.2), 3.3 * s, 2.9 * s, FUR[DART], DARK[DART], 1 * s);
+  ctx.restore();
+}
 function zap(x, y, r, col = "#FFE433") { poly([[x + r * 0.2, y - r], [x - r * 0.5, y + r * 0.15], [x - r * 0.02, y + r * 0.1], [x - r * 0.25, y + r], [x + r * 0.55, y - r * 0.2], [x + r * 0.05, y - r * 0.15]], col, "#7A5A00", r * 0.12); }
 function bomb(x, y, r, lit = true) {   // a round black bomb with a fuse
   ell(x, y, r, r, "#33363B", "#0F1012", r * 0.12); ell(x - r * 0.35, y - r * 0.38, r * 0.24, r * 0.16, "rgba(255,255,255,0.55)");
@@ -274,7 +290,7 @@ function lookBehind(cx, cy, s, k, tiers) {
       for (const [x, a] of [[-21.5, -2.6], [-20.6, -2.25], [-19.4, -1.95], [-18, -1.7], [-16.4, -1.48]]) dartAt(cx + x * s, cy - 3 * s, a, 12 * s, s);
       poly([P(-22, -4), P(-12, -7), P(-8, 14), P(-15, 16)], "#9A6A3E", "#4A2A12", 1.1 * s); line(...P(-20.8, 0), ...P(-11.4, -3), "#F5C342", 1.6 * s);
     }
-    if (path === 3) {   // Crossbow Cat: a crossbow strapped to the back
+    if (path === 3 && !pose) {   // Crossbow Cat: a crossbow strapped to the back
       line(...P(-15, 15), ...P(20, -17), "#4A2A12", 4.4 * s); line(...P(-15, 15), ...P(20, -17), "#9A6A3E", 2.8 * s);
       ctx.beginPath(); ctx.moveTo(...P(8, -25)); ctx.quadraticCurveTo(...P(22, -20), ...P(25, -5)); ctx.strokeStyle = "#4A2A12"; ctx.lineWidth = 3.2 * s; ctx.lineCap = "round"; ctx.stroke(); ctx.strokeStyle = "#C98B4E"; ctx.lineWidth = 1.7 * s; ctx.stroke();
       line(...P(8, -25), ...P(25, -5), "#F1EFE8", 0.8 * s);
@@ -350,17 +366,37 @@ function lookFront(cx, cy, s, k, tiers) {
   const [path, tier] = look, P = (x, y) => [cx + x * s, cy + y * s];
   const paw = (x, y) => ell(...P(x, y), 3.4 * s, 2.9 * s, FUR[k], DARK[k], 1 * s);
   if (k === DART) {
-    if (path === 1) {   // puffed cheeks and a spiky hairball; then a huge one
+    const mix = (a, b, q) => a + (b - a) * Math.max(0, Math.min(1, q)), t = pose ? pose.t : 0, resting = pose && pose.last > 0.45;
+    if (path === 1) {   // puffed cheeks and a spiky hairball; then a huge one. Attacking: lobbed from over the head, then the next is picked up off the floor
       for (const d of [-1, 1]) { ell(...P(10 * d, 6.6), 5 * s, 3.9 * s, FUR[k], DARK[k], 1 * s); ell(...P(10.3 * d, 6.8), 2.3 * s, 1.5 * s, "#F28B6B"); }
-      if (tier === 3) hairball(cx + 18 * s, cy + 14 * s, 4 * s, now / 500); else hairball(cx + 18 * s, cy + 12 * s, 8.4 * s, now / 700, 15);
+      const big = tier >= 4, R = big ? 8.4 : 4, up = !pose ? 0 : resting ? pose.fly : (t - 0.12) / 0.1, q = Math.max(0, Math.min(1, up)), thrown = pose && !resting && t < 0.08;
+      const bx = mix(18, 1, q * q) + Math.sin(Math.PI * q) * 7, by = mix(big ? 12 : 14, big ? -27 : -23, q);
+      if (!thrown) hairball(cx + bx * s, cy + by * s, R * s, pose ? q * 2 : now / (big ? 700 : 500), big ? 15 : 11);
+      if (thrown) for (const d of [-5, 5]) paw(pose.dx * 13 + d, -15 + pose.dy * 9);
+      else if (pose) for (const d of [-1, 1]) paw(bx + d * (R + 0.6), by + R * 0.45);
     }
-    if (path === 2) { for (const a of tier >= 4 ? [-1.9, -1.5, -1.1, -0.7, -0.3] : [-1.75, -1.25, -0.75]) dartAt(cx + 17 * s, cy + 10 * s, a, 13 * s, s); paw(16.5, 10.5); }
+    if (path === 2) {   // a fan of darts in the paw. Attacking: that paw throws them all, dips behind the back and comes up with more
+      let x = 16.5, y = 10.5, loaded = true;
+      if (pose && !resting) {
+        const hx = pose.dx * 21, hy = 4 + pose.dy * 17;
+        if (t < 0.09) { x = hx; y = hy; loaded = false; } else if (t < 0.16) { x = mix(hx, 14, (t - 0.09) / 0.07); y = mix(hy, 15, (t - 0.09) / 0.07); loaded = false; } else { x = mix(14, 16.5, (t - 0.16) / 0.06); y = mix(15, 10.5, (t - 0.16) / 0.06); }
+      }
+      if (loaded) for (const a of tier >= 4 ? [-1.9, -1.5, -1.1, -0.7, -0.3] : [-1.75, -1.25, -0.75]) dartAt(cx + (x + 0.5) * s, cy + (y - 0.5) * s, a, 13 * s, s);
+      paw(x, y);
+    }
     if (path === 3) {
       line(...P(-10, 7.5), ...P(7, 17), "#5F3A12", 2 * s);   // the strap
-      if (tier >= 4) {   // Main Character: a tiny crown
-        poly([P(-6, -12), P(-7.4, -20), P(-3.2, -16.4), P(0, -21.6), P(3.2, -16.4), P(7.4, -20), P(6, -12)], "#F5C342", "#8A6000", 1 * s);
-        for (const [x, c] of [[-3.4, "#E24B4A"], [0, "#378ADD"], [3.4, "#E24B4A"]]) ell(...P(x, -13.9), 1 * s, 1 * s, c);
-        star(...P(27, -23), (1.6 + pulse()) * s, "#FFF3B0", 4, 0.3);
+      const king = tier >= 4, shut = pose && !resting, side = pose ? (pose.dx < -0.3 ? -1 : 1) * 17 * Math.abs(pose.dy) ** 1.5 : 0;   // held out to the side when aiming up or down, clear of the face
+      if (pose) crossbow(cx + side * s, cy + 7 * s, s, Math.atan2(pose.dy, pose.dx), shut ? Math.max(0, Math.min(1, (t - 0.16) / 0.07)) : 1, king ? null : "#8A8478", shut ? Math.max(0, 1 - t / 0.16) : 0, paw);
+      if (king) {   // Main Character: a tiny crown. Attacking: it comes off the head, on to the bow, and off it goes
+        let x = 0, y = -12, rot = 0, on = true;
+        if (pose) {
+          const g = Math.atan2(pose.dy, pose.dx), bx = side + Math.cos(g) * 19, by = 7 + Math.sin(g) * 19, q = shut ? (t - 0.13) / 0.1 : pose.fly;
+          on = !shut || t > 0.07; x = mix(0, bx, q); y = mix(-12, by, q) - Math.sin(Math.PI * Math.max(0, Math.min(1, q))) * 6; rot = Math.max(0, Math.min(1, q)) * (g + Math.PI / 2);
+          if (on && q > 0 && q < 1) paw(x - 5, y + 2);
+        }
+        if (on) crownAt(cx + x * s, cy + y * s, s, rot);
+        star(...P(pose ? 9 : 27, pose ? -22 : -23), (1.6 + pulse()) * s, "#FFF3B0", 4, 0.3);
       }
     }
   }
@@ -746,9 +782,11 @@ function drawAttacker(cx, cy, s, c) {
   const puffs = (d, col, n = 3) => { for (let i = 0; i < n; i++) { ctx.globalAlpha = 0.75 * (1 - q); ell(...at(d + q * (5 + i * 4), (i - 1) * 3.4 * q - 2 * q), (3.2 + q * (4 + i)) * s, (3.2 + q * (4 + i)) * s, col); } ctx.globalAlpha = 1; };
   if (k === TACK) { puff = p; drawCat(cx, cy, s, k, c.tiers); puff = 0; }
   else if (k === DART) {
-    if (path === 3) moved(-dx * 2.6 * p, -dy * 2 * p, -dx * 0.1 * p);                  // the crossbow kicks
-    else if (path === 1) moved(dx * 3 * p, dy * 2 * p, dx * 0.12 * p, 1 + 0.08 * p, 1 - 0.1 * p);   // coughs one up
-    else { moved(dx * 2.2 * p, dy * 1.6 * p, dx * 0.12 * p); if (p > 0.05) fist(12 + 9 * p, 3); }   // throws
+    pose = a;
+    if (path === 3) moved(-dx * 1.6 * p, -dy * 1.2 * p, -dx * 0.05 * p);                  // the crossbow kicks
+    else if (path === 1) moved(dx * 2 * p, 0, dx * 0.1 * p, 1 + 0.05 * p, 1 - 0.07 * p);   // heaves it
+    else moved(dx * 2.2 * p, dy * 1.6 * p, dx * 0.12 * p);
+    pose = null; if (!path && p > 0.05) fist(12 + 9 * p, 3);   // throws
   } else if (k === MAGE) {   // floats up with both paws raised and glowing
     lift = 3 * p; drawCat(cx, cy, s, k, c.tiers); lift = 0;
     const col = ["206,150,255", "110,190,245", "200,170,120", look && look[1] >= 4 ? "255,228,51" : "255,150,50"][path];
@@ -789,6 +827,7 @@ function rangeCircle(cx, cy, r, ok = true) {
 }
 
 // ---- effects ----
+const shotLife = e => e.kind === 0 && (e.who === TACK || e.who === DART && e.look && e.look[0] === 1) ? 0.24 : [0.14, 0.2, 0.28, 0.32, 0.25, 0.14][e.kind] || 0.2;   // seconds each effect lasts
 function takeFx() {
   const f = floats(G.take_fx()), owners = f.length ? catList() : [];
   for (let i = 0; i < f.length; i += 6) {
@@ -797,10 +836,10 @@ function takeFx() {
       const c = owners.find(c => c.k === e.who && Math.abs(c.x + tileOf(c.k) / 2 - e.x0) < 0.1 && Math.abs(c.y + tileOf(c.k) / 2 - e.y0) < 0.1); e.look = c ? lookOf(c.tiers) : null;
       if (c) {   // start the cat's attack movement, unless it is still in the middle of one
         const m = Math.hypot(e.x1 - e.x0, e.y1 - e.y0) || 1, a = attacks.get(c.id), d = {dx: (e.x1 - e.x0) / m, dy: (e.y1 - e.y0) / m};
-        if (!a || a.t > 0.24) attacks.set(c.id, {t: 0, last: 0, fly: a ? a.fly : 0, ...d}); else a.last = 0;
+        if (!a || a.t > 0.2) attacks.set(c.id, {t: 0, last: 0, fly: a ? a.fly : 0, ...d}); else a.last = 0;
       }
     }
-    e.life = e.kind === 0 && e.who === TACK ? 0.22 : [0.14, 0.2, 0.28, 0.32, 0.25, 0.14][e.kind] || 0.2;
+    e.life = shotLife(e);
     if (e.kind === 1) { playPop(); }
     fx.push(e);
   }
@@ -814,12 +853,13 @@ function drawFx(dt) {
     const f = e.t / e.life, a = 1 - f;
     const X = mx(e.x0), Y = my(e.y0);
     if (e.kind === 0) {   // a shot flying from the cat to the bloon
-      const len = Math.hypot(e.x1 - e.x0, e.y1 - e.y0) * f * U, aim = Math.atan2(e.y1 - e.y0, e.x1 - e.x0);
+      const far = Math.hypot(e.x1 - e.x0, e.y1 - e.y0), from = e.who === DART ? Math.min(0.8, far * 0.6) : 0, len = (from + (far - from) * f) * U, aim = Math.atan2(e.y1 - e.y0, e.x1 - e.x0);
       const k = e.who;
       const L = e.look, is = (kk, p, t = 3) => L && k === kk && L[0] === p && L[1] >= t;
       const shot = (px, py, ang) => {
-      if (is(DART, 1)) hairball(px, py, U * (L[1] >= 4 ? 0.34 : 0.2), now / 80);
-      else if (is(DART, 3, 4)) dartAt(px - Math.cos(ang) * U * 0.4, py - Math.sin(ang) * U * 0.4, ang, U * 0.5, U / 22, "#F5C342");
+      if (is(DART, 1)) hairball(px, py - (1 - f) * U * 1.1 - Math.sin(Math.PI * f) * U * 0.7, U * (L[1] >= 4 ? 0.38 : 0.2), now / 80, L[1] >= 4 ? 15 : 11);   // lobbed from over the head
+      else if (is(DART, 3, 4)) crownAt(px, py, U / 22, now / 50);
+      else if (is(DART, 3)) dartAt(px - Math.cos(ang) * U * 0.6, py - Math.sin(ang) * U * 0.6, ang, U * 0.8, U / 18, "#8A8478");
       else if (is(MAGE, 1)) { line(px - Math.cos(ang) * U * 0.5, py - Math.sin(ang) * U * 0.5, px, py, "#2F7FC4", U * 0.22); line(px - Math.cos(ang) * U * 0.4, py - Math.sin(ang) * U * 0.4, px, py, "#BFE3FA", U * 0.1); }
       else if (is(MAGE, 2)) { ell(px, py, U * 0.24, U * 0.2, "#9A9488", "#4A463E", 1.2); }
       else if (is(MAGE, 3, 4)) zap(px, py, U * 0.34);
