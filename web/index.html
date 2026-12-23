@@ -1012,7 +1012,7 @@ function ninja(X, Y, x, y, f, L, n, hits = 1) {   // Ninja Cat's upgraded attack
     for (let i = 0; i < 5; i++) { const g = Math.max(0, Math.min(1, f * 1.35 - i * 0.07)), w = Math.sin(Math.PI * g) * (i - 2) * U * 0.42; if (g <= 0 || g >= 1) continue; crow(X + (x - X) * g - Math.sin(ang) * w, Y + (y - Y) * g + Math.cos(ang) * w, s * (1.05 + 0.2 * (i % 2)), x < X ? -1 : 1, Math.sin(now / 38 + i * 2)); }
     for (let i = 0; i < 3; i++) { const b = i * 2.1 + n, d = U * (0.2 + 0.6 * f); if (f > 0.5) { ctx.globalAlpha = a * 2; feather(x + Math.cos(b) * d, y + Math.sin(b) * d, U * 0.12, b + f * 4); } }
   } else if (L[0] === 2) {   // Tsukuyomi: a thin red ring closes in on the bloon (the moon is under it: drawMoons)
-    for (const o of [0]) { const g = f; if (g < 0 || g > 1) continue; ctx.globalAlpha = Math.sin(Math.PI * g); ell(x, y, U * (1.05 - 0.75 * g), U * (1.05 - 0.75 * g), null, "#FF3B3B", U * 0.045); }
+    for (const o of [0]) { const g = f; if (g < 0 || g > 1) continue; ctx.globalAlpha = 0.8 * Math.sin(Math.PI * g); ell(x, y, U * (0.5 - 0.3 * g), U * (0.5 - 0.3 * g), null, "#FF3B3B", U * 0.04); }
   } else if (tier < 4) {   // Fireball Jutsu: one huge ball of fire, growing as it goes
     const g0 = Math.min(0.75, U * 0.72 / (Math.hypot(x - X, y - Y) || 1)), g = g0 + (1 - g0) * Math.min(1, f / 0.72), px = X + (x - X) * g, py = Y + (y - Y) * g, R = U * (0.2 + 0.32 * Math.min(1, f / 0.6)), out = Math.max(0, (f - 0.72) / 0.28);
     if (!out) { for (let i = 0; i < 3; i++) flame(px - Math.cos(ang) * R * 0.3 + Math.sin(ang) * R * (i - 1) * 0.6, py - Math.sin(ang) * R * 0.3 - Math.cos(ang) * R * (i - 1) * 0.6, R * (i === 1 ? 1.5 + 0.8 * f : 1.2 + 0.5 * f), ang + Math.PI); ell(px, py, R, R, "#E8502E", "#A52A12", U * 0.04); ell(px + Math.cos(ang) * R * 0.12, py + Math.sin(ang) * R * 0.12, R * 0.74, R * 0.74, "#F59A23"); ell(px + Math.cos(ang) * R * 0.22, py + Math.sin(ang) * R * 0.22, R * 0.42, R * 0.42, "#FFE27A"); }
@@ -1024,14 +1024,11 @@ function ninja(X, Y, x, y, f, L, n, hits = 1) {   // Ninja Cat's upgraded attack
   }
   ctx.globalAlpha = 1;
 }
-function drawMoons(dt) {   // Tsukuyomi, under the bloons: the ground turns dark red and a violet moon rises behind its target
+function drawMoons(dt) {   // Tsukuyomi, under the bloons: a small violet moon rises behind its target (kept small: the owner found a big one distracting)
   for (const m of attacks.values()) { if (!m.to || !m.look || m.look[0] !== 2 || m.look[1] < 4 || !m.fly) continue;
-    const h = Math.min(1, dt * 14); m.moon = m.moon ? [m.moon[0] + (m.to[0] - m.moon[0]) * h, m.moon[1] + (m.to[1] - m.moon[1]) * h] : [...m.to]; const x = mx(m.moon[0]), y = my(m.moon[1]), g = m.fly, R = U * 1.55 * (0.6 + 0.4 * g);
-    for (let i = 0; i < 4; i++) { ctx.globalAlpha = 0.42 * g; ell(x, y, R * (1.04 - i * 0.07), R * (1.04 - i * 0.07), "#7A0F1E"); }
-    const w = y - U * 0.3 + U * 0.9 * (1 - g), q = U * 0.8; ctx.globalAlpha = g; ell(x, w, q * 1.12, q * 1.12, "rgba(185,164,240,0.3)"); ell(x, w, q, q, "#B9A4F0", "#5B3FA0", U * 0.05); for (const [u, v, z] of [[-0.55, -0.4, 0.16], [0.6, 0.2, 0.13], [-0.5, 0.45, 0.12], [0.35, -0.65, 0.12]]) ell(x + u * q, w + v * q, z * q, z * q, "#A189E0");
-    for (let i = 0; i < 3; i++) { const b = now / 700 + i * TAU3; crow(x + Math.cos(b) * R * 0.95, y + Math.sin(b) * R * 0.7, U * 0.018, Math.sin(b) > 0 ? -1 : 1, Math.sin(now / 80 + i)); } ctx.globalAlpha = 1; }
+    const h = Math.min(1, dt * 14); m.moon = m.moon ? [m.moon[0] + (m.to[0] - m.moon[0]) * h, m.moon[1] + (m.to[1] - m.moon[1]) * h] : [...m.to]; const g = m.fly, q = U * 0.46, x = mx(m.moon[0]), y = my(m.moon[1]) - U * 0.2 + U * 0.3 * (1 - g);
+    ctx.globalAlpha = 0.9 * g; ell(x, y, q, q, "#B9A4F0", "#5B3FA0", U * 0.04); for (const [u, v, z] of [[-0.6, -0.45, 0.16], [0.62, -0.3, 0.13], [0.05, -0.75, 0.12]]) ell(x + u * q, y + v * q, z * q, z * q, "#A189E0"); ctx.globalAlpha = 1; }
 }
-const TAU3 = Math.PI * 2 / 3;
 function iceHorn(x, y, h, f, lean = 0) {   // a horn of ice bursting out of the ground; f from 0 to 1 is its life
   const g = f < 0.14 ? f / 0.14 * 1.15 : f < 0.24 ? 1.15 - (f - 0.14) * 1.5 : 1, a = f < 0.7 ? 1 : (1 - f) / 0.3; ctx.save(); ctx.globalAlpha *= a;
   ell(x, y, h * 0.34, h * 0.13, "rgba(47,111,168,0.35)"); shard(x - h * 0.2, y, -Math.PI / 2 - 0.5 + lean, h * 0.5 * g, h * 0.12); shard(x + h * 0.22, y, -Math.PI / 2 + 0.5 + lean, h * 0.45 * g, h * 0.11); shard(x, y + h * 0.03, -Math.PI / 2 + lean, h * g, h * 0.19);
