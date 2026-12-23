@@ -383,6 +383,7 @@ function lookBehind(cx, cy, s, k, tiers) {
     }
   }
   if (k === MAGE) {
+    if (path === 1 && tier >= 4 && pose && pose.fly > 0.05) { const g = pose.fly, m = P(-15, -14 - 6 * g); ctx.globalAlpha *= g; ell(...m, 12.5 * s, 12.5 * s, "rgba(255,250,220,0.35)"); ell(...m, 9.5 * s, 9.5 * s, "#FFF8DC", "#C9BC8A", 0.9 * s); for (const [u, v, q] of [[-3, -2, 2], [2.6, 2.8, 1.5], [3, -4, 1.1]]) ell(m[0] + u * s, m[1] + v * s, q * s, q * s, "#E9DDB0"); ctx.globalAlpha /= g; }
     if (path === 1 && tier >= 4) { ctx.beginPath(); ctx.ellipse(cx, cy + 6 * s, 21 * s, 7 * s, -0.12, Math.PI, TAU); ctx.strokeStyle = "#2F7FC4"; ctx.lineWidth = 4 * s; ctx.stroke(); ctx.strokeStyle = "#8CCBF5"; ctx.lineWidth = 2 * s; ctx.stroke(); }
     if (path === 2 && tier >= 4) for (const pts of [[[-6, 17], [-13, 16], [-17, 19], [-24, 17]], [[-13, 16], [-18, 13], [-22, 13]], [[-4, 18], [-8, 22], [-14, 22], [-17, 25]], [[4, 18], [6, 22], [12, 23], [15, 26]], [[6, 17], [13, 18], [18, 15], [25, 17]], [[18, 15], [21, 12]]]) {   // Melon Lord: cracks in the ground
       ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(...P(...p)) : ctx.moveTo(...P(...p))); ctx.lineJoin = "round"; ctx.strokeStyle = "#4A3A22"; ctx.lineWidth = 2 * s; ctx.stroke(); }
@@ -517,12 +518,14 @@ function lookFront(cx, cy, s, k, tiers) {
     }
   }
   if (k === MAGE) {
+    const free = !pose || pose.fly < 0.1;
     if (path === 1) {   // Water Whip: a wet towel; Full Moon Surge: water all round
+      if (free) {
       ctx.lineCap = "round"; ctx.lineJoin = "round"; const w = Math.sin(now / 300) * 1.2;
       ctx.beginPath(); ctx.moveTo(...P(14, 8)); ctx.bezierCurveTo(...P(21, 4 + w), ...P(17, 14), ...P(23, 13 - w)); ctx.quadraticCurveTo(...P(27, 13), ...P(25, 19));
       ctx.strokeStyle = "#3E7FB0"; ctx.lineWidth = 5.4 * s; ctx.stroke(); ctx.strokeStyle = "#E8F4FB"; ctx.lineWidth = 3.8 * s; ctx.stroke(); ctx.strokeStyle = "#7CB8E0"; ctx.lineWidth = 0.9 * s; ctx.stroke();
       for (const [x, o] of [[20, 0], [25, 0.5]]) { const f = (now / 900 + o) % 1; ell(...P(x, 17 + f * 6), 0.9 * s, 1.4 * s, `rgba(55,138,221,${1 - f})`); }
-      paw(13, 8);
+      paw(13, 8); }
       if (tier >= 4) {
         ctx.beginPath(); ctx.ellipse(cx, cy + 6 * s, 21 * s, 7 * s, -0.12, 0, Math.PI); ctx.strokeStyle = "#2F7FC4"; ctx.lineWidth = 4 * s; ctx.stroke(); ctx.strokeStyle = "#8CCBF5"; ctx.lineWidth = 2 * s; ctx.stroke();
         for (let i = 0; i < 4; i++) { const a = now / 700 + i * Math.PI / 2; if (Math.sin(a) > 0) ell(...P(Math.cos(a) * 21, 6 + Math.sin(a) * 7 - Math.cos(a) * 2.4), 1.7 * s, 1.7 * s, "#FFFFFF", "#2F7FC4", 0.7 * s); }
@@ -530,7 +533,7 @@ function lookFront(cx, cy, s, k, tiers) {
     }
     if (path === 2 && tier >= 4) melonLord(P, s);
     else if (path === 2) for (const [x, y, rx, ry, c] of [[14, 16, 4.6, 3.5, "#9A9488"], [21, 16.6, 4, 3, "#B4AEA2"], [17.6, 11.6, 3.7, 2.9, "#8A8478"]]) { ell(...P(x, y), rx * s, ry * s, c, "#4A463E", 1 * s); ell(...P(x - 1, y - 1), rx * 0.35 * s, ry * 0.25 * s, "rgba(255,255,255,0.45)"); }
-    if (path === 3 && tier === 3) { paw(14, 9); flame(cx + 15.5 * s, cy + 4 * s, 9.5 * s); }
+    if (path === 3 && tier === 3 && free) { paw(14, 9); flame(cx + 15.5 * s, cy + 4 * s, 9.5 * s); }
     if (path === 3 && tier >= 4) [[-15, -2], [15.5, -3], [-9, 13], [10, 14], [-7.5, -8], [18, 8], [-18, 8]].forEach(([x, y], i) => { if ((Math.floor(now / 110) + i * 3) % 5) zap(...P(x, y), 4.4 * s); });
   }
   if (k === CANNON) {
@@ -951,10 +954,19 @@ function drawAttacker(cx, cy, s, c) {
     else if (path === 1) moved(dx * 2 * p, 0, dx * 0.1 * p, 1 + 0.05 * p, 1 - 0.07 * p);   // heaves it
     else moved(dx * 2.2 * p, dy * 1.6 * p, dx * 0.12 * p);
     pose = null; if (!path && p > 0.05) fist(12 + 9 * p, 3);   // throws
-  } else if (k === MAGE) {   // floats up with both paws raised and glowing
-    lift = 3 * p; drawCat(cx, cy, s, k, c.tiers); lift = 0;
-    const col = ["206,150,255", "110,190,245", "200,170,120", look && look[1] >= 4 ? "255,228,51" : "255,150,50"][path];
-    if (p > 0.05) for (const d of [-1, 1]) { const x = cx + 15.5 * d * s, y = cy + (4 - 9 * p) * s; ell(x, y - 3 * s, 6.5 * s * p, 6.5 * s * p, `rgba(${col},0.45)`); ell(x, y - 3 * s, 3.4 * s * p, 3.4 * s * p, `rgba(${col},0.95)`); ell(x, y, 3.2 * s, 2.8 * s, FUR[k], DARK[k], 1 * s); }
+  } else if (k === MAGE) {
+    const g = a.fly || 0, F = (x, y, q = 1) => ell(cx + x * s, cy + y * s, 3.8 * q * s, 3.4 * q * s, FUR[k], DARK[k], 1.1 * s), v = Math.abs(dy) ** 1.5 * 14 * (dx < -0.3 ? -1 : 1), reach = d => [dx * d + v, dy * d * 0.7 + 4]; pose = a;   // paws are held out to the side when aiming up or down, clear of the face
+    if (!path) {   // rides a spinning ball of air, and pushes the wind with one paw after the other
+      const y = cy + 15 * s; ctx.globalAlpha = 0.9 * g; ell(cx, y, 9.5 * s, 7 * s, "rgba(225,243,250,0.75)", "#9CC9DC", 0.8 * s); ctx.lineCap = "round"; for (let i = 0; i < 3; i++) { const b = now / 70 + i * 2.1; ctx.beginPath(); ctx.ellipse(cx, y, (8.6 - i * 2.2) * s, (6 - i * 1.6) * s, 0, b, b + 2.2); ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 1.3 * s; ctx.stroke(); } ctx.globalAlpha = 1;
+      lift = 7 * g; moved(dx * 1.6 * p, 0, dx * 0.12 * p); lift = 0; if (g > 0.1) { const o = (a.n || 0) % 2 ? 1 : -1, [x, h] = reach(12 + 10 * p); F(x, h - 7 * g); F(-x * 0.55 + o, 6 - 7 * g); }
+    } else if (path === 1) { moved(dx * 2.6 * p, 0, dx * 0.14 * p); if (g > 0.1) { F(...reach(13 + 7 * p)); if (look[1] >= 4) F(-reach(13)[0], 3 - 5 * p); } }   // cracks the whip, or pushes the wave
+    else if (path === 2 && look[1] >= 4) { moved(dx * 2.4 * p, 0, dx * 0.12 * p, 1 + 0.05 * p, 1 - 0.07 * p); if (g > 0.1) for (const o of [-1, 1]) F(o * (t < 0.09 ? 12 : 16) + dx * 3 * p, t < 0.09 ? -16 : 9); }   // heaves a melon from over its head
+    else if (path === 2) { const up = Math.max(0, 1 - Math.abs(t - 0.03) / 0.05), down = Math.max(0, 1 - Math.abs(t - 0.12) / 0.06); lift = 6 * up; moved(0, 0, -dx * 0.1 * down, 1 + 0.1 * down, 1 - 0.12 * down); lift = 0; if (t > 0.06 && t < 0.26) { ell(cx + (dx < -0.2 ? -1 : 1) * 15 * s, cy + 14 * s, 5 * s, 3.4 * s, FUR[k], DARK[k], 1.1 * s); } }   // stomps, then kicks
+    else if (look[1] === 3) { const o = (a.n || 0) % 2 ? 1 : -1; moved(dx * 3 * p, dy * 1.5 * p, o * 0.1 * p); if (g > 0.1) { const [x, h] = reach(13 + 12 * p), px = -dy * o * 5, py = dx * o * 3; F(-dx * 9 - px * 1.6, 7); F(x + px, h + py); flame(cx + (x + px + dx * 3) * s, cy + (h + py + dy * 3) * s, 10 * p * s, Math.atan2(dy, dx)); } }   // punches, left and right
+    else {   // draws a circle with its paws, then points
+      moved(dx * 1.8 * p, 0, dx * 0.08 * p); if (g > 0.05) { const b = now / 60; ctx.lineCap = "round"; ctx.globalAlpha = g; for (const o of [0, Math.PI]) { ctx.beginPath(); ctx.arc(cx, cy + 2 * s, 21 * s, b + o - 1.7, b + o); ctx.strokeStyle = "rgba(120,200,255,0.55)"; ctx.lineWidth = 3.6 * s; ctx.stroke(); ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 1.3 * s; ctx.stroke(); } ctx.globalAlpha = 1; F(...reach(15 + 6 * p)); F(-dx * 15 - v * 0.4, 6); }
+    }
+    pose = null;
   } else if (k === CANNON && !(path === 2 || path === 3 && look[1] >= 4)) {   // throws its bombs
     pose = a; moved(dx * 2.2 * p, 0, dx * 0.11 * p, 1 + 0.05 * p, 1 - 0.07 * p); pose = null;
     if (!path) {   // a small one: thrown by one paw; the other lights the next fuse with a match
@@ -1032,6 +1044,46 @@ function superShot(X, Y, x, y, f, L, n) {   // Super Cat's shots, from its fist,
   } else {   // Champion Of Krypton: a blade leaves the circle round the cat, strikes, and flies back
     const H = bladeHome(X, cy, s, n % 6), g = f < 0.42 ? (f / 0.42) ** 1.4 : ((1 - f) / 0.58) ** 1.2, q = mix(H, g), b = Math.atan2(y - H[1], x - H[0]); ctx.globalAlpha = 0.5; line(...mix(H, Math.max(0, g - 0.28)), ...q, "#78F0FF", U * 0.12); ctx.globalAlpha = 1; kryptonBlade(...q, b, s * 1.15);
     if (f > 0.38 && f < 0.6) { ctx.globalAlpha = 1 - (f - 0.38) / 0.22; for (const o of [-0.7, 0.7]) line(x - Math.cos(b + o) * U * 0.42, y - Math.sin(b + o) * U * 0.42, x + Math.cos(b + o) * U * 0.42, y + Math.sin(b + o) * U * 0.42, "#E9FDFF", U * 0.07); }
+  }
+  ctx.globalAlpha = 1;
+}
+function jag(A, B, seed, w, al = 1) {   // a crackling line of lightning
+  const N = Math.max(4, Math.round(Math.hypot(B[0] - A[0], B[1] - A[1]) / (U * 0.32))), l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, u = -(B[1] - A[1]) / l, v = (B[0] - A[0]) / l, pts = []; for (let i = 0; i <= N; i++) { const o = i % N ? Math.sin(seed * 7.3 + i * 2.7) * U * 0.17 * (i % 2 ? 1 : -1) : 0; pts.push([A[0] + (B[0] - A[0]) * i / N + u * o, A[1] + (B[1] - A[1]) * i / N + v * o]); }
+  const keep = ctx.globalAlpha; ctx.globalAlpha = keep * al; ctx.lineCap = "round"; ctx.lineJoin = "round"; for (const [q, c] of [[3.6, "rgba(90,180,255,0.35)"], [1.7, "#3F8FE0"], [0.8, "#FFFFFF"]]) { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p)); ctx.strokeStyle = c; ctx.lineWidth = w * q; ctx.stroke(); } ctx.globalAlpha = keep;
+}
+function mageShot(X, Y, x, y, f, L, n, hits, chain) {   // Mage Cat bends the four elements, from its paws at (X, Y) to the bloon (x, y)
+  const s = U / 44, [p, tier] = L, a = 1 - f, TAU = Math.PI * 2, cy = Y - U * 0.15, far = Math.hypot(x - X, y - Y) || 1, dx = (x - X) / far, dy = (y - Y) / far, ang = Math.atan2(dy, dx), hold = !p ? 26 : p === 3 && tier < 4 ? 31 : 22, A = [X + (dx * hold + Math.abs(dy) ** 1.5 * 14 * (dx < -0.3 ? -1 : 1)) * s, cy + (dy * hold * 0.7 + 4 - (p ? 0 : 5)) * s], mix = g => [A[0] + (x - A[0]) * g, A[1] + (y - A[1]) * g], clamp = v => Math.max(0, Math.min(1, v));
+  if (!p) {   // air: a gust that spirals as it goes
+    const q = mix(clamp(f * 1.15)), R = U * (0.16 + 0.2 * f); ctx.lineCap = "round"; ctx.globalAlpha = Math.min(1, a * 3);
+    for (let i = 0; i < 3; i++) { const o = (i - 1) * U * 0.13, t = Math.min(U * 0.5, Math.hypot(q[0] - A[0], q[1] - A[1])); if (t > 3) line(q[0] - dx * (R + t) - dy * o, q[1] - dy * (R + t) + dx * o, q[0] - dx * R * 0.8 - dy * o, q[1] - dy * R * 0.8 + dx * o, "rgba(255,255,255,0.75)", U * 0.05); }
+    ell(...q, R, R, "rgba(214,238,248,0.55)"); for (let i = 0; i < 3; i++) { const b = now / 45 + i * TAU / 3; ctx.beginPath(); for (let j = 0; j <= 10; j++) { const c = b + j * 0.24, m = R * (1 - j * 0.085); j ? ctx.lineTo(q[0] + Math.cos(c) * m, q[1] + Math.sin(c) * m) : ctx.moveTo(q[0] + Math.cos(c) * m, q[1] + Math.sin(c) * m); } ctx.strokeStyle = "#7FB6CC"; ctx.lineWidth = U * 0.085; ctx.stroke(); ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = U * 0.05; ctx.stroke(); }
+  } else if (p === 1 && tier < 4) {   // water: a long whip that curls out, cracks and is pulled back
+    const out = f < 0.5 ? 1 - (1 - f / 0.5) ** 2 : 1 - ((f - 0.5) / 0.5) ** 2, len = Math.hypot(x - A[0], y - A[1]) * out, wild = (U * 0.42 * (1 - out) + U * 0.05) * Math.min(1, len / (U * 1.3)), pts = [], N = 16; for (let i = 0; i <= N; i++) { const u = i / N, o = Math.sin(u * 8 - f * 14) * wild * u; pts.push([A[0] + dx * len * u - dy * o, A[1] + dy * len * u + dx * o]); }
+    ctx.lineCap = "round"; ctx.lineJoin = "round"; for (const [w, c] of [[1, "#2F7FC4"], [0.66, "#8CCBF5"], [0.24, "#FFFFFF"]]) for (let i = 0; i < N; i++) line(...pts[i], ...pts[i + 1], c, U * w * (0.2 - 0.12 * i / N));
+    if (f > 0.4) { const g = (f - 0.4) / 0.6; ctx.globalAlpha = 1 - g; for (let i = 0; i < 8; i++) { const b = i * TAU / 8 + 0.3, d = U * (0.15 + 0.5 * g); ell(x + Math.cos(b) * d, y + Math.sin(b) * d + U * 0.3 * g * g, U * 0.055, U * 0.07, "#8CCBF5", "#2F7FC4", 1); } }
+  } else if (p === 1) {   // a wave under the full moon, rolling over the bloons
+    const q = mix(clamp(f * 1.2)), W = U * (0.28 + 0.18 * Math.min(1, f * 2.2)), side = dx < 0 ? -1 : 1, Q = (u, v) => [q[0] + u * W * side, q[1] + (v + 0.1 * Math.sin(f * 16)) * W]; ctx.globalAlpha = Math.min(1, a * 3.2); ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ell(...Q(-0.1, 0.72), W * 1.25, W * 0.2, "rgba(140,203,245,0.6)");
+    ctx.beginPath(); ctx.moveTo(...Q(-1.35, 0.72)); ctx.bezierCurveTo(...Q(-0.75, 0.6), ...Q(-0.75, -0.95), ...Q(0.15, -0.95)); ctx.bezierCurveTo(...Q(0.75, -0.95), ...Q(1.1, -0.5), ...Q(0.95, 0)); ctx.bezierCurveTo(...Q(0.8, -0.38), ...Q(0.4, -0.42), ...Q(0.25, -0.1)); ctx.bezierCurveTo(...Q(0.12, 0.25), ...Q(0.4, 0.62), ...Q(0.95, 0.72)); ctx.closePath(); ctx.fillStyle = "#3F92D6"; ctx.fill(); ctx.strokeStyle = "#1F5E9A"; ctx.lineWidth = U * 0.045; ctx.stroke();
+    for (const [k, c] of [[0, "#8CCBF5"], [0.24, "#C6E6FA"]]) { ctx.beginPath(); ctx.moveTo(...Q(-0.85 + k, 0.58)); ctx.bezierCurveTo(...Q(-0.5 + k, 0.3), ...Q(-0.45 + k, -0.55), ...Q(0.2 + k * 0.6, -0.66 + k * 0.3)); ctx.strokeStyle = c; ctx.lineWidth = U * 0.055; ctx.stroke(); }
+    for (const [u, v, z] of [[-0.12, -0.95, 0.15], [0.2, -1.02, 0.17], [0.52, -0.92, 0.17], [0.8, -0.68, 0.16], [0.97, -0.36, 0.15], [0.97, -0.04, 0.12]]) ell(...Q(u, v), W * z, W * z, "#FFFFFF", "#9CC9E8", 0.8); for (let i = 0; i < 4; i++) ell(...Q(1.05 + i * 0.12, -0.5 + i * 0.3 + 0.12 * Math.sin(now / 40 + i * 2)), W * 0.06, W * 0.06, "#FFFFFF", "#9CC9E8", 0.6);
+  } else if (p === 2) {   // earth: a rock kicked out of the ground, or a giant melon; both burst when they land
+    const big = tier >= 4, quake = big && hits % 5 === 0, up = big ? 0 : 0.2, land = 0.72, R = U * (quake ? 0.36 : big ? 0.3 : 0.2), S = big ? [X + dx * 4 * s, cy - 24 * s] : [X + (dx < -0.2 ? -1 : 1) * 24 * s, cy + 14 * s];
+    if (!big && f < 0.34) { ctx.globalAlpha = 1 - f / 0.34; ell(S[0], S[1] + 3 * s, U * 0.26, U * 0.1, "#4A3A22"); for (let i = 0; i < 5; i++) ell(S[0] + (i - 2) * U * 0.13, S[1] - U * f * (0.5 + (i % 2) * 0.5), U * 0.045, U * 0.045, "#7A6648"); ctx.globalAlpha = 1; }
+    if (f < land) { const g = clamp((f - up) / (land - up)), pop = clamp(f / 0.14), px = S[0] + (x - S[0]) * g, py = S[1] - (up ? U * 0.3 * pop * (1 - g) : 0) + (y - S[1]) * g - Math.sin(Math.PI * g) * U * (big ? 0.55 : 0.2), b = f * 9 * (dx < 0 ? -1 : 1);
+      if (big) melon(px, py, R, U / 30, b); else { ctx.save(); ctx.translate(px, py); ctx.rotate(b); const m = R * (0.5 + 0.5 * pop); poly([[-m, -m * 0.3], [-m * 0.4, -m], [m * 0.5, -m * 0.85], [m, -m * 0.1], [m * 0.7, m * 0.75], [-m * 0.2, m], [-m * 0.9, m * 0.5]], "#9A9488", "#4A463E", U * 0.04); poly([[-m * 0.6, -m * 0.3], [-m * 0.25, -m * 0.7], [m * 0.3, -m * 0.55], [-m * 0.1, -m * 0.15]], "#C4BEB2"); ctx.restore(); } }
+    else { const g = (f - land) / (1 - land); ctx.globalAlpha = 1 - g * g;
+      if (quake) { ctx.lineCap = "round"; for (let i = 0; i < 7; i++) { const b = i * TAU / 7 + 0.2, c = Math.cos(b), d = Math.sin(b), l = U * (0.35 + 0.65 * Math.min(1, g * 2.2)); line(x + c * U * 0.2, y + d * U * 0.2, x + c * l * 0.6 - d * U * 0.1, y + d * l * 0.6 + c * U * 0.1, "#4A3A22", U * 0.08); line(x + c * l * 0.6 - d * U * 0.1, y + d * l * 0.6 + c * U * 0.1, x + c * l, y + d * l, "#4A3A22", U * 0.05); } }
+      if (big) { star(x, y, U * (0.3 + 0.2 * g), "#F0525F", 9, 0.55, n); star(x, y, U * (0.17 + 0.12 * g), "#FF9AA0", 9, 0.55, n); }
+      for (let i = 0; i < (big ? 9 : 7); i++) { const b = i * TAU / (big ? 9 : 7) + n, d = U * (0.18 + (big ? 0.6 : 0.5) * g), px = x + Math.cos(b) * d, py = y + Math.sin(b) * d + U * 0.35 * g * g; if (!big) { const m = U * (0.06 + (i % 3) * 0.02); poly([[px - m, py], [px, py - m], [px + m, py + m * 0.4], [px, py + m]], "#9A9488", "#4A463E", 1); }
+        else if (i % 3 === 0) { ctx.save(); ctx.translate(px, py); ctx.rotate(b + g * 4); const m = U * 0.15; ctx.beginPath(); ctx.arc(0, 0, m, 0, Math.PI); ctx.closePath(); ctx.fillStyle = "#F0525F"; ctx.fill(); ctx.strokeStyle = "#2C6B2A"; ctx.lineWidth = U * 0.045; ctx.beginPath(); ctx.arc(0, 0, m, 0, Math.PI); ctx.stroke(); ctx.restore(); } else ell(px, py, U * 0.035, U * 0.055, "#2B1416"); } }
+  } else if (tier < 4) {   // fire: a burst off each punch
+    const o = n % 2 ? 1 : -1, g = clamp(f * 1.2), side = Math.sin(Math.PI * g) * o * U * 0.22, q = mix(g), px = q[0] - dy * side, py = q[1] + dx * side; ctx.globalAlpha = Math.min(1, a * 3.5);
+    for (let i = 2; i >= 0; i--) { const h = clamp(g - i * 0.13), w = mix(h), k = Math.sin(Math.PI * h) * o * U * 0.22; ctx.globalAlpha = Math.min(1, a * 3.5) * (1 - i * 0.28); flame(w[0] - dy * k, w[1] + dx * k, U * (0.5 - i * 0.09), ang + Math.PI + o * 0.25); } ell(px, py, U * 0.15, U * 0.15, "#FFE27A");
+    if (f > 0.75) { ctx.globalAlpha = (1 - f) * 4; for (let i = 0; i < 6; i++) flame(x + Math.cos(i * 1.05) * U * 0.2, y + Math.sin(i * 1.05) * U * 0.2, U * 0.26, i * 1.05); }
+  } else {   // lightning: it strikes one bloon, then jumps to the ones nearby
+    const seed = n + Math.floor(f * 5); ctx.globalAlpha = Math.min(1, a * 2.6); jag(A, [x, y], seed, U * 0.05); let from = [x, y]; chain.forEach((c, i) => { if (f > 0.1 + i * 0.09) jag(from, c, seed + i * 3, U * 0.034, 0.9 - i * 0.1); from = c; });
+    star(x, y, U * (0.26 + 0.08 * Math.sin(now / 20)), "#BFE3FF", 8, 0.4, n); star(x, y, U * 0.14, "#FFFFFF", 8, 0.5, n); star(...A, U * 0.15, "#FFFFFF", 6, 0.4, n);
   }
   ctx.globalAlpha = 1;
 }
@@ -1229,7 +1281,7 @@ function rangeCircle(cx, cy, r, ok = true) {
 }
 
 // ---- effects ----
-const shotLife = e => e.kind === 0 && e.who === SUPER ? !e.look ? 0.2 : [[0.2, 0.22], [0.13, 0.13], [0.24, 0.36]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.kind === 0 && e.who === NINJA && e.look ? [[0.3, 0.34], [0.32, 0.36], [0.32, 0.5]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.kind === 3 ? !e.look ? 0.45 : [[0.6, 0.8], [0.8, 0.75], [0.32, 0.55]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] + iceLead(e.look) : e.kind === 4 ? !e.look ? 0.28 : [[0.28, 0.5], [0.25, 0.32], [0.42, 0.62]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.who === SNIPER && e.kind === 0 ? e.look && e.look[1] >= 4 ? [0, 0.4, 0.4, 0.18][e.look[0]] : 0.24 : e.kind === 2 ? !e.look ? 0.34 : e.look[0] === 3 ? (e.look[1] >= 4 ? 0.85 : 0.6) : e.look[0] === 1 && e.look[1] >= 4 ? 0.55 : 0.42 : e.kind === 0 && e.who === CANNON && !(e.look && (e.look[0] === 2 || e.look[0] === 3 && e.look[1] >= 4)) ? 0.2 : e.kind === 0 && e.who === TACK && e.look && e.look[1] >= 4 ? [0, 0.36, 0.62, 0.55][e.look[0]] : e.kind === 0 && (e.who === TACK || e.who === DART && e.look && e.look[0] === 1) ? 0.24 : [0.14, 0.2, 0.28, 0.32, 0.25, 0.14][e.kind] || 0.2;   // seconds each effect lasts
+const shotLife = e => e.kind === 0 && e.who === MAGE ? !e.look ? 0.26 : [[0.3, 0.4], [0.38, 0.42], [0.22, 0.24]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.kind === 0 && e.who === SUPER ? !e.look ? 0.2 : [[0.2, 0.22], [0.13, 0.13], [0.24, 0.36]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.kind === 0 && e.who === NINJA && e.look ? [[0.3, 0.34], [0.32, 0.36], [0.32, 0.5]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.kind === 3 ? !e.look ? 0.45 : [[0.6, 0.8], [0.8, 0.75], [0.32, 0.55]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] + iceLead(e.look) : e.kind === 4 ? !e.look ? 0.28 : [[0.28, 0.5], [0.25, 0.32], [0.42, 0.62]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.who === SNIPER && e.kind === 0 ? e.look && e.look[1] >= 4 ? [0, 0.4, 0.4, 0.18][e.look[0]] : 0.24 : e.kind === 2 ? !e.look ? 0.34 : e.look[0] === 3 ? (e.look[1] >= 4 ? 0.85 : 0.6) : e.look[0] === 1 && e.look[1] >= 4 ? 0.55 : 0.42 : e.kind === 0 && e.who === CANNON && !(e.look && (e.look[0] === 2 || e.look[0] === 3 && e.look[1] >= 4)) ? 0.2 : e.kind === 0 && e.who === TACK && e.look && e.look[1] >= 4 ? [0, 0.36, 0.62, 0.55][e.look[0]] : e.kind === 0 && (e.who === TACK || e.who === DART && e.look && e.look[0] === 1) ? 0.24 : [0.14, 0.2, 0.28, 0.32, 0.25, 0.14][e.kind] || 0.2;   // seconds each effect lasts
 let bombLook = null, bombTime = 0;
 function takeFx() {
   const f = floats(G.take_fx()), owners = f.length ? catList() : [], popped = new Set();
@@ -1246,6 +1298,8 @@ function takeFx() {
         const m = Math.hypot(tx - e.x0, ty - e.y0) || 1, a = attacks.get(c.id), d = {dx: (tx - e.x0) / m, dy: (ty - e.y0) / m};
         if (!a || a.t > 0.2) attacks.set(c.id, {t: 0, last: 0, fly: a ? a.fly : 0, ...d}); else a.last = 0;
         if (c.k === SUPER) { const b = attacks.get(c.id); Object.assign(b, d); e.n = b.n = shotCount++; }   // shoots so fast that it re-aims with every shot
+        if (c.k === MAGE) { const b = attacks.get(c.id); Object.assign(b, d); b.hits = e.hits = (a && a.hits || 0) + 1; b.n = e.n = shotCount++;
+          if (e.look && e.look[0] === 3 && e.look[1] >= 4) { const q = floats(G.bloons()), v = []; for (let i = 0; i < q.length; i += 10) { const m = Math.hypot(q[i + 1] - e.x1, q[i + 2] - e.y1); if (m > 0.15 && m <= 2.5) v.push([q[i + 1], q[i + 2], m]); } e.chain = v.sort((p, q) => p[2] - q[2]).slice(0, 4); } }   // the bloons its lightning jumps to
         if (c.k === NINJA) { const b = attacks.get(c.id); b.look = e.look; b.to = [tx, ty]; b.moon = a && a.moon; b.hits = e.hits = (a && a.hits || 0) + 1; e.n = shotCount++; }
       }
     }
@@ -1267,6 +1321,7 @@ function drawFx(dt) {
       const far = Math.hypot(e.x1 - e.x0, e.y1 - e.y0), from = e.who === DART ? Math.min(0.8, far * 0.6) : e.who === CANNON && e.look && (e.look[0] === 2 || e.look[1] >= 4 && e.look[0] === 3) ? Math.min(0.6, far * 0.5) : 0, len = (from + (far - from) * f) * U, aim = Math.atan2(e.y1 - e.y0, e.x1 - e.x0);
       const k = e.who;
       const L = e.look, is = (kk, p, t = 3) => L && k === kk && L[0] === p && L[1] >= t;
+      if (k === MAGE) { mageShot(X, Y, mx(e.x1), my(e.y1), f, L || [0, 0], e.n || 0, e.hits || 1, (e.chain || []).map(p => [mx(p[0]), my(p[1])])); continue; }
       if (k === SUPER) { superShot(X, Y, mx(e.x1), my(e.y1), f, L || [0, 0], e.n || 0); continue; }
       if (k === NINJA && L) { ninja(X, Y, mx(e.x1), my(e.y1), f, L, e.n || 0, e.hits); continue; }
       if (k === TACK && !is(TACK, 1, 4)) tackCircle(X, Y, (e.reach || 1.5) * U, L || [0, 0], e.t, e.life);   // Ring Of Fire is a circle already
@@ -1274,10 +1329,6 @@ function drawFx(dt) {
       if (is(DART, 1)) hairball(px, py - (1 - f) * U * 1.1 - Math.sin(Math.PI * f) * U * 0.7, U * (L[1] >= 4 ? 0.38 : 0.2), now / 80, L[1] >= 4 ? 15 : 11);   // lobbed from over the head
       else if (is(DART, 3, 4)) crownAt(px, py, U / 22, now / 50);
       else if (is(DART, 3)) dartAt(px - Math.cos(ang) * U * 0.6, py - Math.sin(ang) * U * 0.6, ang, U * 0.8, U / 18, "#8A8478");
-      else if (is(MAGE, 1)) { line(px - Math.cos(ang) * U * 0.5, py - Math.sin(ang) * U * 0.5, px, py, "#2F7FC4", U * 0.22); line(px - Math.cos(ang) * U * 0.4, py - Math.sin(ang) * U * 0.4, px, py, "#BFE3FA", U * 0.1); }
-      else if (is(MAGE, 2)) { ell(px, py, U * 0.24, U * 0.2, "#9A9488", "#4A463E", 1.2); }
-      else if (is(MAGE, 3, 4)) zap(px, py, U * 0.34);
-      else if (is(MAGE, 3)) flame(px, py, U * 0.45, ang + Math.PI);
       else if (k === CANNON && !is(CANNON, 2) && !is(CANNON, 3, 4)) {   // thrown in an arc: a small bomb, a huge one, a glowing one or a bunch
         const y = py - (L ? (1 - f) * U * 0.7 : 0) - Math.sin(Math.PI * f) * U * 0.55; ctx.save(); ctx.translate(px, y); ctx.rotate(f * 5 * (Math.cos(ang) < 0 ? -1 : 1));
         if (is(CANNON, 1)) ringedBomb(0, 0, U * 0.24, L[1] >= 4); else if (is(CANNON, 3)) bombBunch(0, 0, U * 0.19); else bomb(0, 0, U * 0.15); ctx.restore(); }
@@ -1319,7 +1370,6 @@ function drawFx(dt) {
       }
       else if (is(CANNON, 3)) for (const [u, v, q] of [[0, 0, 0.17], [-0.3, -0.2, 0.11], [-0.28, 0.22, 0.11], [-0.55, 0.02, 0.11], [0.1, -0.3, 0.1], [0.1, 0.3, 0.1]]) bomb(px + (Math.cos(ang) * u - Math.sin(ang) * v) * U, py + (Math.sin(ang) * u + Math.cos(ang) * v) * U, U * q, q > 0.15);
 
-      else if (k === MAGE) { ell(px, py, U * 0.2, U * 0.2, "rgba(142,79,201,0.85)"); ell(px, py, U * 0.09, U * 0.09, "#fff"); }
       else if (k === NINJA) star(px, py, U * 0.2, "#444441", 4, 0.35, now / 60);
       else { line(px - Math.cos(ang) * U * 0.35, py - Math.sin(ang) * U * 0.35, px, py, "#5F5E5A", 2); poly([[px + Math.cos(ang) * 4, py + Math.sin(ang) * 4], [px - Math.sin(ang) * 2, py + Math.cos(ang) * 2], [px + Math.sin(ang) * 2, py - Math.cos(ang) * 2]], INK); }
       };
