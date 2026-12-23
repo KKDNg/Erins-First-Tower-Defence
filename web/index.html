@@ -27,15 +27,15 @@ canvas{display:block}
 // built from crates/catpop_web on top of crates/catpop_rules); this page only
 // draws and forwards taps.
 //
-// The screen is a grid of 34 columns x 19 rows of square cells:
-//   rows 1-2, cols 1-28   the bar: Round and Upcoming
-//   rows 3-18, cols 1-28  the map (28 x 16)
-//   row 19, cols 1-28     the comment strip
+// The screen is a grid of 34 columns x 18 rows of square cells:
+//   row 1, cols 1-28      the bar: Round and Upcoming
+//   rows 2-17, cols 1-28  the map (28 x 16)
+//   row 18, cols 1-28     the comment strip
 //   cols 29-34            the panel: money, lives, Play + Settings, ten 3x3 cat cards
 "use strict";
 const VERSION = "dev";
-const COLS = 34, ROWS = 19, MAP_C = 28, MAP_R = 16, MAP_ROW = 2, PANEL = 28;
-const SHOP_ROW = 4;   // first row of cat cards (0-based)
+const COLS = 34, ROWS = 18, MAP_C = 28, MAP_R = 16, MAP_ROW = 1, PANEL = 28;
+const SHOP_ROW = 3;   // first row of cat cards (0-based)
 const FONT = `"Atkinson Hyperlegible Next", system-ui, sans-serif`;
 const MONO = `"Atkinson Hyperlegible Mono", ui-monospace, monospace`;
 const INK = "#2C2C2A", PAPER = "#FBF6EC", PAPER2 = "#F1E9D8", EDGE = "#C9BC9E", ORANGE = "#EF9F27", GREEN = "#1D9E75", RED = "#E24B4A", MUTED = "#8A8478";
@@ -1427,7 +1427,7 @@ function playPop() {
   o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.09);
 }
 
-// ---- the bar (rows 1-2) ----
+// ---- the bar (row 1) ----
 function upcomingList(n) {
   const f = floats(G.upcoming(n)), m = new Map();
   for (let i = 0; i < f.length; i += 6) { const key = [f[i], f[i + 1], f[i + 2], f[i + 4], f[i + 5]].join("|"); m.set(key, (m.get(key) || 0) + f[i + 3]); }
@@ -1435,21 +1435,21 @@ function upcomingList(n) {
 }
 function curRound() { return G.rounds_played() + (G.lives() > 0 ? 1 : 0); }   // the round being played, or the next one (rounds count when they finish)
 function drawBar() {
-  rbox(...cell(0, 0, MAP_C, 2), 0, PAPER, null);
-  line(gx(0), gy(2), gx(MAP_C), gy(2), EDGE, 1);
+  rbox(...cell(0, 0, MAP_C, 1), 0, PAPER, null);
+  line(gx(0), gy(1), gx(MAP_C), gy(1), EDGE, 1);
   const n = Math.min(curRound(), G.total_rounds());
   txt("Round", gx(0.3), gy(0.5), U * 0.55, MUTED, "left", true);
-  txt(`${String(n).padStart(3, "0")}/${G.total_rounds()}`, gx(0.3), gy(1.5), U * 0.85, INK, "left", true, U * 3.4, true);
-  line(gx(4), gy(0.2), gx(4), gy(1.8), EDGE, 1);
-  txt("Upcoming", gx(4.3), gy(0.5), U * 0.55, MUTED, "left", true);
-  // each bloon sits in its own cell of row 2, its count in the whole cells after it
+  txt(`${String(n).padStart(3, "0")}/${G.total_rounds()}`, gx(2.2), gy(0.52), U * 0.7, INK, "left", true, U * 3.4, true);
+  line(gx(6), gy(0.15), gx(6), gy(0.85), EDGE, 1);
+  txt("Upcoming", gx(6.3), gy(0.5), U * 0.55, MUTED, "left", true);
+  // each bloon sits in its own cell, its count in the whole cells after it
   ctx.font = `700 ${U * 0.55}px ${MONO}`;
-  let x = 4;
+  let x = 9;
   for (const b of upcomingList(n)) {
     const label = `×${b.c}`, w = Math.ceil((ctx.measureText(label).width + U * 0.15) / U);
-    if (x + 1 + w > MAP_C) { txt("…", gx(x + 0.5), gy(1.5), U * 0.7, INK, "center"); break; }
-    drawBloon(gx(x + 0.5), gy(1.43), U * (b.t >= FISH ? 0.135 : 0.27), b.t, b.camo, b.regrow, false, false, 1, b.lightning, b.fortified);
-    txt(label, gx(x + 1.05), gy(1.5), U * 0.55, INK, "left", true, 0, true);
+    if (x + 1 + w > MAP_C) { txt("…", gx(x + 0.5), gy(0.5), U * 0.7, INK, "center"); break; }
+    drawBloon(gx(x + 0.5), gy(0.43), U * (b.t >= FISH ? 0.135 : 0.27), b.t, b.camo, b.regrow, false, false, 1, b.lightning, b.fortified);
+    txt(label, gx(x + 1.05), gy(0.5), U * 0.55, INK, "left", true, 0, true);
     ctx.font = `700 ${U * 0.55}px ${MONO}`;
     x += 1 + w;
   }
@@ -1473,20 +1473,20 @@ function drawPanel() {
   rbox(...cell(PANEL, 0, 6, ROWS), 0, PAPER2, null);
   line(gx(PANEL), gy(0), gx(PANEL), gy(ROWS), EDGE, 1);
   // money and lives
-  ell(gx(PANEL + 0.6), gy(0.5), U * 0.32, U * 0.32, "#F5C342", "#B8860B", 1.2); txt("$", gx(PANEL + 0.6), gy(0.53), U * 0.4, "#8A6000", "center", true);
-  txt(String(G.money()), gx(PANEL + 1.2), gy(0.55), U * 0.7, INK, "left", true, U * 4.6, true);
-  const hy = gy(1.5); poly(heartPts(gx(PANEL + 0.6), hy, U * 0.3), RED);
-  txt(String(G.lives()), gx(PANEL + 1.2), gy(1.55), U * 0.7, INK, "left", true, U * 4.6, true);
+  ell(gx(PANEL + 0.5), gy(0.5), U * 0.32, U * 0.32, "#F5C342", "#B8860B", 1.2); txt("$", gx(PANEL + 0.5), gy(0.53), U * 0.4, "#8A6000", "center", true);
+  txt(String(G.money()), gx(PANEL + 0.95), gy(0.55), U * 0.65, INK, "left", true, U * 2.1, true);
+  poly(heartPts(gx(PANEL + 3.55), gy(0.5), U * 0.3), RED);
+  txt(String(G.lives()), gx(PANEL + 4), gy(0.55), U * 0.65, INK, "left", true, U * 1.9, true);
   // Play and Settings (3x3 each)
   const inR = G.in_round();
-  const pr = cell(PANEL, 2, 3, 2);
+  const pr = cell(PANEL, 1, 3, 2);
   rbox(pr[0] + 3, pr[1] + 3, pr[2] - 6, pr[3] - 6, 8, inR ? ORANGE : GREEN, null);
   const pcx = pr[0] + pr[2] / 2, pcy = pr[1] + pr[3] * (inR ? 0.32 : 0.5);
   if (inR) { ctx.save(); ctx.translate(pcx, pcy); ctx.scale(0.65, 0.65); ctx.translate(-pcx, -pcy); poly([[pcx - U * 0.7, pcy - U * 0.5], [pcx, pcy], [pcx - U * 0.7, pcy + U * 0.5]], "#fff"); poly([[pcx, pcy - U * 0.5], [pcx + U * 0.7, pcy], [pcx, pcy + U * 0.5]], "#fff"); ctx.restore(); }
   else poly([[pcx - U * 0.42, pcy - U * 0.58], [pcx + U * 0.6, pcy], [pcx - U * 0.42, pcy + U * 0.58]], "#fff");
   if (inR) txt(`${SPEEDS[speed]}X`, pcx, pr[1] + pr[3] * 0.71, U * 0.78, "#fff", "center", true, pr[2] - 10);
   hit(pr, "play");
-  const sr = cell(PANEL + 3, 2, 3, 2);
+  const sr = cell(PANEL + 3, 1, 3, 2);
   rbox(sr[0] + 3, sr[1] + 3, sr[2] - 6, sr[3] - 6, 8, card === "settings" ? INK : "#5F5E5A", null);
   cog(sr[0] + sr[2] / 2, sr[1] + sr[3] / 2, U * 0.58);
   hit(sr, "settings");
@@ -1508,7 +1508,7 @@ function cog(x, y, r) {
   poly(p, "#fff"); ell(x, y, r * 0.35, r * 0.35, "#5F5E5A");
 }
 
-// ---- the cat card (15 x 18: down to the comment strip) ----
+// ---- the cat card (15 x 18: the full height) ----
 function cardSide(catX) { return catX < MAP_C / 2 ? MAP_C - 15 : 0; }   // the half away from the cat
 function drawCatCard() {   // only for a cat on the map; placing shows no card
   if (!selected) return;
@@ -1687,7 +1687,7 @@ function drawSettings() {
 
 // ---- Game Over / Best Runs (one shared card) ----
 function drawBest() {
-  const r = cell(6, 3, 22, 16);
+  const r = cell(6, 2, 22, 16);
   rbox(r[0], r[1], r[2], r[3], 12, "rgba(251,246,236,0.98)", EDGE, 1.5);
   hit(r, "card");
   const fromGame = card === "over";
@@ -1735,10 +1735,11 @@ function parseSetup(save) {
 }
 
 // ---- the home screen ----
+const MENU_ROWS = 19;
 const MENU_CATS = [[DART, TACK, SNIPER, GLUE, NINJA], [MAGE, CANNON, CAFE, ICE, SUPER]];
 function drawMenu() {
   // One layout for phones and computers, 19 rows tall: a bigger screen just stretches it.
-  const u = Math.min(W / COLS, H / ROWS), h = Math.min(H, u * ROWS * 1.35), mid = W / 2, y = r => (H - h) / 2 + r * h / ROWS, half = W / 2 / u - 2;
+  const u = Math.min(W / COLS, H / MENU_ROWS), h = Math.min(H, u * MENU_ROWS * 1.35), mid = W / 2, y = r => (H - h) / 2 + r * h / MENU_ROWS, half = W / 2 / u - 2;
   ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
   const title = "Erin's First Tower Defence";
   txt(title, mid, y(1.6), u * 1.9, INK, "center", true, W - u * 12);
