@@ -138,7 +138,7 @@ function txt(s, x, y, size, col, align = "left", bold = false, maxW = 0, mono = 
   let sz = size;
   ctx.font = `${bold ? 700 : 400} ${sz}px ${mono ? MONO : FONT}`;
   if (maxW > 0) while (sz > 6 && ctx.measureText(s).width > maxW) { sz -= 0.5; ctx.font = `${bold ? 700 : 400} ${sz}px ${mono ? MONO : FONT}`; }
-  ctx.fillStyle = col; ctx.textAlign = align; ctx.textBaseline = "middle"; ctx.fillText(s, x, y);
+  ctx.fillStyle = col; ctx.textAlign = align; ctx.textBaseline = "middle"; ctx.fillText(s, x, y + sz * 0.078);   // both fonts sit high: this puts the middle of the capitals exactly on y
 }
 // wrapped text for prose (comments): returns the lines' bottom
 function wrap(s, x, y, size, col, maxW, lineH, align = "center", maxLines = 4) {
@@ -1497,8 +1497,8 @@ function drawBar() {
   line(gx(0), gy(2), gx(MAP_C), gy(2), EDGE, 1);
   const n = Math.min(curRound(), G.total_rounds());
   // row 1: Round centred in cells 1-4, Upcoming in 5-7; row 2: the number, then the bloons from cell 5; a separator between
-  txt("Round", gx(2), gy(0.55), U * 0.55, MUTED, "center", true);
-  txt("Upcoming", gx(5.5), gy(0.55), U * 0.55, MUTED, "center", true, U * 2.9);
+  txt("Round", gx(2), gy(0.5), U * 0.55, MUTED, "center", true);
+  txt("Upcoming", gx(5.5), gy(0.5), U * 0.55, MUTED, "center", true, U * 2.9);
   txt(`${String(n).padStart(3, "0")}/${G.total_rounds()}`, gx(2), gy(1.5), U * 0.7, INK, "center", true, U * 3.8, true);
   line(gx(4), gy(0.2), gx(4), gy(1.8), MUTED, 2);
   // each bloon: one cell for its picture, one for its count, then an empty one.
@@ -1529,10 +1529,10 @@ function drawPanel() {
   rbox(...cell(PANEL, 0, PANEL_W, ROWS), 0, PAPER2, null);
   line(gx(PANEL), gy(0), gx(PANEL), gy(ROWS), EDGE, 1);
   // money and lives: icons in the last column, numbers right-aligned beside them
-  ell(gx(COLS - 0.5), gy(MONEY_ROW + 0.5), U * 0.32, U * 0.32, "#F5C342", "#B8860B", 1.2); txt("$", gx(COLS - 0.5), gy(MONEY_ROW + 0.53), U * 0.4, "#8A6000", "center", true);
-  txt(String(G.money()), gx(COLS - 1.05), gy(MONEY_ROW + 0.55), U * 0.7, INK, "right", true, U * (PANEL_W - 1.2), true);
+  ell(gx(COLS - 0.5), gy(MONEY_ROW + 0.5), U * 0.32, U * 0.32, "#F5C342", "#B8860B", 1.2); txt("$", gx(COLS - 0.5), gy(MONEY_ROW + 0.5), U * 0.4, "#8A6000", "center", true);
+  txt(String(G.money()), gx(COLS - 1.05), gy(MONEY_ROW + 0.5), U * 0.7, INK, "right", true, U * (PANEL_W - 1.2), true);
   poly(heartPts(gx(COLS - 0.5), gy(MONEY_ROW + 1.5), U * 0.3), RED);
-  txt(String(G.lives()), gx(COLS - 1.05), gy(MONEY_ROW + 1.55), U * 0.7, INK, "right", true, U * (PANEL_W - 1.2), true);
+  txt(String(G.lives()), gx(COLS - 1.05), gy(MONEY_ROW + 1.5), U * 0.7, INK, "right", true, U * (PANEL_W - 1.2), true);
   // Play and Settings (the same size as the cats' buttons)
   const inR = G.in_round();
   const pr = cell(PANEL, PLAY_ROW, BTN, PLAY_H);
@@ -1554,7 +1554,7 @@ function drawPanel() {
     rbox(r[0] + 2, r[1] + 2, r[2] - 4, r[3] - 4, 6, on ? "#FFF1D6" : PAPER, on ? ORANGE : EDGE, on ? 2.5 : 1);
     ctx.globalAlpha = afford ? 1 : 0.4;
     restingCat(r[0] + r[2] / 2, r[1] + U * (k === CAFE ? 1.42 : 1.28), U * (k === CAFE ? 1.3 : k === MAGE || k === SNIPER ? 1.1 : 1.45) / 44, k);   // the wide ones a little smaller
-    txt(String(cost), r[0] + r[2] / 2, r[1] + r[3] - U * 0.45, U * 0.52, afford ? INK : RED, "center", true, r[2] - U * 0.2, true);
+    txt(String(cost), r[0] + r[2] / 2, r[1] + r[3] - U * 0.5, U * 0.52, afford ? INK : RED, "center", true, r[2] - U * 0.2, true);
     ctx.globalAlpha = 1;
     hit(r, "shop", k);
   }
@@ -1564,7 +1564,7 @@ function cog(x, y, r) {
   poly(p, "#fff"); ell(x, y, r * 0.35, r * 0.35, "#5F5E5A");
 }
 
-// ---- the cat card (16 wide, 17 tall: the whole height of the map; columns 14-29, or 1-16 for a cat on the right). Everything starts one column in ----
+// ---- the cat card (16 wide, 17 tall: the whole height of the map; columns 14-29, or 1-16 for a cat on the right). Everything starts one column in, and every line of text is in the middle of its row ----
 //   rows 1-2    the cat (2 x 2), its name, and its damage type with what it can pop
 //   rows 3-8    six stats, one a row; beside them Target and Sell (5 x 3 each)
 //   rows 9-17   three upgrades, 3 rows each: name and price, what it does, the joke
@@ -1581,11 +1581,10 @@ function drawCatCard() {   // only for a cat on the map; placing shows no card
   hit(all, "card");
   // the cat, its name, its damage type and what it can pop
   drawCat(X(1.95), Y(cafe ? 1.3 : 1.15), U * (cafe ? 1.05 : 1.55) / 44, k, tiers);
-  txt(kindName(k), X(3.25), Y(0.62), U * 0.85, INK, "left", true);
+  txt(kindName(k), X(3.25), Y(0.5), U * 0.85, INK, "left", true);
   txt(DMG_NAMES[f[1]], X(3.25), Y(1.5), U * 0.6, MUTED, "left", true);
-  if (!cafe) [["Black", 7, f[16]], ["White", 8, f[17]]].forEach(([name, t, ok], i) => {
-    const x = 8 + i * 4; drawBloon(X(x), Y(1.45), U * 0.27, t, false, false, false, false, 1);
-    txt(name, X(x + 0.5), Y(1.5), U * 0.6, INK, "left", true); tick(X(x + 2.7), Y(1.5), U * 0.3, ok > 0);
+  if (!cafe) [[7, f[16]], [8, f[17]]].forEach(([t, ok], i) => {   // Black and White: the bloon in one cell, a tick or cross in the next, above Target
+    drawBloon(X(10.5 + i * 3), Y(1.42), U * 0.32, t, false, false, false, false, 1); tick(X(11.5 + i * 3), Y(1.5), U * 0.32, ok > 0);
   });
   // stats: a name, then circles, two in each cell
   const circ = Array.from(f.slice(2, 8)); let after = null;
@@ -1598,23 +1597,23 @@ function drawCatCard() {   // only for a cat on the map; placing shows no card
   // Target and Sell, one above the other beside the stats; Cat Cafe has nothing to target
   if (!cafe) {   // one button: each tap moves on to the next choice, and the dots show which one it is
     const tr = R(10, 2, 5, 3); rbox(tr[0] + 2, tr[1] + 2, tr[2] - 4, tr[3] - 4, 6, "#FFFFFF", EDGE, 1.5);
-    txt("Target", X(12.5), Y(2.7), U * 0.6, MUTED, "center", true); txt(text(G.target_name(target)), X(12.5), Y(3.65), U * 0.8, INK, "center", true);
+    txt("Target", X(12.5), Y(2.5), U * 0.6, MUTED, "center", true); txt(text(G.target_name(target)), X(12.5), Y(3.5), U * 0.8, INK, "center", true);
     for (let i = 0; i < TARGETS; i++) ell(X(12.5 + (i - (TARGETS - 1) / 2) * 0.5), Y(4.5), U * 0.11, U * 0.11, i === target ? INK : "rgba(44,44,42,0.2)");
     hit(tr, "target", 1);
   }
   const sl = R(10, 5, 5, 3), sure = pending === -1;
   rbox(sl[0] + 2, sl[1] + 2, sl[2] - 4, sl[3] - 4, 6, sure ? `rgba(226,75,74,${0.75 + 0.25 * pulse()})` : "#F7DDDC", RED, 1.5);
-  txt(sure ? "Tap Again" : "Sell For", X(12.5), Y(5.9), U * 0.6, sure ? "#fff" : "#A32D2D", "center", true); txt(String(sell), X(12.5), Y(7), U * 0.8, sure ? "#fff" : "#A32D2D", "center", true, 0, true);
+  txt(sure ? "Tap Again" : `Sell For ${sell}`, X(12.5), Y(6.5), U * 0.62, sure ? "#fff" : "#A32D2D", "center", true);
   hit(sl, "sell");
   // three upgrades, three rows each
   for (let p = 1; p <= 3; p++) {
     const top = 8 + (p - 1) * 3, r = R(0, top, CARD_W, 3), have = tiers[p - 1], price = f[12 + p], maxed = have >= 4, blocked = price < 0 && !maxed, off = maxed || blocked;
     const afford = price >= 0 && G.money() >= price, isPend = pending === p, show = maxed ? 4 : have + 1, [does, joke] = splitDesc(text(G.up_desc(k, p, show)));
     rbox(r[0] + 5, r[1] + 2, r[2] - 10, r[3] - 4, 6, isPend ? `rgba(255,241,214,${0.6 + 0.4 * pulse()})` : "#FFFFFF", isPend ? ORANGE : EDGE, isPend ? 2.5 : 1);
-    for (let t = 0; t < 4; t++) rbox(X(0.38), Y(top + 0.45 + t * 0.56), U * 0.4, U * 0.4, 2, t < have ? GREEN : "rgba(44,44,42,0.15)", null);
-    txt(text(G.up_name(k, p, show)), X(1), Y(top + 0.62), U * 0.68, off ? MUTED : INK, "left", true);
-    txt(maxed ? "Maxed" : blocked ? "Locked" : String(price), X(15.5), Y(top + 0.62), U * 0.68, off ? MUTED : afford ? INK : RED, "right", true, 0, true);
-    txt(does, X(1), Y(top + 1.52), U * CARD_TEXT, off ? MUTED : INK, "left"); txt(joke, X(1), Y(top + 2.36), U * CARD_TEXT, MUTED, "left");   // never shrunk: tools/check_text.py checks that every line fits
+    for (let t = 0; t < 4; t++) rbox(X(0.38), Y(top + 0.46 + t * 0.56), U * 0.4, U * 0.4, 2, t < have ? GREEN : "rgba(44,44,42,0.15)", null);
+    txt(text(G.up_name(k, p, show)), X(1), Y(top + 0.5), U * 0.68, off ? MUTED : INK, "left", true);
+    txt(maxed ? "Maxed" : blocked ? "Locked" : String(price), X(15.5), Y(top + 0.5), U * 0.68, off ? MUTED : afford ? INK : RED, "right", true, 0, true);
+    txt(does, X(1), Y(top + 1.5), U * CARD_TEXT, off ? MUTED : INK, "left"); txt(joke, X(1), Y(top + 2.5), U * CARD_TEXT, MUTED, "left");   // never shrunk: tools/check_text.py checks that every line fits
     if (!off) hit(r, "up", p);
   }
 }
@@ -1786,7 +1785,7 @@ function drawMenu() {
   txt(title, mid, y(1.6), u * 1.9, INK, "center", true, W - u * 12);
   const tw = ctx.measureText(title).width / 2;
   drawBloon(mid - tw - u * 2.2, y(1.35), u * 0.85, 0, 0, 1, false, false, 1);
-  drawFish(mid + tw + u * 2.7, y(1.6), u * 1.47, FISH + 1, false);
+  drawFish(mid + tw + u * 2.7, y(1.4), u * 1.2, FISH + 1, false);
   MENU_CATS.forEach((row, j) => row.forEach((k, i) => drawCat(mid + (i - 2) * half * 0.4 * u, y(5 + j * 3.9), u * 3.2 / 44, k)));
   const save = fetchStore(SAVE_KEY), btns = [];
   if (save) btns.push(["Continue", `Round ${Number(save.split("|")[1]) + 1}`, "continue", GREEN, playIcon]);
