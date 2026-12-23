@@ -55,7 +55,7 @@ const SAVE_KEY = "eftd-v2-save", BEST_KEY = "eftd-v2-best", PREFS_KEY = "eftd-v2
 
 const cv = document.getElementById("c"), ctx = cv.getContext("2d");
 let G = null, mem = null;
-let U = 20, OX = 0, OY = 0, DPR = 1, W = 0, H = 0;
+let U = 20, OX = 0, OY = 0, DPR = 1, W = 0, H = 0, turned = false;
 
 // ---- state ----
 let screen = "menu";             // "menu" or "game"
@@ -86,9 +86,12 @@ function savePrefs() { store(PREFS_KEY, JSON.stringify(prefs)); }
 
 // ---- layout ----
 function resize() {
-  DPR = window.devicePixelRatio || 1; W = innerWidth; H = innerHeight;
+  DPR = window.devicePixelRatio || 1; 
+  // Always landscape: on a phone held upright the picture is drawn turned a quarter, so she just turns the phone.
+  turned = innerHeight > innerWidth && matchMedia("(pointer: coarse)").matches;
+  W = turned ? innerHeight : innerWidth; H = turned ? innerWidth : innerHeight;
   U = Math.min(W / COLS, H / ROWS); OX = (W - U * COLS) / 2; OY = (H - U * ROWS) / 2;
-  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); cv.style.width = W + "px"; cv.style.height = H + "px";
+  cv.width = Math.round(innerWidth * DPR); cv.height = Math.round(innerHeight * DPR); cv.style.width = innerWidth + "px"; cv.style.height = innerHeight + "px";
 }
 const gx = c => OX + c * U, gy = r => OY + r * U;
 const mx = x => gx(x), my = y => gy(y + MAP_ROW);   // map cells (fractional) to screen
@@ -150,7 +153,7 @@ function drawCat(cx, cy, s, k, tiers) {
   if (k === DART) for (const dx of [-3, 0, 3]) line(...P(dx, -13), ...P(dx * 0.7, -9), DARK[k], 1.6 * s);   // tabby stripes
   if (k === TACK) { rbox(...P(-9, -5), 7 * s, 5 * s, 1.5 * s, null, INK, 1 * s); rbox(...P(2, -5), 7 * s, 5 * s, 1.5 * s, null, INK, 1 * s); line(...P(-2, -3), ...P(2, -3), INK, 1 * s); }   // glasses
   if (k === ICE) { line(...P(0, -13), ...P(0, -7), "#378ADD", 1.4 * s); line(...P(-2.6, -11.5), ...P(2.6, -8.5), "#378ADD", 1.4 * s); line(...P(2.6, -11.5), ...P(-2.6, -8.5), "#378ADD", 1.4 * s); }
-  if (k === GLUE) { poly([P(10, 4), P(17, 4), P(16, 16), P(11, 16)], "#FFFFFF", "#A0915E", 1 * s); poly([P(12, 0), P(15, 0), P(14.5, 4), P(12.5, 4)], ORANGE); }   // a glue bottle
+  if (k === GLUE && !((lookOf(tiers) || [0])[0] >= 2)) { poly([P(10, 4), P(17, 4), P(16, 16), P(11, 16)], "#FFFFFF", "#A0915E", 1 * s); poly([P(12, 0), P(15, 0), P(14.5, 4), P(12.5, 4)], ORANGE); }   // a glue bottle
   if (k === CANNON) { poly([P(-16, -9), P(16, -9), P(10, -17), P(0, -21), P(-10, -17)], INK); star(...P(0, -14), 2.6 * s, "#FFFFFF"); }   // pirate hat
   if (k === MAGE) { poly([P(-13, -9), P(13, -9), P(3, -30)], "#534AB7", "#3C3489", 1 * s); star(...P(1, -18), 2.4 * s, "#F5C342"); }
   if (k === NINJA) { ctx.fillStyle = "#C0392B"; ctx.fillRect(cx - 15 * s, cy - 9 * s, 30 * s, 4 * s); line(...P(14, -7), ...P(21, -3), "#C0392B", 2 * s); }
@@ -185,6 +188,21 @@ function dartAt(x, y, ang, len, s, tip = "#5F5E5A") {   // a dart from its tail 
   poly([Q(1.05, 0), Q(0.74, -1.7), Q(0.74, 1.7)], tip, INK, 0.5 * s);
 }
 function zap(x, y, r, col = "#FFE433") { poly([[x + r * 0.2, y - r], [x - r * 0.5, y + r * 0.15], [x - r * 0.02, y + r * 0.1], [x - r * 0.25, y + r], [x + r * 0.55, y - r * 0.2], [x + r * 0.05, y - r * 0.15]], col, "#7A5A00", r * 0.12); }
+function bomb(x, y, r, lit = true) {   // a round black bomb with a fuse
+  ell(x, y, r, r, "#33363B", "#0F1012", r * 0.12); ell(x - r * 0.35, y - r * 0.38, r * 0.24, r * 0.16, "rgba(255,255,255,0.55)");
+  ctx.save(); ctx.translate(x, y); ctx.rotate(0.5); ctx.fillStyle = "#5A6169"; ctx.fillRect(-r * 0.28, -r * 1.22, r * 0.56, r * 0.34); ctx.restore();
+  ctx.beginPath(); ctx.moveTo(x + r * 0.55, y - r * 1); ctx.quadraticCurveTo(x + r * 0.75, y - r * 1.5, x + r * 1.15, y - r * 1.4); ctx.strokeStyle = "#C9A66A"; ctx.lineWidth = r * 0.16; ctx.lineCap = "round"; ctx.stroke();
+  if (lit) star(x + r * 1.2, y - r * 1.42, r * (0.34 + 0.12 * pulse()), "#FFB02E", 6, 0.45, now / 200);
+}
+function gun(P, s) {   // the pirate's cannon, pointing up to the right
+  line(...P(10, 13), ...P(23, 3.5), "#17191C", 10.4 * s); line(...P(10, 13), ...P(23, 3.5), "#4A5058", 8.4 * s); line(...P(9, 10.8), ...P(20.6, 2.4), "#7A828C", 1.6 * s);
+  ctx.save(); ctx.translate(...P(24.4, 2.5)); ctx.rotate(-0.63); ctx.beginPath(); ctx.ellipse(0, 0, 2.2 * s, 5.8 * s, 0, 0, Math.PI * 2); ctx.fillStyle = "#17191C"; ctx.fill(); ctx.strokeStyle = "#7A828C"; ctx.lineWidth = 1.2 * s; ctx.stroke(); ctx.restore();
+  ell(...P(14, 15.5), 4.6 * s, 4.6 * s, "#9A6A3E", "#4A2A12", 1.3 * s); for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3 + 0.3; line(...P(14 - Math.cos(a) * 4, 15.5 - Math.sin(a) * 4), ...P(14 + Math.cos(a) * 4, 15.5 + Math.sin(a) * 4), "#4A2A12", 0.9 * s); } ell(...P(14, 15.5), 1.2 * s, 1.2 * s, "#F5C342");
+}
+function glueBottle(x, y, w, h, col = "#FFFFFF", edge = "#A0915E", cap = ORANGE) {   // standing with its middle bottom at (x, y)
+  poly([[x - w * 0.16, y - h * 1.28], [x + w * 0.16, y - h * 1.28], [x + w * 0.24, y - h], [x - w * 0.24, y - h]], cap, edge, w * 0.08);
+  poly([[x - w * 0.5, y - h * 0.86], [x - w * 0.3, y - h], [x + w * 0.3, y - h], [x + w * 0.5, y - h * 0.86], [x + w * 0.42, y], [x - w * 0.42, y]], col, edge, w * 0.09);
+}
 function lookBehind(cx, cy, s, k, tiers) {
   const look = lookOf(tiers); if (!look) return;
   const [path, tier] = look, P = (x, y) => [cx + x * s, cy + y * s], TAU = Math.PI * 2;
@@ -209,14 +227,30 @@ function lookBehind(cx, cy, s, k, tiers) {
     if (path === 2 && tier >= 4) for (const pts of [[[-6, 17], [-13, 16], [-17, 19], [-24, 17]], [[-13, 16], [-18, 13], [-22, 13]], [[-4, 18], [-8, 22], [-14, 22], [-17, 25]], [[4, 18], [6, 22], [12, 23], [15, 26]], [[6, 17], [13, 18], [18, 15], [25, 17]], [[18, 15], [21, 12]]]) {   // Earthquake: cracks in the ground
       ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(...P(...p)) : ctx.moveTo(...P(...p))); ctx.lineJoin = "round"; ctx.strokeStyle = "#4A3A22"; ctx.lineWidth = 2 * s; ctx.stroke(); }
   }
+  if (k === GLUE) {
+    if (path === 2 && tier >= 4) {   // Glue Hose: a tank on the back
+      rbox(...P(-24, -14), 13 * s, 28 * s, 5 * s, "#F3E6A8", "#8A7A3A", 1.3 * s); rbox(...P(-24, -4), 13 * s, 3 * s, 0, "#C9B25A"); rbox(...P(-20, -18.5), 5 * s, 5 * s, 1.4 * s, "#5F5E5A", INK, 0.8 * s); ell(...P(-17.5, 6), 3 * s, 3 * s, "#FFFFFF", "#5F5E5A", 1 * s); line(...P(-17.5, 6), ...P(-15.8, 4.4), RED, 1 * s);
+    }
+    if (path === 3 && tier >= 4) {   // Glue Bomb Party: a branch overhead, hung with bottles
+      ctx.beginPath(); ctx.moveTo(...P(-26, -14)); ctx.bezierCurveTo(...P(-14, -30), ...P(10, -31), ...P(27, -17)); ctx.strokeStyle = "#4A2A12"; ctx.lineWidth = 3.4 * s; ctx.lineCap = "round"; ctx.stroke(); ctx.strokeStyle = "#8A5A33"; ctx.lineWidth = 1.9 * s; ctx.stroke();
+      for (const [x, y, a] of [[-15, -23.5, -2.2], [4, -26.4, -1.2], [17, -23, -0.6]]) { line(...P(x, y), ...P(x + Math.cos(a) * 5, y + Math.sin(a) * 5), "#8A5A33", 1.4 * s); ell(...P(x + Math.cos(a) * 6, y + Math.sin(a) * 6), 2.4 * s, 1.5 * s, "#639922"); }
+    }
+  }
   if (k === TACK) {
     if (path === 1 && tier === 3) { ring(10, 11, 20, 2.6, "#C9CDD3", "#5F5E5A"); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + TAU * i / 10; flame(cx + Math.cos(a) * 19 * s, cy + (2 + Math.sin(a) * 19) * s, 7 * s); } }
     if (path === 1 && tier >= 4) for (let i = 0; i < 16; i++) { const a = Math.PI + Math.PI * i / 15; flame(cx + Math.cos(a) * 20 * s, cy + (4 + Math.sin(a) * 19) * s, 8.5 * s, a); }   // Ring Of Fire, far half
-    if (path === 2) {   // Porcupine Quills, then Spike Rain
-      if (tier >= 4) { ring(15, 10, 28, 1.7, "#F1EFE8", "#3E3D3A", Math.PI * 0.92, Math.PI * 1.16); ring(15, 10, 20, 1.75, "#5F4A36", null, Math.PI * 0.92, Math.PI * 1.16); }
-      ring(12, 10, 22, 1.7, "#F1EFE8", "#3E3D3A", Math.PI * 0.97, Math.PI * 1.06); ring(12, 10, 17, 1.75, "#5F4A36", null, Math.PI * 0.97, Math.PI * 1.06);
+    if (path === 2) {   // Porcupine Quills, then Spike Rain: a shaggy brown coat of long thin quills
+      const n = tier >= 4 ? 33 : 25, far = tier >= 4 ? 31 : 25;
+      for (let i = 0; i < n; i++) { const a = Math.PI * (0.93 + 1.14 * i / (n - 1)), r = far - (i % 3) * 3, c = Math.cos(a), d = Math.sin(a), Q = t => P(c * t, 2 + d * t);
+        const thin = (from, to, w, col, edge) => poly([Q(to), [Q(from)[0] - d * w * s, Q(from)[1] + c * w * s], [Q(from)[0] + d * w * s, Q(from)[1] - c * w * s]], col, edge, 0.7 * s);
+        thin(10, r + 2, 1.9, "#FFF3DC", "#3A2817"); thin(10, r * 0.8, 1.7, "#7A5534"); }
+      ctx.beginPath(); ctx.arc(cx, cy + 1 * s, 17.5 * s, Math.PI * 0.93, Math.PI * 2.07); ctx.closePath(); ctx.fillStyle = "#7A5534"; ctx.fill(); ctx.strokeStyle = "#3A2817"; ctx.lineWidth = 1.2 * s; ctx.stroke();
     }
-    if (path === 3 && tier === 3) ring(16, 12, 22, 2.2, "#C9CDD3", "#5F5E5A");
+    if (path === 3 && tier === 3) {   // Sixteen Spikes: a neat steel hoop of fat spikes
+      ring(16, 17, 25, 3.1, "#D5DAE0", "#4F565E");
+      ell(...P(0, 2), 18 * s, 18 * s, null, "#4F565E", 4.2 * s); ell(...P(0, 2), 18 * s, 18 * s, null, "#AEB6BF", 2.6 * s);
+      for (let i = 0; i < 16; i++) { const a = -Math.PI / 2 + TAU * (i + 0.5) / 16; ell(...P(Math.cos(a) * 18, 2 + Math.sin(a) * 18), 0.8 * s, 0.8 * s, "#4F565E"); }
+    }
     if (path === 3 && tier >= 4) {   // Thirty-Two Spikes: a dandelion
       ell(...P(0, 2), 22 * s, 22 * s, "rgba(255,255,255,0.35)");
       for (let i = 0; i < 32; i++) { const a = TAU * i / 32, r = i % 2 ? 20 : 23.5, x = Math.cos(a) * r, y = 2 + Math.sin(a) * r; line(...P(Math.cos(a) * 11, 2 + Math.sin(a) * 11), ...P(x, y), "#8A8478", 0.9 * s); star(...P(x, y), 2.6 * s, "#FFFFFF", 6, 0.35, a); ell(...P(x, y), 0.8 * s, 0.8 * s, "#B4B2A9"); }
@@ -232,7 +266,7 @@ function lookFront(cx, cy, s, k, tiers) {
       for (const d of [-1, 1]) { ell(...P(10 * d, 6.6), 5 * s, 3.9 * s, FUR[k], DARK[k], 1 * s); ell(...P(10.3 * d, 6.8), 2.3 * s, 1.5 * s, "#F28B6B"); }
       if (tier === 3) hairball(cx + 18 * s, cy + 14 * s, 4 * s, now / 500); else hairball(cx + 18 * s, cy + 12 * s, 8.4 * s, now / 700, 15);
     }
-    if (path === 2) { for (const a of [-1.75, -1.25, -0.75]) dartAt(cx + 17 * s, cy + 10 * s, a, 13 * s, s); paw(16.5, 10.5); }
+    if (path === 2) { for (const a of tier >= 4 ? [-1.9, -1.5, -1.1, -0.7, -0.3] : [-1.75, -1.25, -0.75]) dartAt(cx + 17 * s, cy + 10 * s, a, 13 * s, s); paw(16.5, 10.5); }
     if (path === 3) {
       line(...P(-10, 7.5), ...P(7, 17), "#5F3A12", 2 * s);   // the strap
       if (tier >= 4) {   // Lucky Streak: a tiny crown
@@ -258,19 +292,97 @@ function lookFront(cx, cy, s, k, tiers) {
     if (path === 3 && tier === 3) { paw(14, 9); flame(cx + 15.5 * s, cy + 4 * s, 9.5 * s); }
     if (path === 3 && tier >= 4) [[-15, -2], [15.5, -3], [-9, 13], [10, 14], [-7.5, -8], [18, 8], [-18, 8]].forEach(([x, y], i) => { if ((Math.floor(now / 110) + i * 3) % 5) zap(...P(x, y), 4.4 * s); });
   }
+  if (k === CANNON) {
+    if (path === 1) {   // Huge Bombs, then Shockwave Bombs
+      const x = cx + 19.5 * s, y = cy + 10.5 * s;
+      if (tier >= 4) for (const o of [0, 0.5]) { const f = (now / 1300 + o) % 1; ctx.globalAlpha = 1 - f; ell(x, y, (9 + f * 6) * s, (9 + f * 6) * s, null, "#FF9A3D", 2.2 * s); ctx.globalAlpha = 1; }
+      bomb(x, y, 9 * s);
+      if (tier >= 4) for (const t of [-0.45, 0.45]) { ctx.beginPath(); ctx.ellipse(x, y, 11.5 * s, 4 * s, t, 0, Math.PI * 2); ctx.strokeStyle = "#FFD36B"; ctx.lineWidth = 1.6 * s; ctx.stroke(); }
+    }
+    if (path === 2) {   // Blimp Mauler: a blimp dartboard on the cannon; Blimp Buster: a red nose cone
+      gun(P, s);
+      if (tier >= 4) { ctx.save(); ctx.translate(...P(24, 2.8)); ctx.rotate(-0.63); ctx.beginPath(); ctx.moveTo(0, -5.8 * s); ctx.quadraticCurveTo(8 * s, -4.6 * s, 11.5 * s, 0); ctx.quadraticCurveTo(8 * s, 4.6 * s, 0, 5.8 * s); ctx.closePath(); ctx.fillStyle = "#E24B4A"; ctx.fill(); ctx.strokeStyle = "#8E1F1F"; ctx.lineWidth = 1.1 * s; ctx.stroke(); ell(4 * s, -2.4 * s, 2 * s, 0.9 * s, "rgba(255,255,255,0.6)"); ctx.restore(); }
+      line(...P(17, 8), ...P(20, 12), "#C9A66A", 0.8 * s); line(...P(23, 6), ...P(22, 12), "#C9A66A", 0.8 * s);
+      poly([P(14.2, 16), P(11.6, 12.6), P(11.6, 19.4)], "#FBF6EC", "#5A2039", 0.8 * s); ell(...P(21, 16), 7.4 * s, 4.9 * s, "#FBF6EC", "#5A2039", 1 * s); ell(...P(21, 16), 5 * s, 3.3 * s, "#E24B4A"); ell(...P(21, 16), 2.9 * s, 1.9 * s, "#FBF6EC"); ell(...P(21, 16), 1.2 * s, 0.9 * s, "#E24B4A");
+      dartAt(cx + 26 * s, cy + 9.5 * s, 2.25, 6 * s, s * 0.6);
+    }
+    if (path === 3) {   // Cluster Bombs: little ones round a big one; Cluster Of Clusters: a cannon full of them
+      if (tier === 3) { for (const [x, y] of [[8.5, 5], [26.5, 5.5]]) bomb(cx + x * s, cy + y * s, 3 * s, false); bomb(cx + 17.5 * s, cy + 9 * s, 7.4 * s); for (const [x, y] of [[9.5, 16.5], [17, 18], [24.6, 16.2]]) bomb(cx + x * s, cy + y * s, 3.3 * s, false); }
+      else { gun(P, s); for (const [x, y, r] of [[27, -2.5, 3], [22, -4.5, 3.2], [16.5, 0, 3], [28.5, 3.5, 2.8], [11, 6, 2.8], [20.5, 11.5, 3.2], [26.5, 10.5, 3], [22.5, 17.5, 3.4], [28.5, 17, 2.8], [8.5, 18, 3.2], [-13, 17.5, 3]]) bomb(cx + x * s, cy + y * s, r * s, (x * 7 | 0) % 2 === 0); }
+    }
+  }
+  if (k === GLUE) {
+    if (path === 1 && tier === 3) { line(...P(-10, 6), ...P(8, 15), "#8A5A33", 1.8 * s); glueBottle(cx - 14 * s, cy + 16 * s, 7 * s, 12 * s); }   // a second bottle, strapped on
+    if (path === 1 && tier >= 4) {   // Melting Pot: a bubbling pot on the head
+      const pot = (r, w, h, col, edge) => { ctx.beginPath(); ctx.moveTo(...P(-w, r)); ctx.bezierCurveTo(...P(-w - 3, r + h), ...P(-6, r + h + 2), ...P(0, r + h + 2)); ctx.bezierCurveTo(...P(6, r + h + 2), ...P(w + 3, r + h), ...P(w, r)); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 1.2 * s; ctx.stroke(); };
+      pot(-23, 10, 10, "#3E4248", "#17191C"); ell(...P(0, -23), 11 * s, 3 * s, "#5A6169", "#17191C", 1.2 * s); ell(...P(0, -23), 9 * s, 2.1 * s, "#B8D94A");
+      for (const [x, o, r] of [[-5, 0, 2], [1, 0.35, 2.6], [5.5, 0.7, 1.7], [-1.5, 0.55, 1.4]]) { const f = (now / 1200 + o) % 1; ctx.globalAlpha = 1 - f * f; ell(...P(x, -23.5 - f * 9), r * s * (0.6 + f * 0.6), r * s * (0.6 + f * 0.6), "#D6F07A", "#6E8F1E", 0.7 * s); ctx.globalAlpha = 1; }
+      poly([P(6.5, -21.5), P(9, -21.8), P(8.6, -15), P(7.8, -13.6), P(7, -15)], "#B8D94A");   // a drip down the side
+    }
+    if (path === 2 && tier === 3) {   // Glue Gun: as big as the cat
+      ctx.save(); ctx.translate(5.5 * s, 3 * s);
+      ctx.beginPath(); ctx.moveTo(...P(8, -8)); ctx.lineTo(...P(24, -8)); ctx.lineTo(...P(24, 0)); ctx.lineTo(...P(18, 1)); ctx.lineTo(...P(17, 18)); ctx.lineTo(...P(9.5, 18)); ctx.lineTo(...P(9, 1)); ctx.closePath(); ctx.fillStyle = "#EF9F27"; ctx.fill(); ctx.strokeStyle = "#7A4A0E"; ctx.lineWidth = 1.3 * s; ctx.lineJoin = "round"; ctx.stroke();
+      poly([P(24, -7), P(30, -5), P(30, -3), P(24, -1)], "#5A6169", INK, 0.9 * s); rbox(...P(4.5, -6.6), 4 * s, 4.6 * s, 2 * s, "#FFF9E2", "#A0915E", 0.9 * s);   // nozzle and glue stick
+      ctx.beginPath(); ctx.arc(cx + 20.5 * s, cy + 3.4 * s, 2.6 * s, -1.2, 1.9); ctx.strokeStyle = "#7A4A0E"; ctx.lineWidth = 1.4 * s; ctx.stroke(); line(...P(12, -5.4), ...P(20, -5.4), "#FFD08A", 1.3 * s);
+      ell(...P(30.6, -2.4 + pulse() * 0.8), 1.3 * s, 1.9 * s, "#F3E6A8", "#C9B25A", 0.5 * s); paw(12.5, 9); ctx.restore();
+    }
+    if (path === 2 && tier >= 4) {   // the hose, round to the paw
+      ctx.lineCap = "round"; for (const [c, l] of [["#1F5C33", 4], ["#3E9B5B", 2.4]]) { ctx.beginPath(); ctx.moveTo(...P(-17, 13)); ctx.bezierCurveTo(...P(-16, 24), ...P(6, 24), ...P(9, 16)); ctx.bezierCurveTo(...P(11, 11), ...P(14, 12), ...P(17, 8)); ctx.strokeStyle = c; ctx.lineWidth = l * s; ctx.stroke(); }
+      poly([P(15, 6), P(24, -1), P(27, 2.4), P(18.6, 9.6)], "#F5C342", "#8A6000", 1 * s); ell(...P(27.6, -1 + pulse()), 1.5 * s, 1.5 * s, "#F3E6A8", "#C9B25A", 0.5 * s); paw(16, 9.5);
+    }
+    if (path === 3) {   // Blimp Glue: a big blue bottle with a sparkly label
+      glueBottle(cx + 17.5 * s, cy + 18 * s, 13 * s, 21 * s, "#378ADD", "#144A80", "#F5C342");
+      rbox(...P(12.8, 5), 9.6 * s, 8 * s, 1.4 * s, "#FFFFFF", "#144A80", 0.7 * s); star(...P(17.6, 9), 3.2 * s, "#F5C342", 5, 0.45);
+      for (const [x, y, o] of [[13, 3, 0], [23, 6, 2], [21.6, 14.6, 4]]) star(...P(x, y), (1 + 1.1 * (0.5 + 0.5 * Math.sin(now / 200 + o))) * s, "#FFFFFF", 4, 0.3);
+      if (tier >= 4) for (const [x, y, c] of [[-22, -18.5, "#FFFFFF"], [-10, -25.5, "#378ADD"], [0, -26.7, "#F28BA0"], [11, -25, "#FFFFFF"], [22, -20, "#B8D94A"]]) { const w = Math.sin(now / 400 + x) * 0.6; line(...P(x, y), ...P(x + w, y + 3), "#C9A66A", 0.8 * s); glueBottle(cx + (x + w) * s, cy + (y + 11) * s, 4.4 * s, 6 * s, c, "#5F5E5A"); }
+    }
+  }
   if (k === TACK) {
     if (path === 1 && tier >= 4) for (let i = 1; i < 12; i++) { const a = Math.PI * i / 12; flame(cx + Math.cos(a) * 20 * s, cy + (6 + Math.sin(a) * 13) * s, 7 * s); }   // near half of the ring
     if (path === 2 && tier >= 4) for (let i = 0; i < 4; i++) { const f = (now / 1100 + i * 0.27) % 1, x = [-21, 19, -10, 25][i], y = -32 + f * 44; ctx.globalAlpha = 1 - f * f; poly([P(x, y + 5), P(x - 1.3, y), P(x + 1.3, y)], "#F1EFE8", "#3E3D3A", 0.6 * s); ctx.globalAlpha = 1; }   // spikes raining down
   }
 }
 function drawCookie(cx, cy, s, tiers) {
-  const P = (x, y) => [cx + x * s, cy + y * s], pts = [];
+  const P = (x, y) => [cx + x * s, cy + y * s], pts = [], look = lookOf(tiers), is = (p, t) => look && look[0] === p && look[1] === t;
+  const burnt = is(1, 4), girl = is(2, 4);
   ell(...P(1, 16), 13 * s, 3 * s, "rgba(0,0,0,0.15)");
+  if (girl) for (const d of [-1, 1]) ell(...P(5 * d, 16.5), 3.6 * s, 2.2 * s, "#3E9B5B", "#1F5C33", 0.9 * s);   // little green shoes
+  if (burnt) for (const [x, o] of [[-7, 0], [1, 0.4], [8, 0.7]]) { const f = (now / 1800 + o) % 1; ctx.globalAlpha = 0.7 * (1 - f); ell(...P(x + Math.sin(f * 6 + x) * 1.6, -14 - f * 13), (1.6 + f * 2.4) * s, (1.6 + f * 2.4) * s, "#6B6F76"); ctx.globalAlpha = 1; }   // smoke
   for (let i = 0; i < 24; i++) { const a = Math.PI * 2 * i / 24, rr = 15 + (i % 3 === 0 ? 0.9 : 0); pts.push(P(Math.cos(a) * rr, Math.sin(a) * rr)); }
-  poly(pts, FUR[SNIPER], DARK[SNIPER], 1.4 * s);
-  ell(...P(-3, -3), 9 * s, 7 * s, INNER[SNIPER]);
-  for (const [x, y] of [[-9, 4], [8, 6], [1, 10], [10, -4], [-10, -5], [-3, 7]]) ell(...P(x, y), 2.1 * s, 1.7 * s, "#4A2A12");
-  for (const sd of [-1, 1]) ell(...P(4.5 * sd, -1), 1.7 * s, 1.7 * s, INK);
+  poly(pts, burnt ? "#4A3020" : FUR[SNIPER], burnt ? "#1E120A" : DARK[SNIPER], 1.4 * s);
+  ell(...P(-3, -3), 9 * s, 7 * s, burnt ? "#5E3F2B" : INNER[SNIPER]);
+  if (burnt) for (const c of [[[-14, 2], [-9, 0], [-8, 4], [-4, 5]], [[13, -7], [9, -8], [7, -5]], [[5, 14], [4, 9], [8, 7]]]) { ctx.beginPath(); c.forEach((p, i) => i ? ctx.lineTo(...P(...p)) : ctx.moveTo(...P(...p))); ctx.strokeStyle = "#E8702E"; ctx.lineWidth = 0.9 * s; ctx.stroke(); }   // glowing cracks
+  for (const [x, y] of [[-9, 4], [8, 6], [1, 10], [10, -4], [-10, -5], [-3, 7]]) ell(...P(x, y), 2.1 * s, 1.7 * s, burnt ? "#1A0F08" : "#4A2A12");
+  for (const sd of [-1, 1]) ell(...P(4.5 * sd, -1), 1.7 * s, 1.7 * s, burnt ? "#FFB347" : INK);
+  if (burnt) for (const sd of [-1, 1]) line(...P(7.5 * sd, -5), ...P(2.6 * sd, -3.2), "#1A0F08", 1.4 * s);   // a stern look
+  if (is(1, 3)) {   // One Tough Cookie: a chocolate-chip crown
+    poly([P(-9, -11), P(-10.5, -20), P(-5, -16), P(0, -22.5), P(5, -16), P(10.5, -20), P(9, -11)], "#6B3E1D", "#2E1709", 1.1 * s);
+    for (const [x, y] of [[-10.5, -20.6], [0, -23], [10.5, -20.6], [-5, -13.2], [0, -13.8], [5, -13.2]]) ell(...P(x, y), 1.9 * s, 1.7 * s, "#3A1D0C", "#1E0E05", 0.5 * s);
+    line(...P(-8.6, -11), ...P(8.6, -11), "#C98B4E", 1.4 * s);
+  }
+  if (is(2, 3)) {   // Ricochet: a rubber band, stretched right round
+    const w = Math.sin(now / 90) * 0.5;
+    for (const [c, l] of [["#8E1F4A", 3.8], ["#F0609A", 2.4]]) { ctx.beginPath(); ctx.moveTo(...P(-15.6, 1.6)); ctx.quadraticCurveTo(...P(0, 9.5 + w), ...P(15.6, 1.6)); ctx.strokeStyle = c; ctx.lineWidth = l * s; ctx.lineCap = "round"; ctx.stroke(); }
+    ell(...P(16.6, 1.2), 2.2 * s, 2.6 * s, null, "#F0609A", 1.5 * s);
+  }
+  if (girl) {   // Sweetheart Spree: lashes, rosy cheeks and a red bow
+    for (const sd of [-1, 1]) { for (const [a, b] of [[2.4, -2.6], [3.1, -1.4]]) line(...P(4.5 * sd + sd * 1.2, -1.6), ...P(4.5 * sd + sd * a, -1 + b), INK, 0.8 * s); ell(...P(8.2 * sd, 2.6), 2.4 * s, 1.5 * s, "#F28BA0"); }
+    ctx.beginPath(); ctx.arc(cx, cy + 2.4 * s, 2 * s, 0.3, Math.PI - 0.3); ctx.strokeStyle = INK; ctx.lineWidth = 0.9 * s; ctx.stroke();
+    for (const d of [-1, 1]) poly([P(5, -14), P(5 + 9 * d, -20), P(5 + 9 * d, -9.5)], "#E24B4A", "#8E1F1F", 1 * s);
+    ell(...P(5, -14.4), 2.6 * s, 2.6 * s, "#F26B6A", "#8E1F1F", 1 * s);
+    poly(heartPts(...P(-15, -13), (3 + pulse()) * s), "#F0609A");
+  }
+  if (look && look[0] === 3) {   // Cookie Jar Spree: a jar at its feet
+    rbox(...P(10, 4), 14 * s, 14 * s, 3 * s, "rgba(214,236,247,0.85)", "#6F94A8", 1 * s);
+    for (const [x, y] of [[13.6, 14.6], [19.8, 14.8], [16.6, 10.6], [21, 9.6], [12.8, 9.4]]) { ell(...P(x, y), 2.8 * s, 2.6 * s, "#D9A05B", "#7A4A1E", 0.7 * s); ell(...P(x - 0.8, y - 0.6), 0.6 * s, 0.5 * s, "#4A2A12"); ell(...P(x + 0.9, y + 0.6), 0.6 * s, 0.5 * s, "#4A2A12"); }
+    rbox(...P(9, 1.6), 16 * s, 3 * s, 1.2 * s, "#E24B4A", "#8E1F1F", 0.9 * s);
+    if (look[1] >= 4) {   // Cookie Monster Mode: a rifle with a big sprinkle drum
+      line(...P(-24, 3.5), ...P(-10, 6.5), "#3A3F45", 2.6 * s); line(...P(-14, 5.6), ...P(9, 10.4), "#2A2E33", 5 * s); line(...P(-13, 5), ...P(8, 9.4), "#5A6169", 1.6 * s);
+      poly([P(6, 7.6), P(14, 9), P(13, 15.4), P(5, 12.6)], "#8A5A33", "#3A2312", 0.9 * s);
+      ell(...P(-3, 12.6), 6.6 * s, 6.6 * s, "#FBF6EC", "#2A2E33", 1.4 * s);
+      ["#E24B4A", "#378ADD", "#F5C342", "#1D9E75", "#8E4FC9", "#F0609A", "#EF9F27", "#378ADD"].forEach((c, i) => { const a = now / 600 + i * Math.PI / 4, r = i % 2 ? 4.2 : 2.6; line(...P(-3 + Math.cos(a) * r, 12.6 + Math.sin(a) * r), ...P(-3 + Math.cos(a) * r + Math.cos(i * 2) * 1.3, 12.6 + Math.sin(a) * r + Math.sin(i * 2) * 1.3), c, 1.1 * s); });
+    }
+  }
 }
 // The Cat Cafe: a cat tree with a flag, and a sleepy cat curled up on top.
 // Upgrades only add things around the tree; the cat never leaves.
@@ -515,6 +627,8 @@ function drawFx(dt) {
       else if (is(MAGE, 2)) { ell(px, py, U * 0.24, U * 0.2, "#9A9488", "#4A463E", 1.2); }
       else if (is(MAGE, 3, 4)) zap(px, py, U * 0.34);
       else if (is(MAGE, 3)) flame(px, py, U * 0.45, ang + Math.PI);
+      else if (is(CANNON, 1)) bomb(px, py, U * 0.26);
+      else if (is(CANNON, 2)) { ctx.save(); ctx.translate(px, py); ctx.rotate(ang); drawFish(0, 0, U * 0.12, FISH, false, false, false, 1); ctx.restore(); }
       else if (is(TACK, 1)) flame(px, py, U * 0.35, ang + Math.PI);
       else if (k === SNIPER) { ctx.globalAlpha = a; line(X, Y, mx(e.x1), my(e.y1), "#F5C342", 2); ctx.globalAlpha = 1; }
       else if (k === CANNON) ell(px, py, U * 0.16, U * 0.16, INK);
@@ -866,39 +980,42 @@ function parseSetup(save) {
 // ---- the home screen ----
 const MENU_CATS = [[DART, TACK, SNIPER, GLUE, NINJA], [MAGE, CANNON, CAFE, ICE, SUPER]];
 function drawMenu() {
-  // Fills the whole screen, edge to edge: 19 rows lying down, 30 held upright, with the cats and buttons spread to the sides.
-  const tall = H > W, cols = tall ? 17 : COLS, rows = tall ? 30 : ROWS, u = Math.min(W / cols, H / rows);
-  const mid = W / 2, y = r => r * H / rows, half = W / 2 / u - (tall ? 1.2 : 2);   // half the width used, in units
+  // One layout for phones and computers, 19 rows tall: a bigger screen just stretches it.
+  const u = Math.min(W / COLS, H / ROWS), h = Math.min(H, u * ROWS * 1.35), mid = W / 2, y = r => (H - h) / 2 + r * h / ROWS, half = W / 2 / u - 2;
   ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
-  txt("Erin's First Tower Defence", mid, y(tall ? 3 : 1.5), u * (tall ? 1.35 : 1.9), INK, "center", true, W - u * 2);
-  const gap = half * 2 / 5, size = tall ? 2.9 : 3.2;
-  MENU_CATS.forEach((row, j) => row.forEach((k, i) => drawCat(mid + (i - 2) * gap * u, y((tall ? 7.5 : 4.9) + j * (tall ? 4.2 : 3.9)), u * size / 44, k)));
+  const title = "Erin's First Tower Defence";
+  txt(title, mid, y(1.6), u * 1.9, INK, "center", true, W - u * 12);
+  const tw = ctx.measureText(title).width / 2;
+  drawBloon(mid - tw - u * 2.2, y(1.35), u * 0.85, 0, 0, 1, false, false, 1);
+  drawFish(mid + tw + u * 2.7, y(1.6), u * 0.62, FISH + 1, false, false, false, 1);
+  MENU_CATS.forEach((row, j) => row.forEach((k, i) => drawCat(mid + (i - 2) * half * 0.4 * u, y(5 + j * 3.9), u * 3.2 / 44, k)));
   const save = fetchStore(SAVE_KEY), btns = [];
-  if (save) btns.push(["Continue", `Round ${Number(save.split("|")[1]) + 1}`, "continue", GREEN]);
-  btns.push(["New Game", "", "new", save ? "#5F8F3E" : GREEN], ["Best Runs", "", "best", "#5F5E5A"], ["Settings", "", "settings", "#5F5E5A"]);
-  // upright: one under another. Lying down: two to a line, with a lone New Game across the whole width.
-  const bh = tall ? 2.6 : 2.5, spots = tall ? btns.map((_, i) => [-half, 15.2 + i * 3.2, half * 2]) : save ? [[-half, 11, half - 0.5], [0.5, 11, half - 0.5], [-half, 14, half - 0.5], [0.5, 14, half - 0.5]] : [[-half, 11, half * 2], [-half, 14, half - 0.5], [0.5, 14, half - 0.5]];
-  btns.forEach(([label, sub, action, col], i) => {
-    const [bx, by, bw] = spots[i], b = [mid + bx * u, y(by), bw * u, bh * u];
+  if (save) btns.push(["Continue", `Round ${Number(save.split("|")[1]) + 1}`, "continue", GREEN, playIcon]);
+  btns.push(["New Game", "", "new", save ? "#5F8F3E" : GREEN, pawIcon], ["Best Runs", "", "best", "#5F5E5A", trophyIcon], ["Settings", "", "settings", "#5F5E5A", cog]);
+  const L = half - 0.5, spots = save ? [[-half, 11, L], [0.5, 11, L], [-half, 14, L], [0.5, 14, L]] : [[-half, 11, half * 2], [-half, 14, L], [0.5, 14, L]];
+  btns.forEach(([label, sub, action, col, icon], i) => {
+    const [bx, by, bw] = spots[i], b = [mid + bx * u, y(by), bw * u, u * 2.5], cy = b[1] + b[3] / 2;
     rbox(...b, 10, col, null);
-    txt(label, b[0] + b[2] / 2, b[1] + b[3] / 2 - (sub ? u * 0.35 : 0), u * 0.95, "#fff", "center", true);
-    if (sub) txt(sub, b[0] + b[2] / 2, b[1] + b[3] / 2 + u * 0.6, u * 0.6, "#fff", "center");
+    ctx.font = `700 ${u * 0.95}px ${FONT}`;
+    const w = ctx.measureText(label).width, x0 = b[0] + b[2] / 2 - (w + u * 2) / 2;   // icon and label, centred together
+    icon(x0 + u * 0.7, cy, u * 0.72);
+    txt(label, x0 + u * 2, cy - (sub ? u * 0.35 : 0), u * 0.95, "#fff", "left", true);
+    if (sub) txt(sub, x0 + u * 2, cy + u * 0.6, u * 0.6, "#fff", "left");
     hit(b, action);
   });
-  txt(`Version ${VERSION}`, mid, y(rows - 0.8), u * 0.5, MUTED, "center", false, 0, true);
+  txt(`Version ${VERSION}`, mid, y(18.2), u * 0.5, MUTED, "center", false, 0, true);
+}
+function playIcon(x, y, r) { poly([[x - r * 0.65, y - r * 0.85], [x + r * 0.9, y], [x - r * 0.65, y + r * 0.85]], "#fff"); }
+function pawIcon(x, y, r) { ell(x, y + r * 0.35, r * 0.58, r * 0.48, "#fff"); for (const [a, b] of [[-0.78, -0.1], [-0.3, -0.62], [0.3, -0.62], [0.78, -0.1]]) ell(x + a * r, y + b * r, r * 0.22, r * 0.29, "#fff"); }
+function trophyIcon(x, y, r) {
+  ctx.strokeStyle = "#F5C342"; ctx.lineWidth = r * 0.2; for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc(x + d * r * 0.55, y - r * 0.42, r * 0.34, 0, Math.PI * 2); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(x - r * 0.6, y - r * 0.9); ctx.lineTo(x + r * 0.6, y - r * 0.9); ctx.quadraticCurveTo(x + r * 0.55, y + r * 0.15, x, y + r * 0.25); ctx.quadraticCurveTo(x - r * 0.55, y + r * 0.15, x - r * 0.6, y - r * 0.9); ctx.fillStyle = "#F5C342"; ctx.fill();
+  ctx.fillRect(x - r * 0.12, y + r * 0.15, r * 0.24, r * 0.45); ctx.fillRect(x - r * 0.5, y + r * 0.58, r, r * 0.28);
+  star(x, y - r * 0.4, r * 0.3, "#FFF6D6");
 }
 
 // ---- the layout grid: every cell, numbered ----
 function drawGrid() {
-  if (screen === "menu" && !card && H > W) {   // the upright menu has its own 17 x 30 grid
-    ctx.strokeStyle = "rgba(255,0,128,0.35)"; ctx.lineWidth = 1; ctx.beginPath();
-    for (let c = 0; c <= 17; c++) { ctx.moveTo(c * W / 17, 0); ctx.lineTo(c * W / 17, H); }
-    for (let r = 0; r <= 30; r++) { ctx.moveTo(0, r * H / 30); ctx.lineTo(W, r * H / 30); }
-    ctx.stroke();
-    for (let c = 0; c < 17; c++) txt(String(c + 1), (c + 0.5) * W / 17, 6, 8, "#C2185B", "center", true);
-    for (let r = 1; r < 30; r++) txt(String(r + 1), 3, r * H / 30 + 6, 8, "#C2185B", "left", true);
-    return;
-  }
   ctx.strokeStyle = "rgba(255,0,128,0.35)"; ctx.lineWidth = 1; ctx.beginPath();
   for (let c = 0; c <= COLS; c++) { ctx.moveTo(gx(c), gy(0)); ctx.lineTo(gx(c), gy(ROWS)); }
   for (let r = 0; r <= ROWS; r++) { ctx.moveTo(gx(0), gy(r)); ctx.lineTo(gx(COLS), gy(r)); }
@@ -920,7 +1037,7 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 function draw(dt) {
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (turned) ctx.setTransform(0, DPR, -DPR, 0, H * DPR, 0); else ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = "#5E8442"; ctx.fillRect(0, 0, W, H);
   hits = [];
   drawMap();
@@ -1049,10 +1166,11 @@ function onTap(px, py) {
   if (cx >= 0 && cx < MAP_C && cy >= 0 && cy < MAP_R) tapMap(cx, cy);
   else { placing = -1; preview = null; selected = 0; pending = 0; }
 }
-cv.addEventListener("pointerup", e => { e.preventDefault(); onTap(e.clientX, e.clientY); });
+const pointAt = e => turned ? [e.clientY, H - e.clientX] : [e.clientX, e.clientY];   // screen to picture
+cv.addEventListener("pointerup", e => { e.preventDefault(); onTap(...pointAt(e)); });
 cv.addEventListener("pointermove", e => {
   if (placing < 0 || preview) { hover = null; return; }
-  const n = tileOf(placing), cx = Math.floor((e.clientX - OX) / U), cy = Math.floor((e.clientY - OY) / U) - MAP_ROW;
+  const n = tileOf(placing), [ex, ey] = pointAt(e), cx = Math.floor((ex - OX) / U), cy = Math.floor((ey - OY) / U) - MAP_ROW;
   hover = cx >= 0 && cx < MAP_C && cy >= 0 && cy < MAP_R ? [Math.max(0, Math.min(MAP_C - n, cx - Math.floor((n - 1) / 2))), Math.max(0, Math.min(MAP_R - n, cy - Math.floor((n - 1) / 2)))] : null;
 });
 addEventListener("resize", resize);
