@@ -980,12 +980,30 @@ function iceHorn(x, y, h, f, lean = 0) {   // a horn of ice bursting out of the 
   if (f < 0.4) for (let i = 0; i < 5; i++) { const b = -0.4 - i * 0.6, d = h * (0.3 + f * 1.5); ell(x + Math.cos(b) * d, y + Math.sin(b) * d * 0.7 + h * f, h * 0.05, h * 0.05, "#D3EBFA", "#5C9CCB", 0.7); } ctx.restore();
 }
 const ICE_LEAD = 0.14, iceLead = L => L && L[0] && !(L[0] === 1 && L[1] >= 4) ? ICE_LEAD : 0;   // seconds her range shows before the attack; No Upgrades and Mahapadma are circles already
+function iceCircle(X, Y, d, [p, tier], t) {   // Ice Cat's range just before an attack; d is its size so far
+  const TAU = Math.PI * 2, A = ctx.globalAlpha, at = (b, m) => [X + Math.cos(b) * d * m, Y + Math.sin(b) * d * m];
+  if (p === 1) {   // Grauhorn: the ground freezes over and cracks, with a jagged edge
+    const edge = []; for (let i = 0; i < 44; i++) edge.push(at(i * TAU / 44, i % 2 ? 0.9 + (i * 7 % 5) * 0.012 : 1)); ctx.lineJoin = "round"; poly(edge, "rgba(200,232,250,0.45)", "#2F6FA8", U * 0.07);
+    for (let i = 0; i < 9; i++) { const b = i * TAU / 9 + 0.3; let q = at(b, 0.46); for (let j = 1; j <= 3; j++) { const n = at(b + ((i + j) % 2 ? 0.13 : -0.1), 0.46 + j * 0.15); line(...q, ...n, "#FFFFFF", U * (0.085 - j * 0.015)); if (j === 2) line(...n, ...at(b + (i % 2 ? 0.34 : -0.32), 0.86), "#FFFFFF", U * 0.035); q = n; } }
+  } else if (p === 2 && tier < 4) {   // Cold Aura: a soft wreath of mist, swirling, with no hard line
+    ell(X, Y, d, d, "rgba(228,242,252,0.28)"); ctx.lineCap = "round";
+    for (let i = 0; i < 26; i++) { const b = i * TAU / 26 + t * 2.4; ctx.globalAlpha = A * 0.6; ell(...at(b, 0.95 + (i % 2 ? 0.035 : -0.035)), U * (0.2 + (i % 3) * 0.04), U * (0.16 + (i % 3) * 0.03), i % 3 ? "#F4FAFE" : "#CFE6F7"); }
+    ctx.globalAlpha = A * 0.9; for (let i = 0; i < 5; i++) { const b = i * TAU / 5 + t * 5; ctx.beginPath(); for (let j = 0; j <= 8; j++) { const q = at(b + j * 0.09, 0.98 - j * 0.028); j ? ctx.lineTo(...q) : ctx.moveTo(...q); } ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = U * 0.06; ctx.stroke(); }
+  } else if (p === 2) {   // Love At First Sight: a ring of hearts and snowflakes
+    ell(X, Y, d, d, "rgba(255,205,224,0.3)", "rgba(255,255,255,0.9)", U * 0.05); const n = 20; for (let i = 0; i < n; i++) { const b = i * TAU / n + t * 0.9, q = at(b, 1); if (i % 2) snowflake(...q, U * 0.13, "#FFFFFF", 1.7); else poly(heartPts(...q, U * 0.17), "#F0609A", "#8E1F4A", 0.9); }
+  } else if (tier < 4) {   // Weissschnabel: three slashes race round the edge, thin at the tail and sharp at the tip
+    ell(X, Y, d, d, "rgba(190,226,250,0.16)"); for (let i = 0; i < 3; i++) { const b = i * TAU / 3 + t * 9, out = [], back = []; for (let j = 0; j <= 14; j++) { const w = j < 12 ? j / 12 : (14 - j) / 2, c = b + j * 0.115; out.push(at(c, 1)); back.unshift(at(c, 1 - 0.11 * w)); } poly([...out, ...back], "#EAF6FD", "#2F6FA8", U * 0.04); }
+  } else {   // Hagelsprung: the iceberg's shadow spreads over the ground, with hailstones bouncing round its edge
+    ell(X, Y, d, d, "rgba(18,35,63,0.2)"); ell(X, Y, d * 0.72, d * 0.72, "rgba(18,35,63,0.08)"); for (let i = 0; i < 24; i++) { const b = i * TAU / 24, q = at(b, 1), h = Math.abs(Math.sin(t * 16 + i * 1.9)) * U * 0.22, z = U * (0.1 + (i % 3) * 0.028); ell(q[0], q[1], z, z * 0.5, "rgba(18,35,63,0.4)"); ell(q[0], q[1] - h, z, z, "#EAF6FD", "#2F6FA8", 1.1); }
+  }
+  ctx.globalAlpha = A;
+}
 function icing(X, Y, R, f, L, at, t, life) {   // Ice Cat's bursts: R is her range, `at` the bloons caught in it
   if (iceLead(L)) f = Math.max(0.001, (t - ICE_LEAD) / (life - ICE_LEAD));
   const [p, tier] = L, TAU = Math.PI * 2, a = 1 - f, out = 1 - (1 - f) ** 2, some = at.length ? at : [0, 1, 2, 3].map(i => [X + Math.cos(i * 1.57 + 0.8) * R * 0.7, Y + Math.sin(i * 1.57 + 0.8) * R * 0.7]);
-  if (iceLead(L)) {   // first a ring sweeps out to her range and fades, then the attack
+  if (iceLead(L)) {   // first a circle, different for each upgrade, sweeps out to her range and fades, then the attack
     const g = 1 - (1 - Math.min(1, t / 0.11)) ** 2, d = R * (0.35 + 0.65 * g); ctx.globalAlpha = Math.max(0, Math.min(1, (0.42 - t) / 0.2));
-    if (t < 0.42) { ell(X, Y, d, d, "rgba(190,226,250,0.35)", "#5C9CCB", U * 0.12); ell(X, Y, d, d, null, "#FFFFFF", U * 0.05); } ctx.globalAlpha = 1;
+    if (t < 0.42) iceCircle(X, Y, d, L, t); ctx.globalAlpha = 1;
     if (t < ICE_LEAD) return;
   }
   if (!p) {   // an icy ring
