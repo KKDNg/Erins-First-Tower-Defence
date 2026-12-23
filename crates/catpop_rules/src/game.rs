@@ -1102,7 +1102,7 @@ mod live_tests {
     fn steps_a_round_and_saves() {
         let mut g = Game::default();
         g.record = true;
-        let id = g.place(Kind::Dart, GridPos::new(4, 4)).or_else(|| {
+        let id = g.place(Kind::Dart, GridPos::new(2, 2)).or_else(|| {
             (0..g.map.height).flat_map(|y| (0..g.map.width).map(move |x| GridPos::new(x, y))).find_map(|p| g.clone().place(Kind::Dart, p).map(|_| p)).and_then(|p| g.place(Kind::Dart, p))
         });
         assert!(id.is_some());
