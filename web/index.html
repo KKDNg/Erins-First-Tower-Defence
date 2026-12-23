@@ -33,13 +33,13 @@ canvas{display:block}
 //   rows 1-2              the bar: Round, Upcoming and money; under them the number, the bloons and lives
 //   rows 3-19, cols 1-29  the map (29 x 17)
 //   row 20, cols 1-29     the comment strip
-//   rows 3-20, cols 30-33  the panel: Play + Settings, ten cats (each button 2 wide, 3 tall)
+//   rows 3-20, cols 30-33  the panel: ten cats, then Play + Settings (each button 2 wide, 3 tall)
 "use strict";
 const VERSION = "dev";
 const BTN = 2, BTN_H = 3, PER_ROW = 2;   // the panel's buttons (Play, Settings, the cats) are BTN x BTN_H cells, this many side by side
 const MAP_C = 29, MAP_R = 17, MAP_ROW = 2, ROWS = MAP_ROW + MAP_R + 1, PANEL = MAP_C, PANEL_W = BTN * PER_ROW, COLS = PANEL + PANEL_W;
-const MONEY_ROW = 0, SHOP_ROW = ROWS - Math.ceil(10 / PER_ROW) * BTN_H, PLAY_H = Math.min(BTN_H, SHOP_ROW - MONEY_ROW - 2), PLAY_ROW = SHOP_ROW - PLAY_H;   // Play and Settings are as tall as the cats' buttons if there's room (17 map rows or more)
-// The first rows of money (lives under it), of Play and Settings, and of the cats (0-based)
+// The first rows (0-based) of money (lives under it), of the cats, and of Play and Settings under them, which are as tall as the cats' buttons if there's room (17 map rows or more)
+const MONEY_ROW = 0, SHOP_ROW = MONEY_ROW + 2, PLAY_ROW = SHOP_ROW + Math.ceil(10 / PER_ROW) * BTN_H, PLAY_H = Math.min(BTN_H, ROWS - PLAY_ROW);
 const FONT = `"Atkinson Hyperlegible Next", system-ui, sans-serif`;
 const MONO = `"Atkinson Hyperlegible Mono", ui-monospace, monospace`;
 const INK = "#2C2C2A", PAPER = "#FBF6EC", PAPER2 = "#F1E9D8", EDGE = "#C9BC9E", ORANGE = "#EF9F27", GREEN = "#1D9E75", RED = "#E24B4A", MUTED = "#8A8478";
