@@ -10,6 +10,7 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 - CI (`web-build.yml`) builds the .wasm for `main` only. On a branch, build it here: `apt-get install -y rustc-1.97 libstd-rust-1.97-dev-wasm32 lld`, then `RUSTC=/usr/bin/rustc-1.97 CARGO_TARGET_DIR=/tmp/wasmt cargo build -q --release -p catpop_web --target wasm32-unknown-unknown` and copy `catpop_web.wasm` to `web/eftd.wasm`.
 - Owner's private test page (artifact "EFTD test build", slug b7ee6a06-754e-45b5-a319-a3f62b175a56): `python3 tools/test_page.py /home/claude/eftd-test "23 Dec"`, then publish_files to that slug. It is not the live site.
 - Cards show points as circles: 2 points each, 10 circles (Range 3, Camo 1), filled to the nearest quarter.
+- Upgrade look pictures: `python3 tools/looks.py /tmp/looks Dart Mage Tack` (looks are drawn by lookBehind/lookFront in web/index.html).
 - Card pictures (every cat, every upgrade): `python3 tools/cards.py --out /tmp/eftd-cards`.
 
 ## Commands (quiet versions)
