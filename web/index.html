@@ -357,20 +357,20 @@ function lookFront(cx, cy, s, k, tiers) {
     if (path === 3 && tier >= 4) [[-15, -2], [15.5, -3], [-9, 13], [10, 14], [-7.5, -8], [18, 8], [-18, 8]].forEach(([x, y], i) => { if ((Math.floor(now / 110) + i * 3) % 5) zap(...P(x, y), 4.4 * s); });
   }
   if (k === CANNON) {
-    if (path === 1) {   // Incineration Cannon, then Spiral Incineration
+    if (path === 1) {   // Huge Bombs, then Shockwave Bombs
       const x = cx + 19.5 * s, y = cy + 10.5 * s;
       if (tier >= 4) for (const o of [0, 0.5]) { const f = (now / 1300 + o) % 1; ctx.globalAlpha = 1 - f; ell(x, y, (9 + f * 6) * s, (9 + f * 6) * s, null, "#FF9A3D", 2.2 * s); ctx.globalAlpha = 1; }
       bomb(x, y, 9 * s);
       if (tier >= 4) for (const t of [-0.45, 0.45]) { ctx.beginPath(); ctx.ellipse(x, y, 11.5 * s, 4 * s, t, 0, Math.PI * 2); ctx.strokeStyle = "#FFD36B"; ctx.lineWidth = 1.6 * s; ctx.stroke(); }
     }
-    if (path === 2) {   // S-Class Hero: a blimp dartboard on the cannon; Demon Cyborg: a red nose cone
+    if (path === 2) {   // Blimp Mauler: a blimp dartboard on the cannon; Blimp Buster: a red nose cone
       gun(P, s);
       if (tier >= 4) { ctx.save(); ctx.translate(...P(24, 2.8)); ctx.rotate(-0.63); ctx.beginPath(); ctx.moveTo(0, -5.8 * s); ctx.quadraticCurveTo(8 * s, -4.6 * s, 11.5 * s, 0); ctx.quadraticCurveTo(8 * s, 4.6 * s, 0, 5.8 * s); ctx.closePath(); ctx.fillStyle = "#E24B4A"; ctx.fill(); ctx.strokeStyle = "#8E1F1F"; ctx.lineWidth = 1.1 * s; ctx.stroke(); ell(4 * s, -2.4 * s, 2 * s, 0.9 * s, "rgba(255,255,255,0.6)"); ctx.restore(); }
       line(...P(17, 8), ...P(20, 12), "#C9A66A", 0.8 * s); line(...P(23, 6), ...P(22, 12), "#C9A66A", 0.8 * s);
       poly([P(14.2, 16), P(11.6, 12.6), P(11.6, 19.4)], "#FBF6EC", "#5A2039", 0.8 * s); ell(...P(21, 16), 7.4 * s, 4.9 * s, "#FBF6EC", "#5A2039", 1 * s); ell(...P(21, 16), 5 * s, 3.3 * s, "#E24B4A"); ell(...P(21, 16), 2.9 * s, 1.9 * s, "#FBF6EC"); ell(...P(21, 16), 1.2 * s, 0.9 * s, "#E24B4A");
       dartAt(cx + 26 * s, cy + 9.5 * s, 2.25, 6 * s, s * 0.6);
     }
-    if (path === 3) {   // Twenty Words Or Less: little ones round a big one; Self-Destruct Button: a cannon full of them
+    if (path === 3) {   // Cluster Bombs: little ones round a big one; Cluster Of Clusters: a cannon full of them
       if (tier === 3) { for (const [x, y] of [[8.5, 5], [26.5, 5.5]]) bomb(cx + x * s, cy + y * s, 3 * s, false); bomb(cx + 17.5 * s, cy + 9 * s, 7.4 * s); for (const [x, y] of [[9.5, 16.5], [17, 18], [24.6, 16.2]]) bomb(cx + x * s, cy + y * s, 3.3 * s, false); }
       else { gun(P, s); for (const [x, y, r] of [[27, -2.5, 3], [22, -4.5, 3.2], [16.5, 0, 3], [28.5, 3.5, 2.8], [11, 6, 2.8], [20.5, 11.5, 3.2], [26.5, 10.5, 3], [22.5, 17.5, 3.4], [28.5, 17, 2.8], [8.5, 18, 3.2], [-13, 17.5, 3]]) bomb(cx + x * s, cy + y * s, r * s, (x * 7 | 0) % 2 === 0); }
     }
