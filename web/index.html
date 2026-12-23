@@ -1653,7 +1653,7 @@ function drawPlacing() {
   rangeCircle(mx(x + n / 2), my(y + n / 2), reach, ok);
   if (preview) {
     const a = 0.35 + 0.45 * pulse();
-    rbox(mx(x), my(y), n * U, n * U, 4, `rgba(252,130,180,${a})`, ROSE, 2.5);
+    rbox(mx(x), my(y), n * U, n * U, 4, `rgba(252,160,200,${0.65 + a * 0.35})`, ROSE, 2.5);
   } else rbox(mx(x), my(y), n * U, n * U, 4, ok ? "rgba(255,255,255,0.3)" : "rgba(226,75,74,0.35)", ok ? "#fff" : RED, 1.5);
   ctx.globalAlpha = ok ? 0.9 : 0.5;
   drawCat(mx(x + n / 2), my(y + n / 2) - U * 0.15, U * n / 44, placing);
