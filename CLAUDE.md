@@ -2,6 +2,10 @@
 
 A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules in Rust, front ends on the web and in Godot.
 
+## Start here
+- **All current work is on branch `sheet-update-21dec`, not `main`** (the owner's choice: the live site still has the old game until he says so). Push the branch only: `git -c push.negotiate=true push -q origin sheet-update-21dec`.
+- Read the project doc `claude/handover.md` first (where things stand, his latest answers, Still To Do), then `claude/roadmap.md` for history.
+
 ## Where things are
 - `crates/catpop_rules`: the redesign's rules (10 cats, 100 rounds) and the balance bot (`bin/balance.rs`, `bin/lab.rs`).
 - `crates/catpop_web` → `web/` (index.html + eftd.wasm): the web game, live at https://kkdng.github.io/Erins-First-Tower-Defence/ (one address; new versions replace it, no /v2/).
@@ -13,6 +17,9 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 - Upgrade look pictures: `python3 tools/looks.py /tmp/looks Dart Mage Tack` (looks are drawn by lookBehind/lookFront in web/index.html).
 - Moving pictures of every attack and look: `python3 tools/attacks.py /tmp/attacks Dart Mage` (GIFs, half speed).
 - How smooth a packed late round is: `python3 tools/busy.py` (frames a second, normal and slowed down). Things that repeat are drawn once with `stamp` in web/index.html.
+- A cat attacking in real rounds: `python3 tools/ingame.py Mage` (8 pictures in one, in /tmp/send).
+- Checks after any drawing change: `python3 tools/tap_test.py` (phone, upright, desktop, pane), `python3 tools/check_pictures.py` (nothing cut off), `python3 tools/overlap.py` (animations fit between attacks).
+- Attack code in web/index.html: `drawAttacker` (the cat's movement), `lookBehind`/`lookFront` (looks, which read `pose` while attacking), `mageShot`, `ninja`, `superShot`, `icing`, `gluing`, `blast` and `drawFx` (shots), `shotLife` (seconds), `shotPace`/`movePace` (speeds them up to fit the cat's real attack speed and the game speed).
 - Card pictures (every cat, every upgrade): `python3 tools/cards.py --out /tmp/eftd-cards`.
 
 ## Commands (quiet versions)
@@ -27,6 +34,12 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 - End every message with a "Still To Do" list.
 - Lives stay at 2323. One mode. No music, pause button, keyboard shortcuts, retry-the-round or checkpoints.
 - Secret messages: comments 1-50 start with their Leading Word; 51-99 end with their Trailing Word; round 100 is "Say yes. :)". Never invent letters or words: ask.
+- Themes from shows and films (Naruto, Avatar, Superman, Akame Ga Kill) live in names and descriptions only: draw original cats, never the characters or their signature designs.
+- Sniper Cookie has no projectiles (it hits at once) and every cookie always holds a sniper rifle.
+- Placing a cat shows no card. The line under the map says what to do, never what the cat does.
+- Attack effects stay small, never hide the bloons for long, and keep the cat's face clear. Ice Cat and Tack Cat show their range first, with a different circle for each upgrade.
+- Glue Cat's jokes stay innuendo: nothing explicit in the pictures.
+- Mobile first: one landscape layout, and a computer just shows it bigger.
 - No song lyrics. Upgrade descriptions are qualitative and silly.
 - Title Case for labels (small words too, unit letters like "(s)" stay lowercase); sentences end with a full stop. Numbers have no commas.
 - Every screenshot shown to the owner has the layout grid on (`?grid=1`; skill: screenshots). The grid is never shown to players.
