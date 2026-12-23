@@ -28,7 +28,7 @@ canvas{display:block}
 // draws and forwards taps.
 //
 // The screen is a grid of 34 columns x 18 rows of square cells:
-//   row 1, cols 1-28      the bar: Round and Upcoming
+//   row 1, cols 1-28      the bar: the round and its bloons
 //   rows 2-17, cols 1-28  the map (28 x 16)
 //   row 18, cols 1-28     the comment strip
 //   cols 29-34            the panel: money, lives, Play + Settings, ten 3x3 cat cards
@@ -1438,16 +1438,14 @@ function drawBar() {
   rbox(...cell(0, 0, MAP_C, 1), 0, PAPER, null);
   line(gx(0), gy(1), gx(MAP_C), gy(1), EDGE, 1);
   const n = Math.min(curRound(), G.total_rounds());
-  // Round: 2 cells, the number 4, Upcoming: 3, each centred in its cells
-  txt("Round:", gx(1), gy(0.5), U * 0.55, MUTED, "center", true, U * 1.9);
-  txt(`${String(n).padStart(3, "0")}/${G.total_rounds()}`, gx(4), gy(0.52), U * 0.7, INK, "center", true, U * 3.8, true);
-  line(gx(6), gy(0.15), gx(6), gy(0.85), EDGE, 1);
-  txt("Upcoming:", gx(7.5), gy(0.5), U * 0.55, MUTED, "center", true, U * 2.9);
+  // the round in 4 cells, then a separator in the middle of the next one
+  txt(`${String(n).padStart(3, "0")}/${G.total_rounds()}`, gx(2), gy(0.52), U * 0.7, INK, "center", true, U * 3.8, true);
+  line(gx(4.5), gy(0.2), gx(4.5), gy(0.8), MUTED, 2);
   // each bloon: one cell for its picture, one for its count, then an empty one.
-  // With 7 kinds or more the empty part narrows evenly, so the whole list always shows.
-  const list = upcomingList(n), room = MAP_C - 9, gap = list.length > 1 ? Math.max(0, Math.min(1, (room - 2 * list.length) / (list.length - 1))) : 1;
+  // With 9 kinds or more the empty part narrows evenly, so the whole list always shows.
+  const list = upcomingList(n), room = MAP_C - 5, gap = list.length > 1 ? Math.max(0, Math.min(1, (room - 2 * list.length) / (list.length - 1))) : 1;
   list.forEach((b, i) => {
-    const x = 9 + i * (2 + gap);
+    const x = 5 + i * (2 + gap);
     drawBloon(gx(x + 0.5), gy(0.46), U * (b.t >= FISH ? 0.118 : 0.24), b.t, b.camo, b.regrow, false, false, 1, b.lightning, b.fortified);
     txt(`×${b.c}`, gx(x + 1.5), gy(0.52), U * 0.52, INK, "center", true, U * 0.96, true);
   });
