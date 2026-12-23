@@ -6,7 +6,7 @@ import asyncio, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import shots
 from playwright.async_api import async_playwright
 JS="""()=>{window.requestAnimationFrame=()=>0;const N=['Dart','Mage','Tack','Cannon','Sniper','Cafe','Glue','Ice','Ninja','Super'],out=[];let T=1000;
- for(let k=0;k<10;k++){if(k===5)continue;for(let p=0;p<3;p++)for(const t of [3,4])for(const sp of [0,2]){attacks.clear();fx=[];EFTD.startGame(`EFTD2|${k===1||k===3?39:12}|9999999|2323|`);const G=EFTD.G;const id=G.place(k,2,4);for(let i=0;i<t;i++)G.upgrade(id,p+1);for(let q=0;q<3;q++)if(q!==p){G.upgrade(id,q+1);G.upgrade(id,q+1)}
+ for(let k=0;k<10;k++){if(k===5)continue;for(let p=0;p<3;p++)for(const t of [3,4])for(const sp of [0,2]){attacks.clear();fx=[];EFTD.startGame(`EFTD2|${k===1||k===3?39:12}|9999999|2323|`);const G=EFTD.G;const id=G.place(k,2,3);for(let i=0;i<t;i++)G.upgrade(id,p+1);for(let q=0;q<3;q++)if(q!==p){G.upgrade(id,q+1);G.upgrade(id,q+1)}
    EFTD.set({roundCard:false});EFTD.act('play');speed=sp;const got=catList()[0];if(got.tiers[p]!==t)throw 'tiers '+got.tiers;let shots=0,over=0,cut=0,done=0,prev=null,maxT=0,best=0,sum=0,cnt=0;const seen=new Set();
    for(let f=0;f<260;f++){T+=1000/60;frame(T);const mine=fx.filter(e=>e.who===k&&(e.kind===0||e.kind===3||e.kind===4)&&e.t>=0);const bl=fx.filter(e=>e.kind===2&&e.t>=0);for(const e of mine)if(!seen.has(e)){seen.add(e);shots++}
      if(mine.length){cnt++;sum+=mine.length}best=Math.max(best,mine.length,bl.length);

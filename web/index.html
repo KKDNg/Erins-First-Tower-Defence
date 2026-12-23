@@ -16,11 +16,13 @@
 @font-face{font-family:"Atkinson Hyperlegible Mono";src:url(fonts/AtkinsonHyperlegibleMono.ttf) format("truetype");font-weight:200 800;font-display:swap}
 html,body{margin:0;height:100%;background:#5E8442;overflow:hidden;touch-action:none;font-family:"Atkinson Hyperlegible Next",system-ui,sans-serif}
 canvas{display:block}
+#safe{position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
 #msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;text-align:center;padding:20px}
 </style>
 </head>
 <body>
 <canvas id="c" aria-label="Erin's First Tower Defence"></canvas>
+<div id="safe"></div>
 <div id="msg">Loading…</div>
 <script>
 // EFTD (Erin's First Tower Defence), redesign. The rules run in Rust (eftd.wasm,
@@ -89,13 +91,32 @@ function readBest() { try { return JSON.parse(fetchStore(BEST_KEY) || "[]"); } c
 function savePrefs() { store(PREFS_KEY, JSON.stringify(prefs)); }
 
 // ---- layout ----
+const MAX_STRETCH = 1.25;   // the game stretches to fill the screen, up to this much; past it, the edges stay green
+let SX = 1, SY = 1, fitFor = "";   // how far the picture is stretched across and down (the home screen fills the screen by itself)
 function resize() {
-  DPR = window.devicePixelRatio || 1; 
+  const dpr = window.devicePixelRatio || 1; fitFor = screen;
   // Always landscape: on a phone held upright the picture is drawn turned a quarter, so she just turns the phone.
   turned = innerHeight > innerWidth && matchMedia("(pointer: coarse)").matches;
-  W = turned ? innerHeight : innerWidth; H = turned ? innerWidth : innerHeight;
-  U = Math.min(W / COLS, H / ROWS); OX = (W - U * COLS) / 2; OY = (H - U * ROWS) / 2;
-  cv.width = Math.round(innerWidth * DPR); cv.height = Math.round(innerHeight * DPR); cv.style.width = innerWidth + "px"; cv.style.height = innerHeight + "px";
+  const w = turned ? innerHeight : innerWidth, h = turned ? innerWidth : innerHeight;
+  const safe = getComputedStyle(document.getElementById("safe")), from = parseFloat(turned ? safe.paddingTop : safe.paddingLeft) || 0, to = parseFloat(turned ? safe.paddingBottom : safe.paddingRight) || 0;   // the camera's strip
+  const room = w - from - to; U = Math.min(room / COLS, h / ROWS);
+  SX = screen === "game" ? Math.min(MAX_STRETCH, room / (U * COLS)) : 1; SY = screen === "game" ? Math.min(MAX_STRETCH, h / (U * ROWS)) : 1;
+  DPR = dpr < 2 ? dpr * Math.max(SX, SY) : dpr; W = w / SX; H = h / SY;   // the page draws unstretched, and the browser stretches the finished canvas: stretching each picture made busy rounds choppy
+  OX = (from + room / 2) / SX - U * COLS / 2; OY = (H - U * ROWS) / 2;
+  const cw = Math.round((turned ? H : W) * DPR), ch = Math.round((turned ? W : H) * DPR);
+  if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+  cv.style.width = innerWidth + "px"; cv.style.height = innerHeight + "px";
+}
+// Full screen: where the browser allows it (not Safari on an iPhone: there it's Add To Home Screen).
+const canFull = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+async function setFull(on) {
+  try {
+    const d = document, e = d.documentElement;
+    if (!on) { if (isFull()) await (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+    if (!isFull()) await (e.requestFullscreen || e.webkitRequestFullscreen).call(e, {navigationUI: "hide"});
+    if (window.screen.orientation && window.screen.orientation.lock) await window.screen.orientation.lock("landscape");
+  } catch (e) {}
 }
 const gx = c => OX + c * U, gy = r => OY + r * U;
 const mx = x => gx(x), my = y => gy(y + MAP_ROW);   // map cells (fractional) to screen
@@ -1662,7 +1683,7 @@ function bloonNotes(b) {
 
 // ---- settings ----
 function drawSettings() {
-  const r = cell(screen === "menu" ? 10 : 7, MAP_ROW + 3, 14, 8);
+  const r = cell(screen === "menu" ? 10 : 7, MAP_ROW + (canFull() ? 2 : 3), 14, canFull() ? 10 : 8), n = canFull() ? 2 : 1;
   rbox(r[0], r[1], r[2], r[3], 12, "rgba(251,246,236,0.98)", EDGE, 1.5);
   hit(r, "card");
   txt("Settings", r[0] + r[2] / 2, r[1] + U * 1.1, U * 1.0, INK, "center", true);
@@ -1678,8 +1699,9 @@ function drawSettings() {
     hit(b, action);
   };
   row(0, "Sound", prefs.sound, "sound");
-  if (screen === "game") row(1, "Quit To Home", null, "home");
-  else row(1, "Clear Best Runs", null, "clearbest");
+  if (n === 2) row(1, "Full Screen", isFull(), "full");
+  if (screen === "game") row(n, "Quit To Home", null, "home");
+  else row(n, "Clear Best Runs", null, "clearbest");
   txt(screen === "game" ? "Your game saves after every round." : "", r[0] + r[2] / 2, r[1] + r[3] - U * 0.7, U * 0.45, MUTED, "center");
 }
 
@@ -1795,6 +1817,7 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 function draw(dt) {
+  if (screen !== fitFor) resize();
   if (turned) ctx.setTransform(0, DPR, -DPR, 0, H * DPR, 0); else ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = "#5E8442"; ctx.fillRect(0, 0, W, H);
   hits = [];
@@ -1864,6 +1887,8 @@ function startGame(save) {
 }
 
 // ---- input ----
+// Phones go full screen when a game starts, unless she turned it off in Settings.
+function autoFull() { if (canFull() && prefs.full !== false && matchMedia("(pointer: coarse)").matches) setFull(true); }
 function act(a, arg) {
   if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
   if (a !== "up" && a !== "sell") pending = 0;
@@ -1875,10 +1900,11 @@ function act(a, arg) {
       return;
     case "settings": card = card === "settings" ? null : "settings"; return;
     case "sound": prefs.sound = !prefs.sound; savePrefs(); return;
+    case "full": prefs.full = !isFull(); savePrefs(); setFull(prefs.full); return;
     case "home": screen = "menu"; card = null; G.reset(); return;
     case "clearbest": store(BEST_KEY, null); say("Best Runs Cleared."); card = null; return;
-    case "continue": startGame(fetchStore(SAVE_KEY)); return;
-    case "new": startGame(null); return;
+    case "continue": autoFull(); startGame(fetchStore(SAVE_KEY)); return;
+    case "new": autoFull(); startGame(null); return;
     case "best": card = "best"; return;
     case "close": card = null; return;
     case "view": setupView = {...parseSetup(arg.setup), back: card}; card = "setup"; return;
@@ -1926,7 +1952,8 @@ function onTap(px, py) {
   if (cx >= 0 && cx < MAP_C && cy >= 0 && cy < MAP_R) tapMap(cx, cy);
   else { placing = -1; preview = null; selected = 0; pending = 0; }
 }
-const pointAt = e => turned ? [e.clientY, H - e.clientX] : [e.clientX, e.clientY];   // screen to picture
+const pointAt = e => turned ? [e.clientY / SX, H - e.clientX / SY] : [e.clientX / SX, e.clientY / SY];   // screen to picture
+const onScreen = (x, y) => turned ? [(H - y) * SY, x * SX] : [x * SX, y * SY];   // and back (for the tests)
 cv.addEventListener("pointerup", e => { e.preventDefault(); onTap(...pointAt(e)); });
 cv.addEventListener("pointermove", e => {
   if (placing < 0 || preview) { hover = null; return; }
@@ -1934,6 +1961,7 @@ cv.addEventListener("pointermove", e => {
   hover = cx >= 0 && cx < MAP_C && cy >= 0 && cy < MAP_R ? [Math.max(0, Math.min(MAP_C - n, cx - Math.floor((n - 1) / 2))), Math.max(0, Math.min(MAP_R - n, cy - Math.floor((n - 1) / 2)))] : null;
 });
 addEventListener("resize", resize);
+for (const e of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(e, resize);
 
 // ---- start ----
 (async () => {
