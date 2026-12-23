@@ -50,8 +50,7 @@ const DARK  = ["#854F0B", "#534AB7", "#5F5E5A", "#4A2A12", "#7A4A1E", "#8A6A3E",
 const INNER = ["#FAC775", "#EEEDFE", "#F1EFE8", "#D9A066", "#F2C98A", "#FFF3E0", "#FFFDF3", "#B5D4F4", "#888780", "#FBEFE0"];
 const DMG_NAMES = ["Physical", "Magical", "Stall", "Purr-fect", "Support"];
 // Card stats: name, how many circles, points per circle, card row, label column, first circle's column.
-const STATS = [["Damage", 10, 2, 0, 0.7, 4.75], ["Blimp Bonus", 10, 2, 1, 0.7, 4.75], ["Pierce", 10, 2, 2, 0.7, 4.75], ["Speed", 10, 2, 3, 0.7, 4.75],
-  ["Range", 3, 2, 4, 0.7, 4.75], ["Camo Detection", 1, 1, 4, 7.6, 11.75]];
+const STATS = [["Damage", 10, 2], ["Blimp Bonus", 10, 2], ["Pierce", 10, 2], ["Speed", 10, 2], ["Range", 3, 2], ["Camo", 1, 1]];   // name, circles, points for each circle; one row each on the card
 const TIER_COL = ["#E24B4A", "#EF9F27", "#F5C342", "#639922", "#378ADD", "#3C3489", "#8E4FC9", "#2C2C2A", "#F1EFE8"];
 const RAINBOW = 9, FISH = 10;
 const SPEEDS = [1, 2, 4];
@@ -191,7 +190,7 @@ function actingCat(cx, cy, s, c) {   // smooth when it can be; on a slow device 
   putStamp(p.cv, cx - z, cy - z);
 }
 function bloonPic(x, y, r, t, camo, regrow, frozen, glued, shell, lightning, fortified, way = 0) {   // a bloon on the map; `way` it is going: 0 right, 1 down, 2 left, 3 up
-  const fish = t >= FISH, step = t === RAINBOW ? Math.ceil((1 - shell) * 4) : 0, z = fish ? r * fishL(t) * 1.45 + 3 : r * 2.4;
+  const fish = t >= FISH, step = t === RAINBOW ? Math.ceil((1 - shell) * 4) : 0, z = fish ? r * fishL(t) * 1.6 + 3 : r * 2.4;
   putStamp(stamp(`b${[t, camo, regrow, frozen, glued, step, lightning, fortified, fish ? way : 0]}|${r.toFixed(2)}`, z * 2, z * 2, () => drawBloon(z, z, r, t, camo, regrow, frozen, glued, fish ? 1 : shell, lightning, fortified, way)), x - z, y - z);
   if (fish && shell < 1) fishBar(x, y, r * fishL(t), t, shell, fortified, way);
 }
@@ -897,8 +896,8 @@ function iceChunk(x, y, r) {
   poly([P(-0.95, -1.15), P(0.55, -1.3), P(1.15, -0.35), P(1.0, 1.05), P(-0.35, 1.3), P(-1.2, 0.45)], "rgba(199,230,255,0.55)", "rgba(55,138,221,0.9)", 1.4);
   line(...P(-0.6, -0.85), ...P(0.15, -0.95), "rgba(255,255,255,0.9)", 1.6);
 }
-// Fish Blimps: a big fish in its tier's colour, each kind 7% bigger than the one before, with a picture
-// for each way it can swim. Right and left are side views; going down it faces you, going up you see its back.
+// Fish Blimps: fish-shaped party balloons, puffed up and shiny, with a knot and a string underneath. Each kind is 7% bigger
+// than the one before, with a picture for each way it can go. Right and left are side views; going down it faces you, going up you see its back.
 function fishL(t) { return 1.85 * 1.07 ** (t - FISH); }   // half its length, as a share of a bloon's radius
 function drawFish(x, y, l, t, camo, lightning = 0, fortified = 0, way = 0) {
   const i = t - FISH, up = way === 3, tall = way === 1 || up, edge = i === 7 ? "#000" : "#2C2C2A", dark = i === 7 ? "rgba(255,255,255,0.3)" : "rgba(30,30,28,0.3)", lw = Math.max(1, l * 0.05), S = v => v * l;
@@ -909,42 +908,48 @@ function drawFish(x, y, l, t, camo, lightning = 0, fortified = 0, way = 0) {
   ctx.save(); ctx.translate(x, y); if (way === 2) ctx.scale(-1, 1);
   let body = TIER_COL[i] || "#888";
   if (t === FISH + RAINBOW) { const g = tall ? ctx.createLinearGradient(0, up ? l : -l, 0, up ? -l : l) : ctx.createLinearGradient(-l, 0, l, 0); TIER_COL.slice(0, 7).forEach((c, k) => g.addColorStop(k / 6, c)); body = g; }
-  if (!tall) {   // from the side, swimming right (left is the same picture turned over)
-    fin([-0.78, 0, -1.02, -0.18, -1.36, -0.5, -1.2, -0.12, -1.18, 0, -1.2, 0.12, -1.36, 0.5, -1.02, 0.18, -0.78, 0]);
-    fin([-0.3, -0.44, -0.2, -0.78, 0.12, -0.84, 0.14, -0.6, 0.32, -0.42]); fin([-0.3, 0.46, -0.36, 0.66, -0.2, 0.76, -0.08, 0.64, -0.02, 0.5]);
-    ell(0, 0, l, l * 0.55, body, edge, lw * 1.3);
-    if (camo) camoPattern(ovalPts(0, 0, l, l * 0.55), 0, 0, l * 0.6);
-    ell(l * 0.02, l * 0.3, l * 0.68, l * 0.16, "rgba(255,255,255,0.35)");
-    if (fortified) for (const u of [-0.4, 0.14]) { const h = 0.55 * Math.sqrt(1 - u * u); strap(u, -h, u, h); }
-    curve([0.38, -0.36, 0.58, 0, 0.38, 0.36], edge); fin([0.2, 0.04, 0.02, 0.02, -0.18, 0.2, -0.02, 0.3, 0.2, 0.2]);
-    eye(0.66, -0.13, 0.14, 0.03, 0); curve([0.95, 0.14, 0.84, 0.24, 0.72, 0.18], edge, lw * 0.9);
-    if (lightning) bolt(-l * 0.55, l * 0.3, l * 0.33);
+  const knot = v => { poly([[0, S(v - 0.04)], [S(-0.1), S(v + 0.13)], [S(0.1), S(v + 0.13)]], body, edge, lw); };
+  const string = v => { ctx.beginPath(); ctx.moveTo(0, S(v)); ctx.bezierCurveTo(S(0.2), S(v + 0.16), S(-0.2), S(v + 0.3), S(0.03), S(v + 0.44)); ctx.bezierCurveTo(S(0.14), S(v + 0.52), S(0.02), S(v + 0.6), S(-0.05), S(v + 0.54)); ctx.lineCap = "round"; ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = lw * 2; ctx.stroke(); ctx.strokeStyle = "#3A3A38"; ctx.lineWidth = lw; ctx.stroke(); };
+  const shine = (u, v, w, h, a) => { ctx.save(); ctx.translate(S(u), S(v)); ctx.rotate(a); ell(0, 0, S(w), S(h), i === 8 ? "rgba(150,170,190,0.4)" : "rgba(255,255,255,0.75)"); ctx.restore(); };
+  if (!tall) {   // from the side, going right (left is the same picture turned over)
+    string(0.78);
+    fin([-0.8, 0, -0.95, -0.52, -1.24, -0.52, -1.5, -0.46, -1.36, -0.2, -1.26, -0.03, -1.14, 0, -1.26, 0.03, -1.36, 0.2, -1.5, 0.46, -1.24, 0.52, -0.95, 0.52, -0.8, 0]);
+    fin([-0.36, -0.5, -0.38, -0.95, -0.02, -0.94, 0.32, -0.9, 0.3, -0.5]); knot(0.66);
+    ell(0, 0, l * 0.96, l * 0.66, body, edge, lw * 1.3);
+    if (camo) camoPattern(ovalPts(0, 0, l * 0.96, l * 0.66), 0, 0, l * 0.72);
+    curve([-0.86, -0.12, -0.78, 0, -0.86, 0.12], dark); curve([-0.76, -0.16, -0.67, 0, -0.76, 0.16], dark);   // creases where the tail is pinched in
+    if (fortified) for (const u of [-0.42, 0.1]) { const h = 0.66 * Math.sqrt(1 - (u / 0.96) ** 2); strap(u, -h, u, h); }
+    shine(-0.22, -0.4, 0.3, 0.1, -0.22); shine(0.2, -0.46, 0.07, 0.06, 0);
+    fin([0.12, 0.12, -0.24, 0.02, -0.24, 0.24, -0.2, 0.42, 0.12, 0.3]);
+    eye(0.58, -0.14, 0.17, 0.035, 0.01); ell(S(0.6), S(0.13), l * 0.09, l * 0.055, "rgba(255,120,140,0.6)"); curve([0.9, 0.1, 0.84, 0.23, 0.72, 0.18], edge);
+    if (lightning) bolt(-l * 0.5, l * 0.3, l * 0.33);
   } else if (!up) {   // coming towards you, head at the bottom
-    fin([0, -0.62, -0.12, -0.95, -0.5, -1.32, -0.12, -1.2, 0, -1.12, 0.12, -1.2, 0.5, -1.32, 0.12, -0.95, 0, -0.62]);
-    for (const d of [-1, 1]) fin([0.5 * d, -0.12, 0.92 * d, -0.18, 0.98 * d, 0.16, 0.78 * d, 0.3, 0.5 * d, 0.24]);
-    ell(0, 0, l * 0.6, l * 0.92, body, edge, lw * 1.3);
-    if (camo) camoPattern(ovalPts(0, 0, l * 0.6, l * 0.92), 0, 0, l * 0.7);
-    if (fortified) for (const v of [-0.5, -0.08]) { const h = 0.6 * Math.sqrt(1 - (v / 0.92) ** 2); strap(-h, v, h, v); }
-    fin([0, -0.78, -0.13, -0.42, 0, -0.1, 0.13, -0.42, 0, -0.78]);   // the back fin, end on
-    ell(0, l * 0.63, l * 0.34, l * 0.2, "rgba(255,255,255,0.35)");
-    for (const d of [-1, 1]) { eye(0.29 * d, 0.34, 0.17, 0, 0.04); ell(S(0.36 * d), S(0.58), l * 0.08, l * 0.05, "rgba(255,120,140,0.55)"); }
-    curve([-0.13, 0.63, 0, 0.78, 0.13, 0.63], edge);
-    if (lightning) bolt(l * 0.3, -l * 0.42, l * 0.3);
+    string(0.95);
+    fin([0, -0.66, -0.52, -0.8, -0.52, -1.08, -0.47, -1.34, -0.2, -1.2, -0.03, -1.1, 0, -0.98, 0.03, -1.1, 0.2, -1.2, 0.47, -1.34, 0.52, -1.08, 0.52, -0.8, 0, -0.66]);
+    for (const d of [-1, 1]) fin([0.52 * d, -0.2, 0.96 * d, -0.34, 0.98 * d, -0.02, 0.96 * d, 0.28, 0.52 * d, 0.18]);
+    knot(0.83); ell(0, 0, l * 0.68, l * 0.84, body, edge, lw * 1.3);
+    if (camo) camoPattern(ovalPts(0, 0, l * 0.68, l * 0.84), 0, 0, l * 0.72);
+    if (fortified) for (const v of [-0.5, -0.1]) { const h = 0.68 * Math.sqrt(1 - (v / 0.84) ** 2); strap(-h, v, h, v); }
+    fin([-0.09, -0.6, -0.16, -0.94, 0, -0.95, 0.16, -0.94, 0.09, -0.6, 0.08, -0.2, 0, -0.18, -0.08, -0.2, -0.09, -0.6]);   // the back fin, end on
+    shine(-0.36, -0.36, 0.1, 0.22, 0.45); shine(-0.47, -0.02, 0.05, 0.07, 0.2);
+    for (const d of [-1, 1]) { eye(0.27 * d, 0.24, 0.19, 0, 0.03); ell(S(0.42 * d), S(0.48), l * 0.09, l * 0.055, "rgba(255,120,140,0.6)"); }
+    curve([-0.14, 0.5, 0, 0.67, 0.14, 0.5], edge);
+    if (lightning) bolt(l * 0.36, -l * 0.38, l * 0.3);
   } else {   // going away from you: its back, with the tail at the bottom
-    for (const d of [-1, 1]) { fin([0.5 * d, -0.2, 0.94 * d, 0, 0.98 * d, 0.34, 0.74 * d, 0.36, 0.48 * d, 0.16]); eye(0.47 * d, -0.58, 0.17, 0.05 * d, -0.04); }   // the eyes peep out at the sides
-    ell(0, 0, l * 0.6, l * 0.92, body, edge, lw * 1.3);
-    if (camo) camoPattern(ovalPts(0, 0, l * 0.6, l * 0.92), 0, 0, l * 0.7);
-    curve([-0.5, -0.42, 0, -0.2, 0.5, -0.42], dark);   // the back of the head
-    for (const [v, n] of [[0.02, 2], [0.24, 1], [0.44, 2]]) for (const d of [-1, 1]) for (let k = 0; k < (n === 2 && v < 0.4 ? 2 : 1); k++) { const u = d * (0.2 + k * 0.19); curve([u - 0.08, v, u, v + 0.11, u + 0.08, v], dark, lw * 0.8); }   // scales
-    if (fortified) for (const v of [-0.12, 0.36]) { const h = 0.6 * Math.sqrt(1 - (v / 0.92) ** 2); strap(-h, v, h, v); }
-    fin([0, -0.4, -0.17, 0, 0, 0.5, 0.17, 0, 0, -0.4]); curve([0, -0.26, 0, 0, 0, 0.36], dark, lw * 0.8);   // the back fin
-    fin([0, 0.68, -0.14, 0.98, -0.54, 1.34, -0.14, 1.22, 0, 1.12, 0.14, 1.22, 0.54, 1.34, 0.14, 0.98, 0, 0.68]);
-    if (lightning) bolt(l * 0.32, l * 0.5, l * 0.3);
+    string(0.95);
+    for (const d of [-1, 1]) { fin([0.52 * d, -0.12, 0.96 * d, -0.2, 0.98 * d, 0.12, 0.96 * d, 0.42, 0.5 * d, 0.26]); eye(0.5 * d, -0.5, 0.17, 0.05 * d, -0.03); }   // the eyes peep out at the sides
+    ell(0, 0, l * 0.68, l * 0.84, body, edge, lw * 1.3);
+    if (camo) camoPattern(ovalPts(0, 0, l * 0.68, l * 0.84), 0, 0, l * 0.72);
+    if (fortified) for (const v of [-0.3, 0.24]) { const h = 0.68 * Math.sqrt(1 - (v / 0.84) ** 2); strap(-h, v, h, v); }
+    shine(-0.34, -0.3, 0.1, 0.22, 0.45); shine(-0.46, 0.04, 0.05, 0.07, 0.2);
+    fin([0, -0.42, -0.16, -0.3, -0.13, 0.1, -0.1, 0.44, 0, 0.46, 0.1, 0.44, 0.13, 0.1, 0.16, -0.3, 0, -0.42]);   // the back fin
+    fin([0, 0.6, -0.52, 0.74, -0.52, 1.02, -0.47, 1.28, -0.2, 1.14, -0.03, 1.04, 0, 0.92, 0.03, 1.04, 0.2, 1.14, 0.47, 1.28, 0.52, 1.02, 0.52, 0.74, 0, 0.6]); curve([-0.1, 0.7, 0, 0.76, 0.1, 0.7], dark);
+    if (lightning) bolt(l * 0.38, l * 0.4, l * 0.3);
   }
   ctx.restore();
 }
 function fishBar(x, y, l, t, shell, fortified, way = 0) {   // a hurt Fish Blimp's health
-  const bh = Math.max(8, l * 0.3), w = l * (way % 2 ? 0.8 : 1), by = y - l * (way % 2 ? 1 : 0.85) - bh;
+  const bh = Math.max(8, l * 0.3), w = l * (way % 2 ? 0.8 : 1), by = y - l * (way === 1 ? 1.1 : way === 3 ? 0.9 : 0.95) - bh;
   ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillRect(x - w, by, w * 2, bh);
   ctx.fillStyle = RED; ctx.fillRect(x - w, by, w * 2 * shell, bh);
   const n = Math.max(1, Math.round(shell * G.bloon_hits(t) * (fortified ? 23 : 1)));
@@ -1231,7 +1236,7 @@ function tackCircle(X, Y, R, [p, tier], t, life) {   // Tack Cat's range: a circ
   } else if (p === 1) {   // Hissy Fit: angry red claw marks all the way round
     ell(X, Y, d, d, "rgba(226,75,58,0.13)"); for (let i = 0; i < 10; i++) for (let j = -1; j <= 1; j++) { const b = i * TAU / 10 + 0.31, m = 0.94 + j * 0.06, w = 0.2 - Math.abs(j) * 0.04, out = [], back = []; for (let q = 0; q <= 6; q++) { const u = q / 6, h = Math.sin(Math.PI * u) * 0.018; out.push(at(b + (u - 0.5) * 2 * w + j * 0.05, m + h)); back.unshift(at(b + (u - 0.5) * 2 * w + j * 0.05, m - h)); } poly([...out, ...back], "#D8402F", "#7E1A12", U * 0.02); }
   } else if (p === 2 && tier < 4) {   // Porcupine Quills: a fence of little quills, standing on end
-    ctx.globalAlpha = A * 0.45; for (let i = 0; i < 48; i++) { const b = i * TAU / 48, h = i % 2 ? 0.1 : 0.15, e = 0.013; poly([at(b - e, 1 - h), at(b, 1.0), at(b + e, 1 - h)], i % 2 ? "#8A5A34" : "#F6EBD8", "#3A2010", U * 0.025); }
+    ell(X, Y, d, d, "rgba(122,74,36,0.12)"); for (let i = 0; i < 48; i++) { const b = i * TAU / 48, h = i % 2 ? 0.1 : 0.15, e = 0.013; poly([at(b - e, 1 - h), at(b, 1.0), at(b + e, 1 - h)], i % 2 ? "#8A5A34" : "#F6EBD8", "#3A2010", U * 0.025); }
   } else if (p === 2) {   // Spike Rain: ripples, like rain landing in a puddle
     ctx.globalAlpha = A * 0.5; for (const [o, w] of [[0, 0.05], [0.13, 0.035]]) ring(72, i => 1 - o + Math.sin(i * TAU / 6 + now / 60) * 0.012, o ? "rgba(255,255,255,0.85)" : "#4F87AD", w);
     for (let i = 0; i < 12; i++) { const q = at(i * 2.4, 0.3 + (i * 5 % 7) * 0.09), z = (t * 3 + i * 0.17) % 1; ctx.globalAlpha = A * 0.5 * (1 - z); ell(...q, U * 0.22 * z, U * 0.12 * z, null, "#FFFFFF", U * 0.03); }
@@ -1558,77 +1563,58 @@ function cog(x, y, r) {
   poly(p, "#fff"); ell(x, y, r * 0.35, r * 0.35, "#5F5E5A");
 }
 
-// ---- the cat card (15 x 15: down to the comment strip) ----
-function cardSide(catX) { return catX < MAP_C / 2 ? MAP_C - 15 : 0; }   // the half away from the cat
-const CARD_TEXT = 0.48;   // the size of both description lines on every card, in cells
+// ---- the cat card (15 wide, 17 tall: the whole height of the map) ----
+//   rows 1-2    the cat (2 x 2), its name, and its damage type with what it can pop
+//   rows 3-8    six stats, one a row; beside them Target (5 x 3) and Sell (5 x 3)
+//   rows 9-17   three upgrades, 3 rows each: name and price, what it does, the joke
+const CARD_W = 15, CARD_H = 17, CARD_TEXT = 0.52;   // CARD_TEXT is the size of both description lines on every card, in cells
+function cardSide(catX) { return catX < MAP_C / 2 ? MAP_C - CARD_W : 0; }   // the half away from the cat
 function splitDesc(d) { const i = d.search(/[.!?]\s(?!.*[.!?]\s)/); return i < 0 ? [d, ""] : [d.slice(0, i + 1), d.slice(i + 2)]; }   // what the upgrade does, and the joke (always the last sentence)
 function drawCatCard() {   // only for a cat on the map; placing shows no card
   if (!selected) return;
   const f = floats(G.cat_card(selected)); if (!f.length) { selected = 0; return; }
-  const c = catList().find(c => c.id === selected), placed = {f, c}, k = f[0], side = cardSide(c.x + tileOf(k) / 2);
-  const c0 = side, r0 = MAP_ROW - 1, R =   /* rows count from the damage type at 2 */ (c, r, w, h) => cell(c0 + c, r0 + r, w, h);
-  const all = R(0, 1, 15, 15);
-  rbox(all[0] + 3, all[1] + 3, all[2] - 6, all[3] - 6, 10, "rgba(251,246,236,0.97)", EDGE, 1.5);
+  const c = catList().find(c => c.id === selected), k = f[0], c0 = cardSide(c.x + tileOf(k) / 2), r0 = MAP_ROW, sell = f[12], target = f[11];
+  const R = (c, r, w, h) => cell(c0 + c, r0 + r, w, h), X = c => gx(c0 + c), Y = r => gy(r0 + r), tiers = Array.from(f.slice(8, 11)), cafe = k === CAFE;
+  const all = R(0, 0, CARD_W, CARD_H);
+  rbox(all[0] + 2, all[1] + 2, all[2] - 4, all[3] - 4, 10, "rgba(251,246,236,0.98)", EDGE, 1.5);
   hit(all, "card");
-  // name (row 1)
-  const nm = R(0, 1, 15, 1);
-  drawCat(gx(c0 + 1.2), gy(r0 + (k === CAFE ? 1.66 : 1.58)), U * (k === CAFE ? 0.58 : 0.78) / 44, k, Array.from(f.slice(8, 11)));
-  txt(kindName(k), gx(c0 + 2.2), nm[1] + nm[3] * 0.55, U * 0.78, INK, "left", true, U * 11.5);
-  // damage type and Black/White (row 3)
-  const dmg = f[1];
-  const bw = [f[16], f[17]];
-  const ty = gy(r0 + 2.5);
-  txt(DMG_NAMES[dmg], gx(c0 + 0.7), ty, U * 0.6, MUTED, "left", true);
-  if (k !== CAFE) {
-    let x = c0 + 5.6;
-    for (const [i, name] of [[0, "Black"], [1, "White"]]) {
-      drawBloon(gx(x), ty - U * 0.05, U * 0.26, 7 + i, false, false, false, false, 1);
-      txt(name, gx(x + 0.45), ty, U * 0.55, INK, "left", true);
-      tick(gx(x + 2.75), ty, U * 0.28, bw[i] > 0);
-      x += 4.2;
-    }
-  }
-  // stats as circles (rows 4-8)
-  const circ = Array.from(f.slice(2, 8));
-  let after = null;
-  if (pending) { const p = floats(G.preview(selected, pending)); if (p.length) after = Array.from(p); }
-  STATS.forEach(([name, count, per, row, lx, x0], i) => {
-    const y = gy(r0 + 3.5 + row), have = circ[i] / per, will = after ? after[i] / per : have;
-    txt(name, gx(c0 + lx), y, U * 0.55, INK, "left", true, U * 3.8);
-    for (let j = 0; j < count; j++) statCircle(gx(c0 + x0 + j * 0.5), y, U * 0.21, have - j, will - j, DARK[k]);   // two circles per grid cell
+  // the cat, its name, its damage type and what it can pop
+  drawCat(X(1.25), Y(cafe ? 1.3 : 1.15), U * (cafe ? 1.05 : 1.55) / 44, k, tiers);
+  txt(kindName(k), X(2.5), Y(0.62), U * 0.85, INK, "left", true);
+  txt(DMG_NAMES[f[1]], X(2.5), Y(1.5), U * 0.6, MUTED, "left", true);
+  if (!cafe) [["Black", 7, f[16]], ["White", 8, f[17]]].forEach(([name, t, ok], i) => {
+    const x = 7 + i * 4; drawBloon(X(x), Y(1.45), U * 0.27, t, false, false, false, false, 1);
+    txt(name, X(x + 0.5), Y(1.5), U * 0.6, INK, "left", true); tick(X(x + 2.7), Y(1.5), U * 0.3, ok > 0);
   });
-  // three upgrades (rows 9-14, two rows each)
-  const tiers = Array.from(f.slice(8, 11));
+  // stats: a name, then circles, two in each cell
+  const circ = Array.from(f.slice(2, 8)); let after = null;
+  if (pending > 0) { const p = floats(G.preview(selected, pending)); if (p.length) after = Array.from(p); }
+  STATS.forEach(([name, count, per], i) => {
+    const y = Y(2.5 + i), have = circ[i] / per, will = after ? after[i] / per : have;
+    txt(name, X(0.5), y, U * 0.57, INK, "left", true);
+    for (let j = 0; j < count; j++) statCircle(X(4.4 + j * 0.5), y, U * 0.22, have - j, will - j, DARK[k]);
+  });
+  // Target and Sell, one above the other beside the stats; Cat Cafe has nothing to target
+  if (!cafe) {
+    const tr = R(9.5, 2, 5, 3); rbox(tr[0] + 2, tr[1] + 2, tr[2] - 4, tr[3] - 4, 6, "#FFFFFF", EDGE, 1);
+    txt("Target", X(12), Y(2.75), U * 0.6, MUTED, "center", true); txt(text(G.target_name(target)), X(12), Y(3.95), U * 0.7, INK, "center", true);
+    poly([[X(10.5), Y(3.6)], [X(10.05), Y(3.95)], [X(10.5), Y(4.3)]], INK); poly([[X(13.5), Y(3.6)], [X(13.95), Y(3.95)], [X(13.5), Y(4.3)]], INK);
+    hit(R(9.5, 2, 2.5, 3), "target", -1); hit(R(12, 2, 2.5, 3), "target", 1);   // each half of the button
+  }
+  const sl = R(9.5, 5, 5, 3), sure = pending === -1;
+  rbox(sl[0] + 2, sl[1] + 2, sl[2] - 4, sl[3] - 4, 6, sure ? `rgba(226,75,74,${0.75 + 0.25 * pulse()})` : "#F7DDDC", RED, 1.5);
+  txt(sure ? "Tap Again" : "Sell For", X(12), Y(5.9), U * 0.6, sure ? "#fff" : "#A32D2D", "center", true); txt(String(sell), X(12), Y(7), U * 0.8, sure ? "#fff" : "#A32D2D", "center", true, 0, true);
+  hit(sl, "sell");
+  // three upgrades, three rows each
   for (let p = 1; p <= 3; p++) {
-    const r = R(0.4, 8 + (p - 1) * 2, 14.2, 2), have = tiers[p - 1], next = have + 1;
-    const price = f[12 + p], maxed = have >= 4, blocked = price < 0 && !maxed;
-    const afford = price >= 0 && G.money() >= price, isPend = pending === p;
-    rbox(r[0] + 2, r[1] + 2, r[2] - 4, r[3] - 4, 6, isPend ? `rgba(255,241,214,${0.6 + 0.4 * pulse()})` : "#FFFFFF", isPend ? ORANGE : EDGE, isPend ? 2.5 : 1);
-    for (let t = 0; t < 4; t++) rbox(r[0] + U * 0.35, r[1] + U * (0.25 + t * 0.38), U * 0.26, U * 0.26, 2, t < have ? GREEN : "rgba(44,44,42,0.15)", null);
-    const showTier = maxed ? 4 : next;
-    const name = text(G.up_name(k, p, showTier)), desc = text(G.up_desc(k, p, showTier));
-    const [does, joke] = splitDesc(desc);
-    txt(name, r[0] + U * 1.0, r[1] + U * 0.48, U * 0.56, maxed || blocked ? MUTED : INK, "left", true);
-    txt(does, r[0] + U * 1.0, r[1] + U * 1.06, U * CARD_TEXT, maxed || blocked ? MUTED : INK, "left"); txt(joke, r[0] + U * 1.0, r[1] + U * 1.58, U * CARD_TEXT, MUTED, "left");   // never shrunk: tools/check_text.py checks that every line fits
-    const tag = maxed ? "Maxed" : blocked ? "Locked" : String(price);
-    txt(tag, r[0] + r[2] - U * 0.35, r[1] + U * 0.48, U * 0.55, maxed || blocked ? MUTED : afford ? INK : RED, "right", true, U * 3.2, true);
-    if (!maxed && !blocked) hit(r, "up", p);
-  }
-  // target and sell, side by side (rows 15-16); Cat Cafe has only sell
-  if (k !== CAFE) {
-    const tr = R(0.4, 14, 7.6, 2);
-    rbox(tr[0] + 2, tr[1] + 2, tr[2] - 4, tr[3] - 4, 6, "#FFFFFF", EDGE, 1);
-    txt("Target", tr[0] + U * 0.4, tr[1] + tr[3] / 2, U * 0.6, INK, "left", true);
-    const tl = [tr[0] + U * 2.5, tr[1], U * 1.4, tr[3]], trr = [tr[0] + tr[2] - U * 1.5, tr[1], U * 1.4, tr[3]];
-    txt("<", tl[0] + tl[2] / 2, tr[1] + tr[3] / 2, U * 0.9, INK, "center", true); txt(">", trr[0] + trr[2] / 2, tr[1] + tr[3] / 2, U * 0.9, INK, "center", true);
-    txt(text(G.target_name(placed.f[11])), (tl[0] + tl[2] + trr[0]) / 2, tr[1] + tr[3] / 2, U * 0.65, INK, "center", true);
-    hit(tl, "target", -1); hit(trr, "target", 1);
-  }
-  {
-    const sl = k === CAFE ? R(0.4, 14, 14.2, 2) : R(8, 14, 6.6, 2);
-    rbox(sl[0] + 2, sl[1] + 2, sl[2] - 4, sl[3] - 4, 6, pending === -1 ? `rgba(226,75,74,${0.75 + 0.25 * pulse()})` : "#F7DDDC", RED, 1.5);
-    txt(pending === -1 ? `Tap Again For ${placed.f[12]}` : `Sell For ${placed.f[12]}`, sl[0] + sl[2] / 2, sl[1] + sl[3] / 2, U * 0.65, pending === -1 ? "#fff" : "#A32D2D", "center", true, sl[2] - U * 0.6);
-    hit(sl, "sell");
+    const top = 8 + (p - 1) * 3, r = R(0, top, CARD_W, 3), have = tiers[p - 1], price = f[12 + p], maxed = have >= 4, blocked = price < 0 && !maxed, off = maxed || blocked;
+    const afford = price >= 0 && G.money() >= price, isPend = pending === p, show = maxed ? 4 : have + 1, [does, joke] = splitDesc(text(G.up_desc(k, p, show)));
+    rbox(r[0] + 5, r[1] + 2, r[2] - 10, r[3] - 4, 6, isPend ? `rgba(255,241,214,${0.6 + 0.4 * pulse()})` : "#FFFFFF", isPend ? ORANGE : EDGE, isPend ? 2.5 : 1);
+    for (let t = 0; t < 4; t++) rbox(X(0.42), Y(top + 0.45 + t * 0.56), U * 0.4, U * 0.4, 2, t < have ? GREEN : "rgba(44,44,42,0.15)", null);
+    txt(text(G.up_name(k, p, show)), X(1.15), Y(top + 0.62), U * 0.68, off ? MUTED : INK, "left", true);
+    txt(maxed ? "Maxed" : blocked ? "Locked" : String(price), X(14.55), Y(top + 0.62), U * 0.68, off ? MUTED : afford ? INK : RED, "right", true, 0, true);
+    txt(does, X(1.15), Y(top + 1.52), U * CARD_TEXT, off ? MUTED : INK, "left"); txt(joke, X(1.15), Y(top + 2.36), U * CARD_TEXT, MUTED, "left");   // never shrunk: tools/check_text.py checks that every line fits
+    if (!off) hit(r, "up", p);
   }
 }
 // One stat circle: `have` of it filled in the cat's colour (to the nearest quarter), and

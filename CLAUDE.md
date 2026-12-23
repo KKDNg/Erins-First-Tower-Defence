@@ -18,11 +18,12 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 - Upgrade look pictures: `python3 tools/looks.py /tmp/looks Dart Mage Tack` (looks are drawn by lookBehind/lookFront in web/index.html).
 - Moving pictures of every attack and look: `python3 tools/attacks.py /tmp/attacks Dart Mage` (GIFs, half speed).
 - How smooth a packed late round is: `python3 tools/busy.py` (frames a second, normal and slowed down). Things that repeat are drawn once with `stamp` in web/index.html.
-- Fish Blimps: four pictures each (`drawFish`; ways 0 right, 1 down, 2 left, 3 up, from `heading` in the rules), each kind 7% bigger than the last (`fishL`). Art sheet: `python3 tools/fish.py`.
+- Fish Blimps are fish-shaped party balloons with a knot and string (the owner's wish: they must read as balloons, not fish): four pictures each (`drawFish`; ways 0 right, 1 down, 2 left, 3 up, from `heading` in the rules), each kind 7% bigger than the last (`fishL`). Art sheet: `python3 tools/fish.py`.
 - A busy round at 1X, 2X and 4X (pictures and a film): `python3 tools/midround.py`.
 - A cat attacking in real rounds: `python3 tools/ingame.py Mage` (8 pictures in one, in /tmp/send).
 - Checks after any drawing change: `python3 tools/tap_test.py` (phone, upright, desktop, pane), `python3 tools/check_pictures.py` (nothing cut off), `python3 tools/overlap.py` (animations fit between attacks).
 - Attack code in web/index.html: `drawAttacker` (the cat's movement), `lookBehind`/`lookFront` (looks, which read `pose` while attacking), `mageShot`, `ninja`, `superShot`, `icing`, `gluing`, `blast` and `drawFx` (shots), `shotLife` (seconds), `shotPace`/`movePace` (speeds them up to fit the cat's real attack speed and the game speed).
+- The cat card is 15 wide and 17 tall, the map's whole height (rows 3-19); its rows are listed above `drawCatCard`.
 - Card pictures (every cat, every upgrade): `python3 tools/cards.py --out /tmp/eftd-cards`.
 
 ## Commands (quiet versions)
