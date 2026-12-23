@@ -1438,14 +1438,14 @@ function drawBar() {
   rbox(...cell(0, 0, MAP_C, 1), 0, PAPER, null);
   line(gx(0), gy(1), gx(MAP_C), gy(1), EDGE, 1);
   const n = Math.min(curRound(), G.total_rounds());
-  // the round in 4 cells, then a separator in the middle of the next one
+  // the round in 4 cells, then a separator on the grid line
   txt(`${String(n).padStart(3, "0")}/${G.total_rounds()}`, gx(2), gy(0.52), U * 0.7, INK, "center", true, U * 3.8, true);
-  line(gx(4.5), gy(0.2), gx(4.5), gy(0.8), MUTED, 2);
+  line(gx(4), gy(0.2), gx(4), gy(0.8), MUTED, 2);
   // each bloon: one cell for its picture, one for its count, then an empty one.
   // With 9 kinds or more (no round has that many) the empty part narrows evenly, so the whole list always shows.
-  const list = upcomingList(n), room = MAP_C - 5, gap = list.length > 1 ? Math.max(0, Math.min(1, (room - 2 * list.length) / (list.length - 1))) : 1;
+  const list = upcomingList(n), room = MAP_C - 4, gap = list.length > 1 ? Math.max(0, Math.min(1, (room - 2 * list.length) / (list.length - 1))) : 1;
   list.forEach((b, i) => {
-    const x = 5 + i * (2 + gap);
+    const x = 4 + i * (2 + gap);
     drawBloon(gx(x + 0.5), gy(0.46), U * (b.t >= FISH ? 0.118 : 0.24), b.t, b.camo, b.regrow, false, false, 1, b.lightning, b.fortified);
     txt(`×${b.c}`, gx(x + 1.5), gy(0.52), U * 0.47, INK, "center", true, U * 0.96, true);
   });
