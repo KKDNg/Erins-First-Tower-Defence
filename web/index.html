@@ -1447,7 +1447,7 @@ function drawBar() {
   list.forEach((b, i) => {
     const x = 5 + i * (2 + gap);
     drawBloon(gx(x + 0.5), gy(0.46), U * (b.t >= FISH ? 0.118 : 0.24), b.t, b.camo, b.regrow, false, false, 1, b.lightning, b.fortified);
-    txt(`×${b.c}`, gx(x + 1.5), gy(0.52), U * 0.52, INK, "center", true, U * 0.96, true);
+    txt(`×${b.c}`, gx(x + 1.5), gy(0.52), U * 0.47, INK, "center", true, U * 0.96, true);
   });
 }
 
