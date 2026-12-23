@@ -1586,7 +1586,7 @@ function drawCatCard() {   // only for a cat on the map; placing shows no card
   const c = catList().find(c => c.id === selected), k = f[0], c0 = MAP_C - CARD_W, r0 = MAP_ROW, sell = f[12], target = f[11];
   const R = (c, r, w, h) => cell(c0 + c, r0 + r, w, h), X = c => gx(c0 + c), Y = r => gy(r0 + r), tiers = Array.from(f.slice(8, 11)), cafe = k === CAFE;
   const all = R(0, 0, CARD_W, CARD_H);
-  rbox(all[0] + 2, all[1] + 2, all[2] - 4, all[3] - 4, 10, "rgba(247,255,251,0.98)", EDGE, 1.5);
+  rbox(all[0] + 2, all[1] + 2, all[2] - 4, all[3] - 4, 10, PAPER, EDGE, 1.5);
   hit(all, "card");
   // the cat, its name, its damage type and what it can pop
   const [bx, by, bw, bh] = catBox(k, tiers), cs = Math.min(U * 1.6 / 44, U * 1.9 / Math.max(bw, bh)); drawCat(X(2) - bx * cs, Y(1) - by * cs, cs, k, tiers);   // in the exact middle of its 2 x 2 cells
