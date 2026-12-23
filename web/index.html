@@ -582,10 +582,12 @@ function drawCookie(cx, cy, s, tiers) {
   ell(...P(-3, -3), 9 * s, 7 * s, burnt ? "#5E3F2B" : INNER[SNIPER]);
   if (burnt) for (const c of [[[-14, 2], [-9, 0], [-8, 4], [-4, 5]], [[13, -7], [9, -8], [7, -5]], [[5, 14], [4, 9], [8, 7]]]) { ctx.beginPath(); c.forEach((p, i) => i ? ctx.lineTo(...P(...p)) : ctx.moveTo(...P(...p))); ctx.strokeStyle = "#E8702E"; ctx.lineWidth = 0.9 * s; ctx.stroke(); }   // glowing cracks
   for (const [x, y] of [[-9, 4], [8, 6], [1, 10], [10, -4], [-10, -5], [-3, 7]]) ell(...P(x, y), 2.1 * s, 1.7 * s, burnt ? "#1A0F08" : "#4A2A12");
-  for (const sd of [-1, 1]) ell(...P(4.5 * sd, -1), 1.7 * s, 1.7 * s, burnt ? "#FFB347" : INK);
+  const face = girl ? 2.6 : is(1, 4) ? 1.4 : 0;   // Megatron and Decim have mouths, so their faces sit higher, clear of the scope
+  for (const sd of [-1, 1]) ell(...P(4.5 * sd, -1 - face), 1.7 * s, 1.7 * s, burnt ? "#FFB347" : INK);
   if (burnt) for (const sd of [-1, 1]) line(...P(7.5 * sd, -5), ...P(2.6 * sd, -3.2), "#1A0F08", 1.4 * s);   // a stern look
   if (is(1, 4)) {   // Decim: a blue baseball cap, tipped to one side, and one eye shut for aiming
-    ell(...P(4.5, -1), 2.6 * s, 2.6 * s, INNER[SNIPER]); line(...P(2.6, -0.8), ...P(6.6, -0.8), INK, 1.3 * s);
+    ell(...P(4.5, -1 - face), 2.6 * s, 2.6 * s, INNER[SNIPER]); line(...P(2.6, -0.8 - face), ...P(6.6, -0.8 - face), INK, 1.3 * s);
+    ctx.beginPath(); ctx.moveTo(...P(-1.4, 1.5)); ctx.quadraticCurveTo(...P(2.4, 2.8), ...P(4.8, 0.2)); ctx.strokeStyle = INK; ctx.lineWidth = 1.1 * s; ctx.lineCap = "round"; ctx.stroke(); line(...P(4.2, -0.4), ...P(5.6, 0.7), INK, 0.8 * s);   // a smirk
     const tip = shut ? clamp(1 - (t - 0.22) / 0.2) : 0;   // tips the cap as he fires
     ctx.save(); ctx.translate(...P(-1, -9 - 3.4 * tip)); ctx.rotate(-0.1 + 0.26 * tip);
     ctx.beginPath(); ctx.moveTo(-11.5 * s, 0); ctx.bezierCurveTo(-11.5 * s, -15 * s, 11.5 * s, -15 * s, 11.5 * s, 0); ctx.closePath();
@@ -603,11 +605,11 @@ function drawCookie(cx, cy, s, tiers) {
     ell(...P(16.6, 1.2), 2.2 * s, 2.6 * s, null, "#F0609A", 1.5 * s);
   }
   if (girl) {   // Megatron: lashes, rosy cheeks and a pink bow
-    for (const sd of [-1, 1]) { for (const [a, b] of [[2.4, -2.6], [3.1, -1.4]]) line(...P(4.5 * sd + sd * 1.2, -1.6), ...P(4.5 * sd + sd * a, -1 + b), INK, 0.8 * s); ell(...P(8.2 * sd, 2.6), 2.4 * s, 1.5 * s, "#F28BA0"); }
+    for (const sd of [-1, 1]) { for (const [a, b] of [[2.4, -2.6], [3.1, -1.4]]) line(...P(4.5 * sd + sd * 1.2, -1.6 - face), ...P(4.5 * sd + sd * a, -1 + b - face), INK, 0.8 * s); ell(...P(8.2 * sd, 2.6 - face), 2.4 * s, 1.5 * s, "#F28BA0"); }
     if (shut && t < 0.34) {   // blows a kiss: eyes closed, lips out, hand at the mouth and away
-      for (const sd of [-1, 1]) { ell(...P(4.5 * sd, -1), 2.3 * s, 2.3 * s, INNER[SNIPER]); ctx.beginPath(); ctx.arc(cx + 4.5 * sd * s, cy - 1.8 * s, 2 * s, 0.25, Math.PI - 0.25); ctx.strokeStyle = INK; ctx.lineWidth = 1 * s; ctx.stroke(); }
-      poly(heartPts(...P(0, 4.6), 2.6 * s), "#E0406E", "#8E1F4A", 0.7 * s); const q = clamp(t / 0.16); hand(pose.dx * (5 + 11 * q), 6 + pose.dy * 10 * q);
-    } else { ctx.beginPath(); ctx.arc(cx, cy + 2.4 * s, 2 * s, 0.3, Math.PI - 0.3); ctx.strokeStyle = INK; ctx.lineWidth = 0.9 * s; ctx.stroke(); }
+      for (const sd of [-1, 1]) { ell(...P(4.5 * sd, -1 - face), 2.3 * s, 2.3 * s, INNER[SNIPER]); ctx.beginPath(); ctx.arc(cx + 4.5 * sd * s, cy - (1.8 + face) * s, 2 * s, 0.25, Math.PI - 0.25); ctx.strokeStyle = INK; ctx.lineWidth = 1 * s; ctx.stroke(); }
+      poly(heartPts(...P(0, 1.2), 2.6 * s), "#E0406E", "#8E1F4A", 0.7 * s); const q = clamp(t / 0.16); hand(pose.dx * (5 + 11 * q), 3 + pose.dy * 10 * q);
+    } else { ctx.beginPath(); ctx.arc(cx, cy - 0.5 * s, 2.2 * s, 0.3, Math.PI - 0.3); ctx.strokeStyle = INK; ctx.lineWidth = 0.9 * s; ctx.stroke(); }
     for (const d of [-1, 1]) poly([P(5, -14), P(5 + 9 * d, -20), P(5 + 9 * d, -9.5)], "#F272A8", "#8E1F4A", 1 * s);
     ell(...P(5, -14.4), 2.6 * s, 2.6 * s, "#F9A3C7", "#8E1F4A", 1 * s);
     poly(heartPts(...P(-15, -13), (3 + pulse()) * s), "#F0609A");
