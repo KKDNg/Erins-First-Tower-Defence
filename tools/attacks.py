@@ -11,14 +11,15 @@ FPS, SECS, SLOW = 25, 2.4, 2   # SECS of game time, shown SLOW times slower so t
 SETUP = """([k,name,L,secs])=>{ window.requestAnimationFrame=()=>0; let T=0; const cells=L.map(([n,t,shots],i)=>({n,t,i,id:9000+i,fx:[],per:shots?secs/shots:0,next:0,a:null}));
  window.step=(dt)=>{ T+=dt; now=T*1000; ctx.setTransform(DPR,0,0,DPR,0,0); ctx.globalAlpha=1; ctx.fillStyle="#B3D886"; ctx.fillRect(0,0,W,H); ctx.fillStyle="#ABD27D"; for(let y=0;y<19;y++)for(let x=y%2;x<34;x+=2)ctx.fillRect(gx(x),gy(y),U+.5,U+.5);
   rbox(...cell(0,0,34,1),0,PAPER,null); txt(name,gx(17),gy(.5),U*.7,INK,"center",true); speed=0;
-  for(const c of cells){ if(!c.t){ if(c.n) txt(c.n,gx(5),gy(14.5),U*.62,INK,"center",true,U*7.4); continue; } const x=1+(c.i%4)*8,y=1+Math.floor(c.i/4)*9, two=k===DART, Z=two?1.55:k===CAFE?4:2.5, ring=k===TACK||k===ICE, CX=ring||k===CAFE?4:two?2.6:2.2, CY=k===CAFE?5:4.4, bx=ring?(k===ICE?1.15:1.25):two?2.65:1.72, by=ring?-.55:-.5;
+  for(const c of cells){ if(!c.t){ if(c.n) txt(c.n,gx(5),gy(14.5),U*.62,INK,"center",true,U*7.4); continue; } const x=1+(c.i%4)*8,y=1+Math.floor(c.i/4)*9, two=k===DART, Z=two?1.55:k===CAFE?4:k===NINJA?2.05:2.5, ring=k===TACK||k===ICE, CX=ring||k===CAFE?4:two?2.6:2.2, CY=k===CAFE?5:4.4, bx=ring?(k===ICE?1.15:1.25):two?2.65:1.72, by=ring?-.55:-.5;
    rbox(...cell(x,y+8,8,1),4,PAPER,EDGE,1); txt(c.n,gx(x+4),gy(y+8.5),U*.5,INK,"center",true,U*7.6);
    ctx.save(); ctx.beginPath(); ctx.rect(...cell(x,y,8,8)); ctx.clip(); ctx.translate(gx(x+CX),gy(y+CY)); ctx.scale(Z,Z); ctx.translate(-mx(0),-my(0));
    const look=lookOf(c.t); 
    if(c.per && T>=c.next-1e-6){ c.next+=c.per; const kind=k===ICE?3:k===GLUE?4:0, e={kind,who:k,x0:0,y0:0,x1:kind===3?1.5:bx,y1:kind===3?0:by,t:0,look}; e.life=shotLife(e); e.reach=1.6; e.at=[[bx,by]]; c.fx.push(e); c.hit=T+(kind===0&&k!==SNIPER?Math.min(.22,e.life-.02):k===GLUE?Math.min(.3,e.life*.45):.02);
-     const m=Math.hypot(bx,by); if(!c.a||c.a.t>.2)c.a={t:0,last:0,fly:c.a?c.a.fly:0,dx:bx/m,dy:by/m}; else c.a.last=0; }
+     const m=Math.hypot(bx,by); if(!c.a||c.a.t>.2)c.a={t:0,last:0,fly:c.a?c.a.fly:0,dx:bx/m,dy:by/m}; else c.a.last=0; c.a.look=look; c.a.to=[bx,by]; e.n=c.n2=(c.n2||0)+1; }
    if(c.hit&&T>=c.hit){ c.hit=0; c.popped=T; if(k===CANNON){const b={kind:2,who:k,x0:bx,y0:by,x1:look&&look[0]===1?1.15:.95,t:0,look};b.life=shotLife(b);c.fx.push(b);} if(k!==GLUE&&k!==ICE)c.fx.push({kind:1,who:0,x0:bx,y0:by,t:0,life:.2}); }
    if(c.a){ c.a.t+=dt; c.a.last+=dt; c.a.fly=Math.max(0,Math.min(1,c.a.fly+(c.a.last<.45?dt*7:-dt*4))); attacks.set(c.id,c.a); }
+   if(k===NINJA) drawMoons(dt);
    if(k!==CAFE){ const since=c.popped===undefined?9:T-c.popped, r=U*.36; if(since>.16||k===GLUE||k===ICE) drawBloon(mx(bx),my(by)-r*.3,r,0,0,0,k===ICE&&since<.6?1:0,k===GLUE&&since<.6?1:0,1,0,0); }
    drawAttacker(mx(0),my(0)-U*.15,U*(two?2:1)/44,{id:c.id,k,tiers:c.t}); attacks.delete(c.id);
    const keep=fx; fx=c.fx; drawFx(dt); c.fx=fx; fx=keep; ctx.restore(); }
