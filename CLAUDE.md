@@ -7,7 +7,8 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 - `crates/catpop_web` → `web/` (index.html + eftd.wasm): the web game, live at https://kkdng.github.io/Erins-First-Tower-Defence/ (one address; new versions replace it, no /v2/).
 - `crates/catpop_core`: the old rules, still used by the PC game (`crates/catpop_godot` + `godot/`) until it's rebuilt on catpop_rules.
 - `data/v2/*.csv`: exported from the "EFTD Reference" sheet (Claude Docs). Rounds and data compile in, so rebuild after editing.
-- WebAssembly can't be built here; CI (`web-build.yml`) builds it and commits the .wasm files. Pull after pushing.
+- CI (`web-build.yml`) builds the .wasm for `main` only. On a branch, build it here: `apt-get install -y rustc-1.97 libstd-rust-1.97-dev-wasm32 lld`, then `RUSTC=/usr/bin/rustc-1.97 CARGO_TARGET_DIR=/tmp/wasmt cargo build -q --release -p catpop_web --target wasm32-unknown-unknown` and copy `catpop_web.wasm` to `web/eftd.wasm`.
+- Card pictures (every cat, every upgrade): `python3 tools/cards.py --out /tmp/eftd-cards`.
 
 ## Commands (quiet versions)
 - Build rules: `cargo build -q --release -p catpop_rules`

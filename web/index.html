@@ -136,7 +136,7 @@ function hit(r, action, arg) { hits.push([...r, action, arg]); }
 function drawCat(cx, cy, s, k, tiers) {
   const P = (x, y) => [cx + x * s, cy + y * s];
   if (k === SNIPER) { drawCookie(cx, cy, s, tiers); return; }
-  if (k === CAFE) { drawCafe(cx, cy, s); return; }
+  if (k === CAFE) { drawCafe(cx, cy, s, tiers); return; }
   ell(...P(1, 17), 14 * s, 3.5 * s, "rgba(0,0,0,0.15)");
   if (k === SUPER) poly([P(-11, 4), P(11, 4), P(16, 19), P(-16, 19)], RED);
   const fat = k === DART ? 1.18 : 1;
@@ -167,20 +167,55 @@ function drawCookie(cx, cy, s, tiers) {
   for (const sd of [-1, 1]) ell(...P(4.5 * sd, -1), 1.7 * s, 1.7 * s, INK);
 }
 // The Cat Cafe: a cat tree with a flag, and a sleepy cat curled up on top.
-function drawCafe(cx, cy, s) {
+// Upgrades only add things around the tree; the cat never leaves.
+function drawCafe(cx, cy, s, tiers) {
+  const [speedy, menu, money] = tiers || [0, 0, 0];
   s *= 1.12; cy += 1.5 * s;
   const P = (x, y) => [cx + x * s, cy + y * s], wood = "#B07A45", woodDark = "#7A4A1E", rope = "#E2C48E", pad = "#8FB8DE";
   ell(...P(1, 19), 16 * s, 3.2 * s, "rgba(0,0,0,0.15)");
+  if (money >= 4) secondTree(cx + 17 * s, cy + 19 * s, s * 0.5);                         // Franchise: next door
   rbox(...P(-15, 14), 30 * s, 5 * s, 2 * s, pad, "#4F7FA8", 1 * s);                 // base
   for (const [x, top, bot] of [[-8, -2, 14], [6, -12, 14]]) {                            // two rope posts
     rbox(...P(x - 2.5, top), 5 * s, (bot - top) * s, 1 * s, rope, woodDark, 0.8 * s);
     for (let y = top + 2; y < bot; y += 2.5) line(...P(x - 2.2, y), ...P(x + 2.2, y + 1), "#C9A66A", 0.8 * s);
   }
+  if (speedy >= 4) for (const [x, top, bot] of [[-8, 1, 13], [6, -9, 13]])                // Happy Hour: fairy lights round the posts
+    for (let y = top, i = 0; y < bot; y += 3.2, i++) {
+      line(...P(x - 3, y), ...P(x + 3, y + 1.8), "#2F5D3A", 0.7 * s);
+      for (const d of [-2.6, 2.6]) { const on = (Math.floor(now / 350) + (i >> 1) + (d > 0)) % 3; ell(...P(x + d, y + 0.9 + d * 0.3), 1.5 * s, 1.5 * s, on ? ["#FFD84A", "#FF7A6B", "#7BE0A0", "#7CC4FF"][(i + (d > 0) * 2) % 4] : "#F6EBC4", "rgba(80,50,10,0.5)", 0.4 * s); }
+    }
+  if (menu >= 3) {                                                                         // Secret Menu: a door in a taller base
+    rbox(...P(-15, 6.5), 30 * s, 12.5 * s, 2 * s, pad, "#4F7FA8", 1 * s);
+    const arch = (w, h, col, edge) => { ctx.beginPath(); ctx.moveTo(...P(-w, 18.4)); ctx.lineTo(...P(-w, 18.4 - h + w)); ctx.arc(cx, cy + (18.4 - h + w) * s, w * s, Math.PI, 0); ctx.lineTo(...P(w, 18.4)); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); if (edge) { ctx.strokeStyle = edge; ctx.lineWidth = 0.9 * s; ctx.stroke(); } };
+    arch(4.6, 10.6, "#FFD66B", woodDark);                                                  // light from inside
+    poly([P(-4.2, 18.2), P(-4.2, 11.4), P(-3, 9.4), P(1.2, 10.8), P(1.2, 18.8)], "#8A3B5C", "#5A2039", 0.8 * s);   // the door, ajar
+    ell(...P(-0.2, 14.8), 0.8 * s, 0.8 * s, "#F5C342");
+  }
   rbox(...P(-15, -4), 14 * s, 3.5 * s, 1.5 * s, pad, "#4F7FA8", 1 * s);                // lower perch
+  if (speedy >= 3) {                                                                       // Barista Cat: a cup of coffee
+    ell(...P(-5.4, -4.2), 4.6 * s, 1.2 * s, "#FFFFFF", "#8A8478", 0.7 * s);
+    ctx.beginPath(); ctx.arc(cx - 2.6 * s, cy - 7.4 * s, 1.7 * s, 0, Math.PI * 2); ctx.strokeStyle = "#C0392B"; ctx.lineWidth = 1 * s; ctx.stroke();
+    poly([P(-8.6, -10), P(-2.6, -10), P(-3.6, -4.6), P(-7.6, -4.6)], "#E24B4A", "#8E2A22", 0.8 * s);
+    ell(...P(-5.6, -10), 3 * s, 0.9 * s, "#5A3418", "#8E2A22", 0.6 * s);
+    for (const d of [-1.3, 1.1]) { ctx.beginPath(); ctx.moveTo(...P(-5.6 + d, -11.6)); ctx.quadraticCurveTo(...P(-7 + d, -13.2), ...P(-5.6 + d, -14.4)); ctx.quadraticCurveTo(...P(-4.2 + d, -15.6), ...P(-5.6 + d, -17)); ctx.strokeStyle = "rgba(120,110,100,0.6)"; ctx.lineWidth = 0.8 * s; ctx.lineCap = "round"; ctx.stroke(); }
+  }
+  if (money >= 3) {                                                                        // Tip Jar: a glass jar of coins
+    rbox(...P(-9.6, -10), 8.6 * s, 6.2 * s, 1.6 * s, "rgba(214,236,247,0.9)", "#6F94A8", 0.8 * s);
+    for (const [x, y] of [[-7.9, -5.3], [-5.3, -5.1], [-2.7, -5.3], [-6.6, -7], [-3.9, -7], [-5.2, -8.4]]) ell(...P(x, y), 1.5 * s, 1.1 * s, "#F5C342", "#B8860B", 0.5 * s);
+    rbox(...P(-10, -11.1), 9.4 * s, 1.6 * s, 0.7 * s, "#C9D8DF", "#6F94A8", 0.7 * s);
+  }
   rbox(...P(-4, -14), 19 * s, 3.5 * s, 1.5 * s, pad, "#4F7FA8", 1 * s);                // top perch
   // the flag on a pole
   line(...P(-11, -4), ...P(-11, -22), woodDark, 1.4 * s);
   poly([P(-11, -22), P(-19, -19.5), P(-11, -17)], "#E24B4A");   // pennant flies left, clear of the cat
+  if (speedy >= 4) {                                                                       // Happy Hour: a neon sign on the pole
+    rbox(...P(-21, -15), 12.4 * s, 6 * s, 1.4 * s, "#2B1D3A", "#FF6FB5", 1 * s);
+    ctx.save(); ctx.shadowColor = "#FF6FB5"; ctx.shadowBlur = 3 * s; txt("CAFE", cx - 14.8 * s, cy - 11.8 * s, 4.4 * s, "#FFC2E0", "center", true); ctx.restore();
+  }
+  if (menu >= 4) for (let i = 0; i < 6; i++) {                                             // Double Espresso: steam from the door
+    const f = ((now / 2600) + i / 6) % 1, sway = Math.sin(f * 5 + i) * 1.2;
+    ctx.globalAlpha = 0.85 * (1 - f * 0.75); ell(...P(4 + f * 11 + sway, 15 - f * 22), (1.8 + f * 2.6) * s, (1.6 + f * 2.2) * s, "#FFFFFF", "rgba(120,130,140,0.55)", 0.6 * s); ctx.globalAlpha = 1;
+  }
   // the sleepy cat, curled up on the top perch (drawn a bit bigger than the tree)
   ctx.save(); ctx.translate(cx + 5 * s, cy - 14.5 * s); ctx.scale(1.35, 1.35); ctx.translate(-(cx + 5 * s), -(cy - 14.5 * s));
   const fur = FUR[CAFE], dark = DARK[CAFE];
@@ -196,6 +231,18 @@ function drawCafe(cx, cy, s) {
   ell(...P(-4, -15.4), 2 * s, 1.2 * s, fur, dark, 0.7 * s); ell(...P(1.8, -15.4), 2 * s, 1.2 * s, fur, dark, 0.7 * s);   // paws
   txt("z", cx + 6 * s, cy - 27 * s, 4 * s, "#5F5E5A", "center", true); txt("z", cx + 9.5 * s, cy - 30.5 * s, 3 * s, "#8A8478", "center", true);
   ctx.restore();
+}
+// Franchise: a second tiny cat tree, standing on (x, y), with its own kitten.
+function secondTree(x, y, s) {
+  const P = (u, v) => [x + u * s, y + v * s];
+  rbox(...P(-9, -4), 18 * s, 4 * s, 1.5 * s, "#8FB8DE", "#4F7FA8", 1.4 * s);
+  rbox(...P(-2.5, -19), 5 * s, 15 * s, 1 * s, "#E2C48E", "#7A4A1E", 1.2 * s);
+  rbox(...P(-9, -22), 18 * s, 3.6 * s, 1.5 * s, "#8FB8DE", "#4F7FA8", 1.4 * s);
+  line(...P(8, -22), ...P(8, -39), "#7A4A1E", 1.8 * s); poly([P(8, -39), P(16, -36), P(8, -33)], "#E24B4A");
+  ell(...P(2, -25), 6 * s, 3.4 * s, "#EF9F27", "#854F0B", 1.2 * s);
+  ell(...P(-3.6, -25.6), 3.9 * s, 3.5 * s, "#EF9F27", "#854F0B", 1.2 * s);
+  poly([P(-7, -27), P(-6.8, -31), P(-4.4, -28.8)], "#EF9F27", "#854F0B", 1 * s); poly([P(-0.4, -27), P(-0.6, -31), P(-2.8, -28.8)], "#EF9F27", "#854F0B", 1 * s);
+  for (const d of [-5.1, -2.2]) line(...P(d - 0.8, -25.6), ...P(d + 0.8, -25.6), INK, 0.9 * s);
 }
 // ---- bloons ----
 function bloonCol(t) { return t >= FISH ? (t === FISH + RAINBOW ? null : TIER_COL[t - FISH]) : TIER_COL[t]; }
@@ -226,7 +273,7 @@ function drawBloon(x, y, r, t, camo, regrow, frozen, glued, shell, lightning = 0
   poly(shape(1), col);
   if (t === RAINBOW) for (let k = 0; k < 7; k++) poly(shape(1 - (k + 1) * 0.12), TIER_COL[k]);
   if (camo) camoPattern(shape(1), x, y, r);
-  if (t === RAINBOW && shell < 1) {   // cracks as its six hits are used up
+  if (t === RAINBOW && shell < 1) {   // cracks as its hits are used up
     const n = Math.ceil((1 - shell) * 4);
     for (let k = 0; k < n; k++) { const a = 0.7 + k * 1.6, Q = (an, d) => [x + Math.cos(an) * r * d, y + Math.sin(an) * r * d]; ctx.beginPath(); ctx.moveTo(...Q(a, 0.15)); ctx.lineTo(...Q(a + 0.35, 0.5)); ctx.lineTo(...Q(a - 0.1, 0.82)); ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.stroke(); }
   }
@@ -481,7 +528,7 @@ function drawCatCard() {
   hit(all, "card");
   // name (rows 1-2)
   const nm = R(0, 0, 15, 2);
-  drawCat(gx(c0 + 1.3), gy(r0 + 1.05), U * 1.4 / 44, k);
+  drawCat(gx(c0 + 1.3), gy(r0 + (k === CAFE ? 1.27 : 1.05)), U * (k === CAFE ? 1.15 : 1.4) / 44, k, placed ? Array.from(placed.f.slice(7, 10)) : undefined);
   txt(kindName(k), gx(c0 + 2.6), nm[1] + nm[3] / 2, U * 1.0, INK, "left", true, U * 11.5);
   // damage type and Black/White (row 3)
   const dmg = placed ? placed.f[1] : info[0];
