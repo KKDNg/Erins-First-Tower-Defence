@@ -178,6 +178,12 @@ function drawCat(cx, cy, s, k, tiers) {
   ell(...P(1, 17), 14 * s, 3.5 * s, "rgba(0,0,0,0.15)");
   cy -= (3.5 * puff + lift) * s;   // off the ground; the shadow stays on it
   if (puff) bristle(cx, cy, s, k);
+  if (k === MAGE && !(tiers && tiers[1] >= 4)) {   // a wooden staff with a curled top and a little bell, and the scarf's tail in the wind
+    const w = Math.sin(now / 240) * 1.6; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    for (const [q, c] of [[3.6, "#5E3512"], [2, "#B9793A"]]) { ctx.beginPath(); ctx.moveTo(...P(-16, 18.6)); ctx.lineTo(...P(-19.4, -14)); ctx.bezierCurveTo(...P(-20.4, -23.6), ...P(-9.6, -24), ...P(-11, -17.4)); ctx.bezierCurveTo(...P(-11.8, -14.4), ...P(-16, -15.4), ...P(-14.8, -18)); ctx.strokeStyle = c; ctx.lineWidth = q * s; ctx.stroke(); }
+    line(...P(-19.6, -12), ...P(-22.4 - w * 0.4, -8), "#9A4A0E", 0.8 * s); ell(...P(-22.6 - w * 0.4, -6.8), 1.7 * s, 1.8 * s, "#F5C342", "#8A6000", 0.7 * s);
+    for (const [a, b, c] of [[0, 0, "#D8711C"], [-3.4, -3.6, "#F28A2E"]]) { ctx.beginPath(); ctx.moveTo(...P(10, 7)); ctx.bezierCurveTo(...P(16, 3 + w + a), ...P(20, 12 - w + a), ...P(27 + b * 0.4, 5 + w + a)); ctx.lineTo(...P(25 + b * 0.4, 9.6 + w + a)); ctx.bezierCurveTo(...P(19, 16 - w + a), ...P(15, 8 + w + a), ...P(10, 12)); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = "#9A4A0E"; ctx.lineWidth = 0.9 * s; ctx.stroke(); }
+  }
   lookBehind(cx, cy, s, k, tiers);
   const look = lookOf(tiers), night = k === SUPER && look && look[0] === 3, spooky = k === NINJA && look && look[0] === 2 && look[1] >= 4;
   if (k === SUPER) {   // a teal cape; a dark one, fluttering, for Black Suit
@@ -202,7 +208,11 @@ function drawCat(cx, cy, s, k, tiers) {
   const inPaw = k === GLUE && pose && (!look || look[0] === 1 && look[1] === 3);   // Glue Cat points its bottle while squirting
   if (k === GLUE && !inPaw && !(look && look[0] >= 2)) { poly([P(10, 4), P(17, 4), P(16, 16), P(11, 16)], "#FFFFFF", "#A0915E", 1 * s); poly([P(12, 0), P(15, 0), P(14.5, 4), P(12.5, 4)], ORANGE); }   // a glue bottle
   if (k === CANNON) { poly([P(-16, -9), P(16, -9), P(10, -17), P(0, -21), P(-10, -17)], INK); star(...P(0, -14), 2.6 * s, "#FFFFFF"); }   // pirate hat
-  if (k === MAGE && !(look && look[0] === 2 && look[1] >= 4)) { poly([P(-13, -9), P(13, -9), P(3, -30)], "#534AB7", "#3C3489", 1 * s); star(...P(1, -18), 2.4 * s, "#F5C342"); }
+  if (k === MAGE && !(look && look[0] === 2 && look[1] >= 4)) {   // an airbender: a scarf round the neck and a tuft of fur blown sideways (the staff and the scarf's tail are behind)
+    ctx.beginPath(); ctx.moveTo(...P(-12.6, 7.4)); ctx.quadraticCurveTo(...P(0, 14.6), ...P(12.6, 7.4)); ctx.quadraticCurveTo(...P(15, 9.6), ...P(12.8, 12)); ctx.quadraticCurveTo(...P(0, 18.6), ...P(-12.8, 12)); ctx.quadraticCurveTo(...P(-15, 9.6), ...P(-12.6, 7.4)); ctx.closePath(); ctx.lineJoin = "round"; ctx.fillStyle = "#F28A2E"; ctx.fill(); ctx.strokeStyle = "#9A4A0E"; ctx.lineWidth = 1 * s; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(...P(-10.4, 10.6)); ctx.quadraticCurveTo(...P(0, 16), ...P(9.4, 11)); ctx.lineCap = "round"; ctx.strokeStyle = "#FFC46B"; ctx.lineWidth = 1.1 * s; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(...P(-3.4, -13.2)); ctx.bezierCurveTo(...P(-4.4, -18.6), ...P(1, -21.6), ...P(6.4, -20)); ctx.bezierCurveTo(...P(3, -18.6), ...P(2.6, -17.6), ...P(6.6, -16.6)); ctx.bezierCurveTo(...P(3.6, -16), ...P(3.4, -14.8), ...P(3, -13.2)); ctx.closePath(); ctx.fillStyle = FUR[MAGE]; ctx.fill(); ctx.strokeStyle = DARK[MAGE]; ctx.lineWidth = 1 * s; ctx.stroke(); line(...P(-2.6, -13), ...P(2.4, -13), FUR[MAGE], 1.5 * s);
+  }
   if (k === NINJA) { poly([P(-14.6, -8), P(14.6, -8), P(14.9, -4.6), P(-14.9, -4.6)], "#7A5BC0", "#3C2A6E", 0.7 * s); ctx.beginPath(); ctx.moveTo(...P(13.4, -6)); ctx.bezierCurveTo(...P(12.4, -14), ...P(17, -20), ...P(23.5, -22)); ctx.bezierCurveTo(...P(24, -15), ...P(20.4, -8.6), ...P(13.4, -6)); ctx.closePath(); ctx.fillStyle = "#3B3560"; ctx.fill(); ctx.strokeStyle = "#14121F"; ctx.lineWidth = 0.9 * s; ctx.stroke();
     line(...P(13.4, -6), ...P(21.4, -19.6), "#8A80C4", 0.7 * s); for (const [a, b, c, d] of [[21.8, -14.4, 18.4, -14], [19, -10.4, 16, -10.4]]) line(...P(a, b), ...P(c, d), "#14121F", 0.9 * s); }   // a violet headband with a crow feather in it
   if (k === SUPER) { line(...P(-14, -8.6), ...P(14, -8.6), "#7A4A1E", 2.2 * s); for (const d of [-1, 1]) { ell(...P(4.8 * d, -9.6), 4.3 * s, 3.3 * s, night ? "#8E8AA8" : "#9FE3F2", "#7A4A1E", 1.4 * s); line(...P(4.8 * d - 1.6, -10), ...P(4.8 * d + 0.4, -11.4), "#FFFFFF", 0.9 * s); } }   // flying goggles
@@ -389,7 +399,8 @@ function lookBehind(cx, cy, s, k, tiers) {
       ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(...P(...p)) : ctx.moveTo(...P(...p))); ctx.lineJoin = "round"; ctx.strokeStyle = "#4A3A22"; ctx.lineWidth = 2 * s; ctx.stroke(); }
     if (path === 2 && tier >= 4) {   // King Of Omashu: a throne of stone with golden caps
       const block = (x, y, w, h, c) => { rbox(...P(x, y), w * s, h * s, 1.4 * s, c, "#4A463E", 1.1 * s); rbox(...P(x + 1.2, y + 1.2), (w - 2.4) * s, 1.8 * s, 0.8 * s, "rgba(255,255,255,0.28)"); };
-      block(-15, -23, 30, 36, "#A39C8E"); rbox(...P(-11.4, -19.4), 22.8 * s, 28 * s, 1.4 * s, "#2F7D4F", "#1D5434", 0.9 * s); for (const d of [-1, 1]) { const x = d < 0 ? -23 : 15; block(x, -15, 8, 14, "#8F887A"); block(x, -1, 8, 19, "#B0A99B"); poly([P(x - 1, -15), P(x + 4, -21), P(x + 9, -15)], "#F5C342", "#8A6000", 0.9 * s); }
+      block(-15, -23, 30, 36, "#A39C8E"); rbox(...P(-11.4, -19.4), 22.8 * s, 28 * s, 1.4 * s, "#2F7D4F", "#1D5434", 0.9 * s); for (const d of [-1, 1]) { const x = d < 0 ? -23 : 15; block(x, -15, 8, 14, "#8F887A"); block(x, -1, 8, 19, "#B0A99B"); if (d > 0) poly([P(x - 1, -15), P(x + 4, -21), P(x + 9, -15)], "#F5C342", "#8A6000", 0.9 * s); else { const X = x + 4, Y = -18.4; for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(...P(X, Y + 4)); ctx.bezierCurveTo(...P(X + 7 * d, Y + 5), ...P(X + 7.4 * d, Y - 3), ...P(X + 4 * d, Y - 4.4)); ctx.bezierCurveTo(...P(X + 3 * d, Y - 1), ...P(X + 1.6 * d, Y + 1), ...P(X, Y + 4)); ctx.closePath(); ctx.fillStyle = "#5FA13C"; ctx.fill(); ctx.strokeStyle = "#2F5E1E"; ctx.lineWidth = 0.8 * s; ctx.stroke(); }
+        ell(...P(X, Y - 0.6), 4.5 * s, 4.4 * s, "#A5D67A", "#2F5E1E", 0.8 * s); for (const [u, v] of [[-3, -2.2], [0, -4], [3, -2.2]]) { ctx.beginPath(); ctx.moveTo(...P(X, Y + 3.4)); ctx.quadraticCurveTo(...P(X + u * 0.3, Y), ...P(X + u, Y + v)); ctx.lineCap = "round"; ctx.strokeStyle = "#EDF8D6"; ctx.lineWidth = 0.7 * s; ctx.stroke(); } } }   // one golden cap; the other is a cabbage
       line(...P(-19, 4), ...P(-17, 9), "#6A6458", 0.8 * s); line(...P(19.4, 5), ...P(18, 11), "#6A6458", 0.8 * s);
     }
   }
@@ -462,16 +473,24 @@ function lookBehind(cx, cy, s, k, tiers) {
     }
   }
 }
+function stoneLion(P, s) {   // a small stone lion that thinks it's a house cat: asleep, and purring
+  const L = (x, y) => P(21 + x, 14.6 + y), b = Math.sin(now / 380) * 0.25; ell(...L(0, 4.4), 7.4 * s, 1.8 * s, "rgba(0,0,0,0.18)"); ell(...L(0, 3), 6 * s, 3.2 * s, "#A39C8E", "#4A463E", 0.9 * s);
+  for (let i = 0; i < 9; i++) { const a = i * Math.PI * 2 / 9; ell(...L(Math.cos(a) * 4.7, -2 + b + Math.sin(a) * 4.3), 2.1 * s, 2.1 * s, "#8F887A", "#4A463E", 0.8 * s); } ell(...L(0, -2 + b), 4.9 * s, 4.4 * s, "#C4BDB0", "#4A463E", 0.8 * s);
+  for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc(...L(1.9 * d, -2.8 + b), 1.1 * s, 0.2, Math.PI - 0.2); ctx.strokeStyle = "#3A362F"; ctx.lineWidth = 0.7 * s; ctx.stroke(); } ell(...L(0, -0.9 + b), 0.8 * s, 0.55 * s, "#3A362F"); ell(...L(-2.6, 5), 1.6 * s, 1.1 * s, "#C4BDB0", "#4A463E", 0.7 * s); ell(...L(2.6, 5), 1.6 * s, 1.1 * s, "#C4BDB0", "#4A463E", 0.7 * s);
+}
 function earthKing(P, s) {   // King Of Omashu: a jade and gold crown, and a green robe with a wide golden collar
   const Q = (a, ...b) => { ctx.beginPath(); ctx.moveTo(...P(...a)); for (const c of b) c.length === 4 ? ctx.quadraticCurveTo(...P(c[0], c[1]), ...P(c[2], c[3])) : ctx.lineTo(...P(...c)); ctx.closePath(); }, paint = (f, e, w) => { ctx.lineJoin = "round"; ctx.fillStyle = f; ctx.fill(); ctx.strokeStyle = e; ctx.lineWidth = w * s; ctx.stroke(); };
-  for (const d of [-1, 1]) line(...P(8.8 * d, -5.7), ...P(3.8 * d, -5.1), "#2F2A66", 1.4 * s);   // calm, royal brows
+  line(...P(-9.2, -5.4), ...P(-3.8, -5.2), "#2F2A66", 1.4 * s); ctx.beginPath(); ctx.moveTo(...P(3.4, -6.2)); ctx.quadraticCurveTo(...P(6.6, -9.4), ...P(9.4, -6.6)); ctx.lineCap = "round"; ctx.strokeStyle = "#2F2A66"; ctx.lineWidth = 1.4 * s; ctx.stroke();   // one eyebrow up
   Q([-11.5, 9.4], [0, 14.5, 11.5, 9.4], [16, 14, 15, 19.4], [0, 22.4, -15, 19.4], [-16, 14, -11.5, 9.4]); paint("#2F8F57", "#174A2C", 1.1);   // the robe
   Q([-2.4, 12.6], [2.4, 12.6], [3, 21], [-3, 21]); paint("#F5C342", "#8A6000", 0.8); for (const y of [15, 18.4]) poly([P(0, y - 1.5), P(1.5, y), P(0, y + 1.5), P(-1.5, y)], "#2F8F57", "#174A2C", 0.5 * s);
   Q([-13.4, 8.6], [0, 14.6, 13.4, 8.6], [15.4, 11, 13, 13], [0, 17.8, -13, 13], [-15.4, 11, -13.4, 8.6]); paint("#F5C342", "#8A6000", 0.9); for (const [x, y] of [[-9.6, 12.4], [-4.8, 14], [4.8, 14], [9.6, 12.4]]) ell(...P(x, y), 1.1 * s, 1.1 * s, "#3FB573", "#174A2C", 0.5 * s);   // the collar, with jade beads
-  { const P0 = P; P = (x, y) => P0(x * 0.68, -11.4 + (y + 10) * 0.78); s *= 0.8; }   // small enough to sit between the ears
+  poly([P(1, 6.2), P(5, 5.8), P(4.6, 9.4), P(3.2, 10.6), P(1.7, 9.6)], "#F07C93", "#9A3350", 0.8 * s); line(...P(3, 6.4), ...P(3.2, 8.8), "#C24E68", 0.6 * s); ctx.beginPath(); ctx.moveTo(...P(-5, 4.6)); ctx.quadraticCurveTo(...P(0, 8.2), ...P(6.4, 4)); ctx.lineCap = "round"; ctx.strokeStyle = "#3C3489"; ctx.lineWidth = 1 * s; ctx.stroke();   // a big smile, tongue out
+  stoneLion(P, s);
+  { const slip = pose ? Math.max(0, 1 - Math.abs(pose.t - 0.16) / 0.16) : 0, tip = 0.13 + 0.34 * slip, c = Math.cos(tip), d = Math.sin(tip), P0 = P; P = (x, y) => { const u = x * 0.68, v = (y + 10) * 0.78; return P0(1 + 2.6 * slip + u * c - v * d, -11.2 + 1.2 * slip + u * d + v * c); }; }   // the crown sits askew, and slips over one ear when he attacks
+  s *= 0.8;
   Q([-11.4, -9], [-13, -21], [-6.6, -16], [-4.2, -25], [0, -18.6], [4.2, -25], [6.6, -16], [13, -21], [11.4, -9], [0, -13, -11.4, -9]); paint("#F5C342", "#8A6000", 1.1);   // the crown
   for (const [x, y] of [[-13, -21.4], [-4.2, -25.6], [4.2, -25.6], [13, -21.4]]) ell(...P(x, y), 1.5 * s, 1.5 * s, "#3FB573", "#174A2C", 0.7 * s); ctx.beginPath(); ctx.moveTo(...P(-10.6, -11.4)); ctx.quadraticCurveTo(...P(0, -15.2), ...P(10.6, -11.4)); ctx.lineCap = "round"; ctx.strokeStyle = "#FFE9A0"; ctx.lineWidth = 1.1 * s; ctx.stroke();
-  rbox(...P(-2.4, -18), 4.8 * s, 4.8 * s, 0.9 * s, "#3FB573", "#174A2C", 0.9 * s); ell(...P(-0.8, -16.6), 0.8 * s, 0.6 * s, "rgba(255,255,255,0.7)");
+  poly([P(-3, -18), P(3, -18), P(3, -12.6), P(-3, -12.6)], "#3FB573", "#174A2C", 0.9 * s); ell(...P(-0.8, -16.6), 0.8 * s, 0.6 * s, "rgba(255,255,255,0.7)");
 
 }
 function lookFront(cx, cy, s, k, tiers) {
