@@ -1565,12 +1565,20 @@ function cog(x, y, r) {
 }
 
 // ---- the cat card (16 wide, 17 tall: the whole height of the map; columns 14-29, or 1-16 for a cat on the right). Everything starts one column in, and every line of text is in the middle of its row ----
-//   rows 1-2    the cat (2 x 2), its name, and its damage type with what it can pop
-//   rows 3-8    six stats, one a row; beside them Target and Sell (5 x 3 each)
-//   rows 9-17   three upgrades, 3 rows each: name and price, what it does, the joke
+// Columns and rows as seen on the screen with the card on the right (the owner's layout):
+//   rows 3-4    the cat, centred in columns 15-16; its name and damage type from 19; Black in 25 with its tick in 26, White in 28 and 29
+//   rows 5-10   six stats from column 15, circles in 19-23, one a row; Target and under it Sell in 25-29, 3 rows each
+//   rows 11-19  three upgrades, 3 rows each: name and price, what it does, the joke
 const CARD_W = 16, CARD_H = 17, CARD_TEXT = 0.55;   // CARD_TEXT is the size of both description lines on every card, in cells
 function cardSide(catX) { return catX < MAP_C / 2 ? MAP_C - CARD_W : 0; }   // the half away from the cat
 function splitDesc(d) { const i = d.search(/[.!?]\s(?!.*[.!?]\s)/); return i < 0 ? [d, ""] : [d.slice(0, i + 1), d.slice(i + 2)]; }   // what the upgrade does, and the joke (always the last sentence)
+const boxes = new Map();
+function catBox(k, tiers) {   // the middle and size of a cat's picture as it is drawn (hats, bombs and all, but not its shadow), at scale 1 from the cat's own centre
+  const key = `${k}|${tiers}`; if (boxes.has(key)) return boxes.get(key);
+  const n = 260, v = document.createElement("canvas"); v.width = v.height = n; const keep = ctx; ctx = v.getContext("2d"); drawCat(n / 2, n / 2, 1, k, tiers); const d = ctx.getImageData(0, 0, n, n).data; ctx = keep;
+  let x0 = n, x1 = 0, y0 = n, y1 = 0; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (d[(y * n + x) * 4 + 3] > 110) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const b = [(x0 + x1 + 1) / 2 - n / 2, (y0 + y1 + 1) / 2 - n / 2, x1 - x0 + 1, y1 - y0 + 1]; boxes.set(key, b); return b;
+}
 function drawCatCard() {   // only for a cat on the map; placing shows no card
   if (!selected) return;
   const f = floats(G.cat_card(selected)); if (!f.length) { selected = 0; return; }
@@ -1580,11 +1588,11 @@ function drawCatCard() {   // only for a cat on the map; placing shows no card
   rbox(all[0] + 2, all[1] + 2, all[2] - 4, all[3] - 4, 10, "rgba(251,246,236,0.98)", EDGE, 1.5);
   hit(all, "card");
   // the cat, its name, its damage type and what it can pop
-  drawCat(X(1.95), Y(cafe ? 1.3 : 1.15), U * (cafe ? 1.05 : 1.55) / 44, k, tiers);
-  txt(kindName(k), X(3.25), Y(0.5), U * 0.85, INK, "left", true);
-  txt(DMG_NAMES[f[1]], X(3.25), Y(1.5), U * 0.6, MUTED, "left", true);
+  const [bx, by, bw, bh] = catBox(k, tiers), cs = Math.min(U * 1.6 / 44, U * 1.9 / Math.max(bw, bh)); drawCat(X(2) - bx * cs, Y(1) - by * cs, cs, k, tiers);   // in the exact middle of its 2 x 2 cells
+  txt(kindName(k), X(5), Y(0.5), U * 0.85, INK, "left", true);
+  txt(DMG_NAMES[f[1]], X(5), Y(1.5), U * 0.6, MUTED, "left", true);
   if (!cafe) [[7, f[16]], [8, f[17]]].forEach(([t, ok], i) => {   // Black and White: the bloon in one cell, a tick or cross in the next, above Target
-    drawBloon(X(10.5 + i * 3), Y(1.42), U * 0.32, t, false, false, false, false, 1); tick(X(11.5 + i * 3), Y(1.5), U * 0.32, ok > 0);
+    drawBloon(X(11.5 + i * 3), Y(1.42), U * 0.32, t, false, false, false, false, 1); tick(X(12.5 + i * 3), Y(1.5), U * 0.32, ok > 0);
   });
   // stats: a name, then circles, one in each cell
   const circ = Array.from(f.slice(2, 8)); let after = null;
@@ -1596,14 +1604,14 @@ function drawCatCard() {   // only for a cat on the map; placing shows no card
   });
   // Target and Sell, one above the other beside the stats; Cat Cafe has nothing to target
   if (!cafe) {   // one button: each tap moves on to the next choice, and the dots show which one it is
-    const tr = R(10, 2, 5, 3); rbox(tr[0] + 2, tr[1] + 2, tr[2] - 4, tr[3] - 4, 6, "#FFFFFF", EDGE, 1.5);
-    txt("Target", X(12.5), Y(2.5), U * 0.6, MUTED, "center", true); txt(text(G.target_name(target)), X(12.5), Y(3.5), U * 0.8, INK, "center", true);
-    for (let i = 0; i < TARGETS; i++) ell(X(12.5 + (i - (TARGETS - 1) / 2) * 0.5), Y(4.5), U * 0.11, U * 0.11, i === target ? INK : "rgba(44,44,42,0.2)");
+    const tr = R(11, 2, 5, 3); rbox(tr[0] + 5, tr[1] + 2, tr[2] - 10, tr[3] - 4, 6, "#FFFFFF", EDGE, 1.5);
+    txt("Target", X(13.5), Y(2.5), U * 0.6, MUTED, "center", true); txt(text(G.target_name(target)), X(13.5), Y(3.5), U * 0.8, INK, "center", true);
+    for (let i = 0; i < TARGETS; i++) ell(X(13.5 + (i - (TARGETS - 1) / 2) * 0.5), Y(4.5), U * 0.11, U * 0.11, i === target ? INK : "rgba(44,44,42,0.2)");
     hit(tr, "target", 1);
   }
-  const sl = R(10, 5, 5, 3), sure = pending === -1;
-  rbox(sl[0] + 2, sl[1] + 2, sl[2] - 4, sl[3] - 4, 6, sure ? `rgba(226,75,74,${0.75 + 0.25 * pulse()})` : "#F7DDDC", RED, 1.5);
-  txt(sure ? "Tap Again" : `Sell For ${sell}`, X(12.5), Y(6.5), U * 0.62, sure ? "#fff" : "#A32D2D", "center", true);
+  const sl = R(11, 5, 5, 3), sure = pending === -1;
+  rbox(sl[0] + 5, sl[1] + 2, sl[2] - 10, sl[3] - 4, 6, sure ? `rgba(226,75,74,${0.75 + 0.25 * pulse()})` : "#F7DDDC", RED, 1.5);
+  txt(sure ? "Tap Again" : "Sell", X(13.5), Y(5.5), U * 0.6, sure ? "#fff" : "#C46A6A", "center", true); txt(String(sell), X(13.5), Y(6.5), U * 0.8, sure ? "#fff" : "#A32D2D", "center", true);   // laid out like Target
   hit(sl, "sell");
   // three upgrades, three rows each
   for (let p = 1; p <= 3; p++) {
