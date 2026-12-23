@@ -37,7 +37,7 @@ canvas{display:block}
 "use strict";
 const VERSION = "dev";
 const COLS = 34, ROWS = 17, MAP_C = 28, MAP_R = 14, MAP_ROW = 2, PANEL = 28;
-const PLAY_ROW = 3, SHOP_ROW = 6, SHOP_H = 2;   // first rows of Play and Settings (2 tall) and of the cat cards (0-based), and how tall a cat card is
+const MONEY_ROW = 3, PLAY_ROW = 5, SHOP_ROW = 7, SHOP_H = 2;   // first rows of money (lives under it), of Play and Settings (2 tall) and of the cat cards (0-based), and how tall a cat card is
 const FONT = `"Atkinson Hyperlegible Next", system-ui, sans-serif`;
 const MONO = `"Atkinson Hyperlegible Mono", ui-monospace, monospace`;
 const INK = "#2C2C2A", PAPER = "#FBF6EC", PAPER2 = "#F1E9D8", EDGE = "#C9BC9E", ORANGE = "#EF9F27", GREEN = "#1D9E75", RED = "#E24B4A", MUTED = "#8A8478";
@@ -1492,10 +1492,10 @@ function drawPanel() {
   rbox(...cell(PANEL, 0, 6, ROWS), 0, PAPER2, null);
   line(gx(PANEL), gy(0), gx(PANEL), gy(ROWS), EDGE, 1);
   // money and lives
-  ell(gx(PANEL + 0.6), gy(0.5), U * 0.32, U * 0.32, "#F5C342", "#B8860B", 1.2); txt("$", gx(PANEL + 0.6), gy(0.53), U * 0.4, "#8A6000", "center", true);
-  txt(String(G.money()), gx(PANEL + 1.2), gy(0.55), U * 0.7, INK, "left", true, U * 4.6, true);
-  poly(heartPts(gx(PANEL + 0.6), gy(1.5), U * 0.3), RED);
-  txt(String(G.lives()), gx(PANEL + 1.2), gy(1.55), U * 0.7, INK, "left", true, U * 4.6, true);
+  ell(gx(PANEL + 0.6), gy(MONEY_ROW + 0.5), U * 0.32, U * 0.32, "#F5C342", "#B8860B", 1.2); txt("$", gx(PANEL + 0.6), gy(MONEY_ROW + 0.53), U * 0.4, "#8A6000", "center", true);
+  txt(String(G.money()), gx(PANEL + 1.2), gy(MONEY_ROW + 0.55), U * 0.7, INK, "left", true, U * 4.6, true);
+  poly(heartPts(gx(PANEL + 0.6), gy(MONEY_ROW + 1.5), U * 0.3), RED);
+  txt(String(G.lives()), gx(PANEL + 1.2), gy(MONEY_ROW + 1.55), U * 0.7, INK, "left", true, U * 4.6, true);
   // Play and Settings (3 x 2 each, like the cat cards)
   const inR = G.in_round();
   const pr = cell(PANEL, PLAY_ROW, 3, 2);
