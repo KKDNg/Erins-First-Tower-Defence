@@ -11,6 +11,7 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 - Owner's private test page (artifact "EFTD test build", slug b7ee6a06-754e-45b5-a319-a3f62b175a56): `python3 tools/test_page.py /home/claude/eftd-test "23 Dec"`, then publish_files to that slug. It is not the live site.
 - Cards show points as circles: 2 points each, 10 circles (Range 3, Camo 1), filled to the nearest quarter.
 - Upgrade look pictures: `python3 tools/looks.py /tmp/looks Dart Mage Tack` (looks are drawn by lookBehind/lookFront in web/index.html).
+- Moving pictures of every attack and look: `python3 tools/attacks.py /tmp/attacks Dart Mage` (GIFs, half speed).
 - Card pictures (every cat, every upgrade): `python3 tools/cards.py --out /tmp/eftd-cards`.
 
 ## Commands (quiet versions)
