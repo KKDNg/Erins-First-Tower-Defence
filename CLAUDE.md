@@ -14,7 +14,7 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 - Map: `data/v2/map.txt` mirrors the sheet's Map tab. S entrance, E exit, blank (`.`) grass, and `>` `<` `v` `^` for the way bloons go from each path cell (paths may touch; `#` still works where it's clear). The map's size is the bordered area on the tab. After a size change, set `MAP_C`/`MAP_R` in web/index.html; the rest follows.
 - CI (`web-build.yml`) builds the .wasm for `main` only. On a branch, build it here: `apt-get install -y rustc-1.97 libstd-rust-1.97-dev-wasm32 lld`, then `RUSTC=/usr/bin/rustc-1.97 CARGO_TARGET_DIR=/tmp/wasmt cargo build -q --release -p catpop_web --target wasm32-unknown-unknown` and copy `catpop_web.wasm` to `web/eftd.wasm`.
 - Owner's private test page (artifact "EFTD test build", slug b7ee6a06-754e-45b5-a319-a3f62b175a56): `python3 tools/test_page.py /home/claude/eftd-test "23 Dec"`, then publish_files to that slug. It is not the live site.
-- Cards show points as circles: 2 points each, 10 circles (Range 3, Camo 1), filled to the nearest quarter.
+- Cards show points as circles, one in each cell: 5 circles of 4 points, so a quarter is 1 point (Range: 3 circles of 2 cells, a quarter is half a cell; Camo: 1).
 - Upgrade look pictures: `python3 tools/looks.py /tmp/looks Dart Mage Tack` (looks are drawn by lookBehind/lookFront in web/index.html).
 - Moving pictures of every attack and look: `python3 tools/attacks.py /tmp/attacks Dart Mage` (GIFs, half speed).
 - How smooth a packed late round is: `python3 tools/busy.py` (frames a second, normal and slowed down). Things that repeat are drawn once with `stamp` in web/index.html.

@@ -50,7 +50,7 @@ const DARK  = ["#854F0B", "#534AB7", "#5F5E5A", "#4A2A12", "#7A4A1E", "#8A6A3E",
 const INNER = ["#FAC775", "#EEEDFE", "#F1EFE8", "#D9A066", "#F2C98A", "#FFF3E0", "#FFFDF3", "#B5D4F4", "#888780", "#FBEFE0"];
 const DMG_NAMES = ["Physical", "Magical", "Stall", "Purr-fect", "Support"];
 // Card stats: name, how many circles, points per circle, card row, label column, first circle's column.
-const STATS = [["Damage", 10, 2], ["Blimp Bonus", 10, 2], ["Pierce", 10, 2], ["Speed", 10, 2], ["Range", 3, 2], ["Camo", 1, 1]];   // name, circles, points for each circle; one row each on the card
+const STATS = [["Damage", 5, 4], ["Blimp Bonus", 5, 4], ["Pierce", 5, 4], ["Speed", 5, 4], ["Range", 3, 2], ["Camo", 1, 1]];   // name, circles, points for each circle; one row each on the card. A quarter is 1 point (half a cell for Range)
 const TIER_COL = ["#E24B4A", "#EF9F27", "#F5C342", "#639922", "#378ADD", "#3C3489", "#8E4FC9", "#2C2C2A", "#F1EFE8"];
 const RAINBOW = 9, FISH = 10;
 const SPEEDS = [1, 2, 4];
@@ -1586,13 +1586,13 @@ function drawCatCard() {   // only for a cat on the map; placing shows no card
   if (!cafe) [[7, f[16]], [8, f[17]]].forEach(([t, ok], i) => {   // Black and White: the bloon in one cell, a tick or cross in the next, above Target
     drawBloon(X(10.5 + i * 3), Y(1.42), U * 0.32, t, false, false, false, false, 1); tick(X(11.5 + i * 3), Y(1.5), U * 0.32, ok > 0);
   });
-  // stats: a name, then circles, two in each cell
+  // stats: a name, then circles, one in each cell
   const circ = Array.from(f.slice(2, 8)); let after = null;
   if (pending > 0) { const p = floats(G.preview(selected, pending)); if (p.length) after = Array.from(p); }
   STATS.forEach(([name, count, per], i) => {
     const y = Y(2.5 + i), have = circ[i] / per, will = after ? after[i] / per : have;
     txt(name, X(1), y, U * 0.57, INK, "left", true);
-    for (let j = 0; j < count; j++) statCircle(X(4.75 + j * 0.5), y, U * 0.22, have - j, will - j, DARK[k]);
+    for (let j = 0; j < count; j++) statCircle(X(5.5 + j), y, U * 0.36, have - j, will - j, DARK[k]);
   });
   // Target and Sell, one above the other beside the stats; Cat Cafe has nothing to target
   if (!cafe) {   // one button: each tap moves on to the next choice, and the dots show which one it is
@@ -1625,7 +1625,6 @@ function statCircle(x, y, r, have, will, col) {
   ell(x, y, r, r, "rgba(44,44,42,0.08)");
   if (b > a) slice(b, `rgba(239,159,39,${0.45 + 0.55 * pulse()})`);
   slice(a, col);
-  if ((Math.max(a, b) * 4) % 2) { line(x - r, y, x + r, y, "rgba(44,44,42,0.45)", 0.8); line(x, y - r, x, y + r, "rgba(44,44,42,0.45)", 0.8); }   // quarters
   ell(x, y, r, r, null, b < a ? RED : "rgba(44,44,42,0.45)", 1);
 }
 function tick(x, y, r, yes) {
