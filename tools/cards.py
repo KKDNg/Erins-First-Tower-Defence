@@ -56,7 +56,7 @@ async def main(out):
     F = lambda s, b=False: ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans%s.ttf" % ("-Bold" if b else ""), s)
     async with async_playwright() as p:
         br = await p.chromium.launch(args=["--no-sandbox"])
-        pg = await br.new_page(viewport={"width": 34 * 26, "height": 19 * 26}, device_scale_factor=2)
+        pg = await br.new_page(viewport={"width": 34 * 26, "height": 17 * 26}, device_scale_factor=2)
         errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
         await pg.goto(f"http://127.0.0.1:{port}/?grid=1"); await pg.wait_for_function("window.EFTD")
         for k in range(10):
@@ -66,17 +66,17 @@ async def main(out):
                     b = [0, 0, 0]; b[path] = t; up = next(u for u in UPS if u[0] == CATS[k][0] and int(u[1]) == path + 1 and int(u[2]) == t)
                     cells.append((f"Path {path + 1}, Tier {t}: {up[-1]} (${up[-2]})", b))
             cells += [(f"No Upgrades (${CATS[k][1]})", [0, 0, 0])] + [(f"Fully Upgraded {'-'.join(map(str, b))}", b) for b in ([4, 2, 2], [2, 4, 2], [2, 2, 4])]
-            U = 52; cw, ch, cap, head = 15 * U, 18 * U, 150, 58; gap = 24
+            U = 52; cw, ch, cap, head = 15 * U, 16 * U, 150, 58; gap = 24
             sheet = Image.new("RGB", (4 * (cw + gap) + gap, 90 + 4 * (ch + cap + head + gap)), "#F1E9D8"); d = ImageDraw.Draw(sheet)
             d.text((gap, 20), NAMES[k], font=F(48, True), fill="#2C2C2A")
             for i, (title, b) in enumerate(cells):
                 r = await pg.evaluate("""([k,b])=>{ EFTD.startGame('EFTD2|0|999999|2323|'); const G=EFTD.G; let id=0;
-                  for(let x=27;x>13&&!id;x--)for(let y=0;y<15&&!id;y++) if(G.can_place(k,x,y)) id=G.place(k,x,y);
+                  for(let x=27;x>13&&!id;x--)for(let y=0;y<13&&!id;y++) if(G.can_place(k,x,y)) id=G.place(k,x,y);
                   let ok=true; b.forEach((n,p)=>{for(let i=0;i<n;i++) ok=ok&&!!G.upgrade(id,p+1)});
                   EFTD.set({selected:id,roundCard:false,pending:0}); const f=G.cat_card(id), a=new Float32Array(mem.buffer,G.floats_ptr(),f); return [id,ok,a[12]]; }""", [k, b])
                 assert r[0] and r[1], (k, b, r)
                 await pg.wait_for_timeout(60)
-                im = Image.open(io.BytesIO(await pg.screenshot(clip={"x": 0, "y": 0, "width": 15 * 26, "height": 18 * 26})))
+                im = Image.open(io.BytesIO(await pg.screenshot(clip={"x": 0, "y": 0, "width": 15 * 26, "height": 16 * 26})))
                 x, y = gap + (i % 4) * (cw + gap), 90 + (i // 4) * (ch + cap + head + gap)
                 size = 28
                 while d.textlength(title, font=F(size, True)) > cw: size -= 1

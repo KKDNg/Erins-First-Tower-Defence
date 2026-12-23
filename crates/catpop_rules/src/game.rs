@@ -404,9 +404,14 @@ impl Game {
             }
             let kind = *Kind::ALL.get(v[0] as usize)?;
             let bought = [v[3] as u8, v[4] as u8, v[5] as u8];
+            let at = GridPos::new(v[1] as i32, v[2] as i32);
+            if !g.can_place(kind, at) {
+                g.money += v[7] as u64;   // saved on an older map: its spot is path now, so refund it
+                continue;
+            }
             let id = g.next_id;
             g.next_id += 1;
-            let mut cat = Cat::fresh(id, kind, GridPos::new(v[1] as i32, v[2] as i32), g.data.eff(kind, bought), v[7] as u32);
+            let mut cat = Cat::fresh(id, kind, at, g.data.eff(kind, bought), v[7] as u32);
             cat.bought = bought;
             cat.target = (v[6] as u8).min(3);
             g.cats.push(cat);
@@ -1124,10 +1129,18 @@ mod live_tests {
     }
 
     #[test]
+    fn a_saved_cat_on_the_path_is_refunded() {
+        // (5, 0) is the entrance; (0, 0) is grass.
+        let g = Game::from_save("EFTD2|3|100|2323|4:5:0:0:0:0:0:625;4:0:0:0:0:0:0:625").expect("loads");
+        assert_eq!((g.cats.len(), g.money), (1, 725));
+    }
+
+    #[test]
     fn cafe_income_is_paid_after_the_round() {
         let mut g = Game::default();
         g.money = 100000;
-        let id = g.place(Kind::Cafe, GridPos::new(10, 10)).unwrap();
+        let at = (0..g.map.height).flat_map(|y| (0..g.map.width).map(move |x| GridPos::new(x, y))).find(|&p| g.can_place(Kind::Cafe, p)).unwrap();
+        let id = g.place(Kind::Cafe, at).unwrap();
         let c = g.cats.iter().position(|c| c.id == id).unwrap();
         g.cats[c].bought = [0, 0, 1];
         g.refresh();
