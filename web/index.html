@@ -774,9 +774,14 @@ function drawAttacker(cx, cy, s, c) {
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(dx * 0.2 * f); ctx.translate(-cx, -cy); lift = 5 * f; drawCat(cx, cy, s, k, c.tiers); lift = 0; ctx.restore();
   } else drawCat(cx, cy, s, k, c.tiers);
 }
-function tuft(x, y, ang, len, col, edge) {   // a flying clump of hair, points first
-  ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.lineJoin = "round"; const h = len;
-  poly([[h * 0.55, 0], [h * 0.1, -h * 0.14], [h * 0.3, -h * 0.4], [-h * 0.2, -h * 0.2], [-h * 0.55, -h * 0.3], [-h * 0.38, 0], [-h * 0.55, h * 0.3], [-h * 0.2, h * 0.2], [h * 0.3, h * 0.4], [h * 0.1, h * 0.14]], col, edge, Math.max(0.8, len * 0.07)); ctx.restore();
+function tuft(x, y, ang, len, col, edge) {   // a flying clump of hair: thin curved strands, tips first
+  ctx.save(); ctx.translate(x - Math.cos(ang) * len * 0.5, y - Math.sin(ang) * len * 0.5); ctx.rotate(ang);
+  for (const [a, l, b] of [[-0.42, 0.78, -0.16], [0.42, 0.8, 0.16], [-0.2, 0.95, 0.12], [0.22, 0.92, -0.12], [0, 1.08, 0.08]]) {
+    const c = Math.cos(a), d = Math.sin(a), w = 0.075, Q = (u, v) => [(c * u - d * v) * len, (d * u + c * v) * len];
+    ctx.beginPath(); ctx.moveTo(...Q(0, -w)); ctx.quadraticCurveTo(...Q(l * 0.55, b - w), ...Q(l, 0)); ctx.quadraticCurveTo(...Q(l * 0.5, b + w), ...Q(0, w)); ctx.closePath();
+    ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = Math.max(0.6, len * 0.035); ctx.lineJoin = "round"; ctx.stroke();
+  }
+  ctx.restore();
 }
 function rangeCircle(cx, cy, r, ok = true) {
   if (r > 60) return;   // the Sniper Cookie reaches the whole map
@@ -795,7 +800,7 @@ function takeFx() {
         if (!a || a.t > 0.24) attacks.set(c.id, {t: 0, last: 0, fly: a ? a.fly : 0, ...d}); else a.last = 0;
       }
     }
-    e.life = [0.14, 0.2, 0.28, 0.32, 0.25, 0.14][e.kind] || 0.2;
+    e.life = e.kind === 0 && e.who === TACK ? 0.22 : [0.14, 0.2, 0.28, 0.32, 0.25, 0.14][e.kind] || 0.2;
     if (e.kind === 1) { playPop(); }
     fx.push(e);
   }
@@ -821,13 +826,16 @@ function drawFx(dt) {
       else if (is(CANNON, 1)) bomb(px, py, U * 0.26);
       else if (is(NINJA, 3)) flame(px, py, U * 0.5, ang + Math.PI, L[1] >= 4 ? BLACK_FIRE : FIRE);
       else if (is(CANNON, 2)) { ctx.save(); ctx.translate(px, py); ctx.rotate(ang); drawFish(0, 0, U * 0.12, FISH, false, false, false, 1); ctx.restore(); }
-      else if (is(TACK, 1)) flame(px, py, U * 0.35, ang + Math.PI);
+      else if (k === TACK) {   // a full ring: hair (or fire) in 8 directions, 16 or 32 for the Spikes upgrades
+        const n = is(TACK, 3, 4) ? 32 : is(TACK, 3) ? 16 : 8, d = (0.45 + Math.max(1.3, Math.hypot(e.x1 - e.x0, e.y1 - e.y0)) * f) * U;
+        for (let i = 0; i < n; i++) { const b = ang + i * Math.PI * 2 / n, x = X + Math.cos(b) * d, y = Y + Math.sin(b) * d;
+          if (is(TACK, 1)) flame(x, y, U * 0.35, b); else is(TACK, 2) ? tuft(x, y, b, U * 0.55, "#8A6238", "#3A2817") : tuft(x, y, b, U * (n > 16 ? 0.42 : 0.55), "#C4C2B9", "#5F5E5A"); }
+      }
       else if (k === SNIPER) { ctx.globalAlpha = a; line(X, Y, mx(e.x1), my(e.y1), "#F5C342", 2); ctx.globalAlpha = 1; }
       else if (k === CANNON) ell(px, py, U * 0.16, U * 0.16, INK);
       else if (k === MAGE) { ell(px, py, U * 0.2, U * 0.2, "rgba(142,79,201,0.85)"); ell(px, py, U * 0.09, U * 0.09, "#fff"); }
       else if (k === NINJA) star(px, py, U * 0.2, "#444441", 4, 0.35, now / 60);
       else if (k === SUPER) star(px, py, U * 0.16, "#F5C342");
-      else if (k === TACK) L && L[0] === 2 ? tuft(px, py, ang, U * 0.46, "#8A6238", "#3A2817") : tuft(px, py, ang, U * 0.46, "#C4C2B9", "#5F5E5A");
       else { line(px - Math.cos(ang) * U * 0.35, py - Math.sin(ang) * U * 0.35, px, py, "#5F5E5A", 2); poly([[px + Math.cos(ang) * 4, py + Math.sin(ang) * 4], [px - Math.sin(ang) * 2, py + Math.cos(ang) * 2], [px + Math.sin(ang) * 2, py - Math.cos(ang) * 2]], INK); }
     } else if (e.kind === 1) {   // pop
       ctx.globalAlpha = a; star(X, Y, U * (0.25 + 0.35 * f), "#FFFFFF", 7, 0.5, f); star(X, Y, U * (0.15 + 0.2 * f), bloonCol(e.who) || "#fff", 7, 0.5, f + 0.3); ctx.globalAlpha = 1;
