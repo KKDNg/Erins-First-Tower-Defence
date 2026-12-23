@@ -943,7 +943,7 @@ function drawMap() {
 // ---- cats on the map ----
 function catList() {
   const f = floats(G.cats()), v = [];
-  for (let i = 0; i < f.length; i += 10) v.push({id: f[i], k: f[i + 1], x: f[i + 2], y: f[i + 3], tiers: [f[i + 4], f[i + 5], f[i + 6]], target: f[i + 7], reach: f[i + 8]});
+  for (let i = 0; i < f.length; i += 10) v.push({id: f[i], k: f[i + 1], x: f[i + 2], y: f[i + 3], tiers: [f[i + 4], f[i + 5], f[i + 6]], target: f[i + 7], reach: f[i + 8], gap: f[i + 9] ? 1 / f[i + 9] : 9});
   return v;
 }
 const tileOf = k => G.kind_tile(k);
@@ -954,7 +954,7 @@ function drawCats(cats) {
     if (attacks.has(c.id)) actingCat(cx, cy - U * 0.15, U * n / 44, c); else restingCat(cx, cy - U * 0.15, U * n / 44, c.k, c.tiers);
   }
 }
-// A cat on the map, moving as it attacks. Runs in real time, so fast cats and 4x speed don't flicker.
+// A cat on the map, moving as it attacks: once for each attack, faster for faster cats and at 2x and 4x speed (see `movePace`).
 function drawAttacker(cx, cy, s, c) {
   const a = attacks.get(c.id), k = c.k; if (!a) { restingCat(cx, cy, s, k, c.tiers); return; }
   const {dx, dy} = a, t = k === ICE ? a.t - iceLead(lookOf(c.tiers)) : a.t, p = Math.max(0, Math.min(1, t / 0.05, (0.34 - t) / 0.2)), q = Math.min(1, t / 0.34), look = lookOf(c.tiers), path = look ? look[0] : 0;
@@ -1302,13 +1302,17 @@ function rangeCircle(cx, cy, r, ok = true) {
 
 // ---- effects ----
 const shotLife = e => e.kind === 0 && e.who === MAGE ? !e.look ? 0.26 : [[0.3, 0.4], [0.38, 0.42], [0.22, 0.24]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.kind === 0 && e.who === SUPER ? !e.look ? 0.2 : [[0.2, 0.22], [0.13, 0.13], [0.24, 0.36]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.kind === 0 && e.who === NINJA && e.look ? [[0.3, 0.34], [0.32, 0.36], [0.32, 0.5]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.kind === 3 ? !e.look ? 0.45 : [[0.6, 0.8], [0.8, 0.75], [0.32, 0.55]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] + iceLead(e.look) : e.kind === 4 ? !e.look ? 0.28 : [[0.28, 0.5], [0.25, 0.32], [0.42, 0.62]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.who === SNIPER && e.kind === 0 ? e.look && e.look[1] >= 4 ? [0, 0.4, 0.4, 0.18][e.look[0]] : 0.24 : e.kind === 2 ? !e.look ? 0.34 : e.look[0] === 3 ? (e.look[1] >= 4 ? 0.85 : 0.6) : e.look[0] === 1 && e.look[1] >= 4 ? 0.55 : 0.42 : e.kind === 0 && e.who === CANNON && !(e.look && (e.look[0] === 2 || e.look[0] === 3 && e.look[1] >= 4)) ? 0.2 : e.kind === 0 && e.who === TACK && e.look && e.look[1] >= 4 ? [0, 0.36, 0.62, 0.55][e.look[0]] : e.kind === 0 && (e.who === TACK || e.who === DART && e.look && e.look[0] === 1) ? 0.24 : [0.14, 0.2, 0.28, 0.32, 0.25, 0.14][e.kind] || 0.2;   // seconds each effect lasts
-let bombLook = null, bombTime = 0;
+// Everything an attack shows fits in the time before the cat's next attack: `gap` is that time in seconds of the round, Cat Cafe boosts included.
+const shotPace = (e, gap) => Math.max(1, e.life / Math.max(gap - 0.02, e.who === SUPER && e.kind === 0 ? 0.12 : 0.1));   // how many times faster than normal a shot plays; Super Cat's come so thick that they may overlap
+const moveTime = (k, look) => k === ICE ? 0.34 + iceLead(look) : k === MAGE && look && look[0] === 2 && look[1] >= 4 ? 0.4 : 0.34;   // seconds the cat's own movement lasts at its normal pace
+const movePace = (k, look, gap, game) => Math.min(moveTime(k, look) / 0.15, game * Math.max(1, moveTime(k, look) / gap));   // never quicker than 0.15 s for one movement, or it would only be a blur
+let bombLook = null, bombTime = 0, bombGap = 9;
 function takeFx() {
   const f = floats(G.take_fx()), owners = f.length ? catList() : [], popped = new Set();
   for (let i = 0; i < f.length; i += 6) {
     const e = {kind: f[i], who: f[i + 1], x0: f[i + 2], y0: f[i + 3], x1: f[i + 4], y1: f[i + 5], t: 0};
     if (e.kind === 0 || e.kind >= 3) {
-      const c = owners.find(c => c.k === e.who && Math.abs(c.x + tileOf(c.k) / 2 - e.x0) < 0.1 && Math.abs(c.y + tileOf(c.k) / 2 - e.y0) < 0.1); e.look = c ? lookOf(c.tiers) : null; e.reach = c ? c.reach : 0;
+      const c = owners.find(c => c.k === e.who && Math.abs(c.x + tileOf(c.k) / 2 - e.x0) < 0.1 && Math.abs(c.y + tileOf(c.k) / 2 - e.y0) < 0.1); e.look = c ? lookOf(c.tiers) : null; e.reach = c ? c.reach : 0; e.gap = c ? c.gap : 9;
       if (e.kind === 3) {   // Ice Cat: the bloons in range, nearest first
         const b = floats(G.bloons()), v = []; for (let i = 0; i < b.length; i += 10) { const d = Math.hypot(b[i + 1] - e.x0, b[i + 2] - e.y0); if (d <= e.x1 + 0.2) v.push([b[i + 1], b[i + 2], d]); }
         e.at = v.sort((p, q) => p[2] - q[2]).slice(0, 14);
@@ -1316,7 +1320,7 @@ function takeFx() {
       const tx = e.kind === 3 ? (e.at[0] || [e.x0, e.y0 - 1])[0] : e.x1, ty = e.kind === 3 ? (e.at[0] || [e.x0, e.y0 - 1])[1] : e.y1;
       if (c) {   // start the cat's attack movement, unless it is still in the middle of one
         const m = Math.hypot(tx - e.x0, ty - e.y0) || 1, a = attacks.get(c.id), d = {dx: (tx - e.x0) / m, dy: (ty - e.y0) / m};
-        if (!a || a.t > 0.2) attacks.set(c.id, {t: 0, last: 0, fly: a ? a.fly : 0, ...d}); else a.last = 0;
+        const M = moveTime(c.k, e.look); if (!a || a.t > M * 0.9) attacks.set(c.id, {t: 0, last: 0, fly: a ? a.fly : 0, k: c.k, own: e.look, gap: c.gap, ...d}); else a.last = 0;   // a movement is always finished before the next one starts
         if (c.k === SUPER) { const b = attacks.get(c.id); Object.assign(b, d); e.n = b.n = shotCount++; }   // shoots so fast that it re-aims with every shot
         if (c.k === MAGE) { const b = attacks.get(c.id); Object.assign(b, d); b.hits = e.hits = (a && a.hits || 0) + 1; b.n = e.n = shotCount++;
           if (e.look && e.look[0] === 3 && e.look[1] >= 4) { const q = floats(G.bloons()), v = []; for (let i = 0; i < q.length; i += 10) { const m = Math.hypot(q[i + 1] - e.x1, q[i + 2] - e.y1); if (m > 0.15 && m <= 2.5) v.push([q[i + 1], q[i + 2], m]); } e.chain = v.sort((p, q) => p[2] - q[2]).slice(0, 4); } }   // the bloons its lightning jumps to
@@ -1324,7 +1328,8 @@ function takeFx() {
       }
     }
     if (e.kind === 2) e.look = bombLook;
-    e.life = shotLife(e); if (e.kind === 0 && e.who === CANNON) { bombLook = e.look; bombTime = e.life; } if (e.kind === 2) e.t = -bombTime;   // each blast follows its own shot
+    e.life = shotLife(e); if (e.kind === 2) e.gap = bombGap; e.pace = e.kind === 1 ? 1 : shotPace(e, e.gap);
+    if (e.kind === 0 && e.who === CANNON) { bombLook = e.look; bombTime = e.life / e.pace; bombGap = e.gap; } if (e.kind === 2) e.t = -bombTime * e.pace;   // each blast follows its own shot
     if (e.kind === 1) { playPop(); const spot = `${Math.round(e.x0 * 4)},${Math.round(e.y0 * 4)}`; if (popped.has(spot)) continue; popped.add(spot); }   // one star for many pops in the same spot
     fx.push(e);
   }
@@ -1333,7 +1338,7 @@ function takeFx() {
 function drawFx(dt) {
   const keep = [];
   for (const e of fx) {
-    e.t += dt * SPEEDS[speed];
+    e.t += dt * SPEEDS[speed] * (e.pace || 1);
     if (e.t >= e.life) continue; keep.push(e); if (e.t < 0) continue;   // still to come: a blast waits for its bomb to land
     const f = e.t / e.life, a = 1 - f;
     const X = mx(e.x0), Y = my(e.y0);
@@ -1787,7 +1792,7 @@ function frame(t) {
     if (n > 0) { G.advance(Math.min(n, 240)); acc -= n * step; takeFx(); }
     if (!G.in_round()) { playing = false; roundEnded(); }
   }
-  for (const [id, a] of attacks) { a.t += dt; a.last += dt; a.fly = Math.max(0, Math.min(1, (a.fly || 0) + (a.last < 0.45 ? dt * 7 : -dt * 4))); if (a.t > 0.34 && a.last > 0.45 && !a.fly) attacks.delete(id); }
+  for (const [id, a] of attacks) { a.t += dt * movePace(a.k, a.own, a.gap, SPEEDS[speed]); a.last += dt; a.fly = Math.max(0, Math.min(1, (a.fly || 0) + (a.last < 0.45 ? dt * 7 : -dt * 4))); if (a.t > 0.34 && a.last > 0.45 && !a.fly) attacks.delete(id); }
   draw(dt);
   requestAnimationFrame(frame);
 }

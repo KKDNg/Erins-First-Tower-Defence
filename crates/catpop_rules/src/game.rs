@@ -170,6 +170,12 @@ impl Default for Game {
     }
 }
 
+/// Attacks a second, with every boost counted.
+pub fn attack_speed(e: &Eff) -> f32 {
+    // Double Espresso is passive now: the old 5 s of double speed in every 20 s, averaged out.
+    e.aps * if e.has(cats::PARTY) { 1.125 } else { 1.0 }
+}
+
 impl Game {
     pub fn new(data: Data, rounds: Vec<Round>) -> Game {
         let map = Map::from_ascii(TRACK).expect("track");
@@ -600,11 +606,7 @@ impl Game {
             }
         }
 
-        let mut aps = e.aps;
-        if e.has(cats::PARTY) {
-            // Double Espresso is passive now: the old 5 s of double speed in every 20 s, averaged out.
-            aps *= 1.125;
-        }
+        let aps = attack_speed(&e);
         let cat = &mut self.cats[ci];
         cat.cd -= DT;
         if cat.cd > 0.0 || aps <= 0.0 {

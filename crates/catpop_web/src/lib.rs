@@ -332,7 +332,7 @@ pub extern "C" fn cats() -> u32 {
             .iter()
             .flat_map(|c| {
                 let r = if c.kind == Kind::Sniper { 99.0 } else { g.reach(c.kind, &c.eff) };
-                [c.id as f32, c.kind.i() as f32, c.at.x as f32, c.at.y as f32, c.bought[0] as f32, c.bought[1] as f32, c.bought[2] as f32, c.target as f32, r, 0.0]
+                [c.id as f32, c.kind.i() as f32, c.at.x as f32, c.at.y as f32, c.bought[0] as f32, c.bought[1] as f32, c.bought[2] as f32, c.target as f32, r, game::attack_speed(&c.eff)]
             })
             .collect()
     });
