@@ -9,7 +9,7 @@ rows = lambda f, sep: [l.rstrip("\n").split(sep) for l in open(f) if sep in l an
 UPS = rows("data/v2/upgrades.csv", "|"); CATS = {r[0]: r for r in rows("data/v2/cats.csv", ",")}
 FPS, SECS, SLOW = 25, 2.4, 2   # SECS of game time, shown SLOW times slower so the shots can be seen
 SETUP = """([k,name,L,secs])=>{ window.requestAnimationFrame=()=>0; U=Math.min(W/34,H/19);OX=(W-U*34)/2;OY=(H-U*19)/2; let T=0; const cells=L.map(([n,t,shots],i)=>({n,t,i,id:9000+i,fx:[],per:shots?secs/shots:0,next:0,a:null}));
- window.step=(dt)=>{ T+=dt; now=T*1000; ctx.setTransform(DPR,0,0,DPR,0,0); ctx.globalAlpha=1; ctx.fillStyle="#B3D886"; ctx.fillRect(0,0,W,H); ctx.fillStyle="#ABD27D"; for(let y=0;y<19;y++)for(let x=y%2;x<34;x+=2)ctx.fillRect(gx(x),gy(y),U+.5,U+.5);
+ window.step=(dt)=>{ T+=dt; now=T*1000; ctx.setTransform(DPR,0,0,DPR,0,0); ctx.globalAlpha=1; ctx.fillStyle="#C4FCE4"; ctx.fillRect(0,0,W,H); ctx.fillStyle="#B6F3D7"; for(let y=0;y<19;y++)for(let x=y%2;x<34;x+=2)ctx.fillRect(gx(x),gy(y),U+.5,U+.5);
   rbox(...cell(0,0,34,1),0,PAPER,null); txt(name,gx(17),gy(.5),U*.7,INK,"center",true); speed=0;
   for(const c of cells){ if(!c.t){ if(c.n) txt(c.n,gx(5),gy(14.5),U*.62,INK,"center",true,U*7.4); continue; } const x=1+(c.i%4)*8,y=1+Math.floor(c.i/4)*9, two=k===DART, Z=two?1.55:k===CAFE?4:k===NINJA||k===SUPER?2.05:2.5, ring=k===TACK||k===ICE, CX=ring||k===CAFE?4:two?2.6:2.2, CY=k===CAFE?5:4.4, bx=ring?(k===ICE?1.15:1.25):two?2.65:1.72, by=ring?-.55:-.5;
    rbox(...cell(x,y+8,8,1),4,PAPER,EDGE,1); txt(c.n,gx(x+4),gy(y+8.5),U*.5,INK,"center",true,U*7.6);

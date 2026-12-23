@@ -9,12 +9,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#7FA65A">
+<meta name="theme-color" content="#82916E">
 <style>
 /* Atkinson Hyperlegible Next and Mono (SIL Open Font License, fonts/OFL.txt), served with the game */
 @font-face{font-family:"Atkinson Hyperlegible Next";src:url(fonts/AtkinsonHyperlegibleNext.ttf) format("truetype");font-weight:200 800;font-display:swap}
 @font-face{font-family:"Atkinson Hyperlegible Mono";src:url(fonts/AtkinsonHyperlegibleMono.ttf) format("truetype");font-weight:200 800;font-display:swap}
-html,body{margin:0;height:100%;background:#5E8442;overflow:hidden;touch-action:none;font-family:"Atkinson Hyperlegible Next",system-ui,sans-serif}
+html,body{margin:0;height:100%;background:#82916E;overflow:hidden;touch-action:none;font-family:"Atkinson Hyperlegible Next",system-ui,sans-serif}
 canvas{display:block}
 #safe{position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
 #msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;text-align:center;padding:20px}
@@ -42,7 +42,9 @@ const MAP_C = 29, MAP_R = 17, MAP_ROW = 2, ROWS = MAP_ROW + MAP_R + 1, PANEL = M
 const MONEY_ROW = 0, SHOP_ROW = MONEY_ROW + 2, PLAY_ROW = SHOP_ROW + Math.ceil(10 / PER_ROW) * BTN_H, PLAY_H = Math.min(BTN_H, ROWS - PLAY_ROW);
 const FONT = `"Atkinson Hyperlegible Next", system-ui, sans-serif`;
 const MONO = `"Atkinson Hyperlegible Mono", ui-monospace, monospace`;
-const INK = "#2C2C2A", PAPER = "#FBF6EC", PAPER2 = "#F1E9D8", EDGE = "#C9BC9E", ORANGE = "#EF9F27", GREEN = "#1D9E75", RED = "#E24B4A", MUTED = "#8A8478";
+const INK = "#2C2C2A", ORANGE = "#EF9F27", RED = "#E24B4A";
+// Erin's favourite colours, for everything that isn't a cat or a bloon; the other four are lighter or darker versions of them
+const SAGE = "#82916E", TEAL = "#518F97", MINT = "#C4FCE4", GREEN = "#189349", PINK = "#FCC4DC", PAPER = "#F7FFFB", PAPER2 = "#E6ECDD", MUTED = "#5F6C4F", ROSE = "#8E2F58", EDGE = SAGE;
 const KIND_NAMES = ["Dart Cat", "Mage Cat", "Tack Cat", "Cannon Cat", "Sniper Cookie", "Cat Cafe", "Glue Cat", "Ice Cat", "Ninja Cat", "Super Cat"];
 const DART = 0, MAGE = 1, TACK = 2, CANNON = 3, SNIPER = 4, CAFE = 5, GLUE = 6, ICE = 7, NINJA = 8, SUPER = 9;
 const FUR   = ["#EF9F27", "#CECBF6", "#B4B2A9", "#9A6A3E", "#D9A05B", "#F2D2A9", "#F7F1DE", "#E6F1FB", "#4A4A47", "#F4E3C8"];
@@ -65,7 +67,7 @@ let U = 20, OX = 0, OY = 0, DPR = 1, W = 0, H = 0, turned = false;
 let screen = "menu";             // "menu" or "game"
 let card = null;                 // open card: "settings", "best", "over", "setup", or null
 let roundCard = true;            // the round card between rounds
-let placing = -1, preview = null; // shop cat being placed; [x, y] of the orange preview
+let placing = -1, preview = null; // shop cat being placed; [x, y] of the pink preview
 let selected = 0;                // placed cat whose card is open
 let pending = 0;                 // upgrade path tapped once (two taps to buy)
 let speed = 0;                   // index into SPEEDS
@@ -969,15 +971,15 @@ function loadMap() {
 }
 function putMap() { ctx.drawImage(stamp(`map${placing >= 0}|${W}|${H}|${OX}|${OY}`, W, H, drawMap), 0, 0, Math.ceil(W * DPR) / DPR, Math.ceil(H * DPR) / DPR); }
 function drawMap() {
-  ctx.fillStyle = "#B3D886"; ctx.fillRect(...cell(0, MAP_ROW, MAP_C, MAP_R));
-  ctx.fillStyle = "#ABD27D";
+  ctx.fillStyle = MINT; ctx.fillRect(...cell(0, MAP_ROW, MAP_C, MAP_R));
+  ctx.fillStyle = "#B6F3D7";
   for (let y = 0; y < MAP_R; y++) for (let x = y % 2; x < MAP_C; x += 2) ctx.fillRect(mx(x), my(y), U + 0.5, U + 0.5);
   const s = U / 20;
   for (const [x, y, k] of decor) {
     const cx = mx(x), cy = my(y);
-    if (k === 0) for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + (i - 1) * 0.45; line(cx, cy + 4 * s, cx + 4 * Math.cos(a) * s, cy + (4 + 7 * Math.sin(a)) * s, "#7FAF52", 1.4 * s); }
-    else if (k === 1) { for (let i = 0; i < 5; i++) { const a = Math.PI * 2 * i / 5; ell(cx + Math.cos(a) * 2.4 * s, cy + Math.sin(a) * 2.4 * s, 1.7 * s, 1.7 * s, "#fff"); } ell(cx, cy, 1.4 * s, 1.4 * s, "#F5C342"); }
-    else ell(cx + s, cy + 2 * s, 3.2 * s, 2.2 * s, "#9DB98A", "#7E9C6C", 1);
+    if (k === 0) for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + (i - 1) * 0.45; line(cx, cy + 4 * s, cx + 4 * Math.cos(a) * s, cy + (4 + 7 * Math.sin(a)) * s, SAGE, 1.4 * s); }
+    else if (k === 1) { for (let i = 0; i < 5; i++) { const a = Math.PI * 2 * i / 5; ell(cx + Math.cos(a) * 2.4 * s, cy + Math.sin(a) * 2.4 * s, 1.7 * s, 1.7 * s, "#FF9FC6"); } ell(cx, cy, 1.4 * s, 1.4 * s, "#FFF6B8"); }
+    else ell(cx + s, cy + 2 * s, 3.2 * s, 2.2 * s, "#9CC5C6", TEAL, 1);
   }
   const pts = [[mx(route[0]), my(route[1] - 1)]];
   for (let i = 0; i < route.length; i += 2) pts.push([mx(route[i]), my(route[i + 1])]);
@@ -985,7 +987,7 @@ function drawMap() {
   pts.push([mx(2 * route[L - 2] - route[L - 4]), my(2 * route[L - 1] - route[L - 3])]);
   ctx.save(); ctx.beginPath(); ctx.rect(...cell(0, MAP_ROW, MAP_C, MAP_R)); ctx.clip();
   // each path keeps inside its own cells, so two that touch have a clear line between them
-  for (const [col, lw] of [["#B79363", 1.13], ["#E6CF9C", 0.87], ["#EAD6A8", 0.42]]) {
+  for (const [col, lw] of [[SAGE, 1.13], [PINK, 0.87], ["#FDD2E4", 0.42]]) {
     ctx.beginPath(); ctx.moveTo(...pts[0]); for (const p of pts.slice(1)) ctx.lineTo(...p);
     ctx.strokeStyle = col; ctx.lineWidth = lw * U; ctx.lineJoin = "miter"; ctx.lineCap = "butt"; ctx.stroke();
   }
@@ -1008,7 +1010,7 @@ const tileOf = k => G.kind_tile(k);
 function drawCats(cats) {
   for (const c of cats) {
     const n = tileOf(c.k), cx = mx(c.x + n / 2), cy = my(c.y + n / 2);
-    if (c.id === selected) { rbox(mx(c.x) + 1, my(c.y) + 1, n * U - 2, n * U - 2, 4, "rgba(255,255,255,0.35)", ORANGE, 2); }
+    if (c.id === selected) { rbox(mx(c.x) + 1, my(c.y) + 1, n * U - 2, n * U - 2, 4, "rgba(255,255,255,0.35)", ROSE, 2); }
     if (attacks.has(c.id)) actingCat(cx, cy - U * 0.15, U * n / 44, c); else restingCat(cx, cy - U * 0.15, U * n / 44, c.k, c.tiers);
   }
 }
@@ -1517,7 +1519,7 @@ function drawStrip() {
   line(gx(0), gy(ROWS - 1), gx(MAP_C), gy(ROWS - 1), EDGE, 1);
   if (placing >= 0) {   // no card while placing: this line says what to do
     const cost = G.kind_cost(placing), poor = G.money() < cost;
-    txt(`${kindName(placing)}: ${poor ? "Not Enough Money Yet." : preview ? "Tap The Orange Square Again To Buy." : "Tap The Map To Choose A Spot."}`, gx(1), gy(ROWS - 0.5), U * 0.55, poor ? RED : INK, "left", true, U * (MAP_C - 2));
+    txt(`${kindName(placing)}: ${poor ? "Not Enough Money Yet." : preview ? "Tap The Pink Square Again To Buy." : "Tap The Map To Choose A Spot."}`, gx(1), gy(ROWS - 0.5), U * 0.55, poor ? RED : INK, "left", true, U * (MAP_C - 2));
     return;
   }
   const n = Math.min(curRound(), G.total_rounds());
@@ -1536,14 +1538,14 @@ function drawPanel() {
   // Play and Settings (the same size as the cats' buttons)
   const inR = G.in_round();
   const pr = cell(PANEL, PLAY_ROW, BTN, PLAY_H);
-  rbox(pr[0] + 3, pr[1] + 3, pr[2] - 6, pr[3] - 6, 8, inR ? ORANGE : GREEN, null);
+  rbox(pr[0] + 3, pr[1] + 3, pr[2] - 6, pr[3] - 6, 8, inR ? PINK : GREEN, null);
   const pcx = pr[0] + pr[2] / 2, pcy = pr[1] + pr[3] * (inR ? 0.32 : 0.5);
-  if (inR) { ctx.save(); ctx.translate(pcx, pcy); const z = PLAY_H < 3 ? 0.65 : 0.85; ctx.scale(z, z); ctx.translate(-pcx, -pcy); poly([[pcx - U * 0.7, pcy - U * 0.5], [pcx, pcy], [pcx - U * 0.7, pcy + U * 0.5]], "#fff"); poly([[pcx, pcy - U * 0.5], [pcx + U * 0.7, pcy], [pcx, pcy + U * 0.5]], "#fff"); ctx.restore(); }
+  if (inR) { ctx.save(); ctx.translate(pcx, pcy); const z = PLAY_H < 3 ? 0.65 : 0.85; ctx.scale(z, z); ctx.translate(-pcx, -pcy); poly([[pcx - U * 0.7, pcy - U * 0.5], [pcx, pcy], [pcx - U * 0.7, pcy + U * 0.5]], INK); poly([[pcx, pcy - U * 0.5], [pcx + U * 0.7, pcy], [pcx, pcy + U * 0.5]], INK); ctx.restore(); }
   else poly([[pcx - U * 0.42, pcy - U * 0.58], [pcx + U * 0.6, pcy], [pcx - U * 0.42, pcy + U * 0.58]], "#fff");
-  if (inR) txt(`${SPEEDS[speed]}X`, pcx, pr[1] + pr[3] * 0.71, U * 0.78, "#fff", "center", true, pr[2] - 10);
+  if (inR) txt(`${SPEEDS[speed]}X`, pcx, pr[1] + pr[3] * 0.71, U * 0.78, INK, "center", true, pr[2] - 10);
   hit(pr, "play");
   const sr = cell(PANEL + BTN, PLAY_ROW, BTN, PLAY_H);
-  rbox(sr[0] + 3, sr[1] + 3, sr[2] - 6, sr[3] - 6, 8, card === "settings" ? INK : "#5F5E5A", null);
+  rbox(sr[0] + 3, sr[1] + 3, sr[2] - 6, sr[3] - 6, 8, card === "settings" ? INK : TEAL, null);
   cog(sr[0] + sr[2] / 2, sr[1] + sr[3] / 2, U * (PLAY_H < 3 ? 0.58 : 0.66));
   hit(sr, "settings");
   // ten cats, each with its price underneath
@@ -1551,7 +1553,7 @@ function drawPanel() {
   for (let k = 0; k < 10; k++) {
     const r = cell(PANEL + (k % PER_ROW) * BTN, SHOP_ROW + Math.floor(k / PER_ROW) * BTN_H, BTN, BTN_H), cost = G.kind_cost(k), afford = money >= cost;
     const on = placing === k;
-    rbox(r[0] + 2, r[1] + 2, r[2] - 4, r[3] - 4, 6, on ? "#FFF1D6" : PAPER, on ? ORANGE : EDGE, on ? 2.5 : 1);
+    rbox(r[0] + 2, r[1] + 2, r[2] - 4, r[3] - 4, 6, on ? PINK : PAPER, on ? TEAL : EDGE, on ? 2.5 : 1);
     ctx.globalAlpha = afford ? 1 : 0.4;
     restingCat(r[0] + r[2] / 2, r[1] + U * (k === CAFE ? 1.42 : 1.28), U * (k === CAFE ? 1.3 : k === MAGE || k === SNIPER ? 1.1 : 1.45) / 44, k);   // the wide ones a little smaller
     txt(String(cost), r[0] + r[2] / 2, r[1] + r[3] - U * 0.5, U * 0.52, afford ? INK : RED, "center", true, r[2] - U * 0.2, true);
@@ -1561,7 +1563,7 @@ function drawPanel() {
 }
 function cog(x, y, r) {
   const p = []; for (let i = 0; i < 16; i++) { const a = Math.PI * 2 * i / 16, rr = i % 2 ? r * 0.75 : r; p.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr]); }
-  poly(p, "#fff"); ell(x, y, r * 0.35, r * 0.35, "#5F5E5A");
+  poly(p, "#fff"); ell(x, y, r * 0.35, r * 0.35, TEAL);
 }
 
 // ---- the cat card (16 wide, 17 tall: the whole height of the map; columns 14-29, or 1-16 for a cat on the right). Everything starts one column in, and every line of text is in the middle of its row ----
@@ -1585,7 +1587,7 @@ function drawCatCard() {   // only for a cat on the map; placing shows no card
   const c = catList().find(c => c.id === selected), k = f[0], c0 = cardSide(c.x + tileOf(k) / 2), r0 = MAP_ROW, sell = f[12], target = f[11];
   const R = (c, r, w, h) => cell(c0 + c, r0 + r, w, h), X = c => gx(c0 + c), Y = r => gy(r0 + r), tiers = Array.from(f.slice(8, 11)), cafe = k === CAFE;
   const all = R(0, 0, CARD_W, CARD_H);
-  rbox(all[0] + 2, all[1] + 2, all[2] - 4, all[3] - 4, 10, "rgba(251,246,236,0.98)", EDGE, 1.5);
+  rbox(all[0] + 2, all[1] + 2, all[2] - 4, all[3] - 4, 10, "rgba(247,255,251,0.98)", EDGE, 1.5);
   hit(all, "card");
   // the cat, its name, its damage type and what it can pop
   const [bx, by, bw, bh] = catBox(k, tiers), cs = Math.min(U * 1.6 / 44, U * 1.9 / Math.max(bw, bh)); drawCat(X(2) - bx * cs, Y(1) - by * cs, cs, k, tiers);   // in the exact middle of its 2 x 2 cells
@@ -1610,14 +1612,14 @@ function drawCatCard() {   // only for a cat on the map; placing shows no card
     hit(tr, "target", 1);
   }
   const sl = R(11, 5, 5, 3), sure = pending === -1;
-  rbox(sl[0] + 5, sl[1] + 2, sl[2] - 10, sl[3] - 4, 6, sure ? `rgba(226,75,74,${0.75 + 0.25 * pulse()})` : "#F7DDDC", RED, 1.5);
-  txt(sure ? "Tap Again" : "Sell", X(13.5), Y(5.5), U * 0.6, sure ? "#fff" : "#C46A6A", "center", true); txt(String(sell), X(13.5), Y(6.5), U * 0.8, sure ? "#fff" : "#A32D2D", "center", true);   // laid out like Target
+  rbox(sl[0] + 5, sl[1] + 2, sl[2] - 10, sl[3] - 4, 6, sure ? `rgba(226,75,74,${0.75 + 0.25 * pulse()})` : PINK, sure ? RED : ROSE, 1.5);
+  txt(sure ? "Tap Again" : "Sell", X(13.5), Y(5.5), U * 0.6, sure ? "#fff" : ROSE, "center", true); txt(String(sell), X(13.5), Y(6.5), U * 0.8, sure ? "#fff" : ROSE, "center", true);   // laid out like Target
   hit(sl, "sell");
   // three upgrades, three rows each
   for (let p = 1; p <= 3; p++) {
     const top = 8 + (p - 1) * 3, r = R(0, top, CARD_W, 3), have = tiers[p - 1], price = f[12 + p], maxed = have >= 4, blocked = price < 0 && !maxed, off = maxed || blocked;
     const afford = price >= 0 && G.money() >= price, isPend = pending === p, show = maxed ? 4 : have + 1, [does, joke] = splitDesc(text(G.up_desc(k, p, show)));
-    rbox(r[0] + 5, r[1] + 2, r[2] - 10, r[3] - 4, 6, isPend ? `rgba(255,241,214,${0.6 + 0.4 * pulse()})` : "#FFFFFF", isPend ? ORANGE : EDGE, isPend ? 2.5 : 1);
+    rbox(r[0] + 5, r[1] + 2, r[2] - 10, r[3] - 4, 6, isPend ? `rgba(252,196,220,${0.45 + 0.4 * pulse()})` : "#FFFFFF", isPend ? TEAL : EDGE, isPend ? 2.5 : 1);
     for (let t = 0; t < 4; t++) rbox(X(0.38), Y(top + 0.46 + t * 0.56), U * 0.4, U * 0.4, 2, t < have ? GREEN : "rgba(44,44,42,0.15)", null);
     txt(text(G.up_name(k, p, show)), X(1), Y(top + 0.5), U * 0.68, off ? MUTED : INK, "left", true);
     txt(maxed ? "Maxed" : blocked ? "Locked" : String(price), X(15.5), Y(top + 0.5), U * 0.68, off ? MUTED : afford ? INK : RED, "right", true, 0, true);
@@ -1626,17 +1628,17 @@ function drawCatCard() {   // only for a cat on the map; placing shows no card
   }
 }
 // One stat circle: `have` of it filled in the cat's colour (to the nearest quarter), and
-// up to `will` in pulsing orange while an upgrade is being previewed.
+// up to `will` in pulsing green while an upgrade is being previewed.
 function statCircle(x, y, r, have, will, col) {
   const q = v => Math.max(0, Math.min(1, Math.round(v * 4) / 4)), a = q(have), b = q(will), top = -Math.PI / 2;
   const slice = (v, fill) => { if (v <= 0) return; ctx.beginPath(); if (v < 1) ctx.moveTo(x, y); ctx.arc(x, y, r, top, top - Math.PI * 2 * v, true); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); };
   ell(x, y, r, r, "rgba(44,44,42,0.08)");
-  if (b > a) slice(b, `rgba(239,159,39,${0.45 + 0.55 * pulse()})`);
+  if (b > a) slice(b, `rgba(24,147,73,${0.45 + 0.55 * pulse()})`);
   slice(a, col);
   ell(x, y, r, r, null, b < a ? RED : "rgba(44,44,42,0.45)", 1);
 }
 function tick(x, y, r, yes) {
-  ell(x, y, r, r, yes ? GREEN : "#C9C3B6");
+  ell(x, y, r, r, yes ? GREEN : "#BCC6AE");
   if (yes) { ctx.beginPath(); ctx.moveTo(x - r * 0.5, y); ctx.lineTo(x - r * 0.1, y + r * 0.4); ctx.lineTo(x + r * 0.5, y - r * 0.35); ctx.strokeStyle = "#fff"; ctx.lineWidth = r * 0.28; ctx.stroke(); }
   else { line(x - r * 0.4, y - r * 0.4, x + r * 0.4, y + r * 0.4, "#fff", r * 0.28); line(x + r * 0.4, y - r * 0.4, x - r * 0.4, y + r * 0.4, "#fff", r * 0.28); }
 }
@@ -1651,7 +1653,7 @@ function drawPlacing() {
   rangeCircle(mx(x + n / 2), my(y + n / 2), reach, ok);
   if (preview) {
     const a = 0.35 + 0.45 * pulse();
-    rbox(mx(x), my(y), n * U, n * U, 4, `rgba(239,159,39,${a})`, ORANGE, 2.5);
+    rbox(mx(x), my(y), n * U, n * U, 4, `rgba(252,130,180,${a})`, ROSE, 2.5);
   } else rbox(mx(x), my(y), n * U, n * U, 4, ok ? "rgba(255,255,255,0.3)" : "rgba(226,75,74,0.35)", ok ? "#fff" : RED, 1.5);
   ctx.globalAlpha = ok ? 0.9 : 0.5;
   drawCat(mx(x + n / 2), my(y + n / 2) - U * 0.15, U * n / 44, placing);
@@ -1663,7 +1665,7 @@ function drawRoundCard() {
   // the round number and any new bloon; the comment lives in the strip at the bottom
   const n = curRound(); if (n > G.total_rounds()) return;
   const nb = text(G.new_bloon(n)), note = text(G.round_note(n)), r = cell(midC(18), MAP_ROW + Math.floor((MAP_R - (nb ? 10 : 4)) / 2), 18, nb ? 10 : 4);
-  rbox(r[0] + 2, r[1] + 2, r[2] - 4, r[3] - 4, 12, "rgba(251,246,236,0.97)", EDGE, 1.5);
+  rbox(r[0] + 2, r[1] + 2, r[2] - 4, r[3] - 4, 12, "rgba(247,255,251,0.97)", EDGE, 1.5);
   txt(`Round ${n}`, r[0] + r[2] / 2, r[1] + U * 1.2, U * 1.1, INK, "center", true);
   if (nb) {
     const sy = r[1] + U * 2.3;
@@ -1711,7 +1713,7 @@ function bloonNotes(b) {
 // ---- settings ----
 function drawSettings() {
   const r = cell(midC(14), MAP_ROW + Math.floor((MAP_R - (canFull() ? 10 : 8)) / 2), 14, canFull() ? 10 : 8), n = canFull() ? 2 : 1;
-  rbox(r[0], r[1], r[2], r[3], 12, "rgba(251,246,236,0.98)", EDGE, 1.5);
+  rbox(r[0], r[1], r[2], r[3], 12, "rgba(247,255,251,0.98)", EDGE, 1.5);
   hit(r, "card");
   txt("Settings", r[0] + r[2] / 2, r[1] + U * 1.1, U * 1.0, INK, "center", true);
   const row = (i, label, value, action) => {
@@ -1720,7 +1722,7 @@ function drawSettings() {
     txt(label, b[0] + U * 0.5, b[1] + b[3] / 2, U * 0.65, INK, "left", true);
     if (value !== null) {
       const tw = [b[0] + b[2] - U * 2.6, b[1] + U * 0.35, U * 2.2, U * 0.9];
-      rbox(...tw, U * 0.45, value ? GREEN : "#C9C3B6", null);
+      rbox(...tw, U * 0.45, value ? GREEN : "#BCC6AE", null);
       ell(value ? tw[0] + tw[2] - U * 0.45 : tw[0] + U * 0.45, tw[1] + tw[3] / 2, U * 0.36, U * 0.36, "#fff");
     }
     hit(b, action);
@@ -1735,7 +1737,7 @@ function drawSettings() {
 // ---- Game Over / Best Runs (one shared card) ----
 function drawBest() {
   const r = cell(midC(22), Math.floor((ROWS - 16) / 2), 22, 16);
-  rbox(r[0], r[1], r[2], r[3], 12, "rgba(251,246,236,0.98)", EDGE, 1.5);
+  rbox(r[0], r[1], r[2], r[3], 12, "rgba(247,255,251,0.98)", EDGE, 1.5);
   hit(r, "card");
   const fromGame = card === "over";
   txt(fromGame && !over.won ? "Game Over" : "Best Runs", r[0] + r[2] / 2, r[1] + U * 1.2, U * 1.1, INK, "center", true);
@@ -1744,7 +1746,7 @@ function drawBest() {
   // buttons
   const b1 = [r[0] + U * 4, r[1] + U * 3.3, U * 6.5, U * 1.6], b2 = fromGame ? [r[0] + r[2] - U * 10.5, r[1] + U * 3.3, U * 6.5, U * 1.6] : [r[0] + r[2] / 2 - U * 3.25, r[1] + U * 3.3, U * 6.5, U * 1.6];
   if (fromGame) { rbox(...b1, 8, GREEN, null); restartIcon(b1[0] + b1[2] / 2, b1[1] + b1[3] / 2, U * 0.5); hit(b1, "new"); }
-  rbox(...b2, 8, "#5F5E5A", null); homeIcon(b2[0] + b2[2] / 2, b2[1] + b2[3] / 2 + U * 0.1, U * 0.55);
+  rbox(...b2, 8, TEAL, null); homeIcon(b2[0] + b2[2] / 2, b2[1] + b2[3] / 2 + U * 0.1, U * 0.55);
   hit(b2, fromGame ? "home" : "close");
   // table
   const best = readBest(), cols = [1.4, 6.5, 11, 15, 19.3], hy = r[1] + U * 5.9;
@@ -1755,7 +1757,7 @@ function drawBest() {
   if (!rows.length) txt("No runs yet. Beat round 1 to get on the board.", r[0] + r[2] / 2, hy + U * 2, U * 0.6, MUTED, "center");
   rows.forEach(([i, b], j) => {
     const y = hy + U * (1.4 + j * 1.45), mine = fromGame && (i === over.row || i === -1);
-    if (mine) rbox(r[0] + U * 0.8, y - U * 0.65, r[2] - U * 1.6, U * 1.3, 6, "#FFF1D6", ORANGE, 1.5);
+    if (mine) rbox(r[0] + U * 0.8, y - U * 0.65, r[2] - U * 1.6, U * 1.3, 6, "#FFE6F0", TEAL, 1.5);
     txt(i < 0 ? "–" : String(i + 1), r[0] + U * cols[0], y, U * 0.62, INK, "center", true, 0, true);
     txt(String(b.round), r[0] + U * cols[1], y, U * 0.62, INK, "center", true, 0, true);
     txt(String(b.lives), r[0] + U * cols[2], y, U * 0.62, INK, "center", true, 0, true);
@@ -1787,7 +1789,7 @@ const MENU_CATS = [[DART, TACK, SNIPER, GLUE, NINJA], [MAGE, CANNON, CAFE, ICE, 
 function drawMenu() {
   // One layout for phones and computers, 19 rows tall: a bigger screen just stretches it.
   const u = Math.min(W / COLS, H / MENU_ROWS), h = Math.min(H, u * MENU_ROWS * 1.35), mid = W / 2, y = r => (H - h) / 2 + r * h / MENU_ROWS, half = W / 2 / u - 2;
-  ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = MINT; ctx.fillRect(0, 0, W, H);
   const title = "Erin's First Tower Defence";
   txt(title, mid, y(1.6), u * 1.9, INK, "center", true, W - u * 12);
   const tw = ctx.measureText(title).width / 2;
@@ -1796,7 +1798,7 @@ function drawMenu() {
   MENU_CATS.forEach((row, j) => row.forEach((k, i) => drawCat(mid + (i - 2) * half * 0.4 * u, y(5 + j * 3.9), u * 3.2 / 44, k)));
   const save = fetchStore(SAVE_KEY), btns = [];
   if (save) btns.push(["Continue", `Round ${Number(save.split("|")[1]) + 1}`, "continue", GREEN, playIcon]);
-  btns.push(["New Game", "", "new", save ? "#5F8F3E" : GREEN, pawIcon], ["Best Runs", "", "best", "#5F5E5A", trophyIcon], ["Settings", "", "settings", "#5F5E5A", cog]);
+  btns.push(["New Game", "", "new", save ? SAGE : GREEN, pawIcon], ["Best Runs", "", "best", PINK, trophyIcon], ["Settings", "", "settings", TEAL, cog]);
   const L = half - 0.5, spots = save ? [[-half, 11, L], [0.5, 11, L], [-half, 14, L], [0.5, 14, L]] : [[-half, 11, half * 2], [-half, 14, L], [0.5, 14, L]];
   btns.forEach(([label, sub, action, col, icon], i) => {
     const [bx, by, bw] = spots[i], b = [mid + bx * u, y(by), bw * u, u * 2.5], cy = b[1] + b[3] / 2;
@@ -1804,7 +1806,7 @@ function drawMenu() {
     ctx.font = `700 ${u * 0.95}px ${FONT}`;
     const w = ctx.measureText(label).width, x0 = b[0] + b[2] / 2 - (w + u * 2) / 2;   // icon and label, centred together
     icon(x0 + u * 0.7, cy, u * 0.72);
-    txt(label, x0 + u * 2, cy - (sub ? u * 0.35 : 0), u * 0.95, "#fff", "left", true);
+    txt(label, x0 + u * 2, cy - (sub ? u * 0.35 : 0), u * 0.95, col === PINK ? INK : "#fff", "left", true);
     if (sub) txt(sub, x0 + u * 2, cy + u * 0.6, u * 0.6, "#fff", "left");
     hit(b, action);
   });
@@ -1846,7 +1848,7 @@ function frame(t) {
 function draw(dt) {
   if (screen !== fitFor) resize();
   if (turned) ctx.setTransform(0, DPR, -DPR, 0, H * DPR, 0); else ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  ctx.fillStyle = "#5E8442"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = SAGE; ctx.fillRect(0, 0, W, H);
   hits = [];
   putMap();
   if (screen === "menu") {

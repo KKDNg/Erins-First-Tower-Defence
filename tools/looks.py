@@ -6,8 +6,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import shots
 from playwright.async_api import async_playwright
 KINDS = ["Dart", "Mage", "Tack", "Cannon", "Sniper", "Cafe", "Glue", "Ice", "Ninja", "Super"]
 UPS = [l.rstrip("\n").split("|") for l in open("data/v2/upgrades.csv") if "|" in l and l[0] != "#"]
-JS = """([k,name,L,size])=>{ U=Math.min(W/34,H/19);OX=(W-U*34)/2;OY=(H-U*19)/2; window.draw=function(dt){ ctx.setTransform(DPR,0,0,DPR,0,0); ctx.fillStyle="#B3D886"; ctx.fillRect(0,0,W,H);
- ctx.fillStyle="#ABD27D"; for(let y=0;y<19;y++)for(let x=y%2;x<34;x+=2)ctx.fillRect(gx(x),gy(y),U+.5,U+.5);
+JS = """([k,name,L,size])=>{ U=Math.min(W/34,H/19);OX=(W-U*34)/2;OY=(H-U*19)/2; window.draw=function(dt){ ctx.setTransform(DPR,0,0,DPR,0,0); ctx.fillStyle="#C4FCE4"; ctx.fillRect(0,0,W,H);
+ ctx.fillStyle="#B6F3D7"; for(let y=0;y<19;y++)for(let x=y%2;x<34;x+=2)ctx.fillRect(gx(x),gy(y),U+.5,U+.5);
  rbox(...cell(0,0,34,1),0,PAPER,null); txt(name+" Upgrades",gx(17),gy(.5),U*.7,INK,"center",true);
  L.forEach(([n,t],i)=>{const c=i%4,r=Math.floor(i/4),x=1+c*8,y=1+r*9; rbox(...cell(x,y+8,8,1),4,PAPER,EDGE,1); txt(n,gx(x+4),gy(y+8.5),U*.5,INK,"center",true,U*7.6);
   if(t) drawCat(gx(x+4),gy(y+4.5),U*7/56,k,t); else L.filter((_,j)=>j%4).forEach(([,q],j)=>{const nn=tileOf(k); drawCat(gx(x+1.6+(j%3)*2.4),gy(y+2.6+Math.floor(j/3)*3),U*nn/44,k,q);}); });

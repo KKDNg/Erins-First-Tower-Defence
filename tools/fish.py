@@ -7,7 +7,7 @@ from playwright.async_api import async_playwright
 JS = """()=>{ ctx.setTransform(DPR,0,0,DPR,0,0); OX=OY=0; U=W/45; ctx.fillStyle=PAPER; ctx.fillRect(0,0,W,H);
  ctx.strokeStyle='rgba(255,0,128,0.3)'; ctx.lineWidth=1; const X0=3;
  const rows=[['Left',2,4],['Right',0,4],['Up',3,4],['Down',1,4],['Hurt',0,4],['Camo',2,4],['Fortified',1,4]]; let y=2; const names=['Red','Orange','Yellow','Green','Blue','Indigo','Violet','Black','White','Rainbow'];
- for(const [n,w,h] of rows){ ctx.fillStyle='#B3D886'; ctx.fillRect(X0*U,y*U,42*U,h*U); y+=h; }
+ for(const [n,w,h] of rows){ ctx.fillStyle='#C4FCE4'; ctx.fillRect(X0*U,y*U,42*U,h*U); y+=h; }
  ctx.beginPath(); for(let c=X0;c<=45;c++){ctx.moveTo(c*U,2*U);ctx.lineTo(c*U,y*U)} for(let r=2;r<=y;r++){ctx.moveTo(X0*U,r*U);ctx.lineTo(45*U,r*U)} ctx.stroke();
  for(let i=0;i<10;i++) txt(names[i],(X0+2.1+i*4.2)*U,1.2*U,U*.75,INK,'center',true);
  y=2; for(const [n,w,h] of rows){ line(0,y*U,45*U,y*U,EDGE,1.5); txt(n,1.5*U,(y+h/2)*U,U*.6,INK,'center',true); for(let i=0;i<10;i++) bloonPic((X0+2.1+i*4.2)*U,(y+h/2+(n==='Hurt'?.35:0))*U,U*.36,10+i,n==='Camo'?1:0,0,0,0,n==='Hurt'?1-i*.08:1,0,n==='Fortified'?1:0,w); y+=h; } return y}"""

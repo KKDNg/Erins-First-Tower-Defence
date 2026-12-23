@@ -67,7 +67,7 @@ async def main(out):
                     cells.append((f"Path {path + 1}, Tier {t}: {up[-1]} ({up[-2]})", b))
             cells += [(f"No Upgrades ({CATS[k][1]})", [0, 0, 0])] + [(f"Fully Upgraded {'-'.join(map(str, b))}", b) for b in ([4, 2, 2], [2, 4, 2], [2, 2, 4])]
             U = 52; cw, ch, cap, head = 16 * U, 17 * U, 150, 58; gap = 24
-            sheet = Image.new("RGB", (4 * (cw + gap) + gap, 90 + 4 * (ch + cap + head + gap)), "#F1E9D8"); d = ImageDraw.Draw(sheet)
+            sheet = Image.new("RGB", (4 * (cw + gap) + gap, 90 + 4 * (ch + cap + head + gap)), "#E6ECDD"); d = ImageDraw.Draw(sheet)
             d.text((gap, 20), NAMES[k], font=F(48, True), fill="#2C2C2A")
             for i, (title, b) in enumerate(cells):
                 r = await pg.evaluate("""([k,b])=>{ EFTD.startGame('EFTD2|0|999999|2323|'); const G=EFTD.G; let id=0;
