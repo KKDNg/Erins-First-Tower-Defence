@@ -360,7 +360,7 @@ function lookBehind(cx, cy, s, k, tiers) {
       poly([P(12, 19), P(14.5, 2), P(23, -13), P(31, -24), P(29.6, -5), P(27, 19)], "#BFE3FA", "#2F6FA8", 1.3 * s); poly([P(15, 18), P(17, 3), P(25, -12), P(30, -22), P(24, -2), P(20, 18)], "#EAF6FD"); line(...P(24, -1), ...P(22.6, 18), "#7DB6DF", 1 * s);   // Grauhorn: a giant horn of ice
     }
     if (path === 3) {   // Weissschnabel: a fan of ice blades
-      for (let i = 0; i < 9; i++) { const a = Math.PI * (1.02 + 0.96 * i / 8), b = Math.sin(now / 350 + i) * 0.8; shard(cx + Math.cos(a) * (17 + b) * s, cy + (4 + Math.sin(a) * (17 + b)) * s, a, 14 * s, 2.5 * s); }
+      for (let i = 0; i < 9; i++) { const a = Math.PI * (1.02 + 0.96 * i / 8), b = Math.sin(now / 350 + i) * 0.8, back = pose ? Math.max(0, Math.min(1, (pose.t - 0.08 - i * 0.008) / 0.12)) : 1; if (back > 0.05) shard(cx + Math.cos(a) * (17 + b) * s, cy + (4 + Math.sin(a) * (17 + b)) * s, a, 14 * back * s, 2.5 * s); }
     }
   }
   if (k === NINJA) {
@@ -503,8 +503,10 @@ function lookFront(cx, cy, s, k, tiers) {
       }
     }
     if (path === 3 && tier >= 4) {   // Hagelsprung: an iceberg, about to land
+      const grow = pose ? Math.max(0, Math.min(1, (pose.t - 0.1) / 0.14)) : 1; if (grow < 0.05) return;   // it has just been dropped; another one forms
+      ctx.save(); ctx.translate(...P(0, -29)); ctx.scale(grow, grow); ctx.translate(-cx, -(cy - 29 * s));
       const b = 2 + Math.sin(now / 400) * 1.2, Q = (x, y) => P(x, y + b);
-      poly([Q(-19, -31), Q(-8, -36), Q(9, -35.4), Q(20, -30), Q(12, -24), Q(3, -19.5), Q(-7, -23.6)], "#A9D6F4", "#2F6FA8", 1.4 * s); poly([Q(-17, -31), Q(-8, -35), Q(-3, -29), Q(-6.6, -24.6)], "#EAF6FD"); poly([Q(-3, -29), Q(9, -34.6), Q(18, -30), Q(11, -25)], "#D3EBFA"); line(...Q(-3, -29), ...Q(3, -20.4), "#7DB6DF", 0.9 * s);
+      poly([Q(-19, -31), Q(-8, -36), Q(9, -35.4), Q(20, -30), Q(12, -24), Q(3, -19.5), Q(-7, -23.6)], "#A9D6F4", "#2F6FA8", 1.4 * s); poly([Q(-17, -31), Q(-8, -35), Q(-3, -29), Q(-6.6, -24.6)], "#EAF6FD"); poly([Q(-3, -29), Q(9, -34.6), Q(18, -30), Q(11, -25)], "#D3EBFA"); line(...Q(-3, -29), ...Q(3, -20.4), "#7DB6DF", 0.9 * s); ctx.restore();
     }
   }
   if (k === NINJA) {
@@ -894,8 +896,15 @@ function drawAttacker(cx, cy, s, c) {
     if (path === 1 && look[1] >= 4 || path === 3 && look[1] >= 4) moved(dx * 3 * p, 0, dx * 0.12 * p); else moved(path === 2 ? -dx * 1.4 * p : dx * 1.5 * p, 0, 0, 1 + m * w, 1 - m * w);
     pose = null;
   } else if (k === ICE) {   // a deep breath, then a burst of snow
-    moved(0, 0, 0, 1 + 0.11 * p, 1 + 0.07 * p);
-    ctx.globalAlpha = 1 - q; for (let i = 0; i < 8; i++) { const b = i * Math.PI / 4 + 0.3, d = 15 + 14 * q; snowflake(cx + Math.cos(b) * d * s, cy + (Math.sin(b) * d + 2) * s, 3.2 * s, i % 2 ? "#FFFFFF" : "#5C9CCB", 1.2 * s); } ctx.globalAlpha = 1;
+    pose = a; const land = Math.max(0, 1 - t / 0.09), press = Math.max(0, Math.min(1, (t - 0.07) / 0.04, (0.26 - t) / 0.12));
+    if (path === 1) { lift = 7 * land; moved(0, 0, 0, 1 + 0.12 * press, 1 - 0.14 * press); lift = 0; }                       // stomps
+    else if (path === 2) moved(0, 0, look[1] >= 4 ? Math.sin(t * 62) * 0.13 * Math.max(0, 1 - t / 0.34) : 0, look[1] >= 4 ? 1 : 1 + 0.07 * p, look[1] >= 4 ? 1 : 1 - 0.05 * p);   // shakes the globe, or lets the mist go
+    else if (path === 3) { moved(-dx * 2 * p, 0, -dx * 0.05 * p); if (look[1] >= 4 && p > 0.05) fist(15 + 5 * p, 1); }        // blades away, or points where the ice should land
+    else {   // a deep breath out
+      moved(0, 0, 0, 1 + 0.1 * p, 1 + 0.06 * p); if (p > 0.05) ell(cx, cy + 7.6 * s, 2.6 * p * s, 3 * p * s, "#24406E", "#185FA5", 0.9 * s);
+      for (let i = 0; i < 3; i++) { ctx.globalAlpha = 0.8 * (1 - q); ell(...at(12 + q * (9 + i * 5), 4 + (i - 1) * 4 * q), (2 + 3 * q) * s, (1.8 + 2.4 * q) * s, "#FFFFFF"); } ctx.globalAlpha = 1;
+    }
+    pose = null;
   } else if (k === NINJA) {   // darts forward, leaving a shadow of itself behind
     if (p > 0.05) { ctx.globalAlpha = 0.35 * p; moved(-dx * 3 * p, -dy * 2 * p, 0); ctx.globalAlpha = 1; }
     moved(dx * 6 * p, dy * 5 * p, dx * 0.14 * p);
@@ -905,6 +914,39 @@ function drawAttacker(cx, cy, s, c) {
     if (f > 0.1) { line(...at(4, 8 - 7 * f), ...at(d, -4 * f), "#7A5A3A", 6.6 * s); line(...at(4, 8 - 7 * f), ...at(d, -4 * f), suit, 4.8 * s); fist(d, -4 * f); }   // behind the head
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(dx * 0.2 * f); ctx.translate(-cx, -cy); lift = 5 * f; drawCat(cx, cy, s, k, c.tiers); lift = 0; ctx.restore();
   } else drawCat(cx, cy, s, k, c.tiers);
+}
+function iceHorn(x, y, h, f, lean = 0) {   // a horn of ice bursting out of the ground; f from 0 to 1 is its life
+  const g = f < 0.14 ? f / 0.14 * 1.15 : f < 0.24 ? 1.15 - (f - 0.14) * 1.5 : 1, a = f < 0.7 ? 1 : (1 - f) / 0.3; ctx.save(); ctx.globalAlpha *= a;
+  ell(x, y, h * 0.34, h * 0.13, "rgba(47,111,168,0.35)"); shard(x - h * 0.2, y, -Math.PI / 2 - 0.5 + lean, h * 0.5 * g, h * 0.12); shard(x + h * 0.22, y, -Math.PI / 2 + 0.5 + lean, h * 0.45 * g, h * 0.11); shard(x, y + h * 0.03, -Math.PI / 2 + lean, h * g, h * 0.19);
+  if (f < 0.4) for (let i = 0; i < 5; i++) { const b = -0.4 - i * 0.6, d = h * (0.3 + f * 1.5); ell(x + Math.cos(b) * d, y + Math.sin(b) * d * 0.7 + h * f, h * 0.05, h * 0.05, "#D3EBFA", "#5C9CCB", 0.7); } ctx.restore();
+}
+function icing(X, Y, R, f, L, at) {   // Ice Cat's bursts: R is her range, `at` the bloons caught in it
+  const [p, tier] = L, TAU = Math.PI * 2, a = 1 - f, out = 1 - (1 - f) ** 2, some = at.length ? at : [0, 1, 2, 3].map(i => [X + Math.cos(i * 1.57 + 0.8) * R * 0.7, Y + Math.sin(i * 1.57 + 0.8) * R * 0.7]);
+  if (!p) {   // an icy ring
+    const d = R * (0.25 + 0.75 * out); ctx.globalAlpha = a; ell(X, Y, d, d, "rgba(190,226,250,0.3)", "#5C9CCB", U * 0.12); ell(X, Y, d, d, null, "#FFFFFF", U * 0.05);
+    for (let i = 0; i < 12; i++) { const b = i * TAU / 12 + f * 0.6; snowflake(X + Math.cos(b) * d, Y + Math.sin(b) * d, U * 0.16, i % 2 ? "#FFFFFF" : "#378ADD", 1.7); }
+  } else if (p === 1) {
+    if (tier >= 4) {   // Mahapadma: time stops. A great clock on the ground, its hands spinning to a halt, and everything turns blue
+      ctx.globalAlpha = Math.min(1, a * 1.7); ell(X, Y, R, R, "rgba(96,170,232,0.36)", "#2F6FA8", U * 0.09); ell(X, Y, R * 0.93, R * 0.93, null, "rgba(255,255,255,0.8)", 1.5);
+      for (let i = 0; i < 12; i++) { const b = i * TAU / 12, u = Math.cos(b), v = Math.sin(b), m = i % 3 ? 0.84 : 0.76; line(X + u * R * m, Y + v * R * m, X + u * R * 0.91, Y + v * R * 0.91, "#FFFFFF", U * (i % 3 ? 0.05 : 0.1)); }
+      const stop = 1 - (1 - Math.min(1, f / 0.28)) ** 3; for (const [turn, len, w] of [[9, 0.72, 0.07], [2.2, 0.5, 0.1]]) { const b = -1.05 + (stop - 1) * turn; line(X + Math.cos(b) * U * 0.62, Y + Math.sin(b) * U * 0.62, X + Math.cos(b) * R * len, Y + Math.sin(b) * R * len, "#24406E", U * w); }
+      if (f < 0.42 && f > 0.24) { ctx.globalAlpha = 0.5 * (1 - (f - 0.24) / 0.18); ell(X, Y, R, R, "#F2FAFF"); }
+    }
+    ctx.globalAlpha = 1; some.slice(0, tier >= 4 ? 5 : 8).forEach(([x, y], i) => iceHorn(x, y + U * 0.3, U * (tier >= 4 ? 0.85 : 1.05), Math.max(0.001, Math.min(1, f * 1.08 - i * 0.012)), (i % 3 - 1) * 0.12));   // horns under the bloons
+  } else if (p === 2) {   // mist that rolls out and curls round the bloons; with snow and hearts from the globe
+    const n = 16; for (let i = 0; i < n; i++) { const b = i * TAU / n + out * 1.1, d = Math.max(U * 0.72, R * (0.3 + 0.66 * out) * (i % 2 ? 0.78 : 1)); ctx.globalAlpha = 0.5 * Math.min(1, a * 1.6); ell(X + Math.cos(b) * d, Y + Math.sin(b) * d, U * (0.3 + 0.16 * f), U * (0.19 + 0.1 * f), i % 3 ? "#E4F2FC" : "#CFE6F7"); }
+    ctx.lineCap = "round"; some.slice(0, 8).forEach(([x, y], i) => { const w = f * 7 + i; for (const [m, c] of [[0, "#FFFFFF"], [Math.PI, "#BFE0F5"]]) { ctx.globalAlpha = 0.85 * Math.min(1, a * 1.8) * Math.min(1, f * 6); ctx.beginPath(); ctx.ellipse(x, y, U * 0.46, U * 0.3, -0.3, w + m, w + m + 1.9); ctx.strokeStyle = c; ctx.lineWidth = U * 0.1; ctx.stroke(); } });
+    if (tier >= 4) for (let i = 0; i < 26; i++) { const q = Math.min(1, out + (i % 5) * 0.03), b = i * 2.4 + q * 3.2, d = U * 0.6 + (R * 0.97 - U * 0.6) * q * (0.45 + (i % 6) * 0.11), x = X + Math.cos(b) * d, y = Y + Math.sin(b) * d; ctx.globalAlpha = Math.min(1, a * 2); if (i % 4 === 0) poly(heartPts(x, y, U * 0.17), "#F0609A", "#8E1F4A", 0.9); else if (i % 4 === 2) snowflake(x, y, U * 0.12, "#FFFFFF", 1.6); else ell(x, y, U * 0.06, U * 0.06, "#FFFFFF"); }
+  } else if (tier < 4) {   // Weissschnabel: every blade off her back at once
+    for (let i = 0; i < 16; i++) { const b = i * TAU / 16, d = R * (0.3 + 0.62 * f); ctx.globalAlpha = Math.min(1, a * 3); if (i % 2 === 0) line(X + Math.cos(b) * d * 0.55, Y + Math.sin(b) * d * 0.55, X + Math.cos(b) * d, Y + Math.sin(b) * d, "rgba(255,255,255,0.5)", U * 0.05); shard(X + Math.cos(b) * d, Y + Math.sin(b) * d, b, U * 0.52, U * 0.1); }
+  } else {   // Hagelsprung: the iceberg drops on the nearest bloon and smashes into hailstones
+    const [x, y] = some[0], hit = 0.32, m = U * 0.85;
+    if (f < hit) { const q = (f / hit) ** 2, v = y - (1 - q) * U * 2.6; ctx.globalAlpha = 0.35 * q; ell(x, y + U * 0.25, m * (0.4 + 0.5 * q), m * 0.28, "#12233F"); ctx.globalAlpha = 1; const Q = (u, w) => [x + u * m / 19, v + (w + 27) * m / 19 - U * 0.1];
+      poly([Q(-19, -31), Q(-8, -36), Q(9, -35.4), Q(20, -30), Q(12, -24), Q(3, -17), Q(-7, -23)], "#A9D6F4", "#2F6FA8", 1.8); poly([Q(-17, -31), Q(-8, -35), Q(-3, -29), Q(-6.6, -24)], "#EAF6FD"); poly([Q(-3, -29), Q(9, -34.6), Q(18, -30), Q(11, -25)], "#D3EBFA"); }
+    else { const q = (f - hit) / (1 - hit); ctx.globalAlpha = 1 - q; star(x, y, U * (0.6 + 0.5 * q), "#FFFFFF", 11, 0.6, 0.2); star(x, y, U * (0.4 + 0.35 * q), "#BFE3FA", 11, 0.6, 0.5); ell(x, y, R * 0.8 * q, R * 0.8 * q, null, "#5C9CCB", U * 0.07);
+      for (let i = 0; i < 14; i++) { const b = i * TAU / 14 + 0.2, d = R * 0.8 * (0.25 + 0.75 * q) * (0.6 + (i % 3) * 0.2), h = Math.abs(Math.sin(q * 6)) * (1 - q) * U * 0.6; ctx.globalAlpha = Math.min(1, (1 - q) * 2); ell(x + Math.cos(b) * d, y + Math.sin(b) * d - h, U * (0.08 + (i % 3) * 0.025), U * (0.08 + (i % 3) * 0.025), "#EAF6FD", "#2F6FA8", 1.1); } }
+  }
+  ctx.globalAlpha = 1;
 }
 function splat(x, y, r, f, c1, c2, n = 7) {   // glue landing: a blot with drops flying off
   const g = Math.min(1, f * 4); ctx.save(); ctx.globalAlpha *= f < 0.5 ? 1 : (1 - f) * 2; const p = []; for (let i = 0; i < 56; i++) { const a = i * Math.PI / 28, d = r * g * (0.78 + 0.16 * Math.sin(a * 6 + 1) + 0.09 * Math.sin(a * 11)); p.push([x + Math.cos(a) * d, y + Math.sin(a) * d * 0.72]); }
@@ -962,7 +1004,7 @@ function rangeCircle(cx, cy, r, ok = true) {
 }
 
 // ---- effects ----
-const shotLife = e => e.kind === 4 ? !e.look ? 0.28 : [[0.28, 0.5], [0.25, 0.32], [0.42, 0.62]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.who === SNIPER && e.kind === 0 ? e.look && e.look[1] >= 4 ? [0, 0.4, 0.4, 0.18][e.look[0]] : 0.24 : e.kind === 2 ? !e.look ? 0.34 : e.look[0] === 3 ? (e.look[1] >= 4 ? 0.85 : 0.6) : e.look[0] === 1 && e.look[1] >= 4 ? 0.55 : 0.42 : e.kind === 0 && e.who === CANNON && !(e.look && (e.look[0] === 2 || e.look[0] === 3 && e.look[1] >= 4)) ? 0.2 : e.kind === 0 && e.who === TACK && e.look && e.look[1] >= 4 ? [0, 0.36, 0.62, 0.55][e.look[0]] : e.kind === 0 && (e.who === TACK || e.who === DART && e.look && e.look[0] === 1) ? 0.24 : [0.14, 0.2, 0.28, 0.32, 0.25, 0.14][e.kind] || 0.2;   // seconds each effect lasts
+const shotLife = e => e.kind === 3 ? !e.look ? 0.45 : [[0.6, 0.8], [0.8, 0.75], [0.32, 0.55]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.kind === 4 ? !e.look ? 0.28 : [[0.28, 0.5], [0.25, 0.32], [0.42, 0.62]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.who === SNIPER && e.kind === 0 ? e.look && e.look[1] >= 4 ? [0, 0.4, 0.4, 0.18][e.look[0]] : 0.24 : e.kind === 2 ? !e.look ? 0.34 : e.look[0] === 3 ? (e.look[1] >= 4 ? 0.85 : 0.6) : e.look[0] === 1 && e.look[1] >= 4 ? 0.55 : 0.42 : e.kind === 0 && e.who === CANNON && !(e.look && (e.look[0] === 2 || e.look[0] === 3 && e.look[1] >= 4)) ? 0.2 : e.kind === 0 && e.who === TACK && e.look && e.look[1] >= 4 ? [0, 0.36, 0.62, 0.55][e.look[0]] : e.kind === 0 && (e.who === TACK || e.who === DART && e.look && e.look[0] === 1) ? 0.24 : [0.14, 0.2, 0.28, 0.32, 0.25, 0.14][e.kind] || 0.2;   // seconds each effect lasts
 let bombLook = null, bombTime = 0;
 function takeFx() {
   const f = floats(G.take_fx()), owners = f.length ? catList() : [];
@@ -970,8 +1012,13 @@ function takeFx() {
     const e = {kind: f[i], who: f[i + 1], x0: f[i + 2], y0: f[i + 3], x1: f[i + 4], y1: f[i + 5], t: 0};
     if (e.kind === 0 || e.kind >= 3) {
       const c = owners.find(c => c.k === e.who && Math.abs(c.x + tileOf(c.k) / 2 - e.x0) < 0.1 && Math.abs(c.y + tileOf(c.k) / 2 - e.y0) < 0.1); e.look = c ? lookOf(c.tiers) : null; e.reach = c ? c.reach : 0;
+      if (e.kind === 3) {   // Ice Cat: the bloons in range, nearest first
+        const b = floats(G.bloons()), v = []; for (let i = 0; i < b.length; i += 10) { const d = Math.hypot(b[i + 1] - e.x0, b[i + 2] - e.y0); if (d <= e.x1 + 0.2) v.push([b[i + 1], b[i + 2], d]); }
+        e.at = v.sort((p, q) => p[2] - q[2]).slice(0, 14);
+      }
+      const tx = e.kind === 3 ? (e.at[0] || [e.x0, e.y0 - 1])[0] : e.x1, ty = e.kind === 3 ? (e.at[0] || [e.x0, e.y0 - 1])[1] : e.y1;
       if (c) {   // start the cat's attack movement, unless it is still in the middle of one
-        const m = Math.hypot(e.x1 - e.x0, e.y1 - e.y0) || 1, a = attacks.get(c.id), d = {dx: (e.x1 - e.x0) / m, dy: (e.y1 - e.y0) / m};
+        const m = Math.hypot(tx - e.x0, ty - e.y0) || 1, a = attacks.get(c.id), d = {dx: (tx - e.x0) / m, dy: (ty - e.y0) / m};
         if (!a || a.t > 0.2) attacks.set(c.id, {t: 0, last: 0, fly: a ? a.fly : 0, ...d}); else a.last = 0;
       }
     }
@@ -1059,14 +1106,7 @@ function drawFx(dt) {
     } else if (e.kind === 2) {   // cannon blast
       blast(X, Y, e.x1 * U, f, e.look);
     } else if (e.kind === 3) {   // ice burst
-      ctx.globalAlpha = a; ell(X, Y, e.x1 * U * f, e.x1 * U * f, "rgba(181,212,244,0.25)", "#378ADD", 2); ctx.globalAlpha = 1;
-      const L = e.look || [0, 0], R = e.x1 * U; ctx.globalAlpha = Math.min(1, a * 1.8);
-      if (L[0] === 1) for (let i = 0; i < 10; i++) { const b = i * Math.PI / 5 + 0.2, d = R * (0.45 + 0.4 * (i % 2)); shard(X + Math.cos(b) * d, Y + Math.sin(b) * d * 0.9 + U * 0.2, -Math.PI / 2, U * (L[1] >= 4 ? 0.75 : 0.5) * Math.min(1, f * 4), U * 0.12); }   // horns of ice shoot up
-      if (L[0] === 2) for (let i = 0; i < 9; i++) { const b = i * Math.PI * 2 / 9 + now / 900, x = X + Math.cos(b) * R * (0.5 + 0.5 * f), y = Y + Math.sin(b) * R * (0.5 + 0.5 * f); if (L[1] >= 4 && i % 3 === 0) poly(heartPts(x, y, U * 0.16), "#F0609A"); else ell(x, y, U * 0.34, U * 0.2, "rgba(225,242,253,0.75)"); }
-      if (L[0] === 3) { for (let i = 0; i < 12; i++) { const b = i * Math.PI / 6, d = R * f * 0.8; shard(X + Math.cos(b) * d, Y + Math.sin(b) * d, b, U * 0.5, U * 0.1); }
-        if (L[1] >= 4) for (let i = 0; i < 5; i++) { const b = i * 2.51 + 0.6, d = R * 0.62, q = Math.min(1, f * 1.8); iceChunk(X + Math.cos(b) * d, Y + Math.sin(b) * d - U * 1.4 * (1 - q), U * 0.26); } }   // hailstones
-      if (!L[0]) for (let i = 0; i < 8; i++) { const b = i * Math.PI / 4 + 0.4; snowflake(X + Math.cos(b) * R * f, Y + Math.sin(b) * R * f, U * 0.13, "#FFFFFF", 1.6); }
-      ctx.globalAlpha = 1;
+      icing(X, Y, e.x1 * U, f, e.look || [0, 0], (e.at || []).map(p => [mx(p[0]), my(p[1])]));
     } else if (e.kind === 4) {   // glue squirt
       gluing(X, Y, mx(e.x1), my(e.y1), f, e.look || [0, 0]);
     } else if (e.kind === 5) {   // plasma beam
