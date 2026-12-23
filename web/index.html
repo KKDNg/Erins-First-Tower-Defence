@@ -1481,10 +1481,10 @@ function drawPanel() {
   const inR = G.in_round();
   const pr = cell(PANEL, 2, 3, 2);
   rbox(pr[0] + 3, pr[1] + 3, pr[2] - 6, pr[3] - 6, 8, inR ? ORANGE : GREEN, null);
-  const pcx = pr[0] + pr[2] / 2, pcy = pr[1] + pr[3] * (inR ? 0.38 : 0.5);
+  const pcx = pr[0] + pr[2] / 2, pcy = pr[1] + pr[3] * (inR ? 0.32 : 0.5);
   if (inR) { ctx.save(); ctx.translate(pcx, pcy); ctx.scale(0.65, 0.65); ctx.translate(-pcx, -pcy); poly([[pcx - U * 0.7, pcy - U * 0.5], [pcx, pcy], [pcx - U * 0.7, pcy + U * 0.5]], "#fff"); poly([[pcx, pcy - U * 0.5], [pcx + U * 0.7, pcy], [pcx, pcy + U * 0.5]], "#fff"); ctx.restore(); }
   else poly([[pcx - U * 0.42, pcy - U * 0.58], [pcx + U * 0.6, pcy], [pcx - U * 0.42, pcy + U * 0.58]], "#fff");
-  if (inR) txt(`${SPEEDS[speed]}× Speed`, pcx, pr[1] + pr[3] * 0.76, U * 0.42, "#fff", "center", true, pr[2] - 10);
+  if (inR) txt(`${SPEEDS[speed]}X`, pcx, pr[1] + pr[3] * 0.71, U * 0.78, "#fff", "center", true, pr[2] - 10);
   hit(pr, "play");
   const sr = cell(PANEL + 3, 2, 3, 2);
   rbox(sr[0] + 3, sr[1] + 3, sr[2] - 6, sr[3] - 6, 8, card === "settings" ? INK : "#5F5E5A", null);
