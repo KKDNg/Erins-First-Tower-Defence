@@ -381,7 +381,7 @@ mod tests {
         let s = d.eff(Kind::Sniper, [4, 0, 0]);
         assert_eq!((s.damage, s.blimp), (19, 20));
         let sup = d.eff(Kind::Super, [0, 2, 4]);
-        assert_eq!(sup.range, 6.0);
+        assert_eq!(sup.range, 5.0);
         assert_eq!(d.eff(Kind::Tack, [0, 0, 4]).projectiles, 32);
         assert!(d.eff(Kind::Ice, [4, 0, 0]).has(STICKY_BIG));
         assert!(d.eff(Kind::Glue, [0, 0, 3]).has(STICKY_BIG));

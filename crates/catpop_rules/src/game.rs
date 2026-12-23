@@ -1060,7 +1060,7 @@ mod tests {
             g.money = 1_000_000;
             g.rounds = vec![one(name)];
             // Super is Physical and White shrugs that off, so Mages share the work.
-            for n in 0..12 {
+            for n in 0..24 {
                 let k = if n % 2 == 0 { Kind::Super } else { Kind::Mage };
                 let id = g.place(k, spot(&g, k)).unwrap();
                 for _ in 0..4 {

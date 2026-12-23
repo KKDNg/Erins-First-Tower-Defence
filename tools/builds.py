@@ -19,6 +19,6 @@ if __name__=="__main__":
                 best[k]=max(best[k],t[k])
                 if t[k]>20: bad.append((c[0],b,k,t[k]))
             if c[2]!='99':
-                if t[4]-base>1.5 or t[4]>6: bad.append((c[0],b,'range',t[4]))
+                if t[4]-base>1.5 or t[4]>5: bad.append((c[0],b,'range',t[4]))
             print(c[0],b,t)
     print("max d,b,p,s:",best[:4],"problems:",bad or "none")
