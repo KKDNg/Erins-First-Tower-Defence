@@ -320,6 +320,8 @@ impl Eff {
         // Slot specials. The Cat Cafe's buffs have no columns, so they live here.
         match (u.kind, u.path, u.tier) {
             (Kind::Glue, 3, 3) | (Kind::Ice, 1, 4) => self.sp |= STICKY_BIG,
+            // Hissy Fit and Ring Of Fire: fire hits as both Physical and Magical (the owner's rule).
+            (Kind::Tack, 1, 3) => self.dmg = Dmg::Purrfect,
             (Kind::Cafe, 1, 2) => self.give_speed += 0.10,
             (Kind::Cafe, 1, 3) => self.give_speed += 0.10,
             (Kind::Cafe, 1, 4) => self.give_speed += 0.20,
@@ -392,6 +394,10 @@ mod tests {
         let d = Data::load();
         assert!(d.eff(Kind::Dart, [1, 0, 0]).x.pop_frozen == false);
         assert!(d.eff(Kind::Dart, [3, 0, 0]).x.pop_frozen);
+        assert_eq!(d.eff(Kind::Tack, [2, 2, 2]).dmg, Dmg::Physical);
+        assert_eq!(d.eff(Kind::Tack, [3, 2, 2]).dmg, Dmg::Purrfect);
+        assert_eq!(d.eff(Kind::Tack, [4, 2, 2]).dmg, Dmg::Purrfect);
+        assert_eq!(d.eff(Kind::Tack, [2, 4, 2]).dmg, Dmg::Physical);
         assert_eq!(d.eff(Kind::Dart, [0, 0, 4]).x.crit_every, 5);
         assert_eq!(d.eff(Kind::Mage, [0, 0, 4]).x.chain, 4);
         assert!(d.eff(Kind::Ninja, [0, 4, 0]).x.vuln);

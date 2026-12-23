@@ -1092,6 +1092,28 @@ mod tests {
         }
         assert_eq!(g.play_round().lives_lost, 3 * 8);
     }
+
+    #[test]
+    fn hissy_fit_tack_cats_pop_white() {
+        // Physical can't touch White; from path 1 tier 3 the Tack Cat is Purr-fect.
+        let lost = |tier: usize| {
+            let mut g = Game::default();
+            g.rounds = vec![Round {
+                number: 1,
+                groups: vec![rounds::Group { items: rounds::parse_bloons("White").unwrap(), count: 3, gap_s: 1.0, turn_s: 1.0, delay_s: 0.0 }],
+            }];
+            g.money = 1_000_000;
+            for _ in 0..6 {
+                let id = g.place(Kind::Tack, spot(&g, Kind::Tack)).unwrap();
+                for _ in 0..tier {
+                    g.upgrade(id, 1);
+                }
+            }
+            g.play_round().lives_lost
+        };
+        assert_eq!(lost(2), 3 * 8);
+        assert_eq!((lost(3), lost(4)), (0, 0));
+    }
 }
 
 #[cfg(test)]
