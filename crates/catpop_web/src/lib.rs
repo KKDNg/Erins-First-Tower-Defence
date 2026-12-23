@@ -417,7 +417,7 @@ pub extern "C" fn target_name(t: i32) -> u32 {
 // ---- Bloons and effects ----
 
 /// Every bloon: tier, x, y, camo, regrow, frozen, glued, shell left 0-1,
-/// lightning, fortified (10 each).
+/// lightning, fortified, way it is going (11 each).
 #[unsafe(no_mangle)]
 pub extern "C" fn bloons() -> u32 {
     let v = with(|g| {

@@ -23,7 +23,7 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 - A cat attacking in real rounds: `python3 tools/ingame.py Mage` (8 pictures in one, in /tmp/send).
 - Checks after any drawing change: `python3 tools/tap_test.py` (phone, upright, desktop, pane), `python3 tools/check_pictures.py` (nothing cut off), `python3 tools/overlap.py` (animations fit between attacks).
 - Attack code in web/index.html: `drawAttacker` (the cat's movement), `lookBehind`/`lookFront` (looks, which read `pose` while attacking), `mageShot`, `ninja`, `superShot`, `icing`, `gluing`, `blast` and `drawFx` (shots), `shotLife` (seconds), `shotPace`/`movePace` (speeds them up to fit the cat's real attack speed and the game speed).
-- The cat card is 15 wide and 17 tall, the map's whole height (rows 3-19); its rows are listed above `drawCatCard`.
+- The cat card is 16 wide and 17 tall (columns 14-29, or 1-16; rows 3-19); its rows are listed above `drawCatCard`.
 - Card pictures (every cat, every upgrade): `python3 tools/cards.py --out /tmp/eftd-cards`.
 
 ## Commands (quiet versions)

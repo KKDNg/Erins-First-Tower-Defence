@@ -66,7 +66,7 @@ async def main(out):
                     b = [0, 0, 0]; b[path] = t; up = next(u for u in UPS if u[0] == CATS[k][0] and int(u[1]) == path + 1 and int(u[2]) == t)
                     cells.append((f"Path {path + 1}, Tier {t}: {up[-1]} ({up[-2]})", b))
             cells += [(f"No Upgrades ({CATS[k][1]})", [0, 0, 0])] + [(f"Fully Upgraded {'-'.join(map(str, b))}", b) for b in ([4, 2, 2], [2, 4, 2], [2, 2, 4])]
-            U = 52; cw, ch, cap, head = 15 * U, 17 * U, 150, 58; gap = 24
+            U = 52; cw, ch, cap, head = 16 * U, 17 * U, 150, 58; gap = 24
             sheet = Image.new("RGB", (4 * (cw + gap) + gap, 90 + 4 * (ch + cap + head + gap)), "#F1E9D8"); d = ImageDraw.Draw(sheet)
             d.text((gap, 20), NAMES[k], font=F(48, True), fill="#2C2C2A")
             for i, (title, b) in enumerate(cells):
@@ -76,7 +76,7 @@ async def main(out):
                   EFTD.set({selected:id,roundCard:false,pending:0}); const f=G.cat_card(id), a=new Float32Array(mem.buffer,G.floats_ptr(),f); return [id,ok,a[12]]; }""", [k, b])
                 assert r[0] and r[1], (k, b, r)
                 await pg.wait_for_timeout(60)
-                im = Image.open(io.BytesIO(await pg.screenshot(clip={"x": 0, "y": 2 * 26, "width": 15 * 26, "height": 17 * 26})))
+                im = Image.open(io.BytesIO(await pg.screenshot(clip={"x": 0, "y": 2 * 26, "width": 16 * 26, "height": 17 * 26})))
                 x, y = gap + (i % 4) * (cw + gap), 90 + (i // 4) * (ch + cap + head + gap)
                 size = 28
                 while d.textlength(title, font=F(size, True)) > cw: size -= 1
