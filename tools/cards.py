@@ -56,7 +56,7 @@ async def main(out):
     F = lambda s, b=False: ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans%s.ttf" % ("-Bold" if b else ""), s)
     async with async_playwright() as p:
         br = await p.chromium.launch(args=["--no-sandbox"])
-        pg = await br.new_page(viewport={"width": 34 * 26, "height": 19 * 26}, device_scale_factor=2)
+        pg = await br.new_page(viewport={"width": 32 * 26, "height": 19 * 26}, device_scale_factor=2)
         errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
         await pg.goto(f"http://127.0.0.1:{port}/?grid=1"); await pg.wait_for_function("window.EFTD")
         for k in range(10):
