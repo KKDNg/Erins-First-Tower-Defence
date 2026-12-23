@@ -125,7 +125,7 @@ round,group,bloon,count,gap_s,turn_s,delay_s
 48,3,Green,6,0.30,0.30,13.9
 49,1,Regrow Rainbow,30,0.42,0.42,0.0
 49,2,Red/Orange/Yellow/Green/Blue/Indigo/Violet,280,0.04,0.04,4.2
-49,3,Rainbow,27,0.57,0.57,4.2
+49,3,Regrow Rainbow,27,0.57,0.57,4.2
 49,4,Red,3,0.30,0.30,4.2
 50,1,Red Fish Blimp,6,3.50,3.50,0.0
 50,2,Rainbow,19,0.39,0.39,1.0

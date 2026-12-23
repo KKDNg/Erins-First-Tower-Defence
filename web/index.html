@@ -1442,7 +1442,7 @@ function drawBar() {
   txt(`${String(n).padStart(3, "0")}/${G.total_rounds()}`, gx(2), gy(0.52), U * 0.7, INK, "center", true, U * 3.8, true);
   line(gx(4.5), gy(0.2), gx(4.5), gy(0.8), MUTED, 2);
   // each bloon: one cell for its picture, one for its count, then an empty one.
-  // With 9 kinds or more the empty part narrows evenly, so the whole list always shows.
+  // With 9 kinds or more (no round has that many) the empty part narrows evenly, so the whole list always shows.
   const list = upcomingList(n), room = MAP_C - 5, gap = list.length > 1 ? Math.max(0, Math.min(1, (room - 2 * list.length) / (list.length - 1))) : 1;
   list.forEach((b, i) => {
     const x = 5 + i * (2 + gap);
