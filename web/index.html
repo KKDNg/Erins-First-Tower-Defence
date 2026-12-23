@@ -29,16 +29,16 @@ canvas{display:block}
 // built from crates/catpop_web on top of crates/catpop_rules); this page only
 // draws and forwards taps.
 //
-// The screen is a grid of 32 columns x 19 rows of square cells:
-//   row 1, cols 1-28      the bar: the round and its bloons
-//   rows 2-18, cols 1-28  the map (28 x 17)
-//   row 19, cols 1-28     the comment strip
-//   cols 29-32            the panel: money, lives, Play + Settings, ten cats (each button 2 x 2)
+// The screen is a grid of 32 columns x 20 rows of square cells:
+//   rows 1-2              the bar: Round, Upcoming and money; under them the number, the bloons and lives
+//   rows 3-19, cols 1-28  the map (28 x 17)
+//   row 20, cols 1-28     the comment strip
+//   rows 3-20, cols 29-32  the panel: Play + Settings, ten cats (each button 2 wide, 3 tall)
 "use strict";
 const VERSION = "dev";
-const BTN = 2, PER_ROW = 2;   // the panel's buttons (Play, Settings, the cats) are BTN x BTN cells, this many side by side
-const MAP_C = 28, MAP_R = 17, ROWS = MAP_R + 2, MAP_ROW = 1, PANEL = MAP_C, PANEL_W = BTN * PER_ROW, COLS = PANEL + PANEL_W;
-const SHOP_ROW = ROWS - Math.ceil(10 / PER_ROW) * BTN, PLAY_ROW = SHOP_ROW - BTN, MONEY_ROW = PLAY_ROW - 2;   // first rows of money (lives under it), of Play and Settings, and of the cats (0-based)
+const BTN = 2, BTN_H = 3, PER_ROW = 2;   // the panel's buttons (Play, Settings, the cats) are BTN x BTN_H cells, this many side by side
+const MAP_C = 28, MAP_R = 17, MAP_ROW = 2, ROWS = MAP_ROW + MAP_R + 1, PANEL = MAP_C, PANEL_W = BTN * PER_ROW, COLS = PANEL + PANEL_W;
+const MONEY_ROW = 0, SHOP_ROW = ROWS - Math.ceil(10 / PER_ROW) * BTN_H, PLAY_ROW = SHOP_ROW - BTN_H;   // first rows of money (lives under it), of Play and Settings, and of the cats (0-based)
 const FONT = `"Atkinson Hyperlegible Next", system-ui, sans-serif`;
 const MONO = `"Atkinson Hyperlegible Mono", ui-monospace, monospace`;
 const INK = "#2C2C2A", PAPER = "#FBF6EC", PAPER2 = "#F1E9D8", EDGE = "#C9BC9E", ORANGE = "#EF9F27", GREEN = "#1D9E75", RED = "#E24B4A", MUTED = "#8A8478";
@@ -92,7 +92,7 @@ function readBest() { try { return JSON.parse(fetchStore(BEST_KEY) || "[]"); } c
 function savePrefs() { store(PREFS_KEY, JSON.stringify(prefs)); }
 
 // ---- layout ----
-const MAX_STRETCH = 1.35;   // the game stretches to fill the screen, up to this much; past it, the edges stay green
+const MAX_STRETCH = 1.4;   // the game stretches to fill the screen, up to this much; past it, the edges stay green
 let SX = 1, SY = 1, fitFor = "";   // how far the picture is stretched across and down (the home screen fills the screen by itself)
 function resize() {
   const dpr = window.devicePixelRatio || 1; fitFor = screen;
@@ -1450,7 +1450,7 @@ function playPop() {
   o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.09);
 }
 
-// ---- the bar (row 1) ----
+// ---- the bar (rows 1-2) ----
 function upcomingList(n) {
   const f = floats(G.upcoming(n)), m = new Map();
   for (let i = 0; i < f.length; i += 6) { const key = [f[i], f[i + 1], f[i + 2], f[i + 4], f[i + 5]].join("|"); m.set(key, (m.get(key) || 0) + f[i + 3]); }
@@ -1458,21 +1458,21 @@ function upcomingList(n) {
 }
 function curRound() { return G.rounds_played() + (G.lives() > 0 ? 1 : 0); }   // the round being played, or the next one (rounds count when they finish)
 function drawBar() {
-  rbox(...cell(0, 0, MAP_C, 1), 0, PAPER, null);
-  line(gx(0), gy(1), gx(MAP_C), gy(1), EDGE, 1);
+  rbox(...cell(0, 0, MAP_C, 2), 0, PAPER, null);
+  line(gx(0), gy(2), gx(MAP_C), gy(2), EDGE, 1);
   const n = Math.min(curRound(), G.total_rounds());
-  // Round centred in cells 1-2, the number in 3-6, a separator on the grid line, Upcoming in 7-10, then the bloons
-  txt("Round", gx(1), gy(0.5), U * 0.55, MUTED, "center", true);
-  txt("Upcoming", gx(8), gy(0.5), U * 0.55, MUTED, "center", true, U * 3.8);
-  txt(`${String(n).padStart(3, "0")}/${G.total_rounds()}`, gx(4), gy(0.52), U * 0.7, INK, "center", true, U * 3.8, true);
-  line(gx(6), gy(0.15), gx(6), gy(0.85), MUTED, 2);
+  // row 1: Round centred in cells 1-4, Upcoming in 5-7; row 2: the number, then the bloons from cell 5; a separator between
+  txt("Round", gx(2), gy(0.55), U * 0.55, MUTED, "center", true);
+  txt("Upcoming", gx(5.5), gy(0.55), U * 0.55, MUTED, "center", true, U * 2.9);
+  txt(`${String(n).padStart(3, "0")}/${G.total_rounds()}`, gx(2), gy(1.5), U * 0.7, INK, "center", true, U * 3.8, true);
+  line(gx(4), gy(0.2), gx(4), gy(1.8), MUTED, 2);
   // each bloon: one cell for its picture, one for its count, then an empty one.
-  // With 7 kinds or more (rounds 49, 81, 92, 98, 99) the empty part narrows evenly, so the whole list always shows.
-  const list = upcomingList(n), room = MAP_C - 10, gap = list.length > 1 ? Math.max(0, Math.min(1, (room - 2 * list.length) / (list.length - 1))) : 1;
+  // With 9 kinds or more (no round has that many) the empty part narrows evenly, so the whole list always shows.
+  const list = upcomingList(n), room = MAP_C - 4, gap = list.length > 1 ? Math.max(0, Math.min(1, (room - 2 * list.length) / (list.length - 1))) : 1;
   list.forEach((b, i) => {
-    const x = 10 + i * (2 + gap);
-    drawBloon(gx(x + (b.t >= FISH ? 0.53 : 0.5)), gy(0.45), U * (b.t >= FISH ? 0.104 : 0.24), b.t, b.camo, b.regrow, false, false, 1, b.lightning, b.fortified);
-    txt(`×${b.c}`, gx(x + 1.5), gy(0.51), U * 0.47, INK, "center", true, U * 0.96, true);
+    const x = 4 + i * (2 + gap);
+    drawBloon(gx(x + (b.t >= FISH ? 0.53 : 0.5)), gy(1.44), U * (b.t >= FISH ? 0.104 : 0.24), b.t, b.camo, b.regrow, false, false, 1, b.lightning, b.fortified);
+    txt(`×${b.c}`, gx(x + 1.5), gy(1.5), U * 0.47, INK, "center", true, U * 0.96, true);
   });
 }
 
@@ -1500,26 +1500,26 @@ function drawPanel() {
   txt(String(G.lives()), gx(COLS - 1.05), gy(MONEY_ROW + 1.55), U * 0.7, INK, "right", true, U * (PANEL_W - 1.2), true);
   // Play and Settings (the same size as the cats' buttons)
   const inR = G.in_round();
-  const pr = cell(PANEL, PLAY_ROW, BTN, BTN);
+  const pr = cell(PANEL, PLAY_ROW, BTN, BTN_H);
   rbox(pr[0] + 3, pr[1] + 3, pr[2] - 6, pr[3] - 6, 8, inR ? ORANGE : GREEN, null);
   const pcx = pr[0] + pr[2] / 2, pcy = pr[1] + pr[3] * (inR ? 0.32 : 0.5);
-  if (inR) { ctx.save(); ctx.translate(pcx, pcy); ctx.scale(0.65, 0.65); ctx.translate(-pcx, -pcy); poly([[pcx - U * 0.7, pcy - U * 0.5], [pcx, pcy], [pcx - U * 0.7, pcy + U * 0.5]], "#fff"); poly([[pcx, pcy - U * 0.5], [pcx + U * 0.7, pcy], [pcx, pcy + U * 0.5]], "#fff"); ctx.restore(); }
+  if (inR) { ctx.save(); ctx.translate(pcx, pcy); ctx.scale(0.85, 0.85); ctx.translate(-pcx, -pcy); poly([[pcx - U * 0.7, pcy - U * 0.5], [pcx, pcy], [pcx - U * 0.7, pcy + U * 0.5]], "#fff"); poly([[pcx, pcy - U * 0.5], [pcx + U * 0.7, pcy], [pcx, pcy + U * 0.5]], "#fff"); ctx.restore(); }
   else poly([[pcx - U * 0.42, pcy - U * 0.58], [pcx + U * 0.6, pcy], [pcx - U * 0.42, pcy + U * 0.58]], "#fff");
   if (inR) txt(`${SPEEDS[speed]}X`, pcx, pr[1] + pr[3] * 0.71, U * 0.78, "#fff", "center", true, pr[2] - 10);
   hit(pr, "play");
-  const sr = cell(PANEL + BTN, PLAY_ROW, BTN, BTN);
+  const sr = cell(PANEL + BTN, PLAY_ROW, BTN, BTN_H);
   rbox(sr[0] + 3, sr[1] + 3, sr[2] - 6, sr[3] - 6, 8, card === "settings" ? INK : "#5F5E5A", null);
-  cog(sr[0] + sr[2] / 2, sr[1] + sr[3] / 2, U * 0.58);
+  cog(sr[0] + sr[2] / 2, sr[1] + sr[3] / 2, U * 0.66);
   hit(sr, "settings");
   // ten cats, each with its price underneath
   const money = G.money();
   for (let k = 0; k < 10; k++) {
-    const r = cell(PANEL + (k % PER_ROW) * BTN, SHOP_ROW + Math.floor(k / PER_ROW) * BTN, BTN, BTN), cost = G.kind_cost(k), afford = money >= cost;
+    const r = cell(PANEL + (k % PER_ROW) * BTN, SHOP_ROW + Math.floor(k / PER_ROW) * BTN_H, BTN, BTN_H), cost = G.kind_cost(k), afford = money >= cost;
     const on = placing === k;
     rbox(r[0] + 2, r[1] + 2, r[2] - 4, r[3] - 4, 6, on ? "#FFF1D6" : PAPER, on ? ORANGE : EDGE, on ? 2.5 : 1);
     ctx.globalAlpha = afford ? 1 : 0.4;
-    restingCat(r[0] + r[2] / 2, r[1] + U * (k === CAFE ? 0.96 : 0.84), U * (k === CAFE ? 0.95 : k === MAGE || k === SNIPER ? 1.05 : 1.15) / 44, k);   // the big ones a little smaller
-    txt(String(cost), r[0] + r[2] / 2, r[1] + r[3] - U * 0.31, U * 0.44, afford ? INK : RED, "center", true, r[2] - U * 0.2, true);
+    restingCat(r[0] + r[2] / 2, r[1] + U * (k === CAFE ? 1.42 : 1.28), U * (k === CAFE ? 1.3 : k === MAGE || k === SNIPER ? 1.1 : 1.45) / 44, k);   // the wide ones a little smaller
+    txt(String(cost), r[0] + r[2] / 2, r[1] + r[3] - U * 0.45, U * 0.52, afford ? INK : RED, "center", true, r[2] - U * 0.2, true);
     ctx.globalAlpha = 1;
     hit(r, "shop", k);
   }
@@ -1535,13 +1535,13 @@ function drawCatCard() {   // only for a cat on the map; placing shows no card
   if (!selected) return;
   const f = floats(G.cat_card(selected)); if (!f.length) { selected = 0; return; }
   const c = catList().find(c => c.id === selected), placed = {f, c}, k = f[0], side = cardSide(c.x + tileOf(k) / 2);
-  const c0 = side, r0 = -1, R =   /* rows count from the damage type at 2 */ (c, r, w, h) => cell(c0 + c, r0 + r, w, h);
+  const c0 = side, r0 = MAP_ROW - 1, R =   /* rows count from the damage type at 2 */ (c, r, w, h) => cell(c0 + c, r0 + r, w, h);
   const all = R(0, 1, 15, 15);
   rbox(all[0] + 3, all[1] + 3, all[2] - 6, all[3] - 6, 10, "rgba(251,246,236,0.97)", EDGE, 1.5);
   hit(all, "card");
   // name (row 1)
   const nm = R(0, 1, 15, 1);
-  drawCat(gx(c0 + 1.2), gy(k === CAFE ? 0.66 : 0.58), U * (k === CAFE ? 0.58 : 0.78) / 44, k, Array.from(f.slice(8, 11)));
+  drawCat(gx(c0 + 1.2), gy(r0 + (k === CAFE ? 1.66 : 1.58)), U * (k === CAFE ? 0.58 : 0.78) / 44, k, Array.from(f.slice(8, 11)));
   txt(kindName(k), gx(c0 + 2.2), nm[1] + nm[3] * 0.55, U * 0.78, INK, "left", true, U * 11.5);
   // damage type and Black/White (row 3)
   const dmg = f[1];
