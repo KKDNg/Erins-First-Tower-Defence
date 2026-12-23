@@ -145,7 +145,7 @@ pub struct Game {
     clock: f32,
     /// Which cat's pops are being paid right now, and its money multiplier.
     payer: (usize, f32),
-    /// Bloons that popped while glued (Glue Bomb Party), and where everything is now.
+    /// Bloons that popped while glued (Aftercare), and where everything is now.
     party_pops: Vec<usize>,
     /// Acid puddles on the track: (distance, seconds left, cat that made it).
     puddles: Vec<(f32, f32, usize)>,
@@ -568,7 +568,7 @@ impl Game {
                 b.glue_t = b.glue_t.max(0.2);
             }
         }
-        // Crow Substitution: a decoy shoves the leaders back and stalls them.
+        // Crow Clone: a decoy shoves the leaders back and stalls them.
         if e.x.decoy {
             self.cats[ci].timer += DT;
             if self.cats[ci].timer >= 8.0 {
@@ -831,7 +831,7 @@ impl Game {
                 b.burn_p = 1.0;
                 b.burn_by = ci;
             }
-            // Mage Cat's Soothing Mist, Ninja Cat's decoy: hits also stall.
+            // Mage Cat's Swamp Mist, Ninja Cat's decoy: hits also stall.
             if e.dmg != Dmg::Stall && e.freeze_s > 0.0 && e.slow > 0.0 && !bloons::immune(b.t, Dmg::Stall) {
                 b.glue = b.glue.max(e.slow);
                 b.glue_t = b.glue_t.max(e.freeze_s);

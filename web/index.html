@@ -224,14 +224,14 @@ function lookBehind(cx, cy, s, k, tiers) {
   }
   if (k === MAGE) {
     if (path === 1 && tier >= 4) { ctx.beginPath(); ctx.ellipse(cx, cy + 6 * s, 21 * s, 7 * s, -0.12, Math.PI, TAU); ctx.strokeStyle = "#2F7FC4"; ctx.lineWidth = 4 * s; ctx.stroke(); ctx.strokeStyle = "#8CCBF5"; ctx.lineWidth = 2 * s; ctx.stroke(); }
-    if (path === 2 && tier >= 4) for (const pts of [[[-6, 17], [-13, 16], [-17, 19], [-24, 17]], [[-13, 16], [-18, 13], [-22, 13]], [[-4, 18], [-8, 22], [-14, 22], [-17, 25]], [[4, 18], [6, 22], [12, 23], [15, 26]], [[6, 17], [13, 18], [18, 15], [25, 17]], [[18, 15], [21, 12]]]) {   // Earthquake: cracks in the ground
+    if (path === 2 && tier >= 4) for (const pts of [[[-6, 17], [-13, 16], [-17, 19], [-24, 17]], [[-13, 16], [-18, 13], [-22, 13]], [[-4, 18], [-8, 22], [-14, 22], [-17, 25]], [[4, 18], [6, 22], [12, 23], [15, 26]], [[6, 17], [13, 18], [18, 15], [25, 17]], [[18, 15], [21, 12]]]) {   // Melon Lord: cracks in the ground
       ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(...P(...p)) : ctx.moveTo(...P(...p))); ctx.lineJoin = "round"; ctx.strokeStyle = "#4A3A22"; ctx.lineWidth = 2 * s; ctx.stroke(); }
   }
   if (k === GLUE) {
-    if (path === 2 && tier >= 4) {   // Glue Hose: a tank on the back
+    if (path === 2 && tier >= 4) {   // Harder, Faster: a tank on the back
       rbox(...P(-24, -14), 13 * s, 28 * s, 5 * s, "#F3E6A8", "#8A7A3A", 1.3 * s); rbox(...P(-24, -4), 13 * s, 3 * s, 0, "#C9B25A"); rbox(...P(-20, -18.5), 5 * s, 5 * s, 1.4 * s, "#5F5E5A", INK, 0.8 * s); ell(...P(-17.5, 6), 3 * s, 3 * s, "#FFFFFF", "#5F5E5A", 1 * s); line(...P(-17.5, 6), ...P(-15.8, 4.4), RED, 1 * s);
     }
-    if (path === 3 && tier >= 4) {   // Glue Bomb Party: a branch overhead, hung with bottles
+    if (path === 3 && tier >= 4) {   // Aftercare: a branch overhead, hung with bottles
       ctx.beginPath(); ctx.moveTo(...P(-26, -14)); ctx.bezierCurveTo(...P(-14, -30), ...P(10, -31), ...P(27, -17)); ctx.strokeStyle = "#4A2A12"; ctx.lineWidth = 3.4 * s; ctx.lineCap = "round"; ctx.stroke(); ctx.strokeStyle = "#8A5A33"; ctx.lineWidth = 1.9 * s; ctx.stroke();
       for (const [x, y, a] of [[-15, -23.5, -2.2], [4, -26.4, -1.2], [17, -23, -0.6]]) { line(...P(x, y), ...P(x + Math.cos(a) * 5, y + Math.sin(a) * 5), "#8A5A33", 1.4 * s); ell(...P(x + Math.cos(a) * 6, y + Math.sin(a) * 6), 2.4 * s, 1.5 * s, "#639922"); }
     }
@@ -269,7 +269,7 @@ function lookFront(cx, cy, s, k, tiers) {
     if (path === 2) { for (const a of tier >= 4 ? [-1.9, -1.5, -1.1, -0.7, -0.3] : [-1.75, -1.25, -0.75]) dartAt(cx + 17 * s, cy + 10 * s, a, 13 * s, s); paw(16.5, 10.5); }
     if (path === 3) {
       line(...P(-10, 7.5), ...P(7, 17), "#5F3A12", 2 * s);   // the strap
-      if (tier >= 4) {   // Lucky Streak: a tiny crown
+      if (tier >= 4) {   // Main Character: a tiny crown
         poly([P(-6, -12), P(-7.4, -20), P(-3.2, -16.4), P(0, -21.6), P(3.2, -16.4), P(7.4, -20), P(6, -12)], "#F5C342", "#8A6000", 1 * s);
         for (const [x, c] of [[-3.4, "#E24B4A"], [0, "#378ADD"], [3.4, "#E24B4A"]]) ell(...P(x, -13.9), 1 * s, 1 * s, c);
         star(...P(27, -23), (1.6 + pulse()) * s, "#FFF3B0", 4, 0.3);
@@ -277,7 +277,7 @@ function lookFront(cx, cy, s, k, tiers) {
     }
   }
   if (k === MAGE) {
-    if (path === 1) {   // Water Whip: a wet towel; Tidal Surge: water all round
+    if (path === 1) {   // Water Whip: a wet towel; Full Moon Surge: water all round
       ctx.lineCap = "round"; ctx.lineJoin = "round"; const w = Math.sin(now / 300) * 1.2;
       ctx.beginPath(); ctx.moveTo(...P(14, 8)); ctx.bezierCurveTo(...P(21, 4 + w), ...P(17, 14), ...P(23, 13 - w)); ctx.quadraticCurveTo(...P(27, 13), ...P(25, 19));
       ctx.strokeStyle = "#3E7FB0"; ctx.lineWidth = 5.4 * s; ctx.stroke(); ctx.strokeStyle = "#E8F4FB"; ctx.lineWidth = 3.8 * s; ctx.stroke(); ctx.strokeStyle = "#7CB8E0"; ctx.lineWidth = 0.9 * s; ctx.stroke();
@@ -293,33 +293,33 @@ function lookFront(cx, cy, s, k, tiers) {
     if (path === 3 && tier >= 4) [[-15, -2], [15.5, -3], [-9, 13], [10, 14], [-7.5, -8], [18, 8], [-18, 8]].forEach(([x, y], i) => { if ((Math.floor(now / 110) + i * 3) % 5) zap(...P(x, y), 4.4 * s); });
   }
   if (k === CANNON) {
-    if (path === 1) {   // Huge Bombs, then Shockwave Bombs
+    if (path === 1) {   // Incineration Cannon, then Spiral Incineration
       const x = cx + 19.5 * s, y = cy + 10.5 * s;
       if (tier >= 4) for (const o of [0, 0.5]) { const f = (now / 1300 + o) % 1; ctx.globalAlpha = 1 - f; ell(x, y, (9 + f * 6) * s, (9 + f * 6) * s, null, "#FF9A3D", 2.2 * s); ctx.globalAlpha = 1; }
       bomb(x, y, 9 * s);
       if (tier >= 4) for (const t of [-0.45, 0.45]) { ctx.beginPath(); ctx.ellipse(x, y, 11.5 * s, 4 * s, t, 0, Math.PI * 2); ctx.strokeStyle = "#FFD36B"; ctx.lineWidth = 1.6 * s; ctx.stroke(); }
     }
-    if (path === 2) {   // Blimp Mauler: a blimp dartboard on the cannon; Blimp Buster: a red nose cone
+    if (path === 2) {   // S-Class Hero: a blimp dartboard on the cannon; Demon Cyborg: a red nose cone
       gun(P, s);
       if (tier >= 4) { ctx.save(); ctx.translate(...P(24, 2.8)); ctx.rotate(-0.63); ctx.beginPath(); ctx.moveTo(0, -5.8 * s); ctx.quadraticCurveTo(8 * s, -4.6 * s, 11.5 * s, 0); ctx.quadraticCurveTo(8 * s, 4.6 * s, 0, 5.8 * s); ctx.closePath(); ctx.fillStyle = "#E24B4A"; ctx.fill(); ctx.strokeStyle = "#8E1F1F"; ctx.lineWidth = 1.1 * s; ctx.stroke(); ell(4 * s, -2.4 * s, 2 * s, 0.9 * s, "rgba(255,255,255,0.6)"); ctx.restore(); }
       line(...P(17, 8), ...P(20, 12), "#C9A66A", 0.8 * s); line(...P(23, 6), ...P(22, 12), "#C9A66A", 0.8 * s);
       poly([P(14.2, 16), P(11.6, 12.6), P(11.6, 19.4)], "#FBF6EC", "#5A2039", 0.8 * s); ell(...P(21, 16), 7.4 * s, 4.9 * s, "#FBF6EC", "#5A2039", 1 * s); ell(...P(21, 16), 5 * s, 3.3 * s, "#E24B4A"); ell(...P(21, 16), 2.9 * s, 1.9 * s, "#FBF6EC"); ell(...P(21, 16), 1.2 * s, 0.9 * s, "#E24B4A");
       dartAt(cx + 26 * s, cy + 9.5 * s, 2.25, 6 * s, s * 0.6);
     }
-    if (path === 3) {   // Cluster Bombs: little ones round a big one; Cluster Of Clusters: a cannon full of them
+    if (path === 3) {   // Twenty Words Or Less: little ones round a big one; Self-Destruct Button: a cannon full of them
       if (tier === 3) { for (const [x, y] of [[8.5, 5], [26.5, 5.5]]) bomb(cx + x * s, cy + y * s, 3 * s, false); bomb(cx + 17.5 * s, cy + 9 * s, 7.4 * s); for (const [x, y] of [[9.5, 16.5], [17, 18], [24.6, 16.2]]) bomb(cx + x * s, cy + y * s, 3.3 * s, false); }
       else { gun(P, s); for (const [x, y, r] of [[27, -2.5, 3], [22, -4.5, 3.2], [16.5, 0, 3], [28.5, 3.5, 2.8], [11, 6, 2.8], [20.5, 11.5, 3.2], [26.5, 10.5, 3], [22.5, 17.5, 3.4], [28.5, 17, 2.8], [8.5, 18, 3.2], [-13, 17.5, 3]]) bomb(cx + x * s, cy + y * s, r * s, (x * 7 | 0) % 2 === 0); }
     }
   }
   if (k === GLUE) {
     if (path === 1 && tier === 3) { line(...P(-10, 6), ...P(8, 15), "#8A5A33", 1.8 * s); glueBottle(cx - 14 * s, cy + 16 * s, 7 * s, 12 * s); }   // a second bottle, strapped on
-    if (path === 1 && tier >= 4) {   // Melting Pot: a bubbling pot on the head
+    if (path === 1 && tier >= 4) {   // Money Shot: a bubbling pot on the head
       const pot = (r, w, h, col, edge) => { ctx.beginPath(); ctx.moveTo(...P(-w, r)); ctx.bezierCurveTo(...P(-w - 3, r + h), ...P(-6, r + h + 2), ...P(0, r + h + 2)); ctx.bezierCurveTo(...P(6, r + h + 2), ...P(w + 3, r + h), ...P(w, r)); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 1.2 * s; ctx.stroke(); };
       pot(-23, 10, 10, "#3E4248", "#17191C"); ell(...P(0, -23), 11 * s, 3 * s, "#5A6169", "#17191C", 1.2 * s); ell(...P(0, -23), 9 * s, 2.1 * s, "#B8D94A");
       for (const [x, o, r] of [[-5, 0, 2], [1, 0.35, 2.6], [5.5, 0.7, 1.7], [-1.5, 0.55, 1.4]]) { const f = (now / 1200 + o) % 1; ctx.globalAlpha = 1 - f * f; ell(...P(x, -23.5 - f * 9), r * s * (0.6 + f * 0.6), r * s * (0.6 + f * 0.6), "#D6F07A", "#6E8F1E", 0.7 * s); ctx.globalAlpha = 1; }
       poly([P(6.5, -21.5), P(9, -21.8), P(8.6, -15), P(7.8, -13.6), P(7, -15)], "#B8D94A");   // a drip down the side
     }
-    if (path === 2 && tier === 3) {   // Glue Gun: as big as the cat
+    if (path === 2 && tier === 3) {   // Big Toy: as big as the cat
       ctx.save(); ctx.translate(5.5 * s, 3 * s);
       ctx.beginPath(); ctx.moveTo(...P(8, -8)); ctx.lineTo(...P(24, -8)); ctx.lineTo(...P(24, 0)); ctx.lineTo(...P(18, 1)); ctx.lineTo(...P(17, 18)); ctx.lineTo(...P(9.5, 18)); ctx.lineTo(...P(9, 1)); ctx.closePath(); ctx.fillStyle = "#EF9F27"; ctx.fill(); ctx.strokeStyle = "#7A4A0E"; ctx.lineWidth = 1.3 * s; ctx.lineJoin = "round"; ctx.stroke();
       poly([P(24, -7), P(30, -5), P(30, -3), P(24, -1)], "#5A6169", INK, 0.9 * s); rbox(...P(4.5, -6.6), 4 * s, 4.6 * s, 2 * s, "#FFF9E2", "#A0915E", 0.9 * s);   // nozzle and glue stick
@@ -330,7 +330,7 @@ function lookFront(cx, cy, s, k, tiers) {
       ctx.lineCap = "round"; for (const [c, l] of [["#1F5C33", 4], ["#3E9B5B", 2.4]]) { ctx.beginPath(); ctx.moveTo(...P(-17, 13)); ctx.bezierCurveTo(...P(-16, 24), ...P(6, 24), ...P(9, 16)); ctx.bezierCurveTo(...P(11, 11), ...P(14, 12), ...P(17, 8)); ctx.strokeStyle = c; ctx.lineWidth = l * s; ctx.stroke(); }
       poly([P(15, 6), P(24, -1), P(27, 2.4), P(18.6, 9.6)], "#F5C342", "#8A6000", 1 * s); ell(...P(27.6, -1 + pulse()), 1.5 * s, 1.5 * s, "#F3E6A8", "#C9B25A", 0.5 * s); paw(16, 9.5);
     }
-    if (path === 3) {   // Blimp Glue: a big blue bottle with a sparkly label
+    if (path === 3) {   // Size Queen: a big blue bottle with a sparkly label
       glueBottle(cx + 17.5 * s, cy + 18 * s, 13 * s, 21 * s, "#378ADD", "#144A80", "#F5C342");
       rbox(...P(12.8, 5), 9.6 * s, 8 * s, 1.4 * s, "#FFFFFF", "#144A80", 0.7 * s); star(...P(17.6, 9), 3.2 * s, "#F5C342", 5, 0.45);
       for (const [x, y, o] of [[13, 3, 0], [23, 6, 2], [21.6, 14.6, 4]]) star(...P(x, y), (1 + 1.1 * (0.5 + 0.5 * Math.sin(now / 200 + o))) * s, "#FFFFFF", 4, 0.3);
@@ -355,28 +355,33 @@ function drawCookie(cx, cy, s, tiers) {
   for (const [x, y] of [[-9, 4], [8, 6], [1, 10], [10, -4], [-10, -5], [-3, 7]]) ell(...P(x, y), 2.1 * s, 1.7 * s, burnt ? "#1A0F08" : "#4A2A12");
   for (const sd of [-1, 1]) ell(...P(4.5 * sd, -1), 1.7 * s, 1.7 * s, burnt ? "#FFB347" : INK);
   if (burnt) for (const sd of [-1, 1]) line(...P(7.5 * sd, -5), ...P(2.6 * sd, -3.2), "#1A0F08", 1.4 * s);   // a stern look
-  if (is(1, 3)) {   // One Tough Cookie: a chocolate-chip crown
-    poly([P(-9, -11), P(-10.5, -20), P(-5, -16), P(0, -22.5), P(5, -16), P(10.5, -20), P(9, -11)], "#6B3E1D", "#2E1709", 1.1 * s);
-    for (const [x, y] of [[-10.5, -20.6], [0, -23], [10.5, -20.6], [-5, -13.2], [0, -13.8], [5, -13.2]]) ell(...P(x, y), 1.9 * s, 1.7 * s, "#3A1D0C", "#1E0E05", 0.5 * s);
-    line(...P(-8.6, -11), ...P(8.6, -11), "#C98B4E", 1.4 * s);
+  if (is(1, 3)) {   // Decim: a blue baseball cap, tipped to one side, and one eye shut for aiming
+    ell(...P(4.5, -1), 2.6 * s, 2.6 * s, INNER[SNIPER]); line(...P(2.6, -0.8), ...P(6.6, -0.8), INK, 1.3 * s);
+    ctx.save(); ctx.translate(...P(-1, -9)); ctx.rotate(-0.1);
+    ctx.beginPath(); ctx.moveTo(-11.5 * s, 0); ctx.bezierCurveTo(-11.5 * s, -15 * s, 11.5 * s, -15 * s, 11.5 * s, 0); ctx.closePath();
+    ctx.fillStyle = "#378ADD"; ctx.fill(); ctx.strokeStyle = "#174A80"; ctx.lineWidth = 1.2 * s; ctx.stroke();
+    for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(0, -11.2 * s); ctx.quadraticCurveTo(5.5 * d * s, -8 * s, 5 * d * s, 0); ctx.strokeStyle = "#2467AB"; ctx.lineWidth = 0.7 * s; ctx.stroke(); }
+    ell(0, -11.4 * s, 1.6 * s, 1.1 * s, "#5BA6EE", "#174A80", 0.7 * s);
+    ell(-9 * s, 0.2 * s, 10 * s, 2.5 * s, "#2467AB", "#174A80", 1 * s);
+    ctx.restore();
   }
-  if (is(2, 3)) {   // Ricochet: a rubber band, stretched right round
+  if (is(2, 3)) {   // Meal Deal: a rubber band, stretched right round
     const w = Math.sin(now / 90) * 0.5;
     for (const [c, l] of [["#8E1F4A", 3.8], ["#F0609A", 2.4]]) { ctx.beginPath(); ctx.moveTo(...P(-15.6, 1.6)); ctx.quadraticCurveTo(...P(0, 9.5 + w), ...P(15.6, 1.6)); ctx.strokeStyle = c; ctx.lineWidth = l * s; ctx.lineCap = "round"; ctx.stroke(); }
     ell(...P(16.6, 1.2), 2.2 * s, 2.6 * s, null, "#F0609A", 1.5 * s);
   }
-  if (girl) {   // Sweetheart Spree: lashes, rosy cheeks and a red bow
+  if (girl) {   // Megatron: lashes, rosy cheeks and a pink bow
     for (const sd of [-1, 1]) { for (const [a, b] of [[2.4, -2.6], [3.1, -1.4]]) line(...P(4.5 * sd + sd * 1.2, -1.6), ...P(4.5 * sd + sd * a, -1 + b), INK, 0.8 * s); ell(...P(8.2 * sd, 2.6), 2.4 * s, 1.5 * s, "#F28BA0"); }
     ctx.beginPath(); ctx.arc(cx, cy + 2.4 * s, 2 * s, 0.3, Math.PI - 0.3); ctx.strokeStyle = INK; ctx.lineWidth = 0.9 * s; ctx.stroke();
-    for (const d of [-1, 1]) poly([P(5, -14), P(5 + 9 * d, -20), P(5 + 9 * d, -9.5)], "#E24B4A", "#8E1F1F", 1 * s);
-    ell(...P(5, -14.4), 2.6 * s, 2.6 * s, "#F26B6A", "#8E1F1F", 1 * s);
+    for (const d of [-1, 1]) poly([P(5, -14), P(5 + 9 * d, -20), P(5 + 9 * d, -9.5)], "#F272A8", "#8E1F4A", 1 * s);
+    ell(...P(5, -14.4), 2.6 * s, 2.6 * s, "#F9A3C7", "#8E1F4A", 1 * s);
     poly(heartPts(...P(-15, -13), (3 + pulse()) * s), "#F0609A");
   }
-  if (look && look[0] === 3) {   // Cookie Jar Spree: a jar at its feet
+  if (look && look[0] === 3) {   // Baker's Dozen: a jar at its feet
     rbox(...P(10, 4), 14 * s, 14 * s, 3 * s, "rgba(214,236,247,0.85)", "#6F94A8", 1 * s);
     for (const [x, y] of [[13.6, 14.6], [19.8, 14.8], [16.6, 10.6], [21, 9.6], [12.8, 9.4]]) { ell(...P(x, y), 2.8 * s, 2.6 * s, "#D9A05B", "#7A4A1E", 0.7 * s); ell(...P(x - 0.8, y - 0.6), 0.6 * s, 0.5 * s, "#4A2A12"); ell(...P(x + 0.9, y + 0.6), 0.6 * s, 0.5 * s, "#4A2A12"); }
     rbox(...P(9, 1.6), 16 * s, 3 * s, 1.2 * s, "#E24B4A", "#8E1F1F", 0.9 * s);
-    if (look[1] >= 4) {   // Cookie Monster Mode: a rifle with a big sprinkle drum
+    if (look[1] >= 4) {   // Sandwich Artist: a rifle with a big sprinkle drum
       line(...P(-24, 3.5), ...P(-10, 6.5), "#3A3F45", 2.6 * s); line(...P(-14, 5.6), ...P(9, 10.4), "#2A2E33", 5 * s); line(...P(-13, 5), ...P(8, 9.4), "#5A6169", 1.6 * s);
       poly([P(6, 7.6), P(14, 9), P(13, 15.4), P(5, 12.6)], "#8A5A33", "#3A2312", 0.9 * s);
       ell(...P(-3, 12.6), 6.6 * s, 6.6 * s, "#FBF6EC", "#2A2E33", 1.4 * s);
@@ -641,7 +646,7 @@ function drawFx(dt) {
       ctx.globalAlpha = a; star(X, Y, U * (0.25 + 0.35 * f), "#FFFFFF", 7, 0.5, f); star(X, Y, U * (0.15 + 0.2 * f), bloonCol(e.who) || "#fff", 7, 0.5, f + 0.3); ctx.globalAlpha = 1;
     } else if (e.kind === 2) {   // cannon blast
       ctx.globalAlpha = a * 0.8; ell(X, Y, e.x1 * U * (0.5 + 0.5 * f), e.x1 * U * (0.5 + 0.5 * f), "rgba(239,159,39,0.55)", "#C0392B", 2); ctx.globalAlpha = 1;
-    } else if (e.kind === 3) {   // ice sneeze
+    } else if (e.kind === 3) {   // ice burst
       ctx.globalAlpha = a; ell(X, Y, e.x1 * U * f, e.x1 * U * f, "rgba(181,212,244,0.25)", "#378ADD", 2); ctx.globalAlpha = 1;
     } else if (e.kind === 4) {   // glue squirt
       ctx.globalAlpha = a; line(X, Y, mx(e.x1), my(e.y1), "#E8D77A", 3); ell(mx(e.x1), my(e.y1), U * 0.3, U * 0.22, "#F3E6A8"); ctx.globalAlpha = 1;

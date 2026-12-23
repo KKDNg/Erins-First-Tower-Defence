@@ -210,7 +210,7 @@ pub fn can_buy(bought: [u8; 3], path: u8) -> bool {
 }
 
 // Specials built in by slot (everything else comes from the sheet's columns).
-/// Stall cats that can also hit Fish Blimps (Ice Cat's Absolute Frost, Glue Cat's Blimp Glue).
+/// Stall cats that can also hit Fish Blimps (Ice Cat's Mahapadma, Glue Cat's Size Queen).
 pub const STICKY_BIG: u64 = 1 << 0;
 /// Cat Cafe: bloons in range stop regrowing (Pest Control).
 pub const CLIPPERS: u64 = 1 << 1;
@@ -265,9 +265,9 @@ pub struct Sp {
     pub glue_party: bool,
     /// Hits slow Fish Blimps even though they can't be glued.
     pub cripple: bool,
-    /// Glued bloons lose a layer every 3 s while the glue lasts (Acid Drip).
+    /// Glued bloons lose a layer every 3 s while the glue lasts (Slow Drip).
     pub acid: bool,
-    /// A bloon that pops while glued leaves an acid puddle on the track (Melting Pot).
+    /// A bloon that pops while glued leaves an acid puddle on the track (Money Shot).
     pub puddle: bool,
     /// Every 8 s a crow decoy pushes bloons back and stalls them 0.8 s.
     pub decoy: bool,
@@ -375,7 +375,7 @@ mod tests {
         let d = Data::load();
         assert_eq!(d.base.len(), 10);
         assert_eq!(d.ups.len(), 120);
-        // Dart: Chonky Paws (+1 pierce), Fat Cat Energy, then Window Perch (+0.5 range), Eagle Eyes (camo).
+        // Dart: Chonky Paws (+1 pierce), Lasagna Belly, then Window Perch (+0.5 range), Vacant Stare (camo).
         let e = d.eff(Kind::Dart, [2, 0, 2]);
         assert_eq!((e.damage, e.pierce, e.blimp, e.range, e.camo), (1, 2, 1, 3.0, true));
         let s = d.eff(Kind::Sniper, [4, 0, 0]);
