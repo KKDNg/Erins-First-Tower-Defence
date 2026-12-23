@@ -68,6 +68,7 @@ let speed = 0;                   // index into SPEEDS
 let prefs = {sound: true};
 let showGrid = false;   // the layout grid: a developer view, only with ?grid=1 in the address
 let fx = [], hover = null, flash = null;
+let frights = new Map(), puff = 0;   // Tack Cats that just attacked: id -> seconds since; `puff` (0 to 1) is how far the hair of the cat being drawn stands up
 let roundStartSave = "";         // the setup at the start of the round being played
 let over = null;                 // {won, row} after a run ends
 let setupView = null;            // [cats, round] shown from the Best Runs table
@@ -143,7 +144,9 @@ function drawCat(cx, cy, s, k, tiers) {
   if (k === SNIPER) { drawCookie(cx, cy, s, tiers); return; }
   if (k === CAFE) { drawCafe(cx, cy, s, tiers); return; }
   ell(...P(1, 17), 14 * s, 3.5 * s, "rgba(0,0,0,0.15)");
+  if (puff) cy -= 3.5 * puff * s;   // a frightened hop; the shadow stays on the ground
   lookBehind(cx, cy, s, k, tiers);
+  if (puff) bristle(cx, cy, s, k);
   const look = lookOf(tiers), night = k === SUPER && look && look[0] === 3, spooky = k === NINJA && look && look[0] === 2 && look[1] >= 4;
   if (k === SUPER) {   // a teal cape; a dark one, fluttering, for Black Suit
     const w = Math.sin(now / 260) * 1.6, g = night ? 5 : 0;
@@ -175,6 +178,7 @@ function drawCat(cx, cy, s, k, tiers) {
     if (k === NINJA) ell(...P(6 * sd, -0.6), 0.8 * s, 2.2 * s, INK);
   }
   poly([P(-1.5, 3.5), P(1.5, 3.5), P(0, 5.2)], "#ED93B1");
+  if (puff && !look) scaredFace(cx, cy, s, 0.5);
   lookFront(cx, cy, s, k, tiers);
 }
 // ---- tier 3 and 4 looks (the sheet's Visual Change column) ----
@@ -236,6 +240,26 @@ function shard(x, y, ang, len, w) {   // a blade of ice from its base
 function glueBottle(x, y, w, h, col = "#FFFFFF", edge = "#A0915E", cap = ORANGE) {   // standing with its middle bottom at (x, y)
   poly([[x - w * 0.16, y - h * 1.28], [x + w * 0.16, y - h * 1.28], [x + w * 0.24, y - h], [x - w * 0.24, y - h]], cap, edge, w * 0.08);
   poly([[x - w * 0.5, y - h * 0.86], [x - w * 0.3, y - h], [x + w * 0.3, y - h], [x + w * 0.5, y - h * 0.86], [x + w * 0.42, y], [x - w * 0.42, y]], col, edge, w * 0.09);
+}
+function scaredFace(cx, cy, s, big) {   // eyes like saucers behind round glasses, tiny pupils, a wobbly mouth
+  const P = (x, y) => [cx + x * s, cy + y * s];
+  const j = Math.sin(now / 45) * 0.35;
+  for (const d of [-1, 1]) { ell(...P(6.3 * d, -2), (5.4 + big) * s, (6 + big) * s, "#FFFFFF", INK, 1.2 * s); ell(...P(6.3 * d + j, -1.8), 1.3 * s, 1.5 * s, INK); line(...P(10.6 * d, -11), ...P(5 * d, -12.4), "#3E3D3A", 1.4 * s); }
+  line(...P(-0.8, -2), ...P(0.8, -2), INK, 1.2 * s);
+  ctx.beginPath(); ctx.moveTo(...P(-4.4, 8.2)); for (let i = 1; i <= 6; i++) ctx.lineTo(...P(-4.4 + i * 1.47, 8.2 + (i % 2 ? -1.3 : 0.5) + j)); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.strokeStyle = INK; ctx.lineWidth = 1.1 * s; ctx.stroke();
+  const f = (now / 1100) % 1; ctx.globalAlpha = 1 - f * f; poly([P(13.4, -8 + f * 7), P(15, -4.4 + f * 7), P(13.4, -3 + f * 7), P(11.8, -4.4 + f * 7)], "#7CC0F2", "#2F6FA8", 0.6 * s); ctx.globalAlpha = 1;
+}
+function bristle(cx, cy, s, k) {   // a fright: every hair on end, and a tail like a bottle brush
+  const P = (x, y) => [cx + x * s, cy + y * s], h = puff, brush = [], fur = [];
+  for (let i = 0; i <= 8; i++) { const f = i / 8, w = (2 + (i % 2 ? 4.4 : 0.8) * h) * (1 - f * 0.35); brush.push([-13 - 9 * f - w, 13 - (10 + 16 * h) * f - (i % 2 ? 1.6 : 0)]); }
+  brush.push([-23, 0 - 17 * h]);
+  for (let i = 8; i >= 0; i--) { const f = i / 8, w = (2 + (i % 2 ? 4.4 : 0.8) * h) * (1 - f * 0.35); brush.push([-13 - 9 * f + w, 13 - (10 + 16 * h) * f - (i % 2 ? 1.6 : 0)]); }
+  ctx.lineJoin = "round"; poly(brush.map(p => P(...p)), FUR[k], DARK[k], 1.1 * s);
+  for (let i = 0; i < 52; i++) {   // tufts all round, sweeping upwards
+    const a = Math.PI * 2 * i / 52 - Math.PI / 2, c = Math.cos(a), d = Math.sin(a), tip = i % 2 === 0, up = d < 0.2, l = tip ? (up ? 8.5 : 5) + (i % 3) * 1.4 : -1.5;
+    fur.push(P(c * (15 + l * h) + (tip ? Math.sin(now / 30 + i) * 0.4 : 0), 3 + d * (16.5 + l * h) - (tip ? 3 * h : 0)));
+  }
+  poly(fur, FUR[k], DARK[k], 1.1 * s);
 }
 function lookBehind(cx, cy, s, k, tiers) {
   const look = lookOf(tiers); if (!look) return;
@@ -449,13 +473,7 @@ function lookFront(cx, cy, s, k, tiers) {
       for (const d of [-1, 1]) line(...P(11 * d, -9.6), ...P(2.4 * d, -4.6), "#3E3D3A", 2.4 * s);
       rbox(...P(-5.6, 6), 11.2 * s, 4.6 * s, 1.6 * s, "#FFFFFF", INK, 1.1 * s); line(...P(-5, 8.3), ...P(5, 8.3), INK, 0.7 * s); for (const x of [-2.8, 0, 2.8]) line(...P(x, 6.4), ...P(x, 10.2), INK, 0.7 * s);
       for (const d of [-1, 1]) poly([P(4.4 * d - 1, 6.3), P(4.4 * d + 1, 6.3), P(4.4 * d, 11.6)], "#FFFFFF", INK, 0.6 * s);
-    } else {   // terrified: eyes like saucers behind round glasses, tiny pupils, a wobbly mouth
-      const j = Math.sin(now / 45) * 0.35, big = tier >= 4 ? 0.5 : 0;
-      for (const d of [-1, 1]) { ell(...P(6.3 * d, -2), (5.4 + big) * s, (6 + big) * s, "#FFFFFF", INK, 1.2 * s); ell(...P(6.3 * d + j, -1.8), 1.3 * s, 1.5 * s, INK); line(...P(10.6 * d, -11), ...P(5 * d, -12.4), "#3E3D3A", 1.4 * s); }
-      line(...P(-0.8, -2), ...P(0.8, -2), INK, 1.2 * s);
-      ctx.beginPath(); ctx.moveTo(...P(-4.4, 8.2)); for (let i = 1; i <= 6; i++) ctx.lineTo(...P(-4.4 + i * 1.47, 8.2 + (i % 2 ? -1.3 : 0.5) + j)); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.strokeStyle = INK; ctx.lineWidth = 1.1 * s; ctx.stroke();
-      const f = (now / 1100) % 1; ctx.globalAlpha = 1 - f * f; poly([P(13.4, -8 + f * 7), P(15, -4.4 + f * 7), P(13.4, -3 + f * 7), P(11.8, -4.4 + f * 7)], "#7CC0F2", "#2F6FA8", 0.6 * s); ctx.globalAlpha = 1;
-    }
+    } else scaredFace(cx, cy, s, tier >= 4 ? 0.5 : 0);
     if (path === 1 && tier >= 4) for (let i = 1; i < 12; i++) { const a = Math.PI * i / 12; flame(cx + Math.cos(a) * 20 * s, cy + (6 + Math.sin(a) * 13) * s, 7 * s); }   // near half of the ring
     if (path === 2 && tier >= 4) for (let i = 0; i < 4; i++) { const f = (now / 1100 + i * 0.27) % 1, x = [-21, 19, -10, 25][i], y = -32 + f * 44; ctx.globalAlpha = 1 - f * f; poly([P(x, y + 5), P(x - 1.3, y), P(x + 1.3, y)], "#F1EFE8", "#3E3D3A", 0.6 * s); ctx.globalAlpha = 1; }   // spikes raining down
   }
@@ -714,7 +732,9 @@ function drawCats(cats) {
   for (const c of cats) {
     const n = tileOf(c.k), cx = mx(c.x + n / 2), cy = my(c.y + n / 2);
     if (c.id === selected) { rbox(mx(c.x) + 1, my(c.y) + 1, n * U - 2, n * U - 2, 4, "rgba(255,255,255,0.35)", ORANGE, 2); }
-    drawCat(cx, cy - U * 0.15, U * n / 44, c.k, c.tiers);
+    const a = frights.get(c.id);   // up in a flash, held for a moment, then settling down
+    puff = a === undefined ? 0 : Math.max(0, Math.min(1, a / 0.05, (0.36 - a) / 0.16));
+    drawCat(cx, cy - U * 0.15, U * n / 44, c.k, c.tiers); puff = 0;
   }
 }
 function rangeCircle(cx, cy, r, ok = true) {
@@ -727,7 +747,7 @@ function takeFx() {
   const f = floats(G.take_fx()), owners = f.length ? catList() : [];
   for (let i = 0; i < f.length; i += 6) {
     const e = {kind: f[i], who: f[i + 1], x0: f[i + 2], y0: f[i + 3], x1: f[i + 4], y1: f[i + 5], t: 0};
-    if (e.kind === 0) { const c = owners.find(c => c.k === e.who && Math.abs(c.x + tileOf(c.k) / 2 - e.x0) < 0.1 && Math.abs(c.y + tileOf(c.k) / 2 - e.y0) < 0.1); e.look = c ? lookOf(c.tiers) : null; }
+    if (e.kind === 0) { const c = owners.find(c => c.k === e.who && Math.abs(c.x + tileOf(c.k) / 2 - e.x0) < 0.1 && Math.abs(c.y + tileOf(c.k) / 2 - e.y0) < 0.1); e.look = c ? lookOf(c.tiers) : null; if (c && c.k === TACK) frights.set(c.id, 0); }
     e.life = [0.14, 0.2, 0.28, 0.32, 0.25, 0.14][e.kind] || 0.2;
     if (e.kind === 1) { playPop(); }
     fx.push(e);
@@ -1152,6 +1172,7 @@ function frame(t) {
     if (n > 0) { G.advance(Math.min(n, 240)); acc -= n * step; takeFx(); }
     if (!G.in_round()) { playing = false; roundEnded(); }
   }
+  for (const [id, a] of frights) { const b = a + dt * SPEEDS[speed]; if (b < 0.36) frights.set(id, b); else frights.delete(id); }
   draw(dt);
   requestAnimationFrame(frame);
 }
@@ -1218,7 +1239,7 @@ function roundEnded() {
 function startGame(save) {
   G.reset();
   if (save) { const n = sendText(save); if (!G.load_save(n)) G.reset(); }
-  screen = "game"; card = null; roundCard = true; playing = false; placing = -1; preview = null; selected = 0; pending = 0; speed = 0; fx = []; over = null;
+  screen = "game"; card = null; roundCard = true; playing = false; placing = -1; preview = null; selected = 0; pending = 0; speed = 0; fx = []; frights.clear(); over = null;
   if (!save) store(SAVE_KEY, null);
 }
 
