@@ -29,15 +29,15 @@ canvas{display:block}
 // built from crates/catpop_web on top of crates/catpop_rules); this page only
 // draws and forwards taps.
 //
-// The screen is a grid of 32 columns x 20 rows of square cells:
+// The screen is a grid of 37 columns x 20 rows of square cells:
 //   rows 1-2              the bar: Round, Upcoming and money; under them the number, the bloons and lives
-//   rows 3-19, cols 1-28  the map (28 x 17)
-//   row 20, cols 1-28     the comment strip
-//   rows 3-20, cols 29-32  the panel: Play + Settings, ten cats (each button 2 wide, 3 tall)
+//   rows 3-19, cols 1-33  the map (33 x 17)
+//   row 20, cols 1-33     the comment strip
+//   rows 3-20, cols 34-37  the panel: Play + Settings, ten cats (each button 2 wide, 3 tall)
 "use strict";
 const VERSION = "dev";
 const BTN = 2, BTN_H = 3, PER_ROW = 2;   // the panel's buttons (Play, Settings, the cats) are BTN x BTN_H cells, this many side by side
-const MAP_C = 28, MAP_R = 17, MAP_ROW = 2, ROWS = MAP_ROW + MAP_R + 1, PANEL = MAP_C, PANEL_W = BTN * PER_ROW, COLS = PANEL + PANEL_W;
+const MAP_C = 33, MAP_R = 17, MAP_ROW = 2, ROWS = MAP_ROW + MAP_R + 1, PANEL = MAP_C, PANEL_W = BTN * PER_ROW, COLS = PANEL + PANEL_W;
 const MONEY_ROW = 0, SHOP_ROW = ROWS - Math.ceil(10 / PER_ROW) * BTN_H, PLAY_ROW = SHOP_ROW - BTN_H;   // first rows of money (lives under it), of Play and Settings, and of the cats (0-based)
 const FONT = `"Atkinson Hyperlegible Next", system-ui, sans-serif`;
 const MONO = `"Atkinson Hyperlegible Mono", ui-monospace, monospace`;
@@ -119,6 +119,7 @@ async function setFull(on) {
     if (window.screen.orientation && window.screen.orientation.lock) await window.screen.orientation.lock("landscape");
   } catch (e) {}
 }
+const midC = w => Math.floor(((screen === "menu" ? COLS : MAP_C) - w) / 2);   // the first column of a card w wide, in the middle of the map (of the screen on the home page)
 const gx = c => OX + c * U, gy = r => OY + r * U;
 const mx = x => gx(x), my = y => gy(y + MAP_ROW);   // map cells (fractional) to screen
 const cell = (c, r, w = 1, h = 1) => [gx(c), gy(r), w * U, h * U];
@@ -1489,7 +1490,7 @@ function drawStrip() {
   txt(text(G.comment(n)), gx(MAP_C / 2), gy(ROWS - 0.5), U * 0.55, INK, "center", false, U * (MAP_C - 1));
 }
 
-// ---- the panel (cols 29-32) ----
+// ---- the panel (cols 34-37) ----
 function drawPanel() {
   rbox(...cell(PANEL, 0, PANEL_W, ROWS), 0, PAPER2, null);
   line(gx(PANEL), gy(0), gx(PANEL), gy(ROWS), EDGE, 1);
@@ -1637,7 +1638,7 @@ function drawPlacing() {
 function drawRoundCard() {
   // the round number and any new bloon; the comment lives in the strip at the bottom
   const n = curRound(); if (n > G.total_rounds()) return;
-  const nb = text(G.new_bloon(n)), note = text(G.round_note(n)), r = cell(5, MAP_ROW + Math.floor((MAP_R - (nb ? 10 : 4)) / 2), 18, nb ? 10 : 4);
+  const nb = text(G.new_bloon(n)), note = text(G.round_note(n)), r = cell(midC(18), MAP_ROW + Math.floor((MAP_R - (nb ? 10 : 4)) / 2), 18, nb ? 10 : 4);
   rbox(r[0] + 2, r[1] + 2, r[2] - 4, r[3] - 4, 12, "rgba(251,246,236,0.97)", EDGE, 1.5);
   txt(`Round ${n}`, r[0] + r[2] / 2, r[1] + U * 1.2, U * 1.1, INK, "center", true);
   if (nb) {
@@ -1685,7 +1686,7 @@ function bloonNotes(b) {
 
 // ---- settings ----
 function drawSettings() {
-  const r = cell(screen === "menu" ? 10 : 7, MAP_ROW + Math.floor((MAP_R - (canFull() ? 10 : 8)) / 2), 14, canFull() ? 10 : 8), n = canFull() ? 2 : 1;
+  const r = cell(midC(14), MAP_ROW + Math.floor((MAP_R - (canFull() ? 10 : 8)) / 2), 14, canFull() ? 10 : 8), n = canFull() ? 2 : 1;
   rbox(r[0], r[1], r[2], r[3], 12, "rgba(251,246,236,0.98)", EDGE, 1.5);
   hit(r, "card");
   txt("Settings", r[0] + r[2] / 2, r[1] + U * 1.1, U * 1.0, INK, "center", true);
@@ -1709,7 +1710,7 @@ function drawSettings() {
 
 // ---- Game Over / Best Runs (one shared card) ----
 function drawBest() {
-  const r = cell(6, Math.floor((ROWS - 16) / 2), 22, 16);
+  const r = cell(midC(22), Math.floor((ROWS - 16) / 2), 22, 16);
   rbox(r[0], r[1], r[2], r[3], 12, "rgba(251,246,236,0.98)", EDGE, 1.5);
   hit(r, "card");
   const fromGame = card === "over";
@@ -1746,7 +1747,7 @@ function homeIcon(x, y, r) { poly([[x - r, y], [x, y - r], [x + r, y]], "#fff");
 // the setup a Best Run had at the start of its last round, on the map
 function drawSetup() {
   for (const c of setupView.cats) { const n = tileOf(c.k); drawCat(mx(c.x + n / 2), my(c.y + n / 2) - U * 0.15, U * n / 44, c.k, c.tiers); }
-  const r = cell(4, MAP_ROW + 0.4, 20, 1.6);
+  const r = cell(midC(20), MAP_ROW + 0.4, 20, 1.6);
   rbox(...r, 8, "rgba(44,44,42,0.85)", null);
   txt(`Setup At The Start Of Round ${setupView.round}. Tap Anywhere To Close.`, r[0] + r[2] / 2, r[1] + r[3] / 2, U * 0.6, "#fff", "center", true, r[2] - U);
 }
@@ -1851,7 +1852,7 @@ function draw(dt) {
       drawCatCard();
     }
     if (flash && now - flash.t < 1400) {
-      const r = cell(6, MAP_ROW + Math.floor((MAP_R - 2) / 2), 16, 2); ctx.globalAlpha = Math.min(1, (1400 - (now - flash.t)) / 300);
+      const r = cell(midC(16), MAP_ROW + Math.floor((MAP_R - 2) / 2), 16, 2); ctx.globalAlpha = Math.min(1, (1400 - (now - flash.t)) / 300);
       rbox(...r, 8, "rgba(44,44,42,0.88)", null); txt(flash.s, r[0] + r[2] / 2, r[1] + r[3] / 2, U * 0.65, "#fff", "center", true, r[2] - U); ctx.globalAlpha = 1;
     }
   }

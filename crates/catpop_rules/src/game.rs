@@ -1152,8 +1152,9 @@ mod live_tests {
 
     #[test]
     fn a_saved_cat_on_the_path_is_refunded() {
-        // (5, 0) is the entrance; (0, 0) is grass.
-        let g = Game::from_save("EFTD2|3|100|2323|4:5:0:0:0:0:0:625;4:0:0:0:0:0:0:625").expect("loads");
+        // one Cafe on the entrance, one on the grass in the corner
+        let at = Game::default().map.route[0];
+        let g = Game::from_save(&format!("EFTD2|3|100|2323|4:{}:{}:0:0:0:0:625;4:0:0:0:0:0:0:625", at.x, at.y)).expect("loads");
         assert_eq!((g.cats.len(), g.money), (1, 725));
     }
 
