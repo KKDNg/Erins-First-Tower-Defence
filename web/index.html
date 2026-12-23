@@ -167,8 +167,9 @@ function actingCat(cx, cy, s, c) {   // smooth when it can be; on a slow device 
   putStamp(p.cv, cx - z, cy - z);
 }
 function bloonPic(x, y, r, t, camo, regrow, frozen, glued, shell, lightning, fortified) {   // a bloon on the map
-  const step = t >= FISH ? Math.ceil(shell * 1e3) : t === RAINBOW ? Math.ceil((1 - shell) * 4) : 0; if (t >= FISH && shell < 1) { drawBloon(x, y, r, t, camo, regrow, frozen, glued, shell, lightning, fortified); return; }   // a hurt Fish Blimp's numbers keep changing
-  const z = t >= FISH ? r * 4.6 : r * 2.4; putStamp(stamp(`b${[t, camo, regrow, frozen, glued, step, lightning, fortified]}|${r.toFixed(2)}`, z * 2, z * 2, () => drawBloon(z, z, r, t, camo, regrow, frozen, glued, shell, lightning, fortified)), x - z, y - z);
+  const fish = t >= FISH, step = t === RAINBOW ? Math.ceil((1 - shell) * 4) : 0, z = fish ? r * 4.6 : r * 2.4, h = fish ? r * 3.8 : z;
+  putStamp(stamp(`b${[t, camo, regrow, frozen, glued, step, lightning, fortified]}|${r.toFixed(2)}`, z * 2, h * 2, () => drawBloon(z, h, r, t, camo, regrow, frozen, glued, fish ? 1 : shell, lightning, fortified)), x - z, y - h);
+  if (fish && shell < 1) fishBar(x, y, r * (2.3 + 0.08 * (t - FISH)), t, shell, fortified);
 }
 function drawCat(cx, cy, s, k, tiers) {
   const P = (x, y) => [cx + x * s, cy + y * s];
@@ -849,14 +850,15 @@ function drawFish(x, y, r, t, camo, frozen, glued, shell, fortified = 0, heading
   ctx.restore();
   if (glued) glueBlob(x, y, l * 0.7);
   if (frozen) iceChunk(x, y, l * 0.8);
-  if (shell < 1) {
+  if (shell < 1) fishBar(x, y, l, t, shell, fortified);
+}
+function fishBar(x, y, l, t, shell, fortified) {   // a hurt Fish Blimp's health
     const bh = Math.max(8, l * 0.3), bx = x - l, by = y - l * 0.85 - bh;
     ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillRect(bx, by, l * 2, bh);
     ctx.fillStyle = RED; ctx.fillRect(bx, by, l * 2 * shell, bh);
     const n = Math.max(1, Math.round(shell * G.bloon_hits(t) * (fortified ? 23 : 1)));
     ctx.font = `700 ${Math.round(bh * 0.95)}px ${MONO}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.strokeText(String(n), x, by + bh / 2); ctx.fillStyle = "#fff"; ctx.fillText(String(n), x, by + bh / 2);
-  }
 }
 
 // ---- the map ----
@@ -1715,7 +1717,9 @@ function draw(dt) {
     if (sel) { const n = tileOf(sel.k); rangeCircle(mx(sel.x + n / 2), my(sel.y + n / 2), sel.reach); }
     const bl = floats(G.bloons());
     const r = U * 0.36;
-    for (let i = 0; i < bl.length; i += 10) bloonPic(mx(bl[i + 1]), my(bl[i + 2]) - r * 0.3, r, bl[i], bl[i + 3], bl[i + 4], bl[i + 5], bl[i + 6], bl[i + 7], bl[i + 8], bl[i + 9]);
+    const top = new Set(), seen = [];   // bloons hidden exactly behind another of the same kind aren't drawn
+    for (let i = bl.length - 10; i >= 0; i -= 10) { const spot = ((bl[i + 1] * 12 + 64) | 0) * 1e6 + ((bl[i + 2] * 12 + 64) | 0) * 100 + bl[i]; if (!top.has(spot)) { top.add(spot); seen.push(i); } }
+    for (const i of seen.reverse()) bloonPic(mx(bl[i + 1]), my(bl[i + 2]) - r * 0.3, r, bl[i], bl[i + 3], bl[i + 4], bl[i + 5], bl[i + 6], bl[i + 7], bl[i + 8], bl[i + 9]);
     drawMoons(dt); drawFx(dt);
     drawPlacing();
     drawBar(); drawStrip(); drawPanel();
