@@ -568,7 +568,7 @@ impl Game {
                 b.glue_t = b.glue_t.max(0.2);
             }
         }
-        // Crow Clone: a decoy shoves the leaders back and stalls them.
+        // Crow Illusion: a decoy shoves the leaders back and stalls them.
         if e.x.decoy {
             self.cats[ci].timer += DT;
             if self.cats[ci].timer >= 8.0 {

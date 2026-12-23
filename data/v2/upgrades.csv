@@ -51,16 +51,16 @@ Cannon|3|3|0|0|2|0|0|0.5|0|0|0|0|375|Twenty Words Or Less
 Cannon|3|4|0|0|3|0|0|0|0|0|0|0|500|Self-Destruct Button
 Sniper|1|1|2|0|0|0|0|0|0|0|0|0|1000|Choc-Chip
 Sniper|1|2|3|0|0|0|0|0|0|0|0|0|1250|Double Choc
-Sniper|1|3|5|4|0|0|0|0|0|0|0|0|2000|Decim
-Sniper|1|4|7|16|0|0|0|0|0|0|0|0|8250|Burnt To A Crisp
-Sniper|2|1|1|0|0|0|0|0|0|0|1|0|500|Extra Olives
+Sniper|1|3|5|4|0|0|0|0|0|0|0|0|2000|Burnt To A Crisp
+Sniper|1|4|7|16|0|0|0|0|0|0|0|0|8250|Decim
+Sniper|2|1|1|0|0|0|0|0|0|0|1|0|500|Fortune Cookie
 Sniper|2|2|0|0|1|0|0|0|0|0|0|0|1250|Crumb Shot
-Sniper|2|3|0|0|1|0|0|0|0|0|0|0|1500|Meal Deal
+Sniper|2|3|0|0|1|0|0|0|0|0|0|0|1500|Smart Cookie
 Sniper|2|4|1|0|1|0|0|0|0|0|0|0|1750|Megatron
 Sniper|3|1|0|0|0|1|0|0|0|0|0|0|1500|Sugar Rush
-Sniper|3|2|0|0|0|1|0|0|0|0|0|0|1750|Free Refills
-Sniper|3|3|0|0|0|1|0|0|0|0|0|0|2000|Baker's Dozen
-Sniper|3|4|0|0|0|2|0|0|0|0|0|0|2250|Sandwich Artist
+Sniper|3|2|0|0|0|1|0|0|0|0|0|0|1750|Hundreds And Thousands
+Sniper|3|3|0|0|0|1|0|0|0|0|0|0|2000|Cookie Jar
+Sniper|3|4|0|0|0|2|0|0|0|0|0|0|2250|Accept All Cookies
 Cafe|1|1|0|0|0|0|0.5|0|0|0|0|0|125|Bigger Terrace
 Cafe|1|2|0|0|0|0|0|0|0|0|0|0|250|Quick Service
 Cafe|1|3|0|0|0|0|0|0|0|0|0|0|375|Barista Cat
@@ -97,16 +97,16 @@ Ice|3|1|0|0|0|0|0.5|0|0|0|0|0|125|Hunting Trip
 Ice|3|2|0|0|1|0|0|0|0.5|0|0|0|250|No Escape
 Ice|3|3|0|0|2|1|0.5|0|0|0|0|0|375|Weissschnabel
 Ice|3|4|0|0|4|1|0.5|0|0|0|0|0|500|Hagelsprung
-Ninja|1|1|0|0|1|0|0|0|0|0|0|0|250|Sharp Shuriken
-Ninja|1|2|0|0|1|0|0|0|0|0|0|0|375|Seeking Kunai
-Ninja|1|3|0|0|0|0|0|0|0|0|0|1|1250|Shadow Clone
-Ninja|1|4|0|2|0|0|0|0|0|0|0|3|4500|Murder Of Crows
-Ninja|2|1|0|0|0|1|0.5|0|0|0|0|0|375|Akatsuki Cloak
+Ninja|1|1|0|0|1|0|0|0|0|0|0|0|250|Academy Taijutsu
+Ninja|1|2|0|0|1|0|0|0|0|0|0|0|375|Blind Spot
+Ninja|1|3|0|0|0|0|0|0|0|0|0|1|1250|Two-Paw Combo
+Ninja|1|4|0|2|0|0|0|0|0|0|0|3|4500|Crow Flurry
+Ninja|2|1|0|0|0|1|0.5|0|0|0|0|0|375|Finger Genjutsu
 Ninja|2|2|0|0|1|0|0|0|0|0|0|0|500|Sharingan Gaze
-Ninja|2|3|0|0|0|0|0|0|0.8|1|0|0|1250|Crow Clone
+Ninja|2|3|0|0|0|0|0|0|0.8|1|0|0|1250|Crow Illusion
 Ninja|2|4|1|1|0|0|0|0|0|0|0|0|3000|Tsukuyomi
-Ninja|3|1|0|0|1|0|0|0|0|0|0|0|250|Dango Break
-Ninja|3|2|0|0|0|0|0|0.5|0|0|0|0|1750|Paper Bomb
+Ninja|3|1|0|0|1|0|0|0|0|0|0|0|250|Phoenix Fire
+Ninja|3|2|0|0|0|0|0|0.5|0|0|0|0|1750|Exploding Clone
 Ninja|3|3|0|2|0|0|0|0|0|0|0|0|7500|Fireball Jutsu
 Ninja|3|4|0|8|1|0|0|0|0|0|0|0|13000|Amaterasu
 Super|1|1|0|0|2|0|0|0|0|0|0|0|500|Heat Vision
