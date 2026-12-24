@@ -165,6 +165,13 @@ function heartPts(x, y, r) {
 }
 function ovalPts(x, y, rx, ry) { const p = []; for (let k = 0; k < 24; k++) { const a = Math.PI * 2 * k / 24; p.push([x + Math.cos(a) * rx, y + Math.sin(a) * ry]); } return p; }
 const pulse = () => 0.5 + 0.5 * Math.sin(now / 160);
+// The glow round anything waiting for a second tap (a spot to buy, an upgrade, Sell), and round the game that just ended: a halo that swells and fades, and a thick bright edge.
+const HOT = "226,72,138", HOT_RED = "226,75,74";   // a deeper Cherry Blossom Pink; red for selling
+function glow([x, y, w, h], r, rgb = HOT) {
+  const p = pulse(), reach = U * (0.12 + 0.3 * p), n = 6;
+  for (let i = n; i > 0; i--) { const o = reach * i / n; ctx.beginPath(); ctx.roundRect(x - o, y - o, w + 2 * o, h + 2 * o, r + o); ctx.strokeStyle = `rgba(${rgb},${(0.1 + 0.42 * p) * (1 - (i - 1) / n)})`; ctx.lineWidth = reach / n + 1; ctx.stroke(); }
+  rbox(x, y, w, h, r, null, `rgb(${rgb})`, U * (0.09 + 0.06 * p));
+}
 function hit(r, action, arg) { hits.push([...r, action, arg]); }
 
 // ---- cats ----
@@ -1705,20 +1712,21 @@ function drawCatCard() {   // only for a cat on the map; placing shows no card
     hit(tr, "target", 1);
   }
   const sl = R(11, 5, 5, 3), sure = pending === -1;
-  rbox(sl[0] + 5, sl[1] + 2, sl[2] - 10, sl[3] - 4, 6, sure ? `rgba(226,75,74,${0.75 + 0.25 * pulse()})` : PINK, sure ? RED : ROSE, 1.5);
+  rbox(sl[0] + 5, sl[1] + 2, sl[2] - 10, sl[3] - 4, 6, sure ? `rgba(226,75,74,${0.7 + 0.3 * pulse()})` : PINK, sure ? RED : ROSE, 1.5); let hot = sure ? [[sl[0] + 5, sl[1] + 2, sl[2] - 10, sl[3] - 4], 6, HOT_RED] : null;
   txt(sure ? "Tap Again" : "Sell", X(13.5), Y(5.5), U * 0.6, sure ? "#fff" : ROSE, "center", true); txt(String(sell), X(13.5), Y(7), U * 1.3, sure ? "#fff" : ROSE, "center", true);   // the value is centred in rows 9-10, as big as fits five digits (a full Cat Cafe sells for about 32000)
   hit(sl, "sell");
   // three upgrades, three rows each
   for (let p = 1; p <= 3; p++) {
     const top = 8 + (p - 1) * 3, r = R(0.5, top, CARD_W - 0.5, 3), have = tiers[p - 1], price = f[12 + p], maxed = have >= 4, blocked = price < 0 && !maxed, off = maxed || blocked;
     const afford = price >= 0 && G.money() >= price, isPend = pending === p, show = maxed ? 4 : have + 1, [does, joke] = splitDesc(text(G.up_desc(k, p, show)));
-    rbox(r[0] + 2.5, r[1] + 2, r[2] - 7.5, r[3] - 4, 6, isPend ? `rgba(252,196,220,${0.45 + 0.4 * pulse()})` : "#FFFFFF", isPend ? TEAL : EDGE, isPend ? 2.5 : 1);
+    rbox(r[0] + 2.5, r[1] + 2, r[2] - 7.5, r[3] - 4, 6, isPend ? `rgba(252,176,210,${0.3 + 0.7 * pulse()})` : "#FFFFFF", isPend ? null : EDGE, 1); if (isPend) hot = [[r[0] + 2.5, r[1] + 2, r[2] - 7.5, r[3] - 4], 6];
     for (let t = 0; t < 4; t++) rbox(X(0.7), Y(top + 0.42 + t * 0.56), U * 0.17, U * 0.48, 1.5, t < have ? GREEN : "rgba(44,44,42,0.15)", null);
     txt(text(G.up_name(k, p, show)), X(1), Y(top + 0.5), U * 0.68, off ? MUTED : INK, "left", true);
     txt(maxed ? "Maxed" : blocked ? "Locked" : String(price), X(15.5), Y(top + 0.5), U * 0.68, off ? MUTED : afford ? INK : RED, "right", true, 0, true);
     txt(does, X(1), Y(top + 1.5), U * CARD_TEXT, off ? MUTED : INK, "left"); txt(joke, X(1), Y(top + 2.5), U * CARD_TEXT, MUTED, "left");   // never shrunk: tools/check_text.py checks that every line fits
     if (!off) hit(r, "up", p);
   }
+  if (hot) glow(...hot);   // waiting for the second tap
 }
 // One stat circle: `have` of it filled in the cat's colour (to the nearest quarter), and
 // up to `will` in pulsing green while an upgrade is being previewed.
@@ -1726,7 +1734,7 @@ function statCircle(x, y, r, have, will, col) {
   const q = v => Math.max(0, Math.min(1, Math.round(v * 4) / 4)), a = q(have), b = q(will), top = -Math.PI / 2;
   const slice = (v, fill) => { if (v <= 0) return; ctx.beginPath(); if (v < 1) ctx.moveTo(x, y); ctx.arc(x, y, r, top, top - Math.PI * 2 * v, true); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); };
   ell(x, y, r, r, "rgba(44,44,42,0.08)");
-  if (b > a) slice(b, `rgba(24,147,73,${0.45 + 0.55 * pulse()})`);
+  if (b > a) slice(b, `rgba(24,147,73,${0.25 + 0.75 * pulse()})`);
   slice(a, col);
   ell(x, y, r, r, null, b < a ? RED : "rgba(44,44,42,0.45)", 1);
 }
@@ -1750,8 +1758,7 @@ function drawPlacing() {
   const reach = Math.abs(goal - grow.r) < 0.01 ? goal : grow.r;
   rangeCircle(mx(x + n / 2), my(y + n / 2), reach, ok);
   if (preview) {
-    const a = 0.35 + 0.45 * pulse();
-    rbox(mx(x), my(y), n * U, n * U, 4, `rgba(252,160,200,${0.65 + a * 0.35})`, ROSE, 2.5);
+    const b = [mx(x), my(y), n * U, n * U]; rbox(...b, 5, `rgba(255,${Math.round(170 - 70 * pulse())},${Math.round(208 - 38 * pulse())},0.95)`, null); glow(b, 5);
   } else rbox(mx(x), my(y), n * U, n * U, 4, ok ? "rgba(255,255,255,0.3)" : "rgba(226,75,74,0.35)", ok ? "#fff" : RED, 1.5);
   ctx.globalAlpha = ok ? 0.9 : 0.5;
   drawCat(mx(x + n / 2), my(y + n / 2) - U * 0.15, U * n / 44, placing);
@@ -1854,13 +1861,15 @@ function drawBest() {
   const rows = best.map((b, i) => [i, b]);
   if (fromGame && over.row === BEST_MAX && over.run) rows.push([-1, over.run]);
   if (!rows.length) txt("No runs yet. Beat round 1 to get on the board.", mid, row(8), U * 0.6, MUTED, "center", false, U * (BEST_W - 1));
+  let last = null;
   rows.forEach(([i, b], j) => {
     const n = 7 + j, y = row(n), mine = fromGame && (i === over.row || i === -1), line1 = cell(left + 0.5, BEST_ROW + n, BEST_W - 1, 1);
-    if (mine) rbox(line1[0], line1[1] + 1, line1[2], line1[3] - 2, 6, "#FFE6F0", TEAL, 1.5);
+    if (mine) { const b = [line1[0], line1[1] + 1, line1[2], line1[3] - 2]; rbox(...b, 6, `rgba(252,176,210,${0.35 + 0.65 * pulse()})`, null); last = b; }
     [i < 0 ? "–" : i + 1, b.round, b.lives, b.money].forEach((v, k) => txt(String(v), at(BEST_COLS[k]), y, U * 0.62, INK, "center", true, 0, true));
     rbox(at(BEST_COLS[4] - 1.25), y - U * 0.4, U * 2.5, U * 0.8, 5, "#FFFFFF", EDGE, 1); txt("View", at(BEST_COLS[4]), y, U * 0.5, INK, "center", true);
     hit(line1, "view", b);   // the whole row opens it: the button alone is small on a phone
   });
+  if (last) glow(last, 6);   // the game that just ended
 }
 function restartIcon(x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0.6, Math.PI * 1.8); ctx.strokeStyle = "#fff"; ctx.lineWidth = r * 0.35; ctx.stroke(); poly([[x + r * 0.95, y - r * 1.2], [x + r * 1.15, y - r * 0.1], [x + r * 0.1, y - r * 0.45]], "#fff"); }
 function homeIcon(x, y, r) { poly([[x - r, y], [x, y - r], [x + r, y]], "#fff"); ctx.fillStyle = "#fff"; ctx.fillRect(x - r * 0.7, y, r * 1.4, r * 0.9); }
