@@ -134,6 +134,8 @@ fn main() {
     let kind = Kind::ALL.into_iter().find(|k| k.name() == args[0]).expect("a cat's name, like Dart");
     let mut g = Game::default();
     let cafe = args.iter().any(|a| a == "cafe");
+    // `risk=40`: up to 40 lives a round may be lost on purpose, if that leaves more money to earn with. Winning with one life left is enough (his rule, 25 Dec).
+    let risk: i64 = args.iter().find_map(|a| a.strip_prefix("risk=")).map_or(0, |n| n.parse().unwrap());
     let mut team: Option<Team> = None;
     let mut bots = vec![];
     for anywhere in [false, true] {
@@ -159,6 +161,7 @@ fn main() {
                 let l = t.leaks.unwrap();
                 (l.iter().map(|x| x.1).sum(), l.iter().max_by_key(|x| x.1).map_or(0, |x| x.0.hp as u32))
             };
+            let allow = risk.min(g.lives - if g.round < 48 { 1600 } else { 700 }).max(0);
             let mut found: Option<((i64, u32), Game, Team)> = None;
             let mut attempt = |t: Team| -> bool {
                 let mut h = g.clone();
@@ -167,7 +170,7 @@ fn main() {
                 if found.as_ref().is_none_or(|f| l < f.0) {
                     found = Some((l, h, t));
                 }
-                l.0 == 0
+                l.0 <= allow
             };
             const SHARES: [f32; 8] = [0.05, 0.1, 0.2, 0.35, 0.5, 0.7, 0.85, 1.0];
             // the team that worked last time, with as little of the money as will do; then every other team
@@ -188,7 +191,7 @@ fn main() {
                 }
             }
             let f = found.unwrap();
-            if f.0.0 == 0 {
+            if f.0.0 <= allow {
                 (g, team) = (f.1, Some(f.2));
                 if [20, 40, 48, 61, 74, 100].contains(&(g.round + 1)) {
                     let (cats, coffee): (Vec<_>, Vec<_>) = g.cats.iter().partition(|c| c.kind != Kind::Cafe);
