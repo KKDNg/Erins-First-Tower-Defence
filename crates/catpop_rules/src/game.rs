@@ -715,6 +715,12 @@ impl Game {
                     self.volley(&e, pos, ts[v], e.pierce.max(1) as usize, spread);
                 }
             }
+            Kind::Tack if e.x.fire_ring => {
+                // Hissy Fit and Ring Of Fire: fire all the way round, on every bloon in the circle, up to `pierce`.
+                for &i in ts.iter().take(e.pierce.max(1) as usize) {
+                    self.hit(i, e.damage, e.dmg);
+                }
+            }
             Kind::Tack => {
                 // `projectiles` spikes in a ring: each flies one way and pops `pierce` bloons.
                 let n = shots;
@@ -1393,6 +1399,27 @@ mod live_tests {
             }
         }
         assert!(helped > 0);
+    }
+
+    /// The fire Tack Cat hits every bloon in its circle, up to its Pierce, wherever they are; the plain one needs them in its eight lines.
+    #[test]
+    fn the_fire_tack_cat_hits_all_round() {
+        for (n, tiers) in [(3usize, [3u8, 0, 0]), (10, [3, 0, 0]), (10, [4, 0, 0])] {
+            let mut g = Game::default();
+            g.money = 1_000_000;
+            let at = GridPos::new(10, 8);
+            let id = g.place(Kind::Tack, at).unwrap();
+            assert!((0..tiers[0]).all(|_| g.upgrade(id, 1)));
+            let e = g.cats[0].eff.clone();
+            let c = g.cats[0].centre(1);
+            let d = (0..1500).map(|i| i as f32 * 0.1).find(|&d| { let p = g.pos(d); (p.0 - c.0).hypot(p.1 - c.1) < e.range - 0.3 }).unwrap();
+            g.start_round();
+            g.spawns.clear();
+            g.bloons = (0..n).map(|_| Bloon::new(6, d, false, None)).collect();   // all in one direction
+            g.tick();
+            let hit = g.bloons.iter().filter(|b| b.t < 6 || !b.alive).count();
+            assert_eq!(hit, n.min(e.pierce as usize), "{tiers:?}");
+        }
     }
 
     /// Cats attack bloons they can't pop: nothing happens to the bloon, and the shot is used up.

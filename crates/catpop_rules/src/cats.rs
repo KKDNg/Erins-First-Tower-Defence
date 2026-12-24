@@ -234,6 +234,8 @@ pub struct Sp {
     /// Cells a hit bloon is pushed back along the track.
     pub knock: f32,
     pub strip_regrow: bool,
+    /// Tack Cat's fire hits everything in its circle at once, up to its Pierce, not in eight directions (the owner's rule).
+    pub fire_ring: bool,
     /// Seconds a hit bloon is stunned.
     pub stun_hit: f32,
     /// Hit bloons burn: one layer a second for 3 s.
@@ -346,7 +348,8 @@ impl Eff {
             (Kind::Mage, 1, 3) => x.knock = 0.4,
             (Kind::Mage, 1, 4) => x.strip_regrow = true,
             (Kind::Mage, 2, 4) => x.quake = true,
-            (Kind::Mage, 3, 3) | (Kind::Tack, 1, 3) | (Kind::Ninja, 3, 3) => x.burn = true,
+            (Kind::Tack, 1, 3) => { x.burn = true; x.fire_ring = true; }
+            (Kind::Mage, 3, 3) | (Kind::Ninja, 3, 3) => x.burn = true,
             (Kind::Mage, 3, 4) => x.chain = 4,
             (Kind::Cannon, 1, 3) => x.knock = 0.5,
             (Kind::Cannon, 1, 4) => x.stun_hit = 1.0,

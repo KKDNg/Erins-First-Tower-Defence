@@ -486,6 +486,7 @@ pub fn power(k: Kind, e: &Eff) -> (f32, f32) {
     let one = a * (d + e.blimp as f32);
     let (crowd, single) = match k {
         Kind::Dart | Kind::Mage | Kind::Ninja => (a * n * p * d * 0.7, one),
+        Kind::Tack if e.x.fire_ring => (a * p * d * 0.7, one),
         Kind::Tack => (a * n * p * d * 0.3, one),
         Kind::Cannon => (a * n * d * (p + 4.0 * e.blast) * 0.7, one),
         Kind::Sniper => (a * d * (1.0 + e.pierce as f32), one),

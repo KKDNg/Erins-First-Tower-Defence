@@ -59,6 +59,7 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 - Cat Cafe is a cat tree with a sleeping cat on top: upgrades only add to it, and the cat never leaves (what it sits on may change).
 - When a round ends, each Cat Cafe that made money shows it in green: it appears just above the Cafe, slowly rises, fades and is gone in 2 s (`drawMade`: income plus its Tip Jar's extra). The round card waits until then so it doesn't hide them. Picture: `python3 tools/shots.py cafe-money`.
 - Path identities (owner's idea, 24 Dec; project doc `claude/path-identities.md`): each path has a job (Raw Damage, Blimp Destroyer, Cleaver, Control...). Tiers 1-2 hold the early quality of life: every cat that pops can fix the colour it can't pop. Only low-cost cats (Dart to Sniper) can see Camo, and Super Cat's X-Ray Vision. Glue Cat's Double Team and Big Toy swapped paths, so `artOf` finds their drawings.
+- Tack Cat with Hissy Fit or Ring Of Fire hits every bloon in its circle at once, up to its Pierce, not in eight directions (owner's rule, `fire_ring`).
 - Price steps (owner's rule): multiples of 50 up to 1000 and of 250 from there, so Cat Cafe's 10% off is always whole. A test checks it.
 - Balance by changing prices, not stats. Cheaper cats are the better deals; each shop cat costs more than the one before; tier 3 is the dearest on its path; no upgrade beats a fresh copy of the cat.
 - Ask critical questions and suggest improvements. Ask when unsure.

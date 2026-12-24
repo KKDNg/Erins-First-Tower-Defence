@@ -1437,8 +1437,8 @@ function drawFx(dt) {
         if (is(CANNON, 1)) ringedBomb(0, 0, U * 0.24, L[1] >= 4); else if (is(CANNON, 3)) bombBunch(0, 0, U * 0.19); else bomb(0, 0, U * 0.15); ctx.restore(); }
       else if (is(CANNON, 2)) fishRocket(px, py, ang, U * (L[1] >= 4 ? 0.039 : 0.035), L[1] >= 4);
       else if (is(TACK, 1, 4)) fireRing(X, Y, (0.5 + ((e.reach || 1.5) - 0.62) * Math.sqrt(f)) * U, f);   // Ring Of Fire: one circle of fire, no separate shots
-      else if (k === TACK) {   // a ring that never turns, as in the rules: up, down, left, right and the diagonals, out to the cat's range; 16 or 32 ways for the Spikes upgrades
-        const n = is(TACK, 3, 4) ? 32 : is(TACK, 3) ? 16 : 8, R = e.reach || 1.5, d = (0.45 + (R - 0.45) * f) * U, quill = (x, y, b, len) => {   // a long thin quill, from its tip
+      else if (k === TACK) {   // a ring that never turns, as in the rules: up, down, left, right and the diagonals, out to the cat's range; 16 or 32 ways for the Spikes upgrades, and 16 tongues of fire for Hissy Fit, which hits everything in its circle
+        const n = is(TACK, 3, 4) ? 32 : is(TACK, 3) || is(TACK, 1) ? 16 : 8, R = e.reach || 1.5, d = (0.45 + (R - 0.45) * f) * U, quill = (x, y, b, len) => {   // a long thin quill, from its tip
           const c = Math.cos(b), g = Math.sin(b), w = len * 0.055, Q = (u, v) => [x - c * u * len - g * v * w, y - g * u * len + c * v * w];
           poly([Q(0, 0), Q(0.35, 1), Q(1, 0.7), Q(1, -0.7), Q(0.35, -1)], "#FFF3DC", "#3A2817", 1); poly([Q(0.55, 1), Q(1, 0.7), Q(1, -0.7), Q(0.55, -1)], "#7A5534", "#3A2817", 1); };
         if (is(TACK, 2, 4)) {   // Spike Rain: up they go, then down they come
