@@ -54,7 +54,7 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 - Title Case for labels (small words too, unit letters like "(s)" stay lowercase); sentences end with a full stop. Numbers have no commas.
 - Every screenshot shown to the owner has the layout grid on (`?grid=1`; skill: screenshots). The grid is never shown to players.
 - Cat Cafe is a cat tree with a sleeping cat on top: upgrades only add to it, and the cat never leaves (what it sits on may change).
-- When a round ends, each Cat Cafe that made money shows it in green just above itself (`drawMade`: income plus its Tip Jar's extra). The round card waits 1.8 s so it doesn't hide them. Picture: `python3 tools/shots.py cafe-money`.
+- When a round ends, each Cat Cafe that made money shows it in green: it appears just above the Cafe, slowly rises, fades and is gone in 2 s (`drawMade`: income plus its Tip Jar's extra). The round card waits until then so it doesn't hide them. Picture: `python3 tools/shots.py cafe-money`.
 - Price steps (owner's rule): multiples of 50 up to 1000 and of 250 from there, so Cat Cafe's 10% off is always whole. A test checks it.
 - Balance by changing prices, not stats. Cheaper cats are the better deals; each shop cat costs more than the one before; tier 3 is the dearest on its path; no upgrade beats a fresh copy of the cat.
 - Ask critical questions and suggest improvements. Ask when unsure.

@@ -79,7 +79,7 @@ let shotCount = 0;
 let pose = null;            // the attack of the cat being drawn, for looks whose paws do something
 let puff = 0, lift = 0;     // for the cat being drawn: how far Tack Cat's hair stands up (0 to 1), how high it floats
 let roundStartSave = "";         // the setup at the start of the round being played
-let made = {t: 0, cats: []};     // what each Cat Cafe earned in the round just played, shown above it until the next round
+let made = {t: 0, cats: []};     // what each Cat Cafe earned in the round just played, shown rising above it
 let over = null;                 // {won, row} after a run ends
 let setupView = null;            // [cats, round] shown from the Best Runs table
 let hits = [];                   // tappable rects this frame: [x, y, w, h, action, arg]
@@ -1015,18 +1015,20 @@ function drawCats(cats) {
     if (attacks.has(c.id)) actingCat(cx, cy - U * 0.15, U * n / 44, c); else restingCat(cx, cy - U * 0.15, U * n / 44, c.k, c.tiers);
   }
 }
-// The money each Cat Cafe made in the last round, in green just above it, clear of the sleeping cat (under it in the top row, where there's no room above). It hops up when the round ends and stays until the next one starts.
-const MADE_MS = 1800;   // how long the numbers have the map to themselves before the round card comes up
+// The money each Cat Cafe made in the last round, in green: it appears just above the sleeping cat (just under the tree in the top row, where there's no room), slowly rises, fades and is gone.
+const MADE_MS = 2000;   // the round card comes up after it
 function drawMade(cats) {
-  if (G.in_round()) return;
-  const p = Math.min(1, (now - made.t) / 250), size = U * 0.72 * (0.6 + 0.4 * p);
+  const p = (now - made.t) / MADE_MS; if (p >= 1) return;
+  const size = U * 0.72;
+  ctx.globalAlpha = Math.min(1, (1 - p) / 0.75);
   for (const [id, sum] of made.cats) {
     const c = cats.find(c => c.id === id); if (!c) continue;
     const s = `+${sum}`; ctx.font = `700 ${size}px ${FONT}`;
-    const half = ctx.measureText(s).width / 2 + U * 0.12, x = Math.max(mx(0) + half, Math.min(mx(MAP_C) - half, mx(c.x + 0.5))), y = c.y ? my(c.y) - U * (0.4 + 0.42 * p) : my(1) + U * 0.36;
+    const half = ctx.measureText(s).width / 2 + U * 0.12, x = Math.max(mx(0) + half, Math.min(mx(MAP_C) - half, mx(c.x + 0.5))), y = c.y ? Math.max(my(0) + U * 0.36, my(c.y) - U * (0.75 + 1.25 * p)) : my(1) + U * (0.36 - p);
     ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.lineWidth = U * 0.2; ctx.strokeStyle = PAPER; ctx.strokeText(s, x, y + size * 0.078);
     txt(s, x, y, size, GREEN, "center", true);
   }
+  ctx.globalAlpha = 1;
 }
 // A cat on the map, moving as it attacks: once for each attack, faster for faster cats and at 2x, 4x and 8x speed (see `movePace`).
 function drawAttacker(cx, cy, s, c) {
@@ -1942,7 +1944,7 @@ function act(a, arg) {
     case "play":
       if (G.in_round()) { speed = (speed + 1) % SPEEDS.length; return; }
       roundStartSave = text(G.save_text());
-      if (G.start_round()) { made.cats = []; playing = true; roundCard = false; placing = -1; preview = null; acc = 0; }
+      if (G.start_round()) { playing = true; roundCard = false; placing = -1; preview = null; acc = 0; }
       return;
     case "settings": card = card === "settings" ? null : "settings"; return;
     case "sound": prefs.sound = !prefs.sound; savePrefs(); return;
@@ -2023,7 +2025,7 @@ for (const e of ["fullscreenchange", "webkitfullscreenchange"]) document.addEven
   try { await Promise.race([document.fonts.load(`700 16px "Atkinson Hyperlegible Next"`), new Promise(r => setTimeout(r, 1500))]); await document.fonts.load(`700 16px "Atkinson Hyperlegible Mono"`); } catch (e) {}
   document.getElementById("msg").remove();
   resize(); loadMap();
-  window.EFTD = {G, act, onTap, startGame, state: () => ({screen, card, placing, preview, selected, pending, roundCard}), set: o => { for (const k in o) eval(`${k} = o[k]`); }, hits: () => hits, gx, gy, mx, my, U: () => U};
+  window.EFTD = {G, act, onTap, startGame, state: () => ({screen, card, placing, preview, selected, pending, roundCard}), set: o => { for (const k in o) eval(`${k} = o[k]`); }, hits: () => hits, made: () => made, gx, gy, mx, my, U: () => U};
   requestAnimationFrame(frame);
 })();
 </script>
