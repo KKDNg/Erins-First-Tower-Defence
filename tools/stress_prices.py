@@ -3,11 +3,11 @@ Strength V of a build = what it pops, weighted like the 100 rounds: 71% bloons, 
 (the average round's share), with a tenth of the bloon part only for builds that can see Camo.
 A price P gives strength per dollar  ratio(P) = 1 - B ln(P / 100)  of the reference deal, so
 P x ratio(P) = K x V. Then the owner's rules: shop prices rise, tiers rise, no upgrade beats a fresh
-copy of the cat, multiples of 125 under 1000 and of 250 from 1000.
+copy of the cat, multiples of 50 up to 1000 and of 250 from there.
 Usage: python3 tools/stress_prices.py K [B]   (writes /tmp/curve.json for tools/apply_prices.py)"""
 import csv, json, math, re, sys
 sys.path.insert(0, "tools")
-from towers_curve import price
+from towers_curve import price, rnd, step
 PAYBACK = 15   # Cat Cafe path 3 is money: each tier pays for itself in about 15 rounds
 def cafe3(path="/tmp/stress_money.txt"):
     """Prices for Cat Cafe path 3 from `stress money`: what each tier earns a round x PAYBACK
@@ -22,10 +22,6 @@ def load(path="/tmp/stress.csv"):
         c, m, f = (float(r[k]) for k in ("crowd", "camo", "blimp"))
         V[r["cat"].split()[0] if r["cat"].split()[0] in ORDER else r["cat"].split()[-1], int(r["p1"]), int(r["p2"]), int(r["p3"])] = .71 * (.9 * c + .1 * m) + .29 * f
     return V
-def step(p): return 125 if p < 1000 else 250
-def rnd(p):
-    q = max(125, round(p / 125) * 125)
-    return int(q) if q < 1000 else int(round(p / 250) * 250)
 def isotonic(xs):
     """Closest rising sequence (in log terms)."""
     b = []

@@ -411,6 +411,27 @@ mod tests {
         assert!(d.eff(Kind::Ice, [0, 3, 0]).x.cold_aura);
     }
 
+    /// The owner's rule: multiples of 50 up to 1000 and of 250 from there, so 10% off is a whole number. Shop prices rise from cat to cat, and tiers rise along each path.
+    #[test]
+    fn prices_keep_to_the_steps() {
+        let d = Data::load();
+        let ok = |p: u32| p > 0 && p % if p < 1000 { 50 } else { 250 } == 0;
+        let mut shop = 0;
+        for k in Kind::ALL {
+            let base = d.base(k).cost as u32;
+            assert!(ok(base) && base > shop, "{k:?} {base}");
+            shop = base;
+            for path in 1..=3 {
+                let mut last = 0;
+                for tier in 1..=4 {
+                    let p = d.up(k, path, tier).unwrap().cost as u32;
+                    assert!(ok(p) && p > last, "{k:?} {path}-{tier} {p}");
+                    last = p;
+                }
+            }
+        }
+    }
+
     /// The cards hold 20 points of a stat, and no cat reaches further than 5 cells (Sniper Cookie sees the whole map).
     #[test]
     fn every_build_keeps_to_the_stat_limits() {

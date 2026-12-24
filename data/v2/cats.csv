@@ -3,13 +3,13 @@
 # slow = share of speed a stall takes away (Ice 1 = a full stop, Glue 0.5); damage = layers per hit; blimp = extra layers against Fish Blimps;
 # pierce = bloons per attack; projectiles = shots per attack; tile = footprint in cells.
 cat,cost,range,aps,freeze_s,slow,blast,damage,blimp,pierce,projectiles,type,camo,tile
-Dart,125,2,2,0,0,0,1,0,1,1,Physical,false,2
+Dart,100,2,2,0,0,0,1,0,1,1,Physical,false,2
 Mage,250,2,3,0,0,0,1,0,2,1,Magical,false,1
-Tack,375,1.5,2,0,0,0,1,0,2,8,Physical,false,1
+Tack,350,1.5,2,0,0,0,1,0,2,8,Physical,false,1
 Cannon,500,2,2,0,0,1,1,0,1,1,Magical,false,1
-Sniper,625,99,1,0,0,0,2,0,0,1,Physical,false,1
+Sniper,600,99,1,0,0,0,2,0,0,1,Physical,false,1
 Cafe,750,2,0,0,0,0,0,0,0,0,Support,false,1
-Glue,875,2,2,0.5,0.5,0,0,0,0,1,Stall,false,1
+Glue,850,2,2,0.5,0.5,0,0,0,0,1,Stall,false,1
 Ice,1000,1.5,1,1.25,1,0,0,0,8,1,Stall,false,1
 Ninja,1250,2.5,4,0,0,0,1,0,2,1,Physical,true,1
 Super,1500,3.5,6,0,0,0,1,0,3,1,Physical,false,1

@@ -1,53 +1,53 @@
 # Exported from the Upgrades tab of the design sheet (22 Dec: four tiers per path; every number is added to the cat's stat).
 # Specials are built into the rules by slot (cat, path, tier), so names can change.
 cat|path|tier|damage|blimp|pierce|speed|range|blast|stall|slow|camo|projectiles|cost|name
-Dart|1|1|0|0|1|0|0|0|0|0|0|0|125|Chonky Paws
-Dart|1|2|0|1|0|0|0|0|0|0|0|0|250|Lasagna Belly
-Dart|1|3|1|0|0|0|0|0|0|0|0|0|375|Spiky Hairball
+Dart|1|1|0|0|1|0|0|0|0|0|0|0|100|Chonky Paws
+Dart|1|2|0|1|0|0|0|0|0|0|0|0|200|Lasagna Belly
+Dart|1|3|1|0|0|0|0|0|0|0|0|0|300|Spiky Hairball
 Dart|1|4|0|2|1|0|0|0|0|0|0|0|500|Juggernaut Hairball
-Dart|2|1|0|0|0|1|0|0|0|0|0|0|125|One Brain Cell
+Dart|2|1|0|0|0|1|0|0|0|0|0|0|100|One Brain Cell
 Dart|2|2|0|0|0|1|0|0|0|0|0|0|250|Zoomies
-Dart|2|3|0|0|0|0|0|0|0|0|0|2|375|Triple Darts
+Dart|2|3|0|0|0|0|0|0|0|0|0|2|350|Triple Darts
 Dart|2|4|0|0|0|0|0|0|0|0|0|2|500|Dart Storm
-Dart|3|1|0|0|0|0|0.5|0|0|0|0|0|125|Window Perch
+Dart|3|1|0|0|0|0|0.5|0|0|0|0|0|100|Window Perch
 Dart|3|2|0|0|0|0|0.5|0|0|0|1|0|250|Vacant Stare
-Dart|3|3|0|1|0|0|0.5|0|0|0|0|0|375|Crossbow Cat
+Dart|3|3|0|1|0|0|0.5|0|0|0|0|0|350|Crossbow Cat
 Dart|3|4|0|2|0|0|0|0|0|0|0|0|500|Main Character
-Mage|1|1|0|0|0|1|0|0|0|0|0|0|125|Flowing Stance
+Mage|1|1|0|0|0|1|0|0|0|0|0|0|100|Flowing Stance
 Mage|1|2|0|0|0|0|0|0|0.5|0.25|0|0|250|Swamp Mist
-Mage|1|3|0|0|2|0|0|0|0|0|0|0|375|Water Whip
+Mage|1|3|0|0|2|0|0|0|0|0|0|0|350|Water Whip
 Mage|1|4|0|1|1|0|0|0|0|0|0|0|500|Full Moon Surge
-Mage|2|1|0|0|1|0|0|0|0|0|0|0|125|Neutral Jing
+Mage|2|1|0|0|1|0|0|0|0|0|0|0|100|Neutral Jing
 Mage|2|2|0|0|0|0|0|0|0|0|1|0|250|Seismic Sense
 Mage|2|3|1|2|0|0|0|0|0|0|0|0|500|Boulder Toss
-Mage|2|4|0|2|1|0|0|0|0|0|0|0|625|King Of Omashu
-Mage|3|1|0|0|0|0|0.5|0|0|0|0|0|125|Breath Of Fire
+Mage|2|4|0|2|1|0|0|0|0|0|0|0|600|King Of Omashu
+Mage|3|1|0|0|0|0|0.5|0|0|0|0|0|100|Breath Of Fire
 Mage|3|2|0|0|1|0|0|0|0|0|0|0|250|Jasmine Tea
 Mage|3|3|0|0|0|1|0|0|0|0|0|0|1500|Agni Kai
 Mage|3|4|0|2|2|0|0|0|0|0|0|0|1750|Lightning Bending
 Tack|1|1|0|0|0|1|0|0|0|0|0|0|250|Grumpy Swipes
-Tack|1|2|0|0|0|1|0|0|0|0|0|0|375|Hair Trigger
+Tack|1|2|0|0|0|1|0|0|0|0|0|0|350|Hair Trigger
 Tack|1|3|0|1|2|0|0|0|0|0|0|0|2500|Hissy Fit
 Tack|1|4|0|1|2|0|0|0|0|0|0|0|3000|Ring Of Fire
-Tack|2|1|0|0|0|0|0.5|0|0|0|0|0|125|Big Floof
+Tack|2|1|0|0|0|0|0.5|0|0|0|0|0|100|Big Floof
 Tack|2|2|0|0|1|0|0.5|0|0|0|0|0|250|Jumpy Whiskers
-Tack|2|3|0|0|2|0|0.5|0|0|0|0|0|375|Porcupine Quills
+Tack|2|3|0|0|2|0|0.5|0|0|0|0|0|350|Porcupine Quills
 Tack|2|4|0|2|0|0|0|0|0|0|0|0|500|Spike Rain
 Tack|3|1|0|0|3|0|0|0|0|0|0|0|250|Goosebumps
-Tack|3|2|0|0|4|0|0|0|0|0|0|0|375|Vacuum Day
+Tack|3|2|0|0|4|0|0|0|0|0|0|0|350|Vacuum Day
 Tack|3|3|0|0|5|0|0|0|0|0|0|8|500|Sixteen Spikes
-Tack|3|4|0|0|5|0|0|0|0|0|0|16|625|Thirty-Two Spikes
-Cannon|1|1|0|0|1|0|0|0.5|0|0|0|0|375|Bigger Bombs
+Tack|3|4|0|0|5|0|0|0|0|0|0|16|600|Thirty-Two Spikes
+Cannon|1|1|0|0|1|0|0|0.5|0|0|0|0|350|Bigger Bombs
 Cannon|1|2|0|1|1|0|0|0|0|0|0|0|500|Heavy Bombs
 Cannon|1|3|1|0|0|0|0|0.5|0|0|0|0|1250|Huge Bombs
 Cannon|1|4|0|2|1|0|0.5|0.5|0|0|0|0|1500|Shockwave Bombs
 Cannon|2|1|0|0|0|1|0|0|0|0|0|0|250|Short Fuse
-Cannon|2|2|0|0|0|1|0.5|0|0|0|0|0|375|Fish Missiles
+Cannon|2|2|0|0|0|1|0.5|0|0|0|0|0|350|Fish Missiles
 Cannon|2|3|0|5|0|0|0|0|0|0|0|0|500|Blimp Mauler
-Cannon|2|4|0|5|0|0|0.5|0|0|0|0|0|625|Blimp Buster
-Cannon|3|1|0|0|0|0|0.5|0|0|0|0|0|125|Long Toss
+Cannon|2|4|0|5|0|0|0.5|0|0|0|0|0|600|Blimp Buster
+Cannon|3|1|0|0|0|0|0.5|0|0|0|0|0|100|Long Toss
 Cannon|3|2|0|0|3|0|0|0|0|0|0|0|250|Frag Bombs
-Cannon|3|3|0|0|2|0|0|0.5|0|0|0|0|375|Cluster Bombs
+Cannon|3|3|0|0|2|0|0|0.5|0|0|0|0|350|Cluster Bombs
 Cannon|3|4|0|0|3|0|0|0|0|0|0|0|500|Cluster Of Clusters
 Sniper|1|1|2|0|0|0|0|0|0|0|0|0|1000|Choc-Chip
 Sniper|1|2|3|0|0|0|0|0|0|0|0|0|1250|Double Choc
@@ -61,13 +61,13 @@ Sniper|3|1|0|0|0|1|0|0|0|0|0|0|1250|Sugar Rush
 Sniper|3|2|0|0|0|1|0|0|0|0|0|0|1500|Hundreds And Thousands
 Sniper|3|3|0|0|0|1|0|0|0|0|0|0|1750|Cookie Jar
 Sniper|3|4|0|0|0|2|0|0|0|0|0|0|2000|Accept All Cookies
-Cafe|1|1|0|0|0|0|0.5|0|0|0|0|0|125|Bigger Terrace
+Cafe|1|1|0|0|0|0|0.5|0|0|0|0|0|100|Bigger Terrace
 Cafe|1|2|0|0|0|0|0|0|0|0|0|0|250|Quick Service
-Cafe|1|3|0|0|0|0|0|0|0|0|0|0|375|Barista Cat
+Cafe|1|3|0|0|0|0|0|0|0|0|0|0|350|Barista Cat
 Cafe|1|4|0|0|0|0|0|0|0|0|0|0|500|Happy Hour
-Cafe|2|1|0|0|0|0|0|0|0|0|0|0|125|Pest Control
+Cafe|2|1|0|0|0|0|0|0|0|0|0|0|100|Pest Control
 Cafe|2|2|0|0|0|0|0|0|0|0|1|0|250|Camo Menu
-Cafe|2|3|0|0|0|0|0|0|0|0|0|0|375|Secret Menu
+Cafe|2|3|0|0|0|0|0|0|0|0|0|0|350|Secret Menu
 Cafe|2|4|0|0|0|0|0|0|0|0|0|0|500|Double Espresso
 Cafe|3|1|0|0|0|0|0|0|0|0|0|0|500|Loyalty Card
 Cafe|3|2|0|0|0|0|0|0|0|0|0|0|1000|Bulk Buying
@@ -98,10 +98,10 @@ Ice|3|2|0|0|1|0|0|0|0.5|0|0|0|500|No Escape
 Ice|3|3|0|0|2|1|0.5|0|0|0|0|0|750|Weissschnabel
 Ice|3|4|0|0|4|1|0.5|0|0|0|0|0|1000|Hagelsprung
 Ninja|1|1|0|0|1|0|0|0|0|0|0|0|250|Academy Taijutsu
-Ninja|1|2|0|0|1|0|0|0|0|0|0|0|375|Blind Spot
+Ninja|1|2|0|0|1|0|0|0|0|0|0|0|350|Blind Spot
 Ninja|1|3|0|0|0|0|0|0|0|0|0|1|1250|Two-Paw Combo
 Ninja|1|4|0|2|0|0|0|0|0|0|0|3|4250|Susanoo
-Ninja|2|1|0|0|0|1|0.5|0|0|0|0|0|375|Finger Genjutsu
+Ninja|2|1|0|0|0|1|0.5|0|0|0|0|0|350|Finger Genjutsu
 Ninja|2|2|0|0|1|0|0|0|0|0|0|0|500|Sharingan Gaze
 Ninja|2|3|0|0|0|0|0|0|0.8|1|0|0|1250|Crow Illusion
 Ninja|2|4|1|1|0|0|0|0|0|0|0|0|2750|Tsukuyomi
@@ -109,7 +109,7 @@ Ninja|3|1|0|0|1|0|0|0|0|0|0|0|250|Phoenix Fire
 Ninja|3|2|0|0|0|0|0|0.5|0|0|0|0|1750|Exploding Clone
 Ninja|3|3|0|2|0|0|0|0|0|0|0|0|4750|Fireball Jutsu
 Ninja|3|4|0|8|1|0|0|0|0|0|0|0|7750|Amaterasu
-Super|1|1|0|0|2|0|0|0|0|0|0|0|375|Heat Vision
+Super|1|1|0|0|2|0|0|0|0|0|0|0|350|Heat Vision
 Super|1|2|0|2|1|0|0|0|0|0|0|0|1500|Plasma Vision
 Super|1|3|1|2|0|0|0|0|0|0|0|0|3000|Yellow Sun
 Super|1|4|1|4|2|0|0|0|0|0|0|0|3250|Solar Flare

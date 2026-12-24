@@ -49,9 +49,16 @@ def fair():
                 out[(cat, path, x[2])] = c0 * g
     return out
 def rnd(p):
-    """Prices under $1000 are multiples of $125, from $1000 up multiples of $250."""
-    q = max(125, int(round(p / 125.0)) * 125)
+    """The owner's rule (24 Dec): multiples of 50 up to 1000, of 250 from there, so Cat Cafe's 10% off is always a whole number."""
+    q = max(50, int(round(p / 50.0)) * 50)
     return q if q < 1000 else int(round(p / 250.0)) * 250
+
+
+def step(p):
+    """From one price to the next: 100 under 1000 (50 looks too close on a card), 250 from there."""
+    return 250 if p >= 1000 else min(100, 1000 - p)
+
+
 CAFE3 = {1: 750, 2: 1000, 3: 3000, 4: 3750}   # Cat Cafe path 3 is money: priced by payback, not by the power model
 def build(K, B):
     F = fair(); up = {}
@@ -65,7 +72,7 @@ def build(K, B):
     base = [price(K * tc.COST[c], B) for c in tc.ORDER]
     base = [rnd(b) for b in base]
     for i in range(1, 10):
-        if base[i] <= base[i - 1]: base[i] = base[i - 1] + (125 if base[i - 1] < 1000 else 250)
+        if base[i] <= base[i - 1]: base[i] = base[i - 1] + step(base[i - 1])
     out = {}
     for cat in tc.ORDER:
         for path in (1, 2, 3):
@@ -73,7 +80,7 @@ def build(K, B):
             for t in range(1, 5):
                 p = rnd(up[(cat, path, t)])
                 if cat == "Cat Cafe" and path == 3: p = CAFE3[t]
-                if p <= prev: p = prev + (125 if prev < 1000 else 250)   # each tier dearer than the one before
+                if p <= prev: p = prev + step(prev)   # each tier dearer than the one before
                 out[(cat, path, t)] = p; prev = p
     return base, out
 if __name__ == "__main__":
