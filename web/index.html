@@ -1574,11 +1574,13 @@ function kit(au, out) {
       hum(t + 0.5, 0.35, 0.4, 0.75, 104, 48, 0.11, "sine"); hum(t + 0.5, 0.35, 0.4, 0.7, 208, 96, 0.08, "triangle");
       air(t + 0.45, 0.4, 0.4, 0.75, 480, 130, 0.42, "lowpass", 0.7); air(t + 0.5, 0.35, 0.35, 0.6, 1300, 320, 0.3, "bandpass", 0.8);
     },
-    // Regrow ones blow themselves up again: three puffs, each bigger, and a happy squeak
-    regrow(t) { [0, 0.3, 0.6].forEach((d, i) => { noise(t + d, 0.23, 600 + 200 * i, 1500 + 500 * i, 0.13 + 0.03 * i, "bandpass", 1.5, 0.08); tone(t + d, 0.23, 230 + 70 * i, 330 + 110 * i, 0.13, "triangle", 0.08); }); tone(t + 0.92, 0.13, 620, 1250, 0.17, "sine", 0.02); tone(t + 1.06, 0.12, 900, 1500, 0.13, "sine", 0.02); },
-    // Offered to the owner, not used: he picks (24 Dec)
-    regrowHeart(t) { [[0, 0.3], [0.55, 0.42]].forEach(([d, v]) => { tone(t + d, 0.15, 190, 105, v, "triangle"); tone(t + d + 0.18, 0.17, 150, 90, v * 0.8, "triangle"); }); [523, 659, 784].forEach((f, i) => tone(t + 1 + i * 0.1, 0.24, f * 0.9, f, 0.13, "sine", 0.03)); },
-    regrowSprout(t) { [330, 415, 523, 659, 831, 1047].forEach((f, i) => tone(t + i * 0.13, 0.11, f * 0.6, f * 1.15, 0.24, "sine", 0.008)); },
+    // Regrow ones heal themselves: a soft chime fills up from low to high, quicker and quicker, then a warm glow with two sparkles. A sweep, not a tune: the owner sent the healing jingle of a famous game for the feel, and none of its notes or rhythm are used
+    regrow(t) {
+      const bell = (at, f, vol, len) => { tone(at, len, f, f, vol, "triangle", 0.012); tone(at, len * 0.7, f * 2, f * 2, vol * 0.3, "sine", 0.008); tone(at, len * 0.3, f * 4, f * 4, vol * 0.08, "sine", 0.004); };
+      [349, 440, 523, 587, 698, 880, 1047, 1175].reduce((at, f, k) => { bell(at, f, 0.1 + 0.006 * k, 0.42); return at + 0.125 - 0.009 * k; }, t);
+      [349, 523, 880].forEach((f, k) => { tone(t + 0.72, 0.95, f, f, 0.1 - 0.015 * k, "triangle", 0.12); tone(t + 0.72, 0.95, f * 1.004, f * 1.004, 0.05, "sine", 0.16); });
+      bell(t + 0.95, 1397, 0.05, 0.35); bell(t + 1.1, 1760, 0.04, 0.4);
+    },
   };
 }
 // What a round plays: [sound, seconds after the start] for the property its bloons have, nothing for a round without one, and nothing for round 100 (the owner's rule).
@@ -1587,7 +1589,7 @@ function roundSounds(n) {
   const list = upcomingList(n); return ["lightning", "fortified", "regrow", "camo"].filter(p => list.some(b => b[p])).slice(0, 1).map(p => [p, 0]);
 }
 // How much louder or softer each sound has to be for all of them to seem equally loud (tools/sounds.py measures it).
-const LEVEL = {lightning: 1.5, camo: 1.2, regrow: 2.2, fortified: 1.55, regrowHeart: 1.25, regrowSprout: 1.8};
+const LEVEL = {lightning: 1.5, camo: 1.2, regrow: 1, fortified: 1.55};
 function schedule(au, out, list, t) { const c = au.createDynamicsCompressor(); c.threshold.value = -10; c.ratio.value = 14; c.attack.value = 0.001; c.connect(out); for (const [what, wait] of list) { const g = au.createGain(); g.gain.value = 0.7 * LEVEL[what]; g.connect(c); kit(au, g)[what](t + wait); } }
 let themeOut = null;
 function playRound(n) {
