@@ -42,6 +42,7 @@ S = [  # name, JS, seconds to wait
     ("After A Round: What The Cat Cafes Made", PUT + start(30, 900000) + "for(const [k,x,y,t] of [[5,9,9,[0,0,4]],[5,18,4,[0,0,3]],[9,9,8,[0,4,0]],[9,18,5,[0,4,0]],[9,14,9,[0,4,0]],[2,17,4,[4,2,2]],[5,24,8,[0,0,1]]]) put(k,x,y,t);EFTD.act('play');EFTD.G.advance(400000)", .9),
     ("The Last Round", start(99, 60000), .3),
     ("Round 100 Being Played", PUT + start(99, 900000) + CROWD + "EFTD.act('play')", 6),
+    ("Game Over, A New Personal Best", best(RUNS[2:]) + "EFTD.startGame('EFTD2|70|1587|40|'+TEAM);EFTD.act('play');EFTD.G.advance(400000)", .7),
     ("Game Over, One Of The Best Runs", best(RUNS) + "EFTD.startGame('EFTD2|60|1587|40|'+TEAM);EFTD.act('play');EFTD.G.advance(400000)", .7),
     ("Game Over, Not One Of The Best", best(RUNS) + "EFTD.startGame('EFTD2|40|1587|40|');EFTD.act('play');EFTD.G.advance(400000)", .7),
     ("Winning Round 100", best([(100, 2101, 151234)] + RUNS[:4]) + "EFTD.startGame('EFTD2|99|0|2323|');EFTD.set({over:{won:true,row:0,run:JSON.parse(localStorage.getItem('eftd-v2-best'))[0]},card:'over',roundCard:false})", .7),
@@ -75,7 +76,7 @@ async def main(out):
         new = await pg.evaluate("Array.from({length:100},(_,i)=>i+1).filter(n=>text(G.new_bloon(n)))")
         for n in new:
             await pg.evaluate(f"localStorage.clear();EFTD.startGame('EFTD2|{n - 1}|2323|2323|')"); await pg.wait_for_timeout(120)
-            r = await pg.evaluate("(() => { const a = onScreen(gx(midC(19)), gy(MAP_ROW + 3)), b = onScreen(gx(midC(19) + 19), gy(MAP_ROW + 14)); return [a[0], a[1], b[0] - a[0], b[1] - a[1]]; })()"); await snap(f"Round {n}", {"x": int(r[0]) - 6, "y": int(r[1]) - 6, "width": int(r[2]) + 14, "height": int(r[3]) + 14})
+            r = await pg.evaluate("(() => { const a = onScreen(gx(4.5), gy(MAP_ROW + 3)), b = onScreen(gx(24.5), gy(MAP_ROW + 14)); return [a[0], a[1], b[0] - a[0], b[1] - a[1]]; })()"); await snap(f"Round {n}", {"x": int(r[0]) - 6, "y": int(r[1]) - 6, "width": int(r[2]) + 14, "height": int(r[3]) + 14})
         print(len(pics), "round cards"); sheet(pics, 4, f"{out}/New Bloon Cards.png"); pics.clear()
         for n in (36, 55):
             await pg.evaluate(f"localStorage.clear();EFTD.startGame('EFTD2|{n - 1}|9000|2323|')"); await pg.wait_for_timeout(200); await snap(f"Round {n}")

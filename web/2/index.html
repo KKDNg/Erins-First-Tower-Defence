@@ -862,13 +862,20 @@ function secondTree(x, y, s) {
 }
 // ---- bloons ----
 function bloonCol(t) { return t >= FISH ? (t === FISH + RAINBOW ? null : TIER_COL[t - FISH]) : TIER_COL[t]; }
-// Fortified: two riveted steel straps across the bloon (or blimp).
-function straps(rx, ry, x, y) {
-  for (const u of [-0.38, 0.38]) {
-    const h = ry * Math.sqrt(1 - u * u);
-    line(x + u * rx, y - h, x + u * rx, y + h, "#6B6F76", Math.max(1.5, rx * 0.2));
-    for (const v of [-0.6, 0.6]) ell(x + u * rx, y + v * h, rx * 0.05 + 0.5, rx * 0.05 + 0.5, "#E8EAEE");
-  }
+// Fortified: a steel casing all around the bloon (or blimp) except its top, where its own colours still show (the owner's design).
+// `pts` is the outline of the casing, w and h half its size, `rim` where its open edge is (a share of h, up is minus).
+function casing(pts, x, y, w, h, rim) {
+  const top = y + rim * h, dip = h * 0.3, lw = Math.max(1, w * 0.07), path = () => { ctx.beginPath(); ctx.moveTo(...pts[0]); for (const p of pts.slice(1)) ctx.lineTo(...p); ctx.closePath(); };
+  const edge = d => { ctx.beginPath(); ctx.moveTo(x - w * 1.2, top + d); ctx.quadraticCurveTo(x, top + d + dip * 2, x + w * 1.2, top + d); };   // the open edge curves round the front
+  const steel = ctx.createLinearGradient(x - w, 0, x + w, 0); [[0, "#7F868F"], [0.22, "#F4F6F8"], [0.45, "#BFC6CE"], [0.75, "#8F969F"], [1, "#5F656D"]].forEach(c => steel.addColorStop(...c));
+  ctx.save(); path(); ctx.clip();
+  edge(0); ctx.lineTo(x + w * 1.2, y + h * 1.3); ctx.lineTo(x - w * 1.2, y + h * 1.3); ctx.closePath(); ctx.fillStyle = steel; ctx.fill(); ctx.clip();
+  ctx.beginPath(); ctx.moveTo(x + w * 0.3, top); ctx.quadraticCurveTo(x + w * 0.42, y + h * 0.5, x + w * 0.2, y + h * 1.1); ctx.strokeStyle = "rgba(50,54,60,0.55)"; ctx.lineWidth = lw * 0.8; ctx.stroke();   // where two plates meet
+  edge(h * 0.13); ctx.strokeStyle = "#A9B0B9"; ctx.lineWidth = h * 0.26; ctx.stroke(); edge(h * 0.26); ctx.strokeStyle = "rgba(50,54,60,0.6)"; ctx.lineWidth = lw * 0.8; ctx.stroke();   // a thicker band at the edge
+  edge(0); ctx.strokeStyle = "#33373D"; ctx.lineWidth = lw * 2; ctx.stroke();
+  path(); ctx.strokeStyle = "#33373D"; ctx.lineWidth = lw * 2.4; ctx.stroke();
+  for (const u of [-0.66, -0.22, 0.22, 0.66]) { const q = (u / 1.2 + 1) / 2; ell(x + u * w, top + h * 0.13 + 4 * q * (1 - q) * dip, w * 0.065 + 0.3, w * 0.065 + 0.3, "#F7F9FA", "#4A4F57", lw * 0.4); }   // rivets
+  ctx.restore();
 }
 // Lightning: a yellow bolt on its side.
 function bolt(x, y, s) {
@@ -876,7 +883,7 @@ function bolt(x, y, s) {
 }
 function drawBloon(x, y, r, t, camo, regrow, frozen, glued, shell, lightning = 0, fortified = 0, way = 0) {
   if (t >= FISH) {
-    const l = r * fishL(t); drawFish(x, y, l, t, camo, lightning, fortified, way);
+    const l = r * fishL(t); drawFish(x, y, l, t, camo, lightning, fortified, way, regrow);
     if (glued) glueBlob(x, y, l * 0.7);
     if (frozen) iceChunk(x, y, l * 0.8);
     if (shell < 1) fishBar(x, y, l, t, shell, fortified, way);
@@ -895,7 +902,7 @@ function drawBloon(x, y, r, t, camo, regrow, frozen, glued, shell, lightning = 0
   }
   poly(shape(1), null, edge, frozen ? 2 : 1);
   ell(x - r * 0.32, y - r * 0.42, r * 0.2, r * 0.3, "rgba(255,255,255,0.7)");
-  if (fortified) straps(r * 0.85, r, x, y);
+  if (fortified) casing(shape(1.08), x, y, r * (regrow ? 1.1 : 0.92), r * 1.08, -0.42);
   if (lightning) bolt(x + r * 0.65, y + r * 0.45, r * 0.75);
   if (glued) glueBlob(x, y, r);
   if (frozen) iceChunk(x, y, r);
@@ -915,12 +922,13 @@ function iceChunk(x, y, r) {
 // Fish Blimps: fish-shaped party balloons, puffed up and shiny, with a knot and a string underneath. Each kind is 7% bigger
 // than the one before, with a picture for each way it can go. Right and left are side views; going down it faces you, going up you see its back.
 function fishL(t) { return 1.85 * 1.07 ** (t - FISH); }   // half its length, as a share of a bloon's radius
-function drawFish(x, y, l, t, camo, lightning = 0, fortified = 0, way = 0) {
+function drawFish(x, y, l, t, camo, lightning = 0, fortified = 0, way = 0, regrow = 0) {
   const i = t - FISH, up = way === 3, tall = way === 1 || up, edge = i === 7 ? "#000" : "#2C2C2A", dark = i === 7 ? "rgba(255,255,255,0.3)" : "rgba(30,30,28,0.3)", lw = Math.max(1, l * 0.05), S = v => v * l;
   const curve = (pts, col, w = lw) => { ctx.beginPath(); ctx.moveTo(S(pts[0]), S(pts[1])); ctx.quadraticCurveTo(S(pts[2]), S(pts[3]), S(pts[4]), S(pts[5])); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = "round"; ctx.stroke(); };
   const fin = (p, col = body) => { ctx.beginPath(); ctx.moveTo(S(p[0]), S(p[1])); for (let k = 2; k < p.length; k += 4) ctx.quadraticCurveTo(S(p[k]), S(p[k + 1]), S(p[k + 2]), S(p[k + 3])); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = lw; ctx.lineJoin = "round"; ctx.stroke(); };
   const eye = (u, v, z, a = 0, b = 0) => { ell(S(u), S(v), S(z), S(z), "#fff", edge, lw * 0.8); ell(S(u + a), S(v + b), S(z * 0.55), S(z * 0.55), INK); ell(S(u + a - z * 0.15), S(v + b - z * 0.2), S(z * 0.18), S(z * 0.18), "#fff"); };
-  const strap = (x1, y1, x2, y2) => { line(S(x1), S(y1), S(x2), S(y2), "#6B6F76", l * 0.17); for (const q of [0.14, 0.86]) ell(S(x1 + (x2 - x1) * q), S(y1 + (y2 - y1) * q), l * 0.045 + 0.4, l * 0.045 + 0.4, "#E8EAEE"); };
+  const heart = (u, v) => { if (regrow) poly(heartPts(S(u), S(v), S(0.2)), "#FF5C8A", edge, lw * 0.8); };   // Regrow: a small heart, as only a bloon can be heart-shaped itself
+  const shell = (u, v, rim) => { if (fortified) casing(ovalPts(0, 0, S(u * 1.04), S(v * 1.05)), 0, 0, S(u * 1.04), S(v * 1.05), rim); };
   ctx.save(); ctx.translate(x, y); if (way === 2) ctx.scale(-1, 1);
   let body = TIER_COL[i] || "#888";
   if (t === FISH + RAINBOW) { const g = tall ? ctx.createLinearGradient(0, up ? l : -l, 0, up ? -l : l) : ctx.createLinearGradient(-l, 0, l, 0); TIER_COL.slice(0, 7).forEach((c, k) => g.addColorStop(k / 6, c)); body = g; }
@@ -934,33 +942,33 @@ function drawFish(x, y, l, t, camo, lightning = 0, fortified = 0, way = 0) {
     ell(0, 0, l * 0.96, l * 0.66, body, edge, lw * 1.3);
     if (camo) camoPattern(ovalPts(0, 0, l * 0.96, l * 0.66), 0, 0, l * 0.72);
     curve([-0.86, -0.12, -0.78, 0, -0.86, 0.12], dark); curve([-0.76, -0.16, -0.67, 0, -0.76, 0.16], dark);   // creases where the tail is pinched in
-    if (fortified) for (const u of [-0.42, 0.1]) { const h = 0.66 * Math.sqrt(1 - (u / 0.96) ** 2); strap(u, -h, u, h); }
+    shell(0.96, 0.66, -0.46);
     shine(-0.22, -0.4, 0.3, 0.1, -0.22); shine(0.2, -0.46, 0.07, 0.06, 0);
     fin([0.12, 0.12, -0.24, 0.02, -0.24, 0.24, -0.2, 0.42, 0.12, 0.3]);
     eye(0.58, -0.14, 0.17, 0.035, 0.01); ell(S(0.6), S(0.13), l * 0.09, l * 0.055, "rgba(255,120,140,0.6)"); curve([0.9, 0.1, 0.84, 0.23, 0.72, 0.18], edge);
-    if (lightning) bolt(-l * 0.5, l * 0.3, l * 0.33);
+    heart(-0.52, -0.14); if (lightning) bolt(-l * 0.5, l * 0.3, l * 0.33);
   } else if (!up) {   // coming towards you, head at the bottom
     string(0.95);
     fin([0, -0.66, -0.52, -0.8, -0.52, -1.08, -0.47, -1.34, -0.2, -1.2, -0.03, -1.1, 0, -0.98, 0.03, -1.1, 0.2, -1.2, 0.47, -1.34, 0.52, -1.08, 0.52, -0.8, 0, -0.66]);
     for (const d of [-1, 1]) fin([0.52 * d, -0.2, 0.96 * d, -0.34, 0.98 * d, -0.02, 0.96 * d, 0.28, 0.52 * d, 0.18]);
     knot(0.83); ell(0, 0, l * 0.68, l * 0.84, body, edge, lw * 1.3);
     if (camo) camoPattern(ovalPts(0, 0, l * 0.68, l * 0.84), 0, 0, l * 0.72);
-    if (fortified) for (const v of [-0.5, -0.1]) { const h = 0.68 * Math.sqrt(1 - (v / 0.84) ** 2); strap(-h, v, h, v); }
+    shell(0.68, 0.84, -0.42);
     fin([-0.09, -0.6, -0.16, -0.94, 0, -0.95, 0.16, -0.94, 0.09, -0.6, 0.08, -0.2, 0, -0.18, -0.08, -0.2, -0.09, -0.6]);   // the back fin, end on
     shine(-0.36, -0.36, 0.1, 0.22, 0.45); shine(-0.47, -0.02, 0.05, 0.07, 0.2);
     for (const d of [-1, 1]) { eye(0.27 * d, 0.24, 0.19, 0, 0.03); ell(S(0.42 * d), S(0.48), l * 0.09, l * 0.055, "rgba(255,120,140,0.6)"); }
     curve([-0.14, 0.5, 0, 0.67, 0.14, 0.5], edge);
-    if (lightning) bolt(l * 0.36, -l * 0.38, l * 0.3);
+    heart(0.4, -0.1); if (lightning) bolt(l * 0.36, -l * 0.45, l * 0.3);
   } else {   // going away from you: its back, with the tail at the bottom
     string(0.95);
     for (const d of [-1, 1]) { fin([0.52 * d, -0.12, 0.96 * d, -0.2, 0.98 * d, 0.12, 0.96 * d, 0.42, 0.5 * d, 0.26]); eye(0.5 * d, -0.5, 0.17, 0.05 * d, -0.03); }   // the eyes peep out at the sides
     ell(0, 0, l * 0.68, l * 0.84, body, edge, lw * 1.3);
     if (camo) camoPattern(ovalPts(0, 0, l * 0.68, l * 0.84), 0, 0, l * 0.72);
-    if (fortified) for (const v of [-0.3, 0.24]) { const h = 0.68 * Math.sqrt(1 - (v / 0.84) ** 2); strap(-h, v, h, v); }
+    shell(0.68, 0.84, -0.42);
     shine(-0.34, -0.3, 0.1, 0.22, 0.45); shine(-0.46, 0.04, 0.05, 0.07, 0.2);
     fin([0, -0.42, -0.16, -0.3, -0.13, 0.1, -0.1, 0.44, 0, 0.46, 0.1, 0.44, 0.13, 0.1, 0.16, -0.3, 0, -0.42]);   // the back fin
     fin([0, 0.6, -0.52, 0.74, -0.52, 1.02, -0.47, 1.28, -0.2, 1.14, -0.03, 1.04, 0, 0.92, 0.03, 1.04, 0.2, 1.14, 0.47, 1.28, 0.52, 1.02, 0.52, 0.74, 0, 0.6]); curve([-0.1, 0.7, 0, 0.76, 0.1, 0.7], dark);
-    if (lightning) bolt(l * 0.38, l * 0.4, l * 0.3);
+    heart(-0.38, 0.38); if (lightning) bolt(l * 0.38, l * 0.4, l * 0.3);
   }
   ctx.restore();
 }
@@ -1779,8 +1787,9 @@ function drawPlacing() {
 }
 
 // ---- the round card (between rounds): only for a round with a new bloon or property ----
-// In the style of game 1's: columns 6-24, 11 rows in the middle of the map. Row 1 "Round", 2-3 the number, 4 the heading, 5 the name, 6 Speed, 7 HP, 8 Lives Lost, 9 Pops Into, 10-11 what is special about it.
-const NEW_W = 19, NEW_H = 11, SPEED_CIRCLE = 1.5;   // a Speed circle is 1.5 cells a second, filled exactly
+// In the style of game 1's: from the middle of column 5 to the middle of column 25, 11 rows in the middle of the map. A new bloon: row 1 "Round", 2-3 the number, 4 the heading, 5 the name, 6 Speed, 7 HP, 8 Lives Lost, 9 Pops Into, 10-11 what is special about it.
+// A new property has no stats: 4 the heading, 5 the property, 6-9 a big picture of it on a bloon, 10-11 what it does.
+const NEW_W = 20, NEW_H = 11, SPEED_CIRCLE = 1.5;   // a Speed circle is 1.5 cells a second, filled exactly
 const NEW_NOTE = ["The classic: slow, simple, one pop.", "A red bloon wearing an orange coat.", "Zippy! Spread your cats along the track.", "Even faster, and full of yellows.", "Speedy. An Ice Cat can stop it cold.",
   "Faster than blue, slower than violet.", "The fastest of the bright colours.", "Magic can't pop it.", "Physical attacks can't pop it.", "One of every colour hiding inside!",
   "A giant balloon fish, packed with rainbows.", "A little slower, with a red one inside.", "Slower again, and full of orange.", "No hurry at all, and full of yellow.", "Calm, slow, and full of green.", "Drifts along, and full of blue.", "Barely moving, and full of indigo.",
@@ -1788,33 +1797,33 @@ const NEW_NOTE = ["The classic: slow, simple, one pop.", "A red bloon wearing an
 function drawRoundCard() {
   const n = curRound(); if (n > G.total_rounds()) return;
   const nb = text(G.new_bloon(n)); if (!nb) return;
-  const left = midC(NEW_W), top = MAP_ROW + (MAP_R - NEW_H) / 2, r = cell(left, top, NEW_W, NEW_H), X = c => gx(left + c), Y = n => gy(top + n - 0.5), mid = X(NEW_W / 2);
+  const left = (MAP_C - NEW_W) / 2, top = MAP_ROW + (MAP_R - NEW_H) / 2, r = cell(left, top, NEW_W, NEW_H), X = c => gx(left + c), Y = n => gy(top + n - 0.5), mid = X(NEW_W / 2);
   const all = upcomingList(n).find(b => PROPS.every(p => b[p.toLowerCase()])), b = all || newBloonOf(n, nb), props = PROPS.filter(p => b[p.toLowerCase()]), note = text(G.round_note(n));
   rbox(r[0], r[1], r[2], r[3], 12, "rgba(255,255,255,0.97)", GREEN, 2.5);
   txt("Round", mid, Y(1) + U * 0.15, U * 0.75, MUTED, "center", true);
   txt(`${String(n).padStart(3, "0")} / ${G.total_rounds()}`, mid, Y(2.5), U * 1.4, INK, "center", true);
   line(X(1), gy(top + 3), X(NEW_W - 1), gy(top + 3), EDGE, 1);
   txt(all ? "All Four Properties!" : props.length ? "New Property!" : "New Bloon!", mid, Y(4), U * 0.65, GREEN, "center", true);
-  drawBloon(X(3.8), Y(6.8), U * (b.t >= FISH ? 0.55 : 1.15), b.t, b.camo, b.regrow, false, false, 1, b.lightning, b.fortified);
-  txt([...(all ? [] : props), text(G.bloon_name(b.t))].join(" "), X(7.5), Y(5), U * 0.8, INK, "left", true, U * (NEW_W - 8.5));
-  ["Speed", "HP", "Lives Lost", "Pops Into"].forEach((h, i) => txt(h, X(7.5), Y(6 + i), U * 0.57, MUTED, "left", true));
-  const speed = G.bloon_speed(b.t) * (b.lightning ? 2.3 : 1), hp = G.bloon_hits(b.t) * (b.fortified ? 23 : 1), value = (v, y) => txt(String(v), X(11.5), y, U * 0.62, INK, "left", true, 0, true);
-  for (let j = 0; j < 5; j++) { const have = speed / SPEED_CIRCLE - j; statCircle(X(11.86 + j), Y(6), U * 0.36, have, have, "#EF9F27", true); }
-  value(hp, Y(7)); value(G.bloon_layers(b.t) + hp - G.bloon_hits(b.t), Y(8));
-  const inside = []; for (let i = 0, c; (c = G.bloon_child(b.t, i)) >= 0; i++) inside.push(c);
-  const small = (t, x) => drawBloon(x, Y(9) - (t >= FISH ? 0 : U * 0.06), U * (t >= FISH ? (inside.length > 1 ? 0.31 : 0.39) / fishL(t) : 0.27), t, b.camo, b.regrow, false, false, 1);
-  if (!inside.length) txt("Nothing", X(11.5), Y(9), U * 0.62, INK, "left", true);
-  else if (inside.length > 1 && inside.every(c => c === inside[0])) { small(inside[0], X(11.86)); txt(`×${inside.length}`, X(12.4), Y(9), U * 0.55, INK, "left", true, 0, true); }
-  else inside.forEach((c, i) => small(c, X(11.86 + i * (c >= FISH ? 0.83 : 0.7))));
-  const lines = [];
-  if (all) lines.push(note);
-  else {
-    if (b.camo) lines.push("Only cats with Camo Detection can see it."); if (b.regrow) lines.push("Grows its layers back if left alone.");
-    if (b.lightning) lines.push("Moves much faster than usual."); if (b.fortified) lines.push("Much tougher on the outside.");
-    if (!lines.length) lines.push(NEW_NOTE[b.t]); if (note) lines.push(note);
+  const say = lines => lines.forEach((l, i) => txt(l, mid, Y(10 + i) - U * 0.05, U * 0.6, GREEN, "center", true, U * (NEW_W - 1)));
+  if (props.length) {
+    txt(isProperty(nb) ? nb : [...(all ? [] : props), text(G.bloon_name(b.t))].join(" "), mid, Y(5), U * 0.8, INK, "center", true, U * (NEW_W - 1));
+    drawBloon(mid, Y(7.25), U * (b.t >= FISH ? 1.6 / fishL(b.t) : 1.3), b.t, b.camo, b.regrow, false, false, 1, b.lightning, b.fortified);
+    say(all ? [note] : [...props.map(p => PROP_NOTE[p]), ...(note ? [note] : [])]); return;
   }
-  lines.forEach((l, i) => txt(l, mid, Y(10 + i) - U * 0.05, U * 0.6, GREEN, "center", true, U * (NEW_W - 1)));
+  drawBloon(X(4), Y(6.8), U * (b.t >= FISH ? 0.55 : 1.15), b.t, 0, 0, false, false, 1);
+  txt(text(G.bloon_name(b.t)), X(7.5), Y(5), U * 0.8, INK, "left", true, U * (NEW_W - 8.5));
+  ["Speed", "HP", "Lives Lost", "Pops Into"].forEach((h, i) => txt(h, X(7.5), Y(6 + i), U * 0.57, MUTED, "left", true));
+  const speed = G.bloon_speed(b.t), value = (v, y) => txt(String(v), X(11.64), y, U * 0.62, INK, "left", true, 0, true);
+  for (let j = 0; j < 5; j++) { const have = speed / SPEED_CIRCLE - j; statCircle(X(12 + j), Y(6), U * 0.36, have, have, "#EF9F27", true); }
+  value(G.bloon_hits(b.t), Y(7)); value(G.bloon_layers(b.t), Y(8));
+  const inside = []; for (let i = 0, c; (c = G.bloon_child(b.t, i)) >= 0; i++) inside.push(c);
+  const small = (t, x) => drawBloon(x, Y(9) - (t >= FISH ? 0 : U * 0.06), U * (t >= FISH ? (inside.length > 1 ? 0.31 : 0.39) / fishL(t) : 0.27), t, 0, 0, false, false, 1);
+  if (!inside.length) txt("Nothing", X(11.64), Y(9), U * 0.62, INK, "left", true);
+  else if (inside.length > 1 && inside.every(c => c === inside[0])) { small(inside[0], X(12)); txt(`×${inside.length}`, X(12.55), Y(9), U * 0.55, INK, "left", true, 0, true); }
+  else inside.forEach((c, i) => small(c, X(12 + i * (c >= FISH ? 0.83 : 0.7))));
+  say([NEW_NOTE[b.t], ...(note ? [note] : [])]);
 }
+const PROP_NOTE = {Camo: "Hidden from every cat that can't see Camo.", Regrow: "Grows its layers back if you leave it alone.", Lightning: "Moves much faster than usual.", Fortified: "Its metal casing takes many more hits to break."};
 const PROPS = ["Camo", "Regrow", "Lightning", "Fortified"];
 const isProperty = name => PROPS.includes(name);
 // The bloon to picture for "Red", "Camo", "Fortified Red Fish Blimp" and so on.
@@ -1864,7 +1873,8 @@ function drawBest() {
   rbox(...r, 12, "rgba(247,255,251,0.98)", EDGE, 1.5);
   hit(r, "card");
   txt(fromGame && !over.won ? "Game Over" : "Best Runs", mid, row(fromGame ? 1 : 1.5), U * 1.0, INK, "center", true);
-  if (fromGame) txt(over.won ? "Proud of you, sweet girl!" : "Out Of Lives!", mid, row(2), U * 0.7, !over.won ? RED : GREEN, "center", true);
+  // his words: proud of all 100 rounds or a new personal best (first on the list), and "You're cute." for any other game
+  if (fromGame) txt(over.won || over.row === 0 ? "Proud of you, sweet girl!" : "You're cute.", mid, row(2), U * 0.7, GREEN, "center", true);
   const button = (c, col) => { const b = cell(left + c, BEST_ROW + 3, 5, 2); b[1] += U * 0.1; b[3] -= U * 0.2; rbox(...b, 8, col, null); return b; };
   if (fromGame) { const b = button(2, GREEN); restartIcon(b[0] + b[2] / 2, b[1] + b[3] / 2, U * 0.5); hit(b, "new"); }
   const b2 = button(fromGame ? 10 : 6, TEAL); homeIcon(b2[0] + b2[2] / 2, b2[1] + b2[3] / 2 + U * 0.1, U * 0.55);
