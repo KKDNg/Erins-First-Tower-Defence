@@ -23,7 +23,7 @@ S = [  # name, JS, seconds to wait
     ("Best Runs", best(RUNS) + "EFTD.act('home');EFTD.act('best')", .3),
     ("Best Runs: View A Setup", best(RUNS) + "EFTD.act('home');EFTD.act('best');EFTD.act('view',JSON.parse(localStorage.getItem('eftd-v2-best'))[0])", .3),
     ("Round 1, With Its New Bloon", CLEAR + start(0, 2323), .3),
-    ("A Round With Nothing New", start(1, 2400), .3),
+    ("A Round With Nothing New: No Card", start(1, 2400), .3),
     ("Placing A Cat: Choose A Spot", start(1, 2400) + "EFTD.act('shop',0)", .3),
     ("Placing A Cat: Tap Again To Buy", SPOT + start(1, 2400) + "EFTD.act('shop',0);EFTD.set({preview:spot(0,9,8)})", .7),
     ("Placing A Cat: That Spot Is Taken", start(1, 2400) + "EFTD.act('shop',0);EFTD.onTap(EFTD.mx(9.5),EFTD.my(1.5))", .3),
@@ -75,7 +75,7 @@ async def main(out):
         new = await pg.evaluate("Array.from({length:100},(_,i)=>i+1).filter(n=>text(G.new_bloon(n)))")
         for n in new:
             await pg.evaluate(f"localStorage.clear();EFTD.startGame('EFTD2|{n - 1}|2323|2323|')"); await pg.wait_for_timeout(120)
-            r = await pg.evaluate("(() => { const a = onScreen(gx(midC(18)), gy(MAP_ROW + 3)), b = onScreen(gx(midC(18) + 18), gy(MAP_ROW + 13)); return [a[0], a[1], b[0] - a[0], b[1] - a[1]]; })()"); await snap(f"Round {n}", {"x": int(r[0]) - 6, "y": int(r[1]) - 6, "width": int(r[2]) + 14, "height": int(r[3]) + 14})
+            r = await pg.evaluate("(() => { const a = onScreen(gx(midC(19)), gy(MAP_ROW + 3)), b = onScreen(gx(midC(19) + 19), gy(MAP_ROW + 14)); return [a[0], a[1], b[0] - a[0], b[1] - a[1]]; })()"); await snap(f"Round {n}", {"x": int(r[0]) - 6, "y": int(r[1]) - 6, "width": int(r[2]) + 14, "height": int(r[3]) + 14})
         print(len(pics), "round cards"); sheet(pics, 4, f"{out}/New Bloon Cards.png"); pics.clear()
         for n in (36, 55):
             await pg.evaluate(f"localStorage.clear();EFTD.startGame('EFTD2|{n - 1}|9000|2323|')"); await pg.wait_for_timeout(200); await snap(f"Round {n}")

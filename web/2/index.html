@@ -1743,8 +1743,8 @@ function drawCatCard() {   // only for a cat on the map; placing shows no card
 }
 // One stat circle: `have` of it filled in the cat's colour (to the nearest quarter), and
 // up to `will` in pulsing green while an upgrade is being previewed.
-function statCircle(x, y, r, have, will, col) {
-  const q = v => Math.max(0, Math.min(1, Math.round(v * 4) / 4)), a = q(have), b = q(will), top = -Math.PI / 2;
+function statCircle(x, y, r, have, will, col, exact = false) {
+  const q = v => Math.max(0, Math.min(1, exact ? v : Math.round(v * 4) / 4)), a = q(have), b = q(will), top = -Math.PI / 2;
   const slice = (v, fill) => { if (v <= 0) return; ctx.beginPath(); if (v < 1) ctx.moveTo(x, y); ctx.arc(x, y, r, top, top - Math.PI * 2 * v, true); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); };
   ell(x, y, r, r, "rgba(44,44,42,0.08)");
   if (b > a) slice(b, `rgba(24,147,73,${0.25 + 0.75 * pulse()})`);
@@ -1778,25 +1778,42 @@ function drawPlacing() {
   ctx.globalAlpha = 1;
 }
 
-// ---- the round card (between rounds) ----
+// ---- the round card (between rounds): only for a round with a new bloon or property ----
+// In the style of game 1's: columns 6-24, 11 rows in the middle of the map. Row 1 "Round", 2-3 the number, 4 the heading, 5 the name, 6 Speed, 7 HP, 8 Lives Lost, 9 Pops Into, 10-11 what is special about it.
+const NEW_W = 19, NEW_H = 11, SPEED_CIRCLE = 1.5;   // a Speed circle is 1.5 cells a second, filled exactly
+const NEW_NOTE = ["The classic: slow, simple, one pop.", "A red bloon wearing an orange coat.", "Zippy! Spread your cats along the track.", "Even faster, and full of yellows.", "Speedy. An Ice Cat can stop it cold.",
+  "Faster than blue, slower than violet.", "The fastest of the bright colours.", "Magic can't pop it.", "Physical attacks can't pop it.", "One of every colour hiding inside!",
+  "A giant balloon fish, packed with rainbows.", "A little slower, with a red one inside.", "Slower again, and full of orange.", "No hurry at all, and full of yellow.", "Calm, slow, and full of green.", "Drifts along, and full of blue.", "Barely moving, and full of indigo.",
+  "Magic can't pop it.", "Physical attacks can't pop it.", "The slowest of all, with one of every fish inside!"];
 function drawRoundCard() {
-  // the round number and any new bloon; the comment lives in the strip at the bottom
   const n = curRound(); if (n > G.total_rounds()) return;
-  const nb = text(G.new_bloon(n)), note = text(G.round_note(n)), r = cell(midC(18), MAP_ROW + Math.floor((MAP_R - (nb ? 10 : 4)) / 2), 18, nb ? 10 : 4);
-  rbox(r[0] + 2, r[1] + 2, r[2] - 4, r[3] - 4, 12, "rgba(247,255,251,0.97)", EDGE, 1.5);
-  txt(`Round ${n}`, r[0] + r[2] / 2, r[1] + U * 1.2, U * 1.1, INK, "center", true);
-  if (nb) {
-    const sy = r[1] + U * 2.3;
-    line(r[0] + U, sy, r[0] + r[2] - U, sy, EDGE, 1);
-    txt(isProperty(nb) ? "New Property" : "New Bloon", r[0] + r[2] / 2, sy + U * 0.7, U * 0.55, MUTED, "center", true);
-    const b = newBloonOf(n, nb);
-    drawBloon(r[0] + U * 4, sy + U * 3.4, U * (b.t >= FISH ? 0.45 : 0.85), b.t, b.camo, b.regrow, false, false, 1, b.lightning, b.fortified);
-    const lines = bloonNotes(b);
-    if (note) lines.push(note);
-    txt(lines[0], r[0] + U * 7, sy + U * 2.2, U * 0.75, INK, "left", true, r[2] - U * 8);
-    lines.slice(1).forEach((l, i) => txt(l, r[0] + U * 7, sy + U * (3.2 + i * 0.8), U * 0.55, MUTED, "left", false, r[2] - U * 8));
+  const nb = text(G.new_bloon(n)); if (!nb) return;
+  const left = midC(NEW_W), top = MAP_ROW + (MAP_R - NEW_H) / 2, r = cell(left, top, NEW_W, NEW_H), X = c => gx(left + c), Y = n => gy(top + n - 0.5), mid = X(NEW_W / 2);
+  const all = upcomingList(n).find(b => PROPS.every(p => b[p.toLowerCase()])), b = all || newBloonOf(n, nb), props = PROPS.filter(p => b[p.toLowerCase()]), note = text(G.round_note(n));
+  rbox(r[0], r[1], r[2], r[3], 12, "rgba(255,255,255,0.97)", GREEN, 2.5);
+  txt("Round", mid, Y(1) + U * 0.15, U * 0.75, MUTED, "center", true);
+  txt(`${String(n).padStart(3, "0")} / ${G.total_rounds()}`, mid, Y(2.5), U * 1.4, INK, "center", true);
+  line(X(1), gy(top + 3), X(NEW_W - 1), gy(top + 3), EDGE, 1);
+  txt(all ? "All Four Properties!" : props.length ? "New Property!" : "New Bloon!", mid, Y(4), U * 0.65, GREEN, "center", true);
+  drawBloon(X(3.8), Y(6.8), U * (b.t >= FISH ? 0.55 : 1.15), b.t, b.camo, b.regrow, false, false, 1, b.lightning, b.fortified);
+  txt([...(all ? [] : props), text(G.bloon_name(b.t))].join(" "), X(7.5), Y(5), U * 0.8, INK, "left", true, U * (NEW_W - 8.5));
+  ["Speed", "HP", "Lives Lost", "Pops Into"].forEach((h, i) => txt(h, X(7.5), Y(6 + i), U * 0.57, MUTED, "left", true));
+  const speed = G.bloon_speed(b.t) * (b.lightning ? 2.3 : 1), hp = G.bloon_hits(b.t) * (b.fortified ? 23 : 1), value = (v, y) => txt(String(v), X(11.5), y, U * 0.62, INK, "left", true, 0, true);
+  for (let j = 0; j < 5; j++) { const have = speed / SPEED_CIRCLE - j; statCircle(X(11.86 + j), Y(6), U * 0.36, have, have, "#EF9F27", true); }
+  value(hp, Y(7)); value(G.bloon_layers(b.t) + hp - G.bloon_hits(b.t), Y(8));
+  const inside = []; for (let i = 0, c; (c = G.bloon_child(b.t, i)) >= 0; i++) inside.push(c);
+  const small = (t, x) => drawBloon(x, Y(9) - (t >= FISH ? 0 : U * 0.06), U * (t >= FISH ? (inside.length > 1 ? 0.31 : 0.39) / fishL(t) : 0.27), t, b.camo, b.regrow, false, false, 1);
+  if (!inside.length) txt("Nothing", X(11.5), Y(9), U * 0.62, INK, "left", true);
+  else if (inside.length > 1 && inside.every(c => c === inside[0])) { small(inside[0], X(11.86)); txt(`×${inside.length}`, X(12.4), Y(9), U * 0.55, INK, "left", true, 0, true); }
+  else inside.forEach((c, i) => small(c, X(11.86 + i * (c >= FISH ? 0.83 : 0.7))));
+  const lines = [];
+  if (all) lines.push(note);
+  else {
+    if (b.camo) lines.push("Only cats with Camo Detection can see it."); if (b.regrow) lines.push("Grows its layers back if left alone.");
+    if (b.lightning) lines.push("Moves much faster than usual."); if (b.fortified) lines.push("Much tougher on the outside.");
+    if (!lines.length) lines.push(NEW_NOTE[b.t]); if (note) lines.push(note);
   }
-  txt("Press Play When You're Ready.", r[0] + r[2] / 2, r[1] + r[3] - U * 0.9, U * 0.5, MUTED, "center");
+  lines.forEach((l, i) => txt(l, mid, Y(10 + i) - U * 0.05, U * 0.6, GREEN, "center", true, U * (NEW_W - 1)));
 }
 const PROPS = ["Camo", "Regrow", "Lightning", "Fortified"];
 const isProperty = name => PROPS.includes(name);
@@ -1811,21 +1828,6 @@ function newBloonOf(n, name) {
   while (PROPS.includes(words[0])) blank[words.shift().toLowerCase()] = 1;
   for (let t = 0; t < G.bloon_tiers(); t++) if (text(G.bloon_name(t)) === words.join(" ")) return {...blank, t};
   return blank;
-}
-function bloonNotes(b) {
-  const props = PROPS.filter(p => b[p.toLowerCase()]);
-  const name = [...props, text(G.bloon_name(b.t))].join(" ");
-  const worth = G.bloon_layers(b.t) + (b.fortified ? 22 * G.bloon_hits(b.t) : 0);
-  const v = [name, `Worth ${worth} ${worth === 1 ? "Life" : "Lives"}.`];
-  if (b.camo) v.push("Only cats with Camo Detection can see it.");
-  if (b.regrow) v.push("Grows its layers back if left alone.");
-  if (b.lightning) v.push("Moves 2.3 times as fast.");
-  if (b.fortified) v.push("23 times tougher on the outside.");
-  if (props.length) return v.slice(0, 5);
-  if (b.t === 7 || b.t === FISH + 7) v.push("Magic can't pop it.");
-  else if (b.t === 8 || b.t === FISH + 8) v.push("Physical attacks can't pop it.");
-  else if (G.bloon_hits(b.t) > 1) v.push(`Its shell takes ${G.bloon_hits(b.t)} hits.`);
-  return v;
 }
 
 // ---- settings ----
@@ -1853,16 +1855,16 @@ function drawSettings() {
 }
 
 // ---- Game Over / Best Runs (one shared card) ----
+// Best Runs has no message, so it is shorter (rows 5-16, title across 5-6). Each column of numbers is lined up on the right, as if zeroes filled the front, and the block sits under its heading.
 // Columns 7-23, rows 4-17, every line of text in the middle of its own row: title 5, message 6, buttons 7-8, headings 10, runs 11-15 (and this game in 16 if it isn't one of the best)
 const BEST_W = 17, BEST_ROW = 3, BEST_COLS = [1.5, 4.5, 8.5, 11.5, 14.5];
 function drawBest() {
-  const left = midC(BEST_W), r = cell(left, BEST_ROW, BEST_W, 14), at = c => gx(left + c), row = n => gy(BEST_ROW + n + 0.5);
+  const fromGame = card === "over", left = midC(BEST_W), at = c => gx(left + c), row = n => gy(BEST_ROW + n + 0.5), mid = at(BEST_W / 2);
+  const r = fromGame ? cell(left, BEST_ROW, BEST_W, 14) : cell(left, BEST_ROW + 1, BEST_W, 12);
   rbox(...r, 12, "rgba(247,255,251,0.98)", EDGE, 1.5);
   hit(r, "card");
-  const fromGame = card === "over", mid = at(BEST_W / 2);
-  txt(fromGame && !over.won ? "Game Over" : "Best Runs", mid, row(1), U * 1.0, INK, "center", true);
-  const msg = !fromGame ? "These are your best runs." : over.won ? "Proud of you, sweet girl!" : "Out Of Lives!";
-  txt(msg, mid, row(2), U * 0.7, fromGame && !over.won ? RED : GREEN, "center", true);
+  txt(fromGame && !over.won ? "Game Over" : "Best Runs", mid, row(fromGame ? 1 : 1.5), U * 1.0, INK, "center", true);
+  if (fromGame) txt(over.won ? "Proud of you, sweet girl!" : "Out Of Lives!", mid, row(2), U * 0.7, !over.won ? RED : GREEN, "center", true);
   const button = (c, col) => { const b = cell(left + c, BEST_ROW + 3, 5, 2); b[1] += U * 0.1; b[3] -= U * 0.2; rbox(...b, 8, col, null); return b; };
   if (fromGame) { const b = button(2, GREEN); restartIcon(b[0] + b[2] / 2, b[1] + b[3] / 2, U * 0.5); hit(b, "new"); }
   const b2 = button(fromGame ? 10 : 6, TEAL); homeIcon(b2[0] + b2[2] / 2, b2[1] + b2[3] / 2 + U * 0.1, U * 0.55);
@@ -1874,11 +1876,13 @@ function drawBest() {
   const rows = best.map((b, i) => [i, b]);
   if (fromGame && over.row === BEST_MAX && over.run) rows.push([-1, over.run]);
   if (!rows.length) txt("No runs yet. Beat round 1 to get on the board.", mid, row(8), U * 0.6, MUTED, "center", false, U * (BEST_W - 1));
+  const cells = rows.map(([i, b]) => [i < 0 ? "–" : i + 1, b.round, b.lives, b.money].map(String));
+  ctx.font = `700 ${U * 0.62}px ${MONO}`; const ends = [0, 1, 2, 3].map(k => at(BEST_COLS[k]) + Math.max(0, ...cells.map(c => ctx.measureText(c[k]).width)) / 2);
   let last = null;
   rows.forEach(([i, b], j) => {
     const n = 7 + j, y = row(n), mine = fromGame && (i === over.row || i === -1), line1 = cell(left + 0.5, BEST_ROW + n, BEST_W - 1, 1);
     if (mine) { const b = [line1[0], line1[1] + 1, line1[2], line1[3] - 2]; rbox(...b, 6, `rgba(252,176,210,${0.35 + 0.65 * pulse()})`, null); last = b; }
-    [i < 0 ? "–" : i + 1, b.round, b.lives, b.money].forEach((v, k) => txt(String(v), at(BEST_COLS[k]), y, U * 0.62, INK, "center", true, 0, true));
+    cells[j].forEach((v, k) => txt(v, ends[k], y, U * 0.62, INK, "right", true, 0, true));
     rbox(at(BEST_COLS[4] - 1.25), y - U * 0.4, U * 2.5, U * 0.8, 5, "#FFFFFF", EDGE, 1); txt("View", at(BEST_COLS[4]), y, U * 0.5, INK, "center", true);
     hit(line1, "view", b);   // the whole row opens it: the button alone is small on a phone
   });

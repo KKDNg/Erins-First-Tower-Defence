@@ -471,6 +471,18 @@ pub extern "C" fn bloon_hits(t: i32) -> i32 {
     bloons::hits(t as usize) as i32
 }
 
+/// A bloon's speed, in cells a second.
+#[unsafe(no_mangle)]
+pub extern "C" fn bloon_speed(t: i32) -> f32 {
+    bloons::speed(t as usize)
+}
+
+/// The `i`th bloon that `t` pops into, or -1 after the last.
+#[unsafe(no_mangle)]
+pub extern "C" fn bloon_child(t: i32, i: i32) -> i32 {
+    bloons::children(t as usize).get(i as usize).map_or(-1, |&c| c as i32)
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn bloon_layers(t: i32) -> i32 {
     bloons::layers(t as usize) as i32
