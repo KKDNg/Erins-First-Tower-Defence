@@ -1863,8 +1863,8 @@ function newBloonOf(n, name) {
 
 // ---- settings ----
 // Every card but a cat's starts and ends in the middle of a column and of a row (his rule, 25 Dec), so half a cell of it stays empty all around what it holds.
-// Icons instead of words (his request, 25 Dec). 17 wide inside: the cog across two rows, two rows for each choice, two rows of buttons (the Game Over card's restart and home, or clearing the Best Runs), and in a game a last row for the note.
-let pickSpeed = -1, sureRestart = false;   // the speed, or the restart button, that waits for its second tap
+// Icons instead of words (his request, 25 Dec). 17 wide inside: the cog across two rows, two rows for each choice, two rows of buttons (the Game Over card's restart and home, or a trophy that clears the Best Runs), and in a game a last row for the note.
+let pickSpeed = -1, sureRestart = false, sureClear = false;   // the speed, the restart button or the trophy, waiting for a second tap
 function speedIcon(x, y, r) { for (const d of [-0.95, 0.05]) poly([[x + d * r, y - r * 0.8], [x + (d + 1) * r, y], [x + d * r, y + r * 0.8]], INK); }
 function soundIcon(x, y, r, on) {   // a loudspeaker: with waves when it's on, crossed out when it's off
   poly([[x - r, y - r * 0.35], [x - r * 0.55, y - r * 0.35], [x, y - r * 0.85], [x, y + r * 0.85], [x - r * 0.55, y + r * 0.35], [x - r, y + r * 0.35]], INK, INK, r * 0.12);
@@ -1875,10 +1875,6 @@ function fullIcon(x, y, r) { for (const u of [-1, 1]) for (const v of [-1, 1]) {
 function trophyIcon(x, y, r) {
   for (const d of [-1, 1]) { ctx.beginPath(); ctx.ellipse(x + d * r * 0.62, y - r * 0.48, r * 0.33, r * 0.34, 0, 0, Math.PI * 2); ctx.strokeStyle = "#8A6000"; ctx.lineWidth = r * 0.15; ctx.stroke(); }
   poly([[x - r * 0.65, y - r * 0.95], [x + r * 0.65, y - r * 0.95], [x + r * 0.5, y - r * 0.1], [x + r * 0.12, y + r * 0.22], [x + r * 0.12, y + r * 0.6], [x + r * 0.5, y + r * 0.6], [x + r * 0.5, y + r * 0.92], [x - r * 0.5, y + r * 0.92], [x - r * 0.5, y + r * 0.6], [x - r * 0.12, y + r * 0.6], [x - r * 0.12, y + r * 0.22], [x - r * 0.5, y - r * 0.1]], "#F5C342", "#8A6000", r * 0.12);
-}
-function binIcon(x, y, r) {
-  poly([[x - r * 0.62, y - r * 0.42], [x + r * 0.62, y - r * 0.42], [x + r * 0.48, y + r * 0.95], [x - r * 0.48, y + r * 0.95]], INK, INK, r * 0.1); line(x - r * 0.82, y - r * 0.66, x + r * 0.82, y - r * 0.66, INK, r * 0.2); line(x - r * 0.25, y - r * 0.92, x + r * 0.25, y - r * 0.92, INK, r * 0.2);
-  for (const d of [-0.24, 0, 0.24]) line(x + d * r, y - r * 0.12, x + d * r * 0.85, y + r * 0.65, "#FFFFFF", r * 0.11);
 }
 function drawSettings() {
   const inGame = screen === "game", n = canFull() ? 3 : 2, tall = 2 + 2 * (n + 1) + (inGame ? 1 : 0), left = midC(17), top = MAP_ROW + Math.floor((MAP_R - tall) / 2), r = cell(left, top, 17, tall), all = cell(left - 0.5, top - 0.5, 18, tall + 1);
@@ -1911,7 +1907,8 @@ function drawSettings() {
     restartIcon(b[0] + b[2] / 2, y + h / 2, U * 0.45); hit(b, "restart");
     rbox(...q, 8, TEAL, null); homeIcon(q[0] + q[2] / 2, y + h / 2 + U * 0.05, U * 0.52); hit(q, "home");
     txt("Your game saves after every round.", r[0] + r[2] / 2, r[1] + r[3] - U * 0.5, U * 0.5, MUTED, "center");
-  } else { const b = [r[0] + U, y, r[2] - U * 2, h], x = b[0] + b[2] / 2; rbox(...b, 6, "#FFFFFF", EDGE, 1); trophyIcon(x - U * 0.8, y + h / 2, U * 0.6); binIcon(x + U * 0.8, y + h / 2, U * 0.55); hit(b, "clearbest"); }   // the Best Runs, into the bin
+  } else { const b = [r[0] + U, y, r[2] - U * 2, h], x = b[0] + b[2] / 2; rbox(...b, 6, "#FFFFFF", EDGE, 1);   // clears the Best Runs, with two taps (his answer, 25 Dec)
+    if (sureClear) { rbox(...b, 6, `rgba(226,75,74,${0.7 + 0.3 * pulse()})`, null); hot = b; hotRgb = HOT_RED; } trophyIcon(x, y + h / 2, U * 0.6); hit(b, "clearbest"); }
   if (hot) glow(hot, 6, hotRgb);
 }
 
@@ -2108,6 +2105,7 @@ function act(a, arg) {
   if (a !== "up" && a !== "sell") pending = 0;
   if (a !== "speed") pickSpeed = -1;
   if (a !== "restart") sureRestart = false;
+  if (a !== "clearbest") sureClear = false;
   if (selected && !["up", "sell", "target"].includes(a)) selected = 0;   // a tap anywhere outside the cat card closes it, buttons included
   switch (a) {
     case "play":
@@ -2125,7 +2123,7 @@ function act(a, arg) {
     case "restart": if (!sureRestart) { sureRestart = true; return; } sureRestart = false; startGame(null); return;
     case "home": screen = "menu"; card = null; G.reset(); return;
     case "games": location.href = "../index.html"; return;   // back to choosing between games 1 and 2
-    case "clearbest": store(BEST_KEY, null); say("Best Runs Cleared."); card = null; return;
+    case "clearbest": if (!sureClear) { sureClear = true; return; } sureClear = false; store(BEST_KEY, null); say("Best Runs Cleared."); card = null; return;
     case "continue": autoFull(); startGame(fetchStore(SAVE_KEY)); return;
     case "new": autoFull(); startGame(null); return;
     case "best": card = "best"; return;
@@ -2170,9 +2168,9 @@ function onTap(px, py) {
   if (screen === "game" && !card && placing >= 0 && !onMap) { letGo(); return; }   // holding a cat, a tap anywhere off the map (buttons included) only puts it back
   for (let i = hits.length - 1; i >= 0; i--) {
     const [x, y, w, h, a, arg] = hits[i];
-    if (px >= x && py >= y && px <= x + w && py <= y + h) { if (a !== "card") act(a, arg); else { pickSpeed = -1; sureRestart = false; if (screen === "game" && !card) pending = 0; } return; }
+    if (px >= x && py >= y && px <= x + w && py <= y + h) { if (a !== "card") act(a, arg); else { pickSpeed = -1; sureRestart = sureClear = false; if (screen === "game" && !card) pending = 0; } return; }
   }
-  pickSpeed = -1; sureRestart = false; if (card) { if (card !== "over") card = null; return; }
+  pickSpeed = -1; sureRestart = sureClear = false; if (card) { if (card !== "over") card = null; return; }
   if (screen !== "game") return;
   if (onMap) tapMap(cx, cy); else letGo();
 }
