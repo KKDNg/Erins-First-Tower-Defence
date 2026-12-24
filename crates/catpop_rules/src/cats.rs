@@ -411,6 +411,22 @@ mod tests {
         assert!(d.eff(Kind::Ice, [0, 3, 0]).x.cold_aura);
     }
 
+    /// The cards hold 20 points of a stat, and no cat reaches further than 5 cells (Sniper Cookie sees the whole map).
+    #[test]
+    fn every_build_keeps_to_the_stat_limits() {
+        let d = Data::load();
+        for k in Kind::ALL {
+            for b in (0..125u32).map(|n| [(n % 5) as u8, (n / 5 % 5) as u8, (n / 25) as u8]) {
+                if b.iter().filter(|&&t| t > SIDE_TIER).count() > 1 {
+                    continue;
+                }
+                let e = d.eff(k, b);
+                assert!(e.damage <= 20 && e.blimp <= 20 && e.pierce <= 20 && e.aps <= 20.0, "{k:?} {b:?}: {e:?}");
+                assert!(k == Kind::Sniper || e.range <= 5.0, "{k:?} {b:?}: range {}", e.range);
+            }
+        }
+    }
+
     #[test]
     fn three_paths_one_to_tier_4() {
         assert!(can_buy([2, 2, 0], 1));

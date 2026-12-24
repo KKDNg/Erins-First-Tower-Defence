@@ -1073,7 +1073,7 @@ mod tests {
 
     #[test]
     fn each_glue_pierce_is_one_more_layer() {
-        for (buys, glued) in [(0, 1), (1, 2), (2, 3)] {
+        for (buys, glued) in [(0, 1), (1, 8), (2, 14)] {
             let mut g = Game::default();
             g.money = 1_000_000;
             let id = g.place(Kind::Glue, spot(&g, Kind::Glue)).unwrap();
@@ -1082,7 +1082,7 @@ mod tests {
             }
             let c = g.cats[0].centre(1);
             let d = (0..(g.len * 10.0) as usize).map(|i| i as f32 / 10.0).find(|&d| { let p = g.pos(d); (p.0 - c.0).hypot(p.1 - c.1) < 1.2 }).unwrap();
-            for _ in 0..5 {
+            for _ in 0..20 {
                 g.bloons.push(Bloon::new(0, d, false, None));
             }
             let pos: Vec<(f32, f32)> = g.bloons.iter().map(|b| g.pos(b.d)).collect();
