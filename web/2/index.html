@@ -1864,9 +1864,9 @@ function newBloonOf(n, name) {
 // ---- settings ----
 // Every card but a cat's starts and ends in the middle of a column and of a row (his rule, 25 Dec), so half a cell of it stays empty all around what it holds.
 // 17 wide inside: the title across two rows, then two rows for each choice, and in a game a last row for the note. Every text is in the middle of its rows.
-let pickSpeed = -1;   // the speed that waits for its second tap
+let pickSpeed = -1, sureRestart = false;   // the speed, or Restart Game, that waits for its second tap
 function drawSettings() {
-  const n = canFull() ? 3 : 2, tall = 2 + 2 * (n + 1) + (screen === "game" ? 1 : 0), left = midC(17), top = MAP_ROW + Math.floor((MAP_R - tall) / 2), r = cell(left, top, 17, tall), all = cell(left - 0.5, top - 0.5, 18, tall + 1);
+  const n = canFull() ? 3 : 2, tall = 2 + 2 * (n + 1) + (screen === "game" ? 3 : 0), left = midC(17), top = MAP_ROW + Math.floor((MAP_R - tall) / 2), r = cell(left, top, 17, tall), all = cell(left - 0.5, top - 0.5, 18, tall + 1);
   rbox(...all, 12, "rgba(247,255,251,0.98)", EDGE, 1.5);
   hit(all, "card");
   txt("Settings", r[0] + r[2] / 2, r[1] + U, U * 1.0, INK, "center", true);
@@ -1882,17 +1882,21 @@ function drawSettings() {
     hit(b, action);
   };
   row(0, "Speed", null, "card");   // seven choices beside the word; the one in use is green, and another takes two taps (his request, 25 Dec)
-  let hot = null; SPEEDS.forEach((s, i) => {
+  let hot = null, hotRgb = HOT; SPEEDS.forEach((s, i) => {
     const b = [r[0] + U * (4.2 + i * 1.65), r[1] + U * 2.35, U * 1.55, U * 1.3], on = i === speed, wait = i === pickSpeed;
     rbox(...b, 6, wait ? `rgba(252,176,210,${0.3 + 0.7 * pulse()})` : on ? GREEN : "#FFFFFF", on || wait ? null : EDGE, 1); txt(`${s}X`, b[0] + b[2] / 2, b[1] + b[3] / 2, U * 0.6, on ? "#fff" : INK, "center", true); hit([b[0] - U * 0.05, r[1] + U * 2, U * 1.65, U * 2], "speed", i);
     if (wait) hot = b;
   });
   row(1, "Sound", prefs.sound, "sound");
   if (n === 3) row(2, "Full Screen", isFull(), "full");
-  if (screen === "game") row(n, "Quit To Home", null, "home");
+  if (screen === "game") {   // Restart Game takes two taps, as it throws this game away (his request, 25 Dec)
+    row(n, "Restart Game", null, "restart");
+    if (sureRestart) { const b = [r[0] + U, r[1] + U * (2.15 + n * 2), r[2] - U * 2, U * 1.7]; rbox(...b, 6, "#FFFFFF", null); rbox(...b, 6, `rgba(226,75,74,${0.7 + 0.3 * pulse()})`, null); txt("Tap Again To Restart", b[0] + U * 0.5, b[1] + b[3] / 2, U * 0.65, "#fff", "left", true); hot = b; hotRgb = HOT_RED; }
+    row(n + 1, "Quit To Home", null, "home");
+  }
   else row(n, "Clear Best Runs", null, "clearbest");
   if (screen === "game") txt("Your game saves after every round.", r[0] + r[2] / 2, r[1] + r[3] - U * 0.5, U * 0.5, MUTED, "center");
-  if (hot) glow(hot, 6);
+  if (hot) glow(hot, 6, hotRgb);
 }
 
 // ---- Game Over / Best Runs (one shared card) ----
@@ -2087,6 +2091,7 @@ function act(a, arg) {
   if (audio && audio.state !== "running" && audio.resume) audio.resume().catch(() => {});   // phones pause it when the game is out of sight
   if (a !== "up" && a !== "sell") pending = 0;
   if (a !== "speed") pickSpeed = -1;
+  if (a !== "restart") sureRestart = false;
   if (selected && !["up", "sell", "target"].includes(a)) selected = 0;   // a tap anywhere outside the cat card closes it, buttons included
   switch (a) {
     case "play":
@@ -2101,6 +2106,7 @@ function act(a, arg) {
       pickSpeed = -1; if (arg !== speed) { speed = prefs.speed = arg; savePrefs(); } return;
     case "sound": prefs.sound = !prefs.sound; savePrefs(); return;
     case "full": prefs.full = !isFull(); savePrefs(); setFull(prefs.full); return;
+    case "restart": if (!sureRestart) { sureRestart = true; return; } sureRestart = false; startGame(null); return;
     case "home": screen = "menu"; card = null; G.reset(); return;
     case "games": location.href = "../index.html"; return;   // back to choosing between games 1 and 2
     case "clearbest": store(BEST_KEY, null); say("Best Runs Cleared."); card = null; return;
@@ -2148,9 +2154,9 @@ function onTap(px, py) {
   if (screen === "game" && !card && placing >= 0 && !onMap) { letGo(); return; }   // holding a cat, a tap anywhere off the map (buttons included) only puts it back
   for (let i = hits.length - 1; i >= 0; i--) {
     const [x, y, w, h, a, arg] = hits[i];
-    if (px >= x && py >= y && px <= x + w && py <= y + h) { if (a !== "card") act(a, arg); else { pickSpeed = -1; if (screen === "game" && !card) pending = 0; } return; }
+    if (px >= x && py >= y && px <= x + w && py <= y + h) { if (a !== "card") act(a, arg); else { pickSpeed = -1; sureRestart = false; if (screen === "game" && !card) pending = 0; } return; }
   }
-  pickSpeed = -1; if (card) { if (card !== "over") card = null; return; }
+  pickSpeed = -1; sureRestart = false; if (card) { if (card !== "over") card = null; return; }
   if (screen !== "game") return;
   if (onMap) tapMap(cx, cy); else letGo();
 }
