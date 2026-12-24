@@ -297,25 +297,20 @@ function dartAt(x, y, ang, len, s, tip = "#5F5E5A") {   // a dart from its tail 
   poly([Q(-0.05, -2), Q(0.22, 0), Q(-0.05, 2)], "#E24B4A", "#8E2A22", 0.5 * s);
   poly([Q(1.05, 0), Q(0.74, -1.7), Q(0.74, 1.7)], tip, INK, 0.5 * s);
 }
-// Dart Cat's whip (path 3, tiers 3 and 4). `gold` is the Lion Tamer's.
-const WHIP = gold => gold ? ["#8A6000", "#F5C342"] : ["#3A2110", "#8A5A2C"];
-function whipHandle(x, y, ang, s, gold) {   // from the paw (x, y), pointing along `ang`
-  const Q = (u, v) => [x + (Math.cos(ang) * u - Math.sin(ang) * v) * s, y + (Math.sin(ang) * u + Math.cos(ang) * v) * s];
-  line(...Q(-6, 0), ...Q(7, 0), INK, 4.6 * s); line(...Q(-6, 0), ...Q(7, 0), gold ? "#B3223A" : "#5F3A12", 3 * s); for (const u of [-3, 0, 3]) line(...Q(u, -1.4), ...Q(u + 1, 1.4), gold ? "#F5C342" : "#C98B4E", 0.8 * s); ell(...Q(-6.6, 0), 2.1 * s, 2.1 * s, gold ? "#F5C342" : "#C98B4E", INK, 0.7 * s);
+function crownAt(x, y, s, rot = 0) {   // a tiny crown, from the middle of its band
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  poly([[-6, 0], [-7.4, -8], [-3.2, -4.4], [0, -9.6], [3.2, -4.4], [7.4, -8], [6, 0]].map(p => [p[0] * s, p[1] * s]), "#F5C342", "#8A6000", 1 * s);
+  for (const [u, c] of [[-3.4, "#E24B4A"], [0, "#378ADD"], [3.4, "#E24B4A"]]) ell(u * s, -1.9 * s, 1 * s, 1 * s, c);
+  ctx.restore();
 }
-function whipCoil(x, y, s, gold) {   // rolled up, hanging from the paw
-  const [edge, col] = WHIP(gold); for (const [w, c] of [[3.4, edge], [1.9, col]]) { ctx.lineCap = "round"; ctx.strokeStyle = c; for (const [u, v, a, b, t] of [[0.5, 6.5, 5.6, 7, 0.25], [-0.6, 6.2, 5, 6.4, -0.2], [0.8, 5.6, 4.2, 5.4, 0.1]]) { ctx.beginPath(); ctx.ellipse(x + u * s, y + v * s, a * s, b * s, t, 0, Math.PI * 2); ctx.lineWidth = w * s; ctx.stroke(); } ctx.beginPath(); ctx.moveTo(x + 3 * s, y + 12 * s); ctx.quadraticCurveTo(x + 8 * s, y + 15 * s, x + 6.5 * s, y + 19 * s); ctx.lineWidth = w * 0.7 * s; ctx.stroke(); }
-}
-// The whip's paw, in the cat's own units from its middle: out to the side when aiming up or down, clear of the face.
-const whipHand = (dx, dy) => [(dx < -0.3 ? -1 : 1) * 17 * Math.abs(dy) ** 1.5 + dx * 17, 6 + dy * 13];
-function whipCrack(X, Y, tx, ty, f, gold) {   // out it curls, cracks at the bloon, and is pulled back
-  const d = Math.hypot(tx - X, ty - Y) || 1, s = U / 22, [hx, hy] = whipHand((tx - X) / d, (ty - Y) / d), x0 = X + (hx + (tx - X) / d * 10) * s, y0 = Y - U * 0.15 + (hy + 1 + (ty - Y) / d * 10) * s, q = f < 0.32 ? Math.sin(f / 0.32 * Math.PI / 2) : 1 - ((f - 0.32) / 0.68) ** 2, L = Math.hypot(tx - x0, ty - y0) || 1, nx = -(ty - y0) / L, ny = (tx - x0) / L, side = tx < X ? 1 : -1, pts = [];
-  for (let i = 0; i <= 18; i++) { const u = i / 18, w = side * U * (0.75 * (1 - q) + 0.1) * Math.sin(u * Math.PI * (f < 0.32 ? 1.3 : 2) + (f < 0.32 ? 0 : f * 4)) * Math.sin(u * Math.PI) ** 0.6; pts.push([x0 + (tx - x0) * q * u + nx * w, y0 + (ty - y0) * q * u + ny * w]); }
-  const [edge, col] = WHIP(gold); ctx.lineCap = "round"; for (const [w, c] of [[0.2, edge], [0.12, col]]) for (let i = 0; i < 18; i++) line(...pts[i], ...pts[i + 1], c, U * Math.max(0.045, w * (1 - i / 20)));
-  if (f > 0.26 && f < 0.75) {   // the crack
-    const g = (f - 0.26) / 0.49, n = gold ? 8 : 6, r = U * (gold ? 0.5 : 0.4); ctx.globalAlpha = 1 - g * g;
-    for (let i = 0; i < n; i++) { const b = i * Math.PI * 2 / n + 0.3, c = Math.cos(b), h = Math.sin(b); line(tx + c * r * (0.35 + 0.4 * g), ty + h * r * (0.35 + 0.4 * g), tx + c * r * (0.7 + 0.5 * g), ty + h * r * (0.7 + 0.5 * g), INK, U * 0.09); line(tx + c * r * (0.35 + 0.4 * g), ty + h * r * (0.35 + 0.4 * g), tx + c * r * (0.7 + 0.5 * g), ty + h * r * (0.7 + 0.5 * g), gold ? "#F5C342" : "#FFFFFF", U * 0.05); } ctx.globalAlpha = 1;
-  }
+function crossbow(x, y, s, ang, load, tip, kick, paw) {   // held in both paws and aimed along `ang`; load 0 to 1 pulls the string back, a bolt shows when tip is a colour
+  ctx.save(); ctx.translate(x - Math.cos(ang) * kick * 4 * s, y - Math.sin(ang) * kick * 4 * s); ctx.rotate(ang); const Q = (u, v) => [u * s, v * s];
+  line(...Q(-9, 0), ...Q(17, 0), "#4A2A12", 5 * s); line(...Q(-9, 0), ...Q(17, 0), "#9A6A3E", 3.2 * s);
+  const nock = 11 - 9 * load, bend = 1.5 * load; line(...Q(11 - bend, -12), ...Q(nock, 0), "#F1EFE8", 0.9 * s); line(...Q(11 - bend, 12), ...Q(nock, 0), "#F1EFE8", 0.9 * s);
+  if (tip && load > 0) { line(...Q(nock, 0), ...Q(nock + 19, 0), "#D9B07A", 1.5 * s); poly([Q(nock + 24, 0), Q(nock + 18, -2.6), Q(nock + 18, 2.6)], tip, INK, 0.6 * s); }
+  ctx.beginPath(); ctx.moveTo(...Q(11 - bend, -12)); ctx.quadraticCurveTo(...Q(21, -6), ...Q(18, 0)); ctx.quadraticCurveTo(...Q(21, 6), ...Q(11 - bend, 12)); ctx.lineCap = "round"; ctx.strokeStyle = "#4A2A12"; ctx.lineWidth = 3.4 * s; ctx.stroke(); ctx.strokeStyle = "#C98B4E"; ctx.lineWidth = 1.9 * s; ctx.stroke();
+  for (const u of [-4, 8]) ell(...Q(u, 2.2), 3.3 * s, 2.9 * s, FUR[DART], DARK[DART], 1 * s);
+  ctx.restore();
 }
 function zap(x, y, r, col = "#FFE433") { poly([[x + r * 0.2, y - r], [x - r * 0.5, y + r * 0.15], [x - r * 0.02, y + r * 0.1], [x - r * 0.25, y + r], [x + r * 0.55, y - r * 0.2], [x + r * 0.05, y - r * 0.15]], col, "#7A5A00", r * 0.12); }
 function bomb(x, y, r, lit = true) {   // a round black bomb with a fuse
@@ -430,8 +425,11 @@ function lookBehind(cx, cy, s, k, tiers) {
       for (const [x, a] of [[-21.5, -2.6], [-20.6, -2.25], [-19.4, -1.95], [-18, -1.7], [-16.4, -1.48]]) dartAt(cx + x * s, cy - 3 * s, a, 12 * s, s);
       poly([P(-22, -4), P(-12, -7), P(-8, 14), P(-15, 16)], "#9A6A3E", "#4A2A12", 1.1 * s); line(...P(-20.8, 0), ...P(-11.4, -3), "#F5C342", 1.6 * s);
     }
-    if (path === 3 && tier >= 4) {   // Lion Tamer: a lion's mane
-      for (const [n, R, w, col] of [[15, 25, 7.5, "#B4651A"], [13, 21.5, 7, "#D98325"]]) for (let i = 0; i < n; i++) { const a = Math.PI * 2 * i / n, c = Math.cos(a), d = Math.sin(a), m = P(c * (R - 8), -2 + d * (R - 8.5)); ctx.save(); ctx.translate(...m); ctx.rotate(a); ell(0, 0, 8 * s, w * 0.62 * s, col, "#6E3A0C", 0.9 * s); ctx.restore(); }
+    if (path === 3 && !pose) {   // Crossbow Cat: a crossbow strapped to the back
+      line(...P(-15, 15), ...P(20, -17), "#4A2A12", 4.4 * s); line(...P(-15, 15), ...P(20, -17), "#9A6A3E", 2.8 * s);
+      ctx.beginPath(); ctx.moveTo(...P(8, -25)); ctx.quadraticCurveTo(...P(22, -20), ...P(25, -5)); ctx.strokeStyle = "#4A2A12"; ctx.lineWidth = 3.2 * s; ctx.lineCap = "round"; ctx.stroke(); ctx.strokeStyle = "#C98B4E"; ctx.lineWidth = 1.7 * s; ctx.stroke();
+      line(...P(8, -25), ...P(25, -5), "#F1EFE8", 0.8 * s);
+      const tip = tier >= 4 ? "#F5C342" : "#8A8478"; poly([P(25.5, -22), P(19, -19.6), P(22.4, -15.9)], tip, INK, 0.6 * s);
     }
   }
   if (k === MAGE) {
@@ -558,14 +556,20 @@ function lookFront(cx, cy, s, k, tiers) {
       if (loaded) for (const a of tier >= 4 ? [-1.9, -1.5, -1.1, -0.7, -0.3] : [-1.75, -1.25, -0.75]) dartAt(cx + (x + 0.5) * s, cy + (y - 0.5) * s, a, 13 * s, s);
       paw(x, y);
     }
-    if (path === 3) {   // a whip, rolled up in the paw. Attacking: the paw swings it at the bloon (`whipCrack` draws it flying), then rolls it up again
-      const gold = tier >= 4;
-      if (gold) {   // Lion Tamer: a small top hat, worn over one ear
-        ctx.save(); ctx.translate(...P(3.5, -14)); ctx.rotate(0.16); const H = (x, y) => [x * s, y * s];
-        poly([H(-5, 0), H(-5.8, -9.5), H(5.8, -9.5), H(5, 0)], "#B3223A", INK, 1 * s); poly([H(-5.1, -1), H(-5.3, -3.6), H(5.3, -3.6), H(5.1, -1)], "#F5C342"); ell(...H(0, 0), 9 * s, 2 * s, "#B3223A", INK, 1 * s); ctx.restore();
+    if (path === 3) {
+      line(...P(-10, 7.5), ...P(7, 17), "#5F3A12", 2 * s);   // the strap
+      const king = tier >= 4, shut = pose && !resting, side = pose ? (pose.dx < -0.3 ? -1 : 1) * 17 * Math.abs(pose.dy) ** 1.5 : 0;   // held out to the side when aiming up or down, clear of the face
+      if (pose) crossbow(cx + side * s, cy + 7 * s, s, Math.atan2(pose.dy, pose.dx), shut ? Math.max(0, Math.min(1, (t - 0.16) / 0.07)) : 1, king ? null : "#8A8478", shut ? Math.max(0, 1 - t / 0.16) : 0, paw);
+      if (king) {   // Main Character: a tiny crown. Attacking: it comes off the head, on to the bow, and off it goes
+        let x = 0, y = -12, rot = 0, on = true;
+        if (pose) {
+          const g = Math.atan2(pose.dy, pose.dx), bx = side + Math.cos(g) * 19, by = 7 + Math.sin(g) * 19, q = shut ? (t - 0.13) / 0.1 : pose.fly;
+          on = !shut || t > 0.07; x = mix(0, bx, q); y = mix(-12, by, q) - Math.sin(Math.PI * Math.max(0, Math.min(1, q))) * 6; rot = Math.max(0, Math.min(1, q)) * (g + Math.PI / 2);
+          if (on && q > 0 && q < 1) paw(x - 5, y + 2);
+        }
+        if (on) crownAt(cx + x * s, cy + y * s, s, rot);
+        star(...P(pose ? 9 : 27, pose ? -22 : -23), (1.6 + pulse()) * s, "#FFF3B0", 4, 0.3);
       }
-      if (pose && !resting && t < 0.24) { const [x, y] = whipHand(pose.dx, pose.dy), g = Math.atan2(pose.dy, pose.dx); whipHandle(cx + x * s, cy + y * s, g + (pose.dx < 0 ? 1 : -1) * mix(1.1, 0, t / 0.06), s, gold); paw(x, y); }
-      else { const h = pose && !resting ? whipHand(pose.dx, pose.dy) : [16.5, 9], q = pose && !resting ? (t - 0.24) / 0.08 : 1, x = mix(h[0], 16.5, q), y = mix(h[1], 9, q); whipCoil(cx + x * s, cy + y * s, s, gold); whipHandle(cx + x * s, cy + (y - 1) * s, -1.15, s, gold); paw(x, y); }
     }
   }
   if (k === MAGE) {
@@ -1068,7 +1072,8 @@ function drawAttacker(cx, cy, s, c) {
   if (k === TACK) { puff = p; pose = a; drawCat(cx, cy, s, k, c.tiers); puff = 0; pose = null; }
   else if (k === DART) {
     pose = a;
-    if (path === 1) moved(dx * 2 * p, 0, dx * 0.1 * p, 1 + 0.05 * p, 1 - 0.07 * p);   // heaves it
+    if (path === 3) moved(-dx * 1.6 * p, -dy * 1.2 * p, -dx * 0.05 * p);                  // the crossbow kicks
+    else if (path === 1) moved(dx * 2 * p, 0, dx * 0.1 * p, 1 + 0.05 * p, 1 - 0.07 * p);   // heaves it
     else moved(dx * 2.2 * p, dy * 1.6 * p, dx * 0.12 * p);
     pose = null; if (!path && p > 0.05) fist(12 + 9 * p, 3);   // throws
   } else if (k === MAGE) {
@@ -1409,7 +1414,7 @@ function reachRing(cx, cy, r, to) {
 }
 
 // ---- effects ----
-const shotLife = e => e.kind === 6 ? 0.42 : e.kind === 0 && e.who === DART && e.look && e.look[0] === 3 ? 0.32 : e.kind === 0 && e.who === MAGE ? !e.look ? 0.26 : [[0.3, 0.4], [0.38, 0.42], [0.22, 0.24]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.kind === 0 && e.who === SUPER ? !e.look ? 0.2 : [[0.2, 0.22], [0.13, 0.13], [0.24, 0.36]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.kind === 0 && e.who === NINJA && e.look ? [[0.3, 0.34], [0.32, 0.36], [0.32, 0.5]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.kind === 3 ? !e.look ? 0.45 : [[0.6, 0.8], [0.8, 0.75], [0.32, 0.55]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] + iceLead(e.look) : e.kind === 4 ? !e.look ? 0.28 : [[0.28, 0.5], [0.25, 0.32], [0.42, 0.62]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.who === SNIPER && e.kind === 0 ? e.look && e.look[1] >= 4 ? [0, 0.4, 0.4, 0.18][e.look[0]] : 0.24 : e.kind === 2 ? !e.look ? 0.34 : e.look[0] === 3 ? (e.look[1] >= 4 ? 0.85 : 0.6) : e.look[0] === 1 && e.look[1] >= 4 ? 0.55 : 0.42 : e.kind === 0 && e.who === CANNON && !(e.look && (e.look[0] === 2 || e.look[0] === 3 && e.look[1] >= 4)) ? 0.2 : e.kind === 0 && e.who === TACK && e.look && e.look[1] >= 4 ? [0, 0.36, 0.62, 0.55][e.look[0]] : e.kind === 0 && (e.who === TACK || e.who === DART && e.look && e.look[0] === 1) ? 0.24 : [0.14, 0.2, 0.28, 0.32, 0.25, 0.14][e.kind] || 0.2;   // seconds each effect lasts
+const shotLife = e => e.kind === 6 ? 0.42 : e.kind === 0 && e.who === MAGE ? !e.look ? 0.26 : [[0.3, 0.4], [0.38, 0.42], [0.22, 0.24]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.kind === 0 && e.who === SUPER ? !e.look ? 0.2 : [[0.2, 0.22], [0.13, 0.13], [0.24, 0.36]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.kind === 0 && e.who === NINJA && e.look ? [[0.3, 0.34], [0.32, 0.36], [0.32, 0.5]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.kind === 3 ? !e.look ? 0.45 : [[0.6, 0.8], [0.8, 0.75], [0.32, 0.55]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] + iceLead(e.look) : e.kind === 4 ? !e.look ? 0.28 : [[0.28, 0.5], [0.25, 0.32], [0.42, 0.62]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.who === SNIPER && e.kind === 0 ? e.look && e.look[1] >= 4 ? [0, 0.4, 0.4, 0.18][e.look[0]] : 0.24 : e.kind === 2 ? !e.look ? 0.34 : e.look[0] === 3 ? (e.look[1] >= 4 ? 0.85 : 0.6) : e.look[0] === 1 && e.look[1] >= 4 ? 0.55 : 0.42 : e.kind === 0 && e.who === CANNON && !(e.look && (e.look[0] === 2 || e.look[0] === 3 && e.look[1] >= 4)) ? 0.2 : e.kind === 0 && e.who === TACK && e.look && e.look[1] >= 4 ? [0, 0.36, 0.62, 0.55][e.look[0]] : e.kind === 0 && (e.who === TACK || e.who === DART && e.look && e.look[0] === 1) ? 0.24 : [0.14, 0.2, 0.28, 0.32, 0.25, 0.14][e.kind] || 0.2;   // seconds each effect lasts
 // Everything an attack shows fits in the time before the cat's next attack: `gap` is that time in seconds of the round, Cat Cafe boosts included.
 const shotPace = (e, gap) => Math.max(1, e.life / Math.max(gap - 0.02, e.who === SUPER && e.kind === 0 ? 0.12 : 0.1));   // how many times faster than normal a shot plays; Super Cat's come so thick that they may overlap
 const moveTime = (k, look) => k === ICE ? 0.34 + iceLead(look) : k === MAGE && look && look[0] === 2 && look[1] >= 4 ? 0.4 : 0.34;   // seconds the cat's own movement lasts at its normal pace
@@ -1476,9 +1481,10 @@ function drawFx(dt) {
       if (k === SUPER) { superShot(X, Y, mx(e.x1), my(e.y1), f, L || [0, 0], e.n || 0); continue; }
       if (k === NINJA && L) { ninja(X, Y, mx(e.x1), my(e.y1), f, L, e.n || 0, e.hits); continue; }
       if (k === TACK && !is(TACK, 1, 4)) tackCircle(X, Y, (e.reach || 1.5) * U, L || [0, 0], e.t, e.life);   // Ring Of Fire is a circle already
-      if (is(DART, 3)) { whipCrack(X, Y, mx(e.x1), my(e.y1), f, L[1] >= 4); continue; }
       const shot = (px, py, ang) => {
       if (is(DART, 1)) hairball(px, py - (1 - f) * U * 1.1 - Math.sin(Math.PI * f) * U * 0.7, U * (L[1] >= 4 ? 0.38 : 0.2), now / 80, L[1] >= 4 ? 15 : 11);   // lobbed from over the head
+      else if (is(DART, 3, 4)) crownAt(px, py, U / 22, now / 50);
+      else if (is(DART, 3)) dartAt(px - Math.cos(ang) * U * 0.6, py - Math.sin(ang) * U * 0.6, ang, U * 0.8, U / 18, "#8A8478");
       else if (k === CANNON && !is(CANNON, 2) && !is(CANNON, 3, 4)) {   // thrown in an arc: a small bomb, a huge one, a glowing one or a bunch
         const y = py - (L ? (1 - f) * U * 0.7 : 0) - Math.sin(Math.PI * f) * U * 0.55; ctx.save(); ctx.translate(px, y); ctx.rotate(f * 5 * (Math.cos(ang) < 0 ? -1 : 1));
         if (is(CANNON, 1)) ringedBomb(0, 0, U * 0.24, L[1] >= 4); else if (is(CANNON, 3)) bombBunch(0, 0, U * 0.19); else bomb(0, 0, U * 0.15); ctx.restore(); }
