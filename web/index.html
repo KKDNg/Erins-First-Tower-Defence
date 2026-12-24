@@ -1589,7 +1589,7 @@ function roundSounds(n) {
   const list = upcomingList(n); return ["lightning", "fortified", "regrow", "camo"].filter(p => list.some(b => b[p])).slice(0, 1).map(p => [p, 0]);
 }
 // How much louder or softer each sound has to be for all of them to seem equally loud (tools/sounds.py measures it).
-const LEVEL = {lightning: 1.5, camo: 1.2, regrow: 1, fortified: 1.55};
+const LEVEL = {lightning: 1.5, camo: 1.2, regrow: 1.8, fortified: 1.55};
 function schedule(au, out, list, t) { const c = au.createDynamicsCompressor(); c.threshold.value = -10; c.ratio.value = 14; c.attack.value = 0.001; c.connect(out); for (const [what, wait] of list) { const g = au.createGain(); g.gain.value = 0.7 * LEVEL[what]; g.connect(c); kit(au, g)[what](t + wait); } }
 let themeOut = null;
 function playRound(n) {
