@@ -30,7 +30,7 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 - Cards as they look in the game, full screen: `python3 tools/ingame_cards.py`.
 - Card pictures (every cat, every upgrade): `python3 tools/cards.py --out /tmp/eftd-cards`.
 
-- `/handoff` (skill by Matt Pocock, added 25 Dec at his request): writes a handoff file in the temp folder. Send him that file too, and keep the project doc `claude/handover.md` current, as the temp folder does not last.
+- One handover only (his answer, 25 Dec): the project doc `claude/handover.md`, one page. Update it in place after every change, move finished things to `claude/roadmap.md`, and never make a second handoff file.
 
 ## Commands (quiet versions)
 - Build rules: `cargo build -q --release -p catpop_rules`

@@ -28,4 +28,4 @@ description: Commit, push and check the online builds for EFTD after any change 
 1. `H=$(git rev-parse --short HEAD); git bundle create /mnt/user-data/outputs/btd1-$H.bundle main`
 2. Send it with SendUserFile (attach) to get a file id, then `device_commit_files` to `D:\Software\Repos\btd1-$H.bundle`.
 3. On the PC (device_bash): `cd "$HOME/mnt/Repos/BTD1--Cats" && rm -f .git/index.lock; git fetch -q ../btd1-$H.bundle main:refs/remotes/bundle/main && git merge --ff-only -q bundle/main`
-4. Note the synced commit in the roadmap.
+4. Note the synced commit in the project doc `claude/handover.md`.
