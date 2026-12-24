@@ -44,7 +44,7 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 - CI: `gh run list -R KKDNg/erins-first-tower-defence -L 3`
 
 ## Standing rules
-- Whenever code changes, run the code-review skill before pushing (his request, 25 Dec), with the last pushed commit (`origin/sheet-update-21dec`) as the fixed point, so it needn't ask. Fix clear mistakes; ask him first about anything that would change how the game plays or looks. Say in one or two lines what it found.
+- Run a code review (skill: code-review) only when he asks for one, never on your own (his rule, 25 Dec). He typically wants it at the project's conclusion.
 - Push to GitHub after every prompt that changes the game (skill: ship); say "nothing to push" otherwise.
 - End every message with a "Still To Do" list.
 - Lives stay at 2323. One mode. No music, pause button, keyboard shortcuts, retry-the-round or checkpoints.
