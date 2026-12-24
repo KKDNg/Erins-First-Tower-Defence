@@ -37,7 +37,7 @@ S = [  # name, JS, seconds to wait
     ("Its Card: Can't Afford Anything", PUT + start(20, 100) + "EFTD.set({selected:put(0,8,8),roundCard:false})", .3),
     ("A Cat Cafe's Card", PUT + start(20, 90000) + "EFTD.set({selected:put(5,8,8,[2,4,1]),roundCard:false})", .3),
     ("A Round Being Played", PUT + start(40, 900000) + CROWD + "EFTD.act('play')", 5),
-    ("The Same Round At 16X", "for(let i=0;i<4;i++)EFTD.act('play')", .25),
+    ("The Same Round At 16X", "EFTD.act('speed',4)", .25),
     ("Settings During A Game", PUT + start(40, 90000) + "EFTD.act('settings')", .3),
     ("After A Round: What The Cat Cafes Made", PUT + start(30, 900000) + "for(const [k,x,y,t] of [[5,9,9,[0,0,4]],[5,18,4,[0,0,3]],[9,9,8,[0,4,0]],[9,18,5,[0,4,0]],[9,14,9,[0,4,0]],[2,17,4,[4,2,2]],[5,24,8,[0,0,1]]]) put(k,x,y,t);EFTD.act('play');EFTD.G.advance(400000)", .9),
     ("The Last Round", start(99, 60000), .3),
@@ -76,7 +76,7 @@ async def main(out):
         new = await pg.evaluate("Array.from({length:100},(_,i)=>i+1).filter(n=>text(G.new_bloon(n)))")
         for n in new:
             await pg.evaluate(f"localStorage.clear();EFTD.startGame('EFTD2|{n - 1}|2323|2323|')"); await pg.wait_for_timeout(120)
-            await snap(f"Round {n}", (5, 6, 26, 17))   # the card: middle of column 5 to middle of 25, rows 6-16
+            await snap(f"Round {n}", (5, 4, 26, 18))   # the card: middle of column 5 to middle of 25, middle of row 4 to middle of 17
         print(len(pics), "round cards"); sheet(pics, 4, f"{out}/New Bloon Cards.png"); pics.clear()
         for n in (36, 55):
             await pg.evaluate(f"localStorage.clear();EFTD.startGame('EFTD2|{n - 1}|9000|2323|')"); await pg.wait_for_timeout(200); await snap(f"Round {n}")

@@ -56,7 +56,7 @@ const STATS = [["Damage", 5, 4], ["Blimp Bonus", 5, 4], ["Pierce", 5, 4], ["Spee
 const TIER_COL = ["#E24B4A", "#EF9F27", "#F5C342", "#639922", "#378ADD", "#3C3489", "#8E4FC9", "#2C2C2A", "#F1EFE8"];
 const RAINBOW = 9, FISH = 10;
 const SPEEDS = [1, 2, 4, 8, 16];
-const TARGETS = 4;                 // First, Last, Close, Strong
+const TARGETS = 3;                 // First, Last, Strong
 const SAVE_KEY = "eftd-v2-save", BEST_KEY = "eftd-v2-best", PREFS_KEY = "eftd-v2-prefs", BEST_MAX = 5;
 
 const cv = document.getElementById("c"); let ctx = cv.getContext("2d");
@@ -70,7 +70,7 @@ let roundCard = true;            // the round card between rounds
 let placing = -1, preview = null; // shop cat being placed; [x, y] of the pink preview
 let selected = 0;                // placed cat whose card is open
 let pending = 0;                 // upgrade path tapped once (two taps to buy)
-let speed = 0;                   // index into SPEEDS
+let speed = 0;                   // index into SPEEDS: chosen in Settings and remembered
 let prefs = {sound: true};
 let showGrid = false;   // the layout grid: a developer view, only with ?grid=1 in the address
 let fx = [], hover = null, flash = null;
@@ -1407,6 +1407,13 @@ function rangeCircle(cx, cy, r, ok = true) {
   ell(cx, cy, r * U, r * U, ok ? "rgba(255,255,255,0.22)" : "rgba(226,75,74,0.18)", ok ? "rgba(44,44,42,0.45)" : RED, 1.5);
 }
 
+// How far a cat would reach with the upgrade waiting for its second tap: the extra part in the green of the new points on its card (his request, 25 Dec).
+function reachRing(cx, cy, r, to) {
+  if (to > 60) return;
+  ctx.beginPath(); ctx.arc(cx, cy, to * U, 0, Math.PI * 2); ctx.arc(cx, cy, r * U, 0, Math.PI * 2, true); ctx.fillStyle = `rgba(24,147,73,${0.16 + 0.2 * pulse()})`; ctx.fill();
+  ell(cx, cy, to * U, to * U, null, GREEN, 2.5);
+}
+
 // ---- effects ----
 const shotLife = e => e.kind === 6 ? 0.42 : e.kind === 0 && e.who === MAGE ? !e.look ? 0.26 : [[0.3, 0.4], [0.38, 0.42], [0.22, 0.24]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.kind === 0 && e.who === SUPER ? !e.look ? 0.2 : [[0.2, 0.22], [0.13, 0.13], [0.24, 0.36]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.kind === 0 && e.who === NINJA && e.look ? [[0.3, 0.34], [0.32, 0.36], [0.32, 0.5]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.kind === 3 ? !e.look ? 0.45 : [[0.6, 0.8], [0.8, 0.75], [0.32, 0.55]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] + iceLead(e.look) : e.kind === 4 ? !e.look ? 0.28 : [[0.28, 0.5], [0.25, 0.32], [0.42, 0.62]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.who === SNIPER && e.kind === 0 ? e.look && e.look[1] >= 4 ? [0, 0.4, 0.4, 0.18][e.look[0]] : 0.24 : e.kind === 2 ? !e.look ? 0.34 : e.look[0] === 3 ? (e.look[1] >= 4 ? 0.85 : 0.6) : e.look[0] === 1 && e.look[1] >= 4 ? 0.55 : 0.42 : e.kind === 0 && e.who === CANNON && !(e.look && (e.look[0] === 2 || e.look[0] === 3 && e.look[1] >= 4)) ? 0.2 : e.kind === 0 && e.who === TACK && e.look && e.look[1] >= 4 ? [0, 0.36, 0.62, 0.55][e.look[0]] : e.kind === 0 && (e.who === TACK || e.who === DART && e.look && e.look[0] === 1) ? 0.24 : [0.14, 0.2, 0.28, 0.32, 0.25, 0.14][e.kind] || 0.2;   // seconds each effect lasts
 // Everything an attack shows fits in the time before the cat's next attack: `gap` is that time in seconds of the round, Cat Cafe boosts included.
@@ -1662,10 +1669,13 @@ function drawPanel() {
   const pr = cell(PANEL, PLAY_ROW, BTN, PLAY_H);
   rbox(pr[0] + 3, pr[1] + 3, pr[2] - 6, pr[3] - 6, 8, inR ? PINK : GREEN, null);
   const pcx = pr[0] + pr[2] / 2, pcy = pr[1] + pr[3] / 2;
-  if (inR) {   // one triangle for 1X, two for 2X, three for 4X, four for 8X, five for 16X, in the middle of the top two rows; the speed in the row under them
-    const n = speed + 1, w = U * Math.min(0.36, 1.6 / n), h = U * 0.42, y = pr[1] + pr[3] / 3; for (let i = 0; i < n; i++) { const x = pcx + (i - n / 2) * w; poly([[x, y - h], [x + w, y], [x, y + h]], INK); }
+  // one triangle for 1X, two for 2X, three for 4X, four for 8X, five for 16X, before a round too; the speed itself is chosen in Settings (his request, 25 Dec)
+  const speedMarks = (y, h, w, col) => { const n = speed + 1; w = Math.min(w, U * 1.4 / n); for (let i = 0; i < n; i++) { const x = pcx + (i - n / 2) * w; poly([[x, y - h], [x + w, y], [x, y + h]], col); } };
+  if (inR) {   // in the middle of the top two rows, with the speed in the row under them
+    speedMarks(pr[1] + pr[3] / 3, U * 0.42, U * 0.36, INK);
     txt(`${SPEEDS[speed]}X`, pcx, pr[1] + pr[3] * 5 / 6, U * 0.7, INK, "center", true);
-  } else poly([[pcx - U * 0.42, pcy - U * 0.58], [pcx + U * 0.6, pcy], [pcx - U * 0.42, pcy + U * 0.58]], "#fff");
+  } else if (speed) speedMarks(pcy, U * 0.5, U * 0.42, "#fff");
+  else poly([[pcx - U * 0.42, pcy - U * 0.58], [pcx + U * 0.6, pcy], [pcx - U * 0.42, pcy + U * 0.58]], "#fff");
   hit(pr, "play");
   const sr = cell(PANEL + BTN, PLAY_ROW, BTN, PLAY_H);
   rbox(sr[0] + 3, sr[1] + 3, sr[2] - 6, sr[3] - 6, 8, card === "settings" ? INK : TEAL, null);
@@ -1703,10 +1713,12 @@ function catBox(k, tiers) {   // the middle and size of a cat's picture as it is
   let x0 = n, x1 = 0, y0 = n, y1 = 0; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (d[(y * n + x) * 4 + 3] > 110) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   const b = [(x0 + x1 + 1) / 2 - n / 2, (y0 + y1 + 1) / 2 - n / 2, x1 - x0 + 1, y1 - y0 + 1]; boxes.set(key, b); return b;
 }
+// The card opens on the other half of the map from its cat (his request, 25 Dec): a cat in the left half has it on the right, a cat in the right half has it on the left.
+const cardLeft = c => c.x + tileOf(c.k) / 2 <= MAP_C / 2 ? MAP_C - CARD_W : 0;
 function drawCatCard() {   // only for a cat on the map; placing shows no card
   if (!selected) return;
   const f = floats(G.cat_card(selected)); if (!f.length) { selected = 0; return; }
-  const c = catList().find(c => c.id === selected), k = f[0], c0 = MAP_C - CARD_W, r0 = MAP_ROW, sell = f[12], target = f[11];
+  const c = catList().find(c => c.id === selected), k = f[0], c0 = cardLeft(c), r0 = MAP_ROW, sell = f[12], target = f[11];
   const R = (c, r, w, h) => cell(c0 + c, r0 + r, w, h), X = c => gx(c0 + c), Y = r => gy(r0 + r), tiers = Array.from(f.slice(8, 11)), cafe = k === CAFE;
   const all = R(0.5, 0, CARD_W - 0.5, CARD_H);   // its left edge is in the middle of column 14
   rbox(all[0], all[1] + 2, all[2] - 2, all[3] - 4, 8, PAPER, EDGE, 1.5);
@@ -1791,9 +1803,9 @@ function drawPlacing() {
 }
 
 // ---- the round card (between rounds): only for a round with a new bloon or property ----
-// In the style of game 1's: from the middle of column 5 to the middle of column 25, 11 rows in the middle of the map. A new bloon: row 1 "Round", 2-3 the number, 4 the heading, 5 the name, 6 Speed, 7 HP, 8 Lives Lost, 9 Pops Into, 10-11 what is special about it.
-// A new property has no stats: 4 the heading, 5 the property, 6-9 a big picture of it on a bloon, 10-11 what it does.
-const NEW_W = 20, NEW_H = 11, SPEED_CIRCLE = 1.5;   // a Speed circle is 1.5 cells a second, filled exactly
+// In the style of game 1's: from the middle of column 5 to the middle of column 25, and from the middle of row 4 to the middle of row 17, so half a row stays empty inside its top and bottom edges (his request, 25 Dec). Its 12 rows are 5-16. A new bloon: row 1 "Round", 2-3 the number, 4 the heading, 5 the name, 6 Speed, 7 HP, 8 Lives Lost, 9 Pops Into, 10 empty, 11-12 what is special about it.
+// A new property has no stats: 4 the heading, 5 the property, 6-9 a big picture of it on a bloon, 10 empty, 11-12 what it does.
+const NEW_W = 20, NEW_H = 12, SPEED_CIRCLE = 1.5;   // a Speed circle is 1.5 cells a second, filled exactly
 const NEW_NOTE = ["The classic: slow, simple, one pop.", "A red bloon wearing an orange coat.", "Zippy! Spread your cats along the track.", "Even faster, and full of yellows.", "Speedy. An Ice Cat can stop it cold.",
   "Faster than blue, slower than violet.", "The fastest of the bright colours.", "Magic can't pop it.", "Physical attacks can't pop it.", "One of every colour hiding inside!",
   "A giant balloon fish, packed with rainbows.", "A little slower, with a red one inside.", "Slower again, and full of orange.", "No hurry at all, and full of yellow.", "Calm, slow, and full of green.", "Drifts along, and full of blue.", "Barely moving, and full of indigo.",
@@ -1801,14 +1813,14 @@ const NEW_NOTE = ["The classic: slow, simple, one pop.", "A red bloon wearing an
 function drawRoundCard() {
   const n = curRound(); if (n > G.total_rounds()) return;
   const nb = text(G.new_bloon(n)); if (!nb) return;
-  const left = (MAP_C - NEW_W) / 2, top = MAP_ROW + (MAP_R - NEW_H) / 2, r = cell(left, top, NEW_W, NEW_H), X = c => gx(left + c), Y = n => gy(top + n - 0.5), mid = X(NEW_W / 2);
+  const left = (MAP_C - NEW_W) / 2, top = MAP_ROW + Math.floor((MAP_R - NEW_H) / 2), r = cell(left, top - 0.5, NEW_W, NEW_H + 1), X = c => gx(left + c), Y = n => gy(top + n - 0.5), mid = X(NEW_W / 2);
   const all = upcomingList(n).find(b => PROPS.every(p => b[p.toLowerCase()])), b = all || newBloonOf(n, nb), props = PROPS.filter(p => b[p.toLowerCase()]), note = text(G.round_note(n));
   rbox(r[0], r[1], r[2], r[3], 12, "rgba(255,255,255,0.97)", GREEN, 2.5);
   txt("Round", mid, Y(1), U * 0.75, MUTED, "center", true);
   txt(`${String(n).padStart(3, "0")} / ${G.total_rounds()}`, mid, Y(2.5), U * 1.4, INK, "center", true);
   line(X(1), gy(top + 3), X(NEW_W - 1), gy(top + 3), EDGE, 1);
   txt(all ? "All Four Properties!" : props.length ? "New Property!" : "New Bloon!", mid, Y(4), U * 0.65, GREEN, "center", true);
-  const say = lines => lines.forEach((l, i) => txt(l, mid, Y(10 + i), U * 0.6, GREEN, "center", true, U * (NEW_W - 1)));
+  const say = lines => lines.forEach((l, i) => txt(l, mid, Y(11 + i), U * 0.6, GREEN, "center", true, U * (NEW_W - 1)));
   if (props.length) {
     txt(isProperty(nb) ? nb : [...(all ? [] : props), text(G.bloon_name(b.t))].join(" "), mid, Y(5), U * 0.8, INK, "center", true, U * (NEW_W - 1));
     drawBloon(mid, Y(7.25), U * (b.t >= FISH ? 1.6 / fishL(b.t) : 1.3), b.t, b.camo, b.regrow, false, false, 1, b.lightning, b.fortified);
@@ -1847,7 +1859,7 @@ function newBloonOf(n, name) {
 // ---- settings ----
 // 14 wide: the title across rows 1-2, then two rows for each choice, and in a game a last row for the note. Every text is in the middle of its rows.
 function drawSettings() {
-  const n = canFull() ? 2 : 1, tall = 2 + 2 * (n + 1) + 1, r = cell(midC(14), MAP_ROW + (MAP_R - tall) / 2, 14, tall);
+  const n = canFull() ? 3 : 2, tall = 2 + 2 * (n + 1) + 1, r = cell(midC(14), MAP_ROW + (MAP_R - tall) / 2, 14, tall);
   rbox(r[0], r[1], r[2], r[3], 12, "rgba(247,255,251,0.98)", EDGE, 1.5);
   hit(r, "card");
   txt("Settings", r[0] + r[2] / 2, r[1] + U, U * 1.0, INK, "center", true);
@@ -1862,8 +1874,13 @@ function drawSettings() {
     }
     hit(b, action);
   };
-  row(0, "Sound", prefs.sound, "sound");
-  if (n === 2) row(1, "Full Screen", isFull(), "full");
+  row(0, "Speed", null, "card");   // five choices beside the word; the one in use is green
+  SPEEDS.forEach((s, i) => {
+    const b = [r[0] + U * (3.9 + i * 1.8), r[1] + U * 2.35, U * 1.7, U * 1.3], on = i === speed;
+    rbox(...b, 6, on ? GREEN : "#FFFFFF", on ? null : EDGE, 1); txt(`${s}X`, b[0] + b[2] / 2, b[1] + b[3] / 2, U * 0.6, on ? "#fff" : INK, "center", true); hit([b[0] - U * 0.05, r[1] + U * 2, U * 1.8, U * 2], "speed", i);
+  });
+  row(1, "Sound", prefs.sound, "sound");
+  if (n === 3) row(2, "Full Screen", isFull(), "full");
   if (screen === "game") row(n, "Quit To Home", null, "home");
   else row(n, "Clear Best Runs", null, "clearbest");
   if (screen === "game") txt("Your game saves after every round.", r[0] + r[2] / 2, r[1] + r[3] - U * 0.5, U * 0.5, MUTED, "center");
@@ -1995,7 +2012,8 @@ function draw(dt) {
     const cats = catList();
     if (card === "setup") drawSetup(); else drawCats(cats);
     const sel = cats.find(c => c.id === selected);
-    if (sel) { const n = tileOf(sel.k); rangeCircle(mx(sel.x + n / 2), my(sel.y + n / 2), sel.reach); }
+    if (sel) { const n = tileOf(sel.k); rangeCircle(mx(sel.x + n / 2), my(sel.y + n / 2), sel.reach);
+      if (pending > 0) { const p = floats(G.preview(selected, pending)); if (p[6] > sel.reach + 0.01) reachRing(mx(sel.x + n / 2), my(sel.y + n / 2), sel.reach, p[6]); } }
     const bl = floats(G.bloons());
     const r = U * 0.36;
     const top = new Set(), seen = [];   // bloons hidden exactly behind another of the same kind aren't drawn
@@ -2048,7 +2066,7 @@ function startGame(save) {
   made = {t: 0, cats: []};
   G.reset();
   if (save) { const n = sendText(save); if (!G.load_save(n)) G.reset(); }
-  screen = "game"; card = null; roundCard = true; playing = false; placing = -1; preview = null; selected = 0; pending = 0; speed = 0; fx = []; attacks.clear(); over = null;
+  screen = "game"; card = null; roundCard = true; playing = false; placing = -1; preview = null; selected = 0; pending = 0; fx = []; attacks.clear(); over = null;
   if (!save) store(SAVE_KEY, null);
 }
 
@@ -2062,12 +2080,13 @@ function act(a, arg) {
   if (selected && !["up", "sell", "target"].includes(a)) selected = 0;   // a tap anywhere outside the cat card closes it, buttons included
   switch (a) {
     case "play":
-      if (G.in_round()) { speed = (speed + 1) % SPEEDS.length; return; }
+      if (G.in_round()) { say("Change The Speed In Settings."); return; }
       roundStartSave = text(G.save_text());
       const n = curRound();
       if (G.start_round()) { playRound(n); playing = true; roundCard = false; placing = -1; preview = null; acc = 0; }
       return;
     case "settings": card = card === "settings" ? null : "settings"; return;
+    case "speed": speed = prefs.speed = arg; savePrefs(); return;
     case "sound": prefs.sound = !prefs.sound; savePrefs(); return;
     case "full": prefs.full = !isFull(); savePrefs(); setFull(prefs.full); return;
     case "home": screen = "menu"; card = null; G.reset(); return;
@@ -2148,6 +2167,7 @@ for (const e of ["fullscreenchange", "webkitfullscreenchange"]) document.addEven
     G = instance.exports; mem = G.memory;
   } catch (e) { document.getElementById("msg").textContent = "Couldn't load the game. " + e.message; return; }
   try { Object.assign(prefs, JSON.parse(fetchStore(PREFS_KEY) || "{}")); } catch (e) {}
+  speed = SPEEDS[prefs.speed] ? prefs.speed : 0;
   const q = new URLSearchParams(location.search);
   showGrid = q.has("grid") && q.get("grid") !== "0";
   try { await Promise.race([document.fonts.load(`700 16px "Atkinson Hyperlegible Next"`), new Promise(r => setTimeout(r, 1500))]); await document.fonts.load(`700 16px "Atkinson Hyperlegible Mono"`); } catch (e) {}

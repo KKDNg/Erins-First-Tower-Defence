@@ -131,7 +131,19 @@ pub const FX_BEAM: u8 = 5;
 pub const FX_TINK: u8 = 6;
 
 /// Targeting: which bloon in range a cat aims at.
-pub const TARGETS: [&str; 4] = ["First", "Last", "Close", "Strong"];
+pub const TARGETS: [&str; 3] = ["First", "Last", "Strong"];
+
+/// Saves keep the numbers from when there was a "Close" (2) before Strong (3), so older saves still load right.
+fn target_to_save(t: u8) -> u8 {
+    if t == 2 { 3 } else { t }
+}
+fn target_from_save(n: i64) -> u8 {
+    match n {
+        1 => 1,
+        3 => 2,
+        _ => 0,
+    }
+}
 
 #[derive(Debug, Clone, Default)]
 pub struct RoundResult {
@@ -424,7 +436,7 @@ impl Game {
         let cats: Vec<String> = self
             .cats
             .iter()
-            .map(|c| format!("{}:{}:{}:{}:{}:{}:{}:{}", c.kind.i(), c.at.x, c.at.y, c.bought[0], c.bought[1], c.bought[2], c.target, c.spent))
+            .map(|c| format!("{}:{}:{}:{}:{}:{}:{}:{}", c.kind.i(), c.at.x, c.at.y, c.bought[0], c.bought[1], c.bought[2], target_to_save(c.target), c.spent))
             .collect();
         format!("EFTD2|{}|{}|{}|{}", self.round, self.money, self.lives, cats.join(";"))
     }
@@ -455,7 +467,7 @@ impl Game {
             g.next_id += 1;
             let mut cat = Cat::fresh(id, kind, at, g.data.eff(kind, bought), v[7] as u32);
             cat.bought = bought;
-            cat.target = (v[6] as u8).min(3);
+            cat.target = target_from_save(v[6]);
             g.cats.push(cat);
         }
         g.refresh();
@@ -695,12 +707,7 @@ impl Game {
         let mut ts = ts;
         match self.cats[ci].target {
             1 => ts.reverse(),
-            2 => ts.sort_by(|&a, &b| {
-                let da = (pos[a].0 - c.0).hypot(pos[a].1 - c.1);
-                let db = (pos[b].0 - c.0).hypot(pos[b].1 - c.1);
-                da.total_cmp(&db)
-            }),
-            3 => ts.sort_by(|&a, &b| self.bloons[b].t.cmp(&self.bloons[a].t).then(self.bloons[b].d.total_cmp(&self.bloons[a].d))),
+            2 => ts.sort_by(|&a, &b| self.bloons[b].t.cmp(&self.bloons[a].t).then(self.bloons[b].d.total_cmp(&self.bloons[a].d))),
             _ => {}
         }
         let first = ts[0];
@@ -1514,6 +1521,21 @@ mod live_tests {
             let (all, made) = play(t);
             assert_eq!(all - plain, made, "tier {t}");
             assert!(made >= cats::INCOME_1 as u64 + if t >= 3 { 1 } else { 0 });
+        }
+    }
+
+    /// "Close" is gone: an older save's Close becomes First, and its Strong stays Strong.
+    #[test]
+    fn targets_in_older_saves() {
+        let mut g = Game::default();
+        g.money = 10_000;
+        let at = (0..g.map.height).flat_map(|y| (0..g.map.width).map(move |x| GridPos::new(x, y))).find(|&p| g.can_place(Kind::Mage, p)).unwrap();
+        g.place(Kind::Mage, at).unwrap();
+        for (saved, name) in [(0, "First"), (1, "Last"), (2, "First"), (3, "Strong")] {
+            let text = g.save_text().replace(":0:250", &format!(":{saved}:250"));
+            let back = Game::from_save(&text).unwrap();
+            assert_eq!(TARGETS[back.cats[0].target as usize], name);
+            assert_eq!(Game::from_save(&back.save_text()).unwrap().cats[0].target, back.cats[0].target);
         }
     }
 }

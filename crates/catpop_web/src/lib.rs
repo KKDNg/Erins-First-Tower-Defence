@@ -380,7 +380,7 @@ pub extern "C" fn cat_card(id: i32) -> u32 {
 }
 
 /// Points (damage, blimp bonus, pierce, speed, range, camo) a cat would have after buying the
-/// next tier on `path`; empty if it can't.
+/// next tier on `path`, then how far it would reach in cells; empty if it can't.
 #[unsafe(no_mangle)]
 pub extern "C" fn preview(id: i32, path: i32) -> u32 {
     let v = with(|g| {
@@ -396,7 +396,9 @@ pub extern "C" fn preview(id: i32, path: i32) -> u32 {
         }
         game::refresh_cats(&g.data, &mut cats);
         let after = cats.iter().find(|x| x.id == c.id).unwrap();
-        stat_points(g, c.kind, &after.eff).to_vec()
+        let mut v = stat_points(g, c.kind, &after.eff).to_vec();
+        v.push(if c.kind == Kind::Sniper { 99.0 } else { g.reach(c.kind, &after.eff) });
+        v
     });
     put_floats(v)
 }
@@ -561,7 +563,7 @@ mod tests {
         assert!(id > 0);
         assert_eq!(cats(), 10);
         assert!(cat_card(id) > 10);
-        assert!(preview(id, 1) == 6);
+        assert!(preview(id, 1) == 7);   // six stats and the reach
         assert!(up_desc(0, 1, 1) > 0);
         assert!(comment(1) > 0);
         assert_eq!(start_round(), 1);

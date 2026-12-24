@@ -72,7 +72,7 @@ async def main(out):
             d.text((gap, 20), NAMES[k], font=F(48, True), fill="#2C2C2A")
             for i, (title, b) in enumerate(cells):
                 r = await pg.evaluate("""([k,b])=>{ EFTD.startGame('EFTD2|0|999999|2323|'); const G=EFTD.G; let id=0;
-                  for(let x=27;x>13&&!id;x--)for(let y=0;y<13&&!id;y++) if(G.can_place(k,x,y)) id=G.place(k,x,y);
+                  for(let x=1;x<13&&!id;x++)for(let y=0;y<13&&!id;y++) if(G.can_place(k,x,y)) id=G.place(k,x,y);
                   let ok=true; b.forEach((n,p)=>{for(let i=0;i<n;i++) ok=ok&&!!G.upgrade(id,p+1)});
                   EFTD.set({selected:id,roundCard:false,pending:0}); const f=G.cat_card(id), a=new Float32Array(mem.buffer,G.floats_ptr(),f); return [id,ok,a[12]]; }""", [k, b])
                 assert r[0] and r[1], (k, b, r)
