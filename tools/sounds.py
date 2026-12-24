@@ -6,7 +6,7 @@ import asyncio, base64, os, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import shots
 import numpy as np
 from playwright.async_api import async_playwright
-RENDER = """async n => { const L = typeof n === 'string' ? [[n, 0]] : roundSounds(n); if (!L.length) return null; const au = new OfflineAudioContext(1, 44100 * 7, 44100);
+RENDER = """async n => { await armourReady; const L = typeof n === 'string' ? [[n, 0]] : roundSounds(n); if (!L.length) return null; const au = new OfflineAudioContext(1, 44100 * 7, 44100);
   schedule(au, au.destination, L, 0.03); const b = new Uint8Array((await au.startRendering()).getChannelData(0).buffer); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return [L.map(x => x[0]).join(' + '), btoa(s)]; }"""
 async def main(out):
     port = shots.serve(); parts = []; at = 0.0
