@@ -32,7 +32,7 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 - Bot: `./target/release/balance report 2>&1 | tail -3` (money column is after the round's income)
 - What freezing or gluing blimps is worth: `./target/release/lab blimp`.
 - Stress test (strength of every build, 40 s): `./target/release/stress > /tmp/stress.csv` and `./target/release/stress money > /tmp/stress_money.txt`, then `python3 tools/stress_prices.py K` (K = 25 now) and `python3 tools/apply_prices.py`. Do this first, then the bot.
-- `apply_prices.py` overwrites every price, including ones the owner set by hand in the sheet (Dart Cat path 1 100/200/300/500, Hissy Fit 2500, Ring Of Fire 3000, Decim 9000, Loyalty Card 250, Bulk Buying 1000, Tip Jar 10000, Franchise 25000): put his back after it.
+- `apply_prices.py` overwrites every price, including ones the owner set by hand in the sheet (Dart Cat path 1 100/200/300/500, Hissy Fit 2500, Ring Of Fire 3000, Decim 9000, Loyalty Card 500, Bulk Buying 1000, Tip Jar 10000, Franchise 50000): put his back after it.
 - Ice Cat and Glue Cat upgrades are priced by how much stronger they make the cats around them (early, middle and late team): `./target/release/stress stall > /tmp/stall.csv` (3 min), then `python3 tools/stall_prices.py --write`, always after `apply_prices.py`.
 - CI: `gh run list -R KKDNg/erins-first-tower-defence -L 3`
 
