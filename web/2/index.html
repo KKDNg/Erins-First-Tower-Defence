@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Erin's First Tower Defence</title>
+<title>Erin's First Tower Defence: 2</title>
 <link rel="manifest" href="../manifest.json">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -160,10 +160,11 @@ function star(x, y, r, col, n = 5, inner = 0.45, rot = -Math.PI / 2) {
 }
 function heartPts(x, y, r) {
   const s = r / 14, p = [];
-  for (let k = 0; k < 32; k++) { const t = Math.PI * 2 * k / 32; p.push([x + 16 * Math.sin(t) ** 3 * s * 0.95, y + (-(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) - 2.5) * s]); }
+  const n = r > 14 ? 96 : 32;   // more points when it is drawn big, so it stays round
+  for (let k = 0; k < n; k++) { const t = Math.PI * 2 * k / n; p.push([x + 16 * Math.sin(t) ** 3 * s * 0.95, y + (-(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) - 2.5) * s]); }
   return p;
 }
-function ovalPts(x, y, rx, ry) { const p = []; for (let k = 0; k < 24; k++) { const a = Math.PI * 2 * k / 24; p.push([x + Math.cos(a) * rx, y + Math.sin(a) * ry]); } return p; }
+function ovalPts(x, y, rx, ry) { const p = [], n = ry > 14 ? 72 : 24; for (let k = 0; k < n; k++) { const a = Math.PI * 2 * k / n; p.push([x + Math.cos(a) * rx, y + Math.sin(a) * ry]); } return p; }
 const pulse = () => 0.5 + 0.5 * Math.sin(now / 160);
 // The glow round anything waiting for a second tap (a spot to buy, an upgrade, Sell), and round the game that just ended: a wide halo that never goes out and swells,
 // a ring that runs outwards from it, and a very thick edge with a white line that flashes inside. The first screen (web/index.html) has the same one in CSS.
@@ -1921,9 +1922,10 @@ function drawMenu() {
   // One layout for phones and computers, 19 rows tall: a bigger screen just stretches it.
   const u = Math.min(W / COLS, H / MENU_ROWS), h = Math.min(H, u * MENU_ROWS * 1.35), mid = W / 2, y = r => (H - h) / 2 + r * h / MENU_ROWS, half = W / 2 / u - 2;
   ctx.fillStyle = MINT; ctx.fillRect(0, 0, W, H);
-  const title = "Erin's First Tower Defence";
-  txt(title, mid, y(1.6), u * 1.9, INK, "center", true, W - u * 12);
-  const tw = ctx.measureText(title).width / 2;
+  const name = "Erin's First Tower Defence";   // both games share the name; this one is 2 (his answer, 25 Dec)
+  txt(name, mid, y(0.65), u * 0.95, MUTED, "center", true);
+  const tw = ctx.measureText(name).width / 2;
+  txt("2", mid, y(2.05), u * 2.3, INK, "center", true);
   drawBloon(mid - tw - u * 2.2, y(1.35), u * 0.85, 0, 0, 1, false, false, 1);
   drawFish(mid + tw + u * 2.7, y(1.4), u * 1.2, FISH + 1, false);
   MENU_CATS.forEach((row, j) => row.forEach((k, i) => drawCat(mid + (i - 2) * half * 0.4 * u, y(5 + j * 3.9), u * 3.2 / 44, k)));

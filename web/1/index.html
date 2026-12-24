@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Bloons TD 1 Clone</title>
+<title>Erin's First Tower Defence: 1</title>
 <!-- Added to a phone's home screen, the game opens full screen with no browser bars -->
 <link rel="manifest" href="../manifest.json">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
@@ -21,7 +21,7 @@ canvas.turned{position:fixed;left:50%;top:50%;margin:0;transform:translate(-50%,
 </style>
 </head>
 <body>
-<canvas id="c" aria-label="Bloons TD 1 Clone"></canvas>
+<canvas id="c" aria-label="Erin's First Tower Defence: 1"></canvas>
 <div id="msg">Loading…</div>
 <script>
 // Web front end for BTD1--Cats. Game rules run in Rust (catpop.wasm);
@@ -1429,9 +1429,9 @@ function drawMenu(route) {
   const ch = 160 + rows.length * 52 + 8 - 22;   // the card fits its buttons
   box(cx - 170, 27, 340, ch, "rgba(0,0,0,0.12)", null, 1, 18);
   box(cx - 170, 22, 340, ch, "rgba(255,255,255,0.96)", "#D3D1C7", 2, 18);
-  txt("Bloons TD 1 Clone", cx + 2, 72, 36, "rgba(0,0,0,0.12)", "center", 700);
-  txt("Bloons TD 1 Clone", cx, 70, 36, INK, "center", 700);
-  txt("Cats vs. Bloons", cx, 92, 13, "#888780", "center");
+  txt("Erin's First Tower Defence", cx, 46, 15, "#5F5E5A", "center", 600);   // both games share the name; this one is 1
+  txt("1", cx + 2, 93, 48, "rgba(0,0,0,0.12)", "center", 700);
+  txt("1", cx, 91, 48, INK, "center", 700);
   [0, 1, 2, 3, 4].forEach((k, i) => catFace(cx - 112 + i * 56, 124 + Math.sin(menuT * 3 + i * 1.3) * 2, 0.95, k, ""));   // a row of cats, bobbing gently
   let y = 160;
   for (const row of rows) {
