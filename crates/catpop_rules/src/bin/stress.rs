@@ -2,6 +2,7 @@
 //! build, to measure how strong it is.
 //!   stress            every build of every cat, as CSV
 //!   stress money      what Cat Cafe path 3 earns
+//!   stress stall      how much stronger Ice and Glue make an early, a middle and a late team (as CSV)
 //!   stress weights    what the 100 rounds are made of
 //!
 //! Waves last 10 s and each sends 50% more layers than the last, from as
@@ -22,6 +23,10 @@ const LAST: f32 = 1600.0;
 const MIX: [&str; 10] = ["Red", "Violet", "Orange", "Black", "Yellow", "White", "Green", "Rainbow", "Blue", "Indigo"];
 const TEAM: [(Kind, [u8; 3]); 4] = [(Kind::Mage, [2, 2, 0]), (Kind::Tack, [2, 2, 0]), (Kind::Cannon, [2, 2, 0]), (Kind::Ninja, [2, 2, 0])];
 const TEAM_CAMO: [(Kind, [u8; 3]); 4] = [(Kind::Mage, [2, 2, 0]), (Kind::Tack, [2, 2, 0]), (Kind::Cannon, [2, 2, 0]), (Kind::Tack, [2, 2, 0])];
+
+/// The same places in the middle and late in the game. A freeze or a slow multiplies what the cats around it do, so it is worth more there.
+const MIDDLE: [(Kind, [u8; 3]); 4] = [(Kind::Mage, [2, 2, 3]), (Kind::Tack, [2, 2, 3]), (Kind::Cannon, [3, 2, 2]), (Kind::Ninja, [3, 2, 2])];
+const LATE: [(Kind, [u8; 3]); 4] = [(Kind::Mage, [2, 2, 4]), (Kind::Tack, [4, 2, 2]), (Kind::Cannon, [4, 2, 2]), (Kind::Ninja, [2, 2, 4])];
 
 fn support(k: Kind) -> bool {
     matches!(k, Kind::Ice | Kind::Glue | Kind::Cafe)
@@ -52,12 +57,16 @@ fn dealt(g: &Game, f: &[f32]) -> f32 {
 /// second popped, and the density (layers a second) at which more than half
 /// of a wave first gets past.
 fn crowd(base: &Game, prefix: &str) -> (f32, f32) {
+    crowd_to(base, prefix, LAST)
+}
+
+fn crowd_to(base: &Game, prefix: &str, last: f32) -> (f32, f32) {
     let (base, f) = fair_fight(base);
     let mut layers = FIRST * WAVE_S;
     let mut at = 0usize;
     let (mut total, mut waves) = (0.0f32, 0u32);
     let mut broke = 0.0f32;
-    while layers <= LAST * WAVE_S {
+    while layers <= last * WAVE_S {
         let mut items = vec![];
         let mut sum = 0.0;
         while sum < layers {
@@ -79,7 +88,7 @@ fn crowd(base: &Game, prefix: &str) -> (f32, f32) {
         }
         layers *= GROWTH;
     }
-    (total / waves as f32, if broke == 0.0 { LAST } else { broke })
+    (total / waves as f32, if broke == 0.0 { last } else { broke })
 }
 
 fn blimps(base: &Game) -> f32 {
@@ -125,7 +134,7 @@ fn rich() -> Game {
 }
 
 /// (mixed crowd, camo crowd, Fish Blimps, price, breaking point)
-fn score(k: Kind, build: [u8; 3]) -> (f32, f32, f32, u32, f32) {
+fn score(k: Kind, build: [u8; 3], stage: usize) -> (f32, f32, f32, u32, f32) {
     let mut g = rich();
     if !support(k) {
         let r = if k == Kind::Sniper { 999.0 } else { g.data.eff(k, build).range };
@@ -165,21 +174,59 @@ fn score(k: Kind, build: [u8; 3]) -> (f32, f32, f32, u32, f32) {
         }
     };
     let (mut without, mut without_camo) = (rich(), rich());
-    team(&mut without, &TEAM);
-    team(&mut without_camo, &TEAM_CAMO);
+    team(&mut without, [&TEAM, &MIDDLE, &LATE][stage]);
+    team(&mut without_camo, [&TEAM_CAMO, &MIDDLE, &LATE][stage]);
     let (mut with, mut with_camo) = (without.clone(), without_camo.clone());
     if !give(&mut with, k, at, build) || !give(&mut with_camo, k, at, build) {
         return (0.0, 0.0, 0.0, 0, 0.0);
     }
     g = with;
     let cost = g.cats.last().unwrap().spent;
-    let (c, broke) = crowd(&g, "");
-    (c - crowd(&without, "").0, crowd(&with_camo, "Camo ").0 - crowd(&without_camo, "Camo ").0, {
+    let (c, broke) = crowd_to(&g, "", LASTS[stage]);
+    (c - crowd_to(&without, "", LASTS[stage]).0, crowd_to(&with_camo, "Camo ", LASTS[stage]).0 - crowd_to(&without_camo, "Camo ", LASTS[stage]).0, {
         // A build that stops Fish Blimps for good would score without end; the most a
         // 75% slow can add is three times the team's own damage.
         let alone = blimps(&without);
         (blimps(&g) - alone).min(3.0 * alone)
     }, cost, broke)
+}
+
+/// How much stronger each Ice and Glue build makes the four cats around it, at three stages of the game: the share it adds
+/// to what they pop in crowds, in camo crowds and against Fish Blimps, and what those four cats cost.
+fn stall() {
+    println!("cat,p1,p2,p3,stage,crowd,camo,blimp,team");
+    let jobs: Vec<(Kind, [u8; 3], usize)> = [Kind::Ice, Kind::Glue].into_iter().flat_map(|k| builds().into_iter().flat_map(move |b| (0..3).map(move |s| (k, b, s)))).collect();
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    std::thread::scope(|sc| {
+        for _ in 0..std::thread::available_parallelism().map_or(2, |n| n.get()) {
+            sc.spawn(|| loop {
+                let Some(&(k, b, st)) = jobs.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) else { return };
+                let (c, m, f, _, _) = score(k, b, st);
+                let (tc, tm, tf, cost) = alone(k, st);
+                println!("{},{},{},{},{st},{:.4},{:.4},{:.4},{cost}", k.name(), b[0], b[1], b[2], c / tc, m / tm, f / tf);
+            });
+        }
+    });
+}
+
+/// The team of a stage by itself, on the tiles it gets around that stall cat: crowd, camo crowd, blimps, price.
+/// A strong team pops everything the usual waves hold, which would hide what a stall cat adds, so its waves go on for longer.
+const LASTS: [f32; 3] = [LAST, LAST * 4.0, LAST * 8.0];
+
+fn alone(k: Kind, stage: usize) -> (f32, f32, f32, u32) {
+    let at = spots(&rich(), k, 2.5)[0];
+    let c0 = centre(&rich(), k, at);
+    let make = |t: &[(Kind, [u8; 3])]| {
+        let mut g = rich();
+        for &(tk, tb) in t {
+            let r = g.data.eff(tk, tb).range;
+            let pick = spots(&g, tk, r).into_iter().find(|&s| { let c = centre(&g, tk, s); s != at && (c.0 - c0.0).hypot(c.1 - c0.1) <= 2.0 });
+            assert!(give(&mut g, tk, pick.expect("room"), tb));
+        }
+        g
+    };
+    let (a, b) = (make([&TEAM, &MIDDLE, &LATE][stage]), make([&TEAM_CAMO, &MIDDLE, &LATE][stage]));
+    (crowd_to(&a, "", LASTS[stage]).0, crowd_to(&b, "Camo ", LASTS[stage]).0, blimps(&a), a.cats.iter().map(|c| c.spent).sum())
 }
 
 fn builds() -> Vec<[u8; 3]> {
@@ -274,6 +321,9 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some("weights") {
         return weights();
     }
+    if std::env::args().nth(1).as_deref() == Some("stall") {
+        return stall();
+    }
     let jobs: Vec<(Kind, [u8; 3])> = Kind::ALL.into_iter().flat_map(|k| builds().into_iter().map(move |b| (k, b))).collect();
     let next = std::sync::atomic::AtomicUsize::new(0);
     let out = std::sync::Mutex::new(vec![]);
@@ -282,7 +332,7 @@ fn main() {
             s.spawn(|| loop {
                 let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                 let Some(&(k, b)) = jobs.get(i) else { return };
-                let r = score(k, b);
+                let r = score(k, b, 0);
                 out.lock().unwrap().push((i, k, b, r));
             });
         }
