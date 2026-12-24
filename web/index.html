@@ -1548,24 +1548,31 @@ function kit(au, out) {
     const n = Math.ceil(au.sampleRate * dur), b = au.createBuffer(1, n, au.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     const s = au.createBufferSource(), f = au.createBiquadFilter(); s.buffer = b; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); s.connect(f).connect(env(t, dur, vol, attack)); s.start(t);
   };
+  // a metal plate knocked: a few tones that don't fit together, and the hit itself
+  const clank = (t, f, vol, dur) => { noise(t, 0.03, f * 3, f * 2.4, vol * 1.6, "bandpass", 1.5, 0.002); for (const [m, v, d] of [[1, 1, 1], [1.52, 0.8, 0.8], [2.31, 0.6, 0.6], [3.47, 0.4, 0.45], [4.9, 0.22, 0.3]]) tone(t, dur * d, f * m, f * m * 0.99, vol * v * 0.55, "triangle", 0.002); };
   return {
-    lightning(t) { for (const d of [0, 0.07, 0.17]) { tone(t + d, 0.07, 2600, 300, 0.12, "sawtooth", 0.003); noise(t + d, 0.06, 4500, 2500, 0.18, "highpass", 1, 0.003); } noise(t + 0.26, 1.1, 1100, 170, 0.5, "lowpass", 0.8, 0.012); },
-    // three tiptoes and a "shh"
-    camo(t) { [330, 294, 330].forEach((f, i) => tone(t + i * 0.24, 0.11, f, f * 0.8, 0.22, "triangle", 0.004)); noise(t + 0.8, 0.75, 3200, 4300, 0.11, "bandpass", 1.2, 0.18); },
-    // a heartbeat that comes back stronger, and new layers growing
-    regrow(t) { [[0, 0.3], [0.55, 0.42]].forEach(([d, v]) => { tone(t + d, 0.15, 190, 105, v, "triangle"); tone(t + d + 0.18, 0.17, 150, 90, v * 0.8, "triangle"); }); [523, 659, 784].forEach((f, i) => tone(t + 1 + i * 0.1, 0.24, f * 0.9, f, 0.13, "sine", 0.03)); },
-    // a hammer on an anvil, twice
-    fortified(t) { [0, 0.34].forEach((d, i) => { noise(t + d, 0.05, 3000, 2000, 0.3, "bandpass", 1, 0.002); for (const [f, v, l] of [[830, 0.14, 0.9], [1387, 0.1, 0.7], [2210, 0.07, 0.5], [3370, 0.04, 0.35]]) tone(t + d, l * (i ? 1 : 0.5), f, f, v, "triangle", 0.003); }); },
+    // Lightning bloons are the fast ones: something shoots past, and its pitch drops as it goes
+    lightning(t) { noise(t, 0.42, 500, 4200, 0.3, "bandpass", 1.1, 0.34); noise(t + 0.34, 0.6, 3900, 350, 0.32, "bandpass", 1.1, 0.02); tone(t, 0.42, 300, 760, 0.16, "sawtooth", 0.34); tone(t + 0.34, 0.55, 640, 170, 0.17, "sawtooth", 0.02); },
+    // Fortified ones wear a suit of armour: three heavy, rattling steps, then the visor snaps shut
+    fortified(t) { [0, 0.3, 0.6].forEach((d, i) => { tone(t + d, 0.12, 170, 95, 0.3, "triangle", 0.004); clank(t + d + 0.01, 620 + 70 * (i % 2), 0.13, 0.2); clank(t + d + 0.075, 1130 - 90 * (i % 2), 0.08, 0.14); clank(t + d + 0.13, 1480 + 120 * (i % 2), 0.05, 0.1); }); noise(t + 0.88, 0.11, 1500, 3600, 0.1, "bandpass", 3, 0.09); clank(t + 1.0, 480, 0.24, 0.6); clank(t + 1.02, 905, 0.12, 0.35); },
+    // Camo ones hide in a bush: leaves rustle, stop, and rustle once more
+    camo(t) { [0, 0.07, 0.15, 0.21, 0.3, 0.38, 0.95, 1.03, 1.1].forEach((d, i) => noise(t + d, 0.1 + 0.03 * (i % 3), 2600 + 900 * ((i * 2) % 5), 4200 + 700 * ((i * 3) % 4), 0.13 + 0.05 * (i % 2), "bandpass", 0.9, 0.03)); },
+    // Regrow ones blow themselves up again: three puffs, each bigger, and a happy squeak
+    regrow(t) { [0, 0.3, 0.6].forEach((d, i) => { noise(t + d, 0.23, 600 + 200 * i, 1500 + 500 * i, 0.13 + 0.03 * i, "bandpass", 1.5, 0.08); tone(t + d, 0.23, 230 + 70 * i, 330 + 110 * i, 0.13, "triangle", 0.08); }); tone(t + 0.92, 0.13, 620, 1250, 0.17, "sine", 0.02); tone(t + 1.06, 0.12, 900, 1500, 0.13, "sine", 0.02); },
+    // Offered to the owner, not used: he picks (24 Dec)
+    camoTiptoe(t) { [330, 294, 330].forEach((f, i) => tone(t + i * 0.24, 0.11, f, f * 0.8, 0.22, "triangle", 0.004)); noise(t + 0.8, 0.75, 3200, 4300, 0.11, "bandpass", 1.2, 0.18); },
+    camoVanish(t) { [1319, 1175, 988, 880, 740, 659].forEach((f, i) => tone(t + i * 0.09, 0.22, f, f * 0.94, 0.16 * Math.pow(0.8, i), "sine", 0.01)); noise(t + 0.25, 0.8, 5200, 900, 0.13, "bandpass", 1.2, 0.15); },
+    regrowHeart(t) { [[0, 0.3], [0.55, 0.42]].forEach(([d, v]) => { tone(t + d, 0.15, 190, 105, v, "triangle"); tone(t + d + 0.18, 0.17, 150, 90, v * 0.8, "triangle"); }); [523, 659, 784].forEach((f, i) => tone(t + 1 + i * 0.1, 0.24, f * 0.9, f, 0.13, "sine", 0.03)); },
+    regrowSprout(t) { [330, 415, 523, 659, 831, 1047].forEach((f, i) => tone(t + i * 0.13, 0.11, f * 0.6, f * 1.15, 0.24, "sine", 0.008)); },
   };
 }
-// What a round plays: [sound, seconds after the start] for the property its bloons have, nothing for a round without one. Round 100 has all four, one after the other.
-const PROP_LENGTH = {lightning: 1.0, fortified: 0.9, regrow: 1.4, camo: 1.4};
+// What a round plays: [sound, seconds after the start] for the property its bloons have, nothing for a round without one, and nothing for round 100 (the owner's rule).
 function roundSounds(n) {
-  const list = upcomingList(n); let wait = 0;
-  return Object.keys(PROP_LENGTH).filter(p => list.some(b => b[p])).map(p => { const at = wait; wait += PROP_LENGTH[p]; return [p, at]; });
+  if (n >= G.total_rounds()) return [];
+  const list = upcomingList(n); return ["lightning", "fortified", "regrow", "camo"].filter(p => list.some(b => b[p])).slice(0, 1).map(p => [p, 0]);
 }
 // How much louder or softer each sound has to be for all of them to seem equally loud (tools/sounds.py measures it).
-const LEVEL = {lightning: 1.75, camo: 2.3, regrow: 1.25, fortified: 1.6};
+const LEVEL = {lightning: 1.5, camo: 5.5, regrow: 2.2, fortified: 1.55, camoTiptoe: 2.4, camoVanish: 3, regrowHeart: 1.25, regrowSprout: 1.8};
 function schedule(au, out, list, t) { const c = au.createDynamicsCompressor(); c.threshold.value = -10; c.ratio.value = 14; c.attack.value = 0.001; c.connect(out); for (const [what, wait] of list) { const g = au.createGain(); g.gain.value = 0.7 * LEVEL[what]; g.connect(c); kit(au, g)[what](t + wait); } }
 let themeOut = null;
 function playRound(n) {
