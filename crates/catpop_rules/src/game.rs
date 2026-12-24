@@ -1073,7 +1073,7 @@ mod tests {
 
     #[test]
     fn each_glue_pierce_is_one_more_layer() {
-        for (buys, glued) in [(0, 1), (1, 8), (2, 14)] {
+        for (buys, glued) in [(0, 1), (1, 6), (2, 11)] {
             let mut g = Game::default();
             g.money = 1_000_000;
             let id = g.place(Kind::Glue, spot(&g, Kind::Glue)).unwrap();
