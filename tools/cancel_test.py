@@ -32,5 +32,6 @@ async def main():
         await click(spot); a = (await st())["selected"]; await click(spot, "right"); check("right click closes the card", a and not (await st())["selected"])
         await click(spot, "right"); check("right click on a cat doesn't open its card", not (await st())["selected"])
         await click(await btn("settings")); await click(spot, "right"); check("right click leaves Settings open", (await st())["card"] == "settings")
+        cash = await pg.evaluate("G.money()"); await pg.evaluate("EFTD.set({card: null, selected: catList()[0].id, pending: 1})"); await pg.wait_for_timeout(200); await click(await btn("shut")); s = await st(); check("the little cross closes the card, buys nothing", not s["selected"] and s["n"] == 1 and await pg.evaluate("G.money()") == cash)
         check("the browser's menu never opened", not await pg.evaluate("window.menu")); await b.close()
 asyncio.run(main())
