@@ -22,9 +22,8 @@ pub const START_LIVES: i64 = 2323;
 const THAW_GUARD_S: f32 = 0.5;
 /// Longer for Fish Blimps, whatever the cat, so no number of Ice Cats can hold one still for good.
 const BLIMP_THAW_GUARD_S: f32 = 2.0;
-/// A Fish Blimp stays frozen for this share of the time, and takes up this many of an Ice Cat's targets (the owner's rule).
+/// A Fish Blimp stays frozen for this share of the time (the owner's rule).
 const BLIMP_FREEZE: f32 = 0.5;
-const BLIMP_TARGETS: u32 = 4;
 const REGROW_S: f32 = 2.3;
 /// Lightning bloons move this many times faster.
 const LIGHTNING: f32 = 2.3;
@@ -701,13 +700,7 @@ impl Game {
                 }
             }
             Kind::Ice => {
-                let mut room = e.pierce.max(1);
-                for &i in &ts {
-                    let takes = if bloons::is_fish(self.bloons[i].t) { BLIMP_TARGETS } else { 1 };
-                    if takes > room {
-                        continue;
-                    }
-                    room -= takes;
+                for i in self.within_pierce(&ts, e.pierce.max(1)) {
                     self.freeze(i, &e);
                     if e.damage > 0 {
                         self.hit(i, e.damage, Dmg::Purrfect);
@@ -715,14 +708,13 @@ impl Game {
                 }
             }
             Kind::Glue => {
-                let n = 1 + e.pierce as usize;   // one bloon a squirt, and one more for each Pierce
                 let fresh: Vec<usize> = ts
                     .iter()
                     .copied()
                     .filter(|&i| self.bloons[i].glue_t <= 1.0 || self.bloons[i].glue < e.slow)
-                    .take(n)
                     .collect();
-                for i in fresh {
+                // One layer a squirt, and one more for each Pierce.
+                for i in self.within_pierce(&fresh, 1 + e.pierce) {
                     let b = &mut self.bloons[i];
                     b.glue = b.glue.max(e.slow);
                     b.glue_t = e.freeze_s;
@@ -800,6 +792,20 @@ impl Game {
                 }
             }
         }
+    }
+
+    /// The bloons a stall cat's attack reaches: every layer of a bloon counts towards the pierce (the
+    /// owner's rule), and the bloon that uses up the last of it is still caught, however many it has.
+    fn within_pierce(&self, ts: &[usize], pierce: u32) -> Vec<usize> {
+        let mut left = pierce;
+        ts.iter()
+            .copied()
+            .take_while(|&i| {
+                let go = left > 0;
+                left = left.saturating_sub(bloons::layers(self.bloons[i].t));
+                go
+            })
+            .collect()
     }
 
     /// Hit `first`, then the bloons nearest it, `n` bloons in all.
@@ -1066,7 +1072,7 @@ mod tests {
     }
 
     #[test]
-    fn each_glue_pierce_is_one_more_bloon() {
+    fn each_glue_pierce_is_one_more_layer() {
         for (buys, glued) in [(0, 1), (1, 2), (2, 3)] {
             let mut g = Game::default();
             g.money = 1_000_000;
@@ -1077,7 +1083,7 @@ mod tests {
             let c = g.cats[0].centre(1);
             let d = (0..(g.len * 10.0) as usize).map(|i| i as f32 / 10.0).find(|&d| { let p = g.pos(d); (p.0 - c.0).hypot(p.1 - c.1) < 1.2 }).unwrap();
             for _ in 0..5 {
-                g.bloons.push(Bloon::new(6, d, false, None));
+                g.bloons.push(Bloon::new(0, d, false, None));
             }
             let pos: Vec<(f32, f32)> = g.bloons.iter().map(|b| g.pos(b.d)).collect();
             g.act(0, &pos);
@@ -1129,26 +1135,18 @@ mod tests {
     }
 
     #[test]
-    fn a_blimp_takes_up_four_of_ice_cats_targets() {
-        for (tiers, frozen) in [([4u8, 0, 0], 2), ([4, 2, 2], 3)] {
-            let mut g = Game::default();
-            g.money = 1_000_000;
-            let at = spot(&g, Kind::Ice);
-            let id = g.place(Kind::Ice, at).unwrap();
-            for p in 1..=3u8 {
-                for _ in 0..tiers[p as usize - 1] {
-                    g.upgrade(id, p);
-                }
-            }
-            let c = g.cats[0].centre(1);
-            let d = (0..(g.len * 10.0) as usize).map(|i| i as f32 / 10.0).find(|&d| { let p = g.pos(d); (p.0 - c.0).hypot(p.1 - c.1) < 1.2 }).unwrap();
-            for _ in 0..6 {
-                g.bloons.push(Bloon::new(bloons::FISH, d, false, None));
-            }
-            let pos: Vec<(f32, f32)> = g.bloons.iter().map(|b| g.pos(b.d)).collect();
-            g.act(0, &pos);
-            assert_eq!(g.bloons.iter().filter(|b| b.frozen > 0.0).count(), frozen, "{tiers:?}");
-        }
+    fn layers_count_towards_a_stall_cats_pierce() {
+        let mut g = Game::default();
+        let caught = |g: &mut Game, t: usize, pierce: u32| {
+            g.bloons = (0..20).map(|_| Bloon::new(t, 5.0, false, None)).collect();
+            g.within_pierce(&(0..20).collect::<Vec<_>>(), pierce).len()
+        };
+        assert_eq!(caught(&mut g, 0, 8), 8); // Reds: one layer each
+        assert_eq!(caught(&mut g, 3, 8), 2); // Greens: four
+        assert_eq!(caught(&mut g, 6, 8), 2); // Violets: seven, and one layer left catches another
+        assert_eq!(caught(&mut g, 6, 7), 1);
+        assert_eq!(caught(&mut g, bloons::RAINBOW, 19), 1);
+        assert_eq!(caught(&mut g, bloons::FISH, 19), 1);
     }
 
     #[test]
