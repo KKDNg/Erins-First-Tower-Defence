@@ -7,7 +7,7 @@ use catpop_rules::{bot::Bot, game::RoundResult, Game, Kind};
 // Villages (People Watching gives camo sight to the cats around them).
 const KINDS: [Kind; 10] = [Kind::Dart, Kind::Tack, Kind::Ice, Kind::Glue, Kind::Cannon, Kind::Mage, Kind::Sniper, Kind::Ninja, Kind::Cafe, Kind::Super];
 fn build(g: &Game) -> String {
-    let mut v: Vec<String> = g.cats.iter().map(|c| format!("{}{}{}{}", &c.kind.name()[..2], c.bought[0], c.bought[1], c.bought[2])).collect();
+    let mut v: Vec<String> = g.cats.iter().map(|c| format!("{}{}{}{}", if c.kind == Kind::Cafe { "Cf" } else { &c.kind.name()[..2] }, c.bought[0], c.bought[1], c.bought[2])).collect();
     v.sort();
     v.join(" ")
 }
@@ -23,9 +23,9 @@ fn main() {
         let names: Vec<&str> = only.split(',').collect();
         kinds.retain(|k| names.contains(&k.name()));
     }
-    // Testing switch: BOT_VILLAGE=1 lets the bot use Villages too.
-    if std::env::var("BOT_VILLAGE").is_ok() {
-        kinds.push(Kind::Cafe);
+    // Testing switch: BOT_NO_CAFE=1 plays without any Cat Cafe (it uses them otherwise, money path included).
+    if std::env::var("BOT_NO_CAFE").is_ok() {
+        kinds.retain(|&k| k != Kind::Cafe);
     }
     let bot = Bot::new(&g, &kinds);
     println!("round  lost  lives  money cats  secs  scale  build");

@@ -207,7 +207,7 @@ impl Bot {
                     .iter()
                     .filter(|s| g.can_place(k, s.1))
                     .map(|s| {
-                        let c = (s.1.x as f32 + 1.0, s.1.y as f32 + 1.0);
+                        let c = (s.1.x as f32 + 0.5, s.1.y as f32 + 0.5);
                         let n = g.cats.iter().filter(|o| crate::game::touches(c, r, o.at, g.tile(o.kind) as f32)).count();
                         (n, s.1)
                     })
@@ -271,7 +271,70 @@ impl Bot {
         }
     }
 
+    /// Would the cats on the map get through the next few rounds without losing a life?
+    fn safe(g: &Game) -> bool {
+        let mut h = g.clone();
+        h.record = false;
+        (0..4).all(|_| h.won() || h.play_round().lives_lost == 0)
+    }
+
+    /// The Cat Cafe money upgrade (path 3) that pays for itself soonest: where, how many tiers, price, rounds to pay back.
+    fn money_plan(&self, g: &Game) -> Option<(Option<u32>, GridPos, u8, u32, f32)> {
+        if !self.kinds.contains(&Kind::Cafe) {
+            return None;
+        }
+        let left = (g.rounds.len() - g.round) as f32;
+        let cash = g.last.as_ref().map_or(0.0, |r| r.cash as f32);
+        let all: f32 = g.cats.iter().map(|c| c.earned as f32).sum::<f32>().max(1.0);
+        // What Tip Jar would add: a round's pay for the cats in the circle that have none yet.
+        let tips = |at: GridPos, r: f32| {
+            let c = (at.x as f32 + 0.5, at.y as f32 + 0.5);
+            cash * g.cats.iter().filter(|o| o.kind != Kind::Cafe && o.eff.money < 1.5 && crate::game::touches(c, r, o.at, g.tile(o.kind) as f32)).map(|o| o.earned as f32).sum::<f32>() / all
+        };
+        let mut places: Vec<(Option<u32>, GridPos, [u8; 3], f32, u32)> = g.cats.iter().filter(|c| c.kind == Kind::Cafe).map(|c| (Some(c.id), c.at, c.bought, c.eff.range, 0)).collect();
+        let r = g.data.eff(Kind::Cafe, [0; 3]).range;
+        if let Some(at) = self.spots[Kind::Cafe.i()].iter().map(|s| s.1).filter(|&at| g.can_place(Kind::Cafe, at)).max_by(|a, b| tips(*a, r).total_cmp(&tips(*b, r))) {
+            places.push((None, at, [0; 3], r, g.place_cost(Kind::Cafe, at)));
+        }
+        let mut best: Option<(Option<u32>, GridPos, u8, u32, f32)> = None;
+        for (id, at, mut b, r, mut cost) in places {
+            let mut gain = 0.0;
+            let mut n = 0;
+            while can_buy(b, 3) {
+                b[2] += 1;
+                n += 1;
+                cost += g.data.up(Kind::Cafe, 3, b[2]).unwrap().cost;
+                gain += match b[2] {
+                    1 => cats::INCOME_1 as f32,
+                    3 => tips(at, r),
+                    4 => cats::INCOME_4 as f32,
+                    _ => 0.0,
+                };
+                let back = cost as f32 / gain.max(0.01);
+                if back < left * 0.6 && best.as_ref().map_or(true, |x| back < x.4) {
+                    best = Some((id, at, n, cost, back));
+                }
+            }
+        }
+        best
+    }
+
     pub fn spend(&self, g: &mut Game) {
+        // Money first, but only while the cats it has can look after themselves: then it buys the Cat Cafe
+        // upgrade that pays back soonest, or saves up for it if ten rounds of income will do.
+        while let Some((id, at, n, cost, _)) = self.money_plan(g) {
+            let income = g.last.as_ref().map_or(0, |r| r.cash) + g.cats.iter().map(|c| c.eff.income as u64).sum::<u64>();
+            if g.money + 10 * income < cost as u64 || !Self::safe(g) {
+                break;
+            }
+            if g.money < cost as u64 {
+                return;
+            }
+            let Some(id) = id.or_else(|| g.place(Kind::Cafe, at)) else { break };
+            if !(0..n).all(|_| g.upgrade(id, 3)) {
+                break;
+            }
+        }
         for _ in 0..200 {
             let Some((a, cost)) = self.best(g) else { return };
             if g.money < cost as u64 {

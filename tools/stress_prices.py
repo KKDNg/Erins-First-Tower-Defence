@@ -22,6 +22,7 @@ def load(path="/tmp/stress.csv"):
         c, m, f = (float(r[k]) for k in ("crowd", "camo", "blimp"))
         V[r["cat"].split()[0] if r["cat"].split()[0] in ORDER else r["cat"].split()[-1], int(r["p1"]), int(r["p2"]), int(r["p3"])] = .71 * (.9 * c + .1 * m) + .29 * f
     return V
+FLOOR = [100, 250, 350, 500]   # the least each tier costs
 def isotonic(xs):
     """Closest rising sequence (in log terms)."""
     b = []
@@ -33,9 +34,12 @@ def isotonic(xs):
 def build(K, B=0.1, V=None):
     CAFE3 = cafe3()
     V = V or load()
-    base = [rnd(p) for p in isotonic([price(K * max(V[c, 0, 0, 0], 0.5), B) for c in ORDER])]
-    for i in range(1, 10):
-        if base[i] <= base[i - 1]: base[i] = base[i - 1] + step(base[i - 1])
+    # The shop prices stay as they are in cats.csv (the owner's), unless --shop is given.
+    base = [int(l.split(",")[1]) for l in open("data/v2/cats.csv") if l.strip() and l[0] != "#" and not l.startswith("cat,")]
+    if "--shop" in sys.argv:
+        base = [rnd(p) for p in isotonic([price(K * max(V[c, 0, 0, 0], 0.5), B) for c in ORDER])]
+        for i in range(1, 10):
+            if base[i] <= base[i - 1]: base[i] = base[i - 1] + step(base[i - 1])
     ups, gains = [], []
     for c, b0 in zip(ORDER, base):
         v0 = max(V[c, 0, 0, 0], 0.5)
@@ -45,13 +49,13 @@ def build(K, B=0.1, V=None):
                 def v(t, o): x = [o] * 3; x[p] = t; return V[(c, *x)]
                 # the step's gain, averaged over a bare cat and one with its other paths at tier 2
                 g = max((v(t, 0) - v(t - 1, 0) + v(t, 2) - v(t - 1, 2)) / 2, 0.08 * t * v0)
-                P = rnd(max(price(K * g, B), g * b0 / v0 if c not in ("Glue", "Ice", "Cafe") else 0))
+                P = max(FLOOR[t - 1], rnd(max(price(K * g, B), g * b0 / v0 if c not in ("Glue", "Ice", "Cafe") else 0)))
                 if c == "Cafe" and p == 2: P = CAFE3[t]
                 if P <= prev: P = prev + step(prev)
                 ups.append(P); gains.append(g); prev = P
     return base, ups, gains
 if __name__ == "__main__":
-    K = float(sys.argv[1]); B = float(sys.argv[2]) if len(sys.argv) > 2 else 0.1
+    K = float(sys.argv[1]); B = float(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2][0] != "-" else 0.1
     base, ups, gains = build(K, B)
     json.dump({"base": base, "ups": ups}, open("/tmp/curve.json", "w"))
     V = load()

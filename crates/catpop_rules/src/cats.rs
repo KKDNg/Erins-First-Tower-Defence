@@ -234,7 +234,6 @@ pub struct Sp {
     /// Cells a hit bloon is pushed back along the track.
     pub knock: f32,
     pub strip_regrow: bool,
-    pub strip_camo: bool,
     /// Seconds a hit bloon is stunned.
     pub stun_hit: f32,
     /// Hit bloons burn: one layer a second for 3 s.
@@ -324,6 +323,8 @@ impl Eff {
             (Kind::Tack, 1, 3) => self.dmg = Dmg::Purrfect,
             // Plasma Vision: from here on Super Cat pops both Black and White (the owner's rule).
             (Kind::Super, 1, 2) => self.dmg = Dmg::Purrfect,
+            // Early quality of life: these fix the one colour each cat can't pop (Lasagna Belly, Jasmine Tea, Heavy Bombs, Choc-Chip, Phoenix Fire).
+            (Kind::Dart, 1, 2) | (Kind::Mage, 3, 2) | (Kind::Cannon, 1, 2) | (Kind::Sniper, 1, 1) | (Kind::Ninja, 3, 1) => self.dmg = Dmg::Purrfect,
             (Kind::Cafe, 1, 2) => self.give_speed += 0.10,
             (Kind::Cafe, 1, 3) => self.give_speed += 0.10,
             (Kind::Cafe, 1, 4) => self.give_speed += 0.20,
@@ -340,7 +341,6 @@ impl Eff {
         // The other specials.
         let x = &mut self.x;
         match (u.kind, u.path, u.tier) {
-            (Kind::Dart, 1, 3) | (Kind::Sniper, 1, 1) | (Kind::Ninja, 3, 1) => x.pop_frozen = true,
             (Kind::Dart, 3, 3) => x.crit_every = 10,
             (Kind::Dart, 3, 4) => x.crit_every = 5,
             (Kind::Mage, 1, 3) => x.knock = 0.4,
@@ -349,19 +349,19 @@ impl Eff {
             (Kind::Mage, 3, 3) | (Kind::Tack, 1, 3) | (Kind::Ninja, 3, 3) => x.burn = true,
             (Kind::Mage, 3, 4) => x.chain = 4,
             (Kind::Cannon, 1, 3) => x.knock = 0.5,
-            (Kind::Cannon, 1, 4) => x.stun_hit = 0.5,
+            (Kind::Cannon, 1, 4) => x.stun_hit = 1.0,
             (Kind::Sniper, 1, 4) => x.cripple = true,
             (Kind::Glue, 1, 2) => x.acid = true,
             (Kind::Glue, 1, 4) => { x.melt = true; x.puddle = true; }
             (Kind::Ninja, 2, 3) => x.decoy = true,
             (Kind::Glue, 3, 4) => x.glue_party = true,
             (Kind::Ice, 1, 1) => x.slow_thaw = true,
-            (Kind::Ice, 1, 3) => { x.strip_camo = true; x.strip_regrow = true; }
+            (Kind::Ice, 1, 3) => x.strip_regrow = true,
             (Kind::Ice, 1, 4) => x.brittle = true,
             (Kind::Ice, 2, 3) => x.cold_aura = true,
             (Kind::Ice, 3, 2) => x.rethaw = true,
             (Kind::Ninja, 1, 4) => x.crows = true,
-            (Kind::Ninja, 2, 2) => { x.strip_camo = true; x.strip_regrow = true; }
+            (Kind::Ninja, 2, 2) => x.strip_regrow = true,
             (Kind::Ninja, 2, 4) => x.vuln = true,
             (Kind::Ninja, 3, 2) => x.bomb = true,
             (Kind::Ninja, 3, 4) => x.amaterasu = true,
@@ -381,7 +381,7 @@ mod tests {
         assert_eq!(d.ups.len(), 120);
         // Dart: Chonky Paws (+1 pierce), Lasagna Belly, then Window Perch (+0.5 range), Vacant Stare (camo).
         let e = d.eff(Kind::Dart, [2, 0, 2]);
-        assert_eq!((e.damage, e.pierce, e.blimp, e.range, e.camo), (1, 2, 1, 3.0, true));
+        assert_eq!((e.damage, e.pierce, e.blimp, e.range, e.camo), (1, 2, 0, 3.0, true));
         let s = d.eff(Kind::Sniper, [4, 0, 0]);
         assert_eq!((s.damage, s.blimp), (19, 20));
         let sup = d.eff(Kind::Super, [0, 2, 4]);
@@ -394,8 +394,17 @@ mod tests {
     #[test]
     fn specials_follow_their_slots() {
         let d = Data::load();
-        assert!(d.eff(Kind::Dart, [1, 0, 0]).x.pop_frozen == false);
-        assert!(d.eff(Kind::Dart, [3, 0, 0]).x.pop_frozen);
+        // Early quality of life: every cat that pops can fix the colour it can't pop by tier 2, except Tack Cat (tier 3).
+        for (k, b) in [(Kind::Dart, [2, 0, 0]), (Kind::Mage, [0, 0, 2]), (Kind::Cannon, [2, 0, 0]), (Kind::Sniper, [1, 0, 0]), (Kind::Ninja, [0, 0, 1]), (Kind::Super, [2, 0, 0])] {
+            assert_ne!(d.eff(k, [0; 3]).dmg, Dmg::Purrfect);
+            assert_eq!(d.eff(k, b).dmg, Dmg::Purrfect, "{k:?}");
+        }
+        // Only low-cost cats can see Camo, and Super Cat's X-Ray Vision (the owner's rule).
+        for k in Kind::ALL {
+            let sees = d.eff(k, [2, 2, 2]).camo && k != Kind::Cafe;
+            assert_eq!(sees, matches!(k, Kind::Dart | Kind::Mage | Kind::Tack | Kind::Cannon | Kind::Sniper | Kind::Super), "{k:?}");
+            assert!(!d.eff(k, [0; 3]).camo);
+        }
         assert_eq!(d.eff(Kind::Tack, [2, 2, 2]).dmg, Dmg::Physical);
         assert_eq!(d.eff(Kind::Tack, [3, 2, 2]).dmg, Dmg::Purrfect);
         assert_eq!(d.eff(Kind::Tack, [4, 2, 2]).dmg, Dmg::Purrfect);

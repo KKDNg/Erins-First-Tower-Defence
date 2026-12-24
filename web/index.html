@@ -55,7 +55,7 @@ const DMG_NAMES = ["Physical", "Magical", "Stall", "Purr-fect", "Support"];
 const STATS = [["Damage", 5, 4], ["Blimp Bonus", 5, 4], ["Pierce", 5, 4], ["Speed", 5, 4], ["Range", 3, 2], ["Camo", 1, 1]];   // name, circles, points for each circle; one row each on the card. A quarter is 1 point (half a cell for Range)
 const TIER_COL = ["#E24B4A", "#EF9F27", "#F5C342", "#639922", "#378ADD", "#3C3489", "#8E4FC9", "#2C2C2A", "#F1EFE8"];
 const RAINBOW = 9, FISH = 10;
-const SPEEDS = [1, 2, 4, 8];
+const SPEEDS = [1, 2, 4, 8, 16];
 const TARGETS = 4;                 // First, Last, Close, Strong
 const SAVE_KEY = "eftd-v2-save", BEST_KEY = "eftd-v2-best", PREFS_KEY = "eftd-v2-prefs", BEST_MAX = 5;
 
@@ -184,7 +184,7 @@ function stamp(key, w, h, draw, ttl = Infinity) {   // a picture w by h (in page
 const sharp = v => Math.round(v * DPR) / DPR;   // whole screen pixels keep a ready-made picture crisp
 function putStamp(cv, x, y) { ctx.drawImage(cv, sharp(x), sharp(y), cv.width / DPR, cv.height / DPR); }
 function restingCat(cx, cy, s, k, tiers) {   // a cat that isn't attacking; its flames, crows and glows move 14 times a second
-  const look = lookOf(tiers), z = 48 * s; putStamp(stamp(`cat${k}|${look || ""}|${s.toFixed(3)}`, z * 2, z * 2, () => drawCat(z, z, s, k, tiers), look || k === CAFE ? 70 : Infinity), cx - z, cy - z);
+  const look = artOf(k, tiers), z = 48 * s; putStamp(stamp(`cat${k}|${look || ""}|${s.toFixed(3)}`, z * 2, z * 2, () => drawCat(z, z, s, k, tiers), look || k === CAFE ? 70 : Infinity), cx - z, cy - z);
 }
 const actors = new Map();   // attacking cats' pictures, only used while the game is struggling
 function actingCat(cx, cy, s, c) {   // smooth when it can be; on a slow device or in a packed round, attacking cats move at most 30 times a second instead
@@ -212,7 +212,7 @@ function drawCat(cx, cy, s, k, tiers) {
     for (const [a, b, c] of [[0, 0, "#D8711C"], [-3.4, -3.6, "#F28A2E"]]) { ctx.beginPath(); ctx.moveTo(...P(10, 7)); ctx.bezierCurveTo(...P(16, 3 + w + a), ...P(20, 12 - w + a), ...P(27 + b * 0.4, 5 + w + a)); ctx.lineTo(...P(25 + b * 0.4, 9.6 + w + a)); ctx.bezierCurveTo(...P(19, 16 - w + a), ...P(15, 8 + w + a), ...P(10, 12)); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = "#9A4A0E"; ctx.lineWidth = 0.9 * s; ctx.stroke(); }
   }
   lookBehind(cx, cy, s, k, tiers);
-  const look = lookOf(tiers), night = k === SUPER && look && look[0] === 3, spooky = k === NINJA && look && look[0] === 2 && look[1] >= 4;
+  const look = artOf(k, tiers), night = k === SUPER && look && look[0] === 3, spooky = k === NINJA && look && look[0] === 2 && look[1] >= 4;
   if (k === SUPER) {   // a teal cape; a dark one, fluttering, for Black Suit
     const w = Math.sin(now / 260) * 1.6, g = night ? 5 : 0;
     const whirl = night && look[1] === 3 && pose ? pose.fly || 0 : 0;   // Black Suit: the cape spins into a pinwheel of black blades
@@ -262,6 +262,8 @@ function drawCat(cx, cy, s, k, tiers) {
 }
 // ---- tier 3 and 4 looks (the sheet's Visual Change column) ----
 // Only one path can pass tier 2, so a cat wears one look at a time: [path, tier] or null.
+// The look as it was drawn: Glue Cat's Double Team and Big Toy swapped paths later (24 Dec), so their drawings are listed under each other's.
+const artOf = (k, tiers) => { const l = lookOf(tiers); return l && k === GLUE && l[1] === 3 && l[0] < 3 ? [3 - l[0], 3] : l; };
 function lookOf(tiers) { if (!tiers) return null; const p = tiers.findIndex(t => t >= 3); return p < 0 ? null : [p + 1, tiers[p]]; }
 const FIRE = ["#E8502E", "#F59A23", "#FFE27A"], BLACK_FIRE = ["#0F0D16", "#2E2843", "#6A5C9A"];
 function flame(x, y, r, ang = -Math.PI / 2, cols = FIRE) {   // a flame of height r, pointing along `ang`
@@ -401,7 +403,7 @@ function heldBottle(x, y, ang, w, h, sq, s, col, edge, cap) {   // a glue bottle
   for (const d of [-1, 1]) ell(d * w * (0.62 - 0.16 * sq), h * 0.3, 3 * s, 2.7 * s, FUR[GLUE], DARK[GLUE], 1 * s); ctx.restore();
 }
 function lookBehind(cx, cy, s, k, tiers) {
-  const look = lookOf(tiers); if (!look) return;
+  const look = artOf(k, tiers); if (!look) return;
   const [path, tier] = look, P = (x, y) => [cx + x * s, cy + y * s], TAU = Math.PI * 2;
   const ring = (n, from, to, w, col, edge, a0 = -Math.PI / 2, span = TAU) => {   // spikes round the cat
     for (let i = 0; i < n; i++) { const a = a0 + span * i / (span === TAU ? n : n - 1), c = Math.cos(a), d = Math.sin(a);
@@ -521,7 +523,7 @@ function earthKing(P, s) {   // King Of Omashu: a jade and gold crown, and a gre
 
 }
 function lookFront(cx, cy, s, k, tiers) {
-  const look = lookOf(tiers); if (!look) return;
+  const look = artOf(k, tiers); if (!look) return;
   const [path, tier] = look, P = (x, y) => [cx + x * s, cy + y * s];
   const paw = (x, y) => ell(...P(x, y), 3.4 * s, 2.9 * s, FUR[k], DARK[k], 1 * s);
   if (k === DART) {
@@ -1030,10 +1032,10 @@ function drawMade(cats) {
   }
   ctx.globalAlpha = 1;
 }
-// A cat on the map, moving as it attacks: once for each attack, faster for faster cats and at 2x, 4x and 8x speed (see `movePace`).
+// A cat on the map, moving as it attacks: once for each attack, faster for faster cats and at 2x, 4x, 8x and 16x speed (see `movePace`).
 function drawAttacker(cx, cy, s, c) {
   const a = attacks.get(c.id), k = c.k; if (!a) { restingCat(cx, cy, s, k, c.tiers); return; }
-  const {dx, dy} = a, t = k === ICE ? a.t - iceLead(lookOf(c.tiers)) : a.t, p = Math.max(0, Math.min(1, t / 0.05, (0.34 - t) / 0.2)), q = Math.min(1, t / 0.34), look = lookOf(c.tiers), path = look ? look[0] : 0;
+  const {dx, dy} = a, t = k === ICE ? a.t - iceLead(lookOf(c.tiers)) : a.t, p = Math.max(0, Math.min(1, t / 0.05, (0.34 - t) / 0.2)), q = Math.min(1, t / 0.34), look = artOf(k, c.tiers), path = look ? look[0] : 0;
   const at = (d, y = 0) => [cx + dx * d * s, cy + (dy * d + y) * s];
   const moved = (mx, my, rot, sx = 1, sy = 1) => { ctx.save(); ctx.translate(cx + mx * s, cy + my * s + 17 * s); ctx.rotate(rot); ctx.scale(sx, sy); ctx.translate(-cx, -cy - 17 * s); drawCat(cx, cy, s, k, c.tiers); ctx.restore(); };
   const fist = (d, y) => ell(...at(d, y), 3.8 * s, 3.4 * s, FUR[k], DARK[k], 1.1 * s);
@@ -1388,7 +1390,7 @@ function takeFx() {
   for (let i = 0; i < f.length; i += 6) {
     const e = {kind: f[i], who: f[i + 1], x0: f[i + 2], y0: f[i + 3], x1: f[i + 4], y1: f[i + 5], t: 0};
     if (e.kind === 0 || e.kind >= 3) {
-      const c = owners.find(c => c.k === e.who && Math.abs(c.x + tileOf(c.k) / 2 - e.x0) < 0.1 && Math.abs(c.y + tileOf(c.k) / 2 - e.y0) < 0.1); e.look = c ? lookOf(c.tiers) : null; e.reach = c ? c.reach : 0; e.gap = c ? c.gap : 9;
+      const c = owners.find(c => c.k === e.who && Math.abs(c.x + tileOf(c.k) / 2 - e.x0) < 0.1 && Math.abs(c.y + tileOf(c.k) / 2 - e.y0) < 0.1); e.look = c ? artOf(c.k, c.tiers) : null; e.reach = c ? c.reach : 0; e.gap = c ? c.gap : 9;
       if (e.kind === 3) {   // Ice Cat: the bloons in range, nearest first
         const b = floats(G.bloons()), v = []; for (let i = 0; i < b.length; i += 11) { const d = Math.hypot(b[i + 1] - e.x0, b[i + 2] - e.y0); if (d <= e.x1 + 0.2) v.push([b[i + 1], b[i + 2], d]); }
         e.at = v.sort((p, q) => p[2] - q[2]).slice(0, 14);
@@ -1555,8 +1557,8 @@ function drawPanel() {
   const pr = cell(PANEL, PLAY_ROW, BTN, PLAY_H);
   rbox(pr[0] + 3, pr[1] + 3, pr[2] - 6, pr[3] - 6, 8, inR ? PINK : GREEN, null);
   const pcx = pr[0] + pr[2] / 2, pcy = pr[1] + pr[3] / 2;
-  if (inR) {   // one triangle for 1X, two for 2X, three for 4X, four for 8X, in the middle of the top two rows; the speed in the row under them
-    const n = speed + 1, w = U * 0.36, h = U * 0.42, y = pr[1] + pr[3] / 3; for (let i = 0; i < n; i++) { const x = pcx + (i - n / 2) * w; poly([[x, y - h], [x + w, y], [x, y + h]], INK); }
+  if (inR) {   // one triangle for 1X, two for 2X, three for 4X, four for 8X, five for 16X, in the middle of the top two rows; the speed in the row under them
+    const n = speed + 1, w = U * Math.min(0.36, 1.6 / n), h = U * 0.42, y = pr[1] + pr[3] / 3; for (let i = 0; i < n; i++) { const x = pcx + (i - n / 2) * w; poly([[x, y - h], [x + w, y], [x, y + h]], INK); }
     txt(`${SPEEDS[speed]}X`, pcx, pr[1] + pr[3] * 5 / 6, U * 0.7, INK, "center", true);
   } else poly([[pcx - U * 0.42, pcy - U * 0.58], [pcx + U * 0.6, pcy], [pcx - U * 0.42, pcy + U * 0.58]], "#fff");
   hit(pr, "play");

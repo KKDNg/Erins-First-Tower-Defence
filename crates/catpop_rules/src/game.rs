@@ -864,9 +864,6 @@ impl Game {
         b.brittle |= e.x.brittle;
         b.frozen = b.frozen.max(e.freeze_s * if bloons::is_fish(b.t) { BLIMP_FREEZE } else { 1.0 });
         b.thaw_slow = e.x.slow_thaw;
-        if e.x.strip_camo {
-            b.camo = false;
-        }
         if e.x.strip_regrow {
             b.regrow_to = None;
         }
@@ -885,9 +882,6 @@ impl Game {
             let b = &mut self.bloons[i];
             if e.has(cats::CLIPPERS) || e.x.strip_regrow {
                 b.regrow_to = None;
-            }
-            if e.x.strip_camo {
-                b.camo = false;
             }
             let fish = bloons::is_fish(b.t);
             if fish {
@@ -1263,7 +1257,9 @@ mod tests {
         g.money = 10_000;
         g.place(Kind::Dart, spot(&g, Kind::Dart)).unwrap();
         assert_eq!(g.clone().play_round().lives_lost, 5);
-        g.place(Kind::Ninja, spot(&g, Kind::Ninja)).unwrap();
+        // Fortune Cookie sees them.
+        let id = g.place(Kind::Sniper, spot(&g, Kind::Sniper)).unwrap();
+        assert!(g.upgrade(id, 2));
         assert_eq!(g.play_round().lives_lost, 0);
     }
 

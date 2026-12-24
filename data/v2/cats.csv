@@ -11,5 +11,5 @@ Sniper,600,99,1,0,0,0,2,0,0,1,Physical,false,1
 Cafe,750,2,0,0,0,0,0,0,0,0,Support,false,1
 Glue,850,2,2,0.5,0.5,0,0,0,0,1,Stall,false,1
 Ice,1000,1.5,1,1.25,1,0,0,0,8,1,Stall,false,1
-Ninja,1250,2.5,4,0,0,0,1,0,2,1,Physical,true,1
+Ninja,1250,2.5,4,0,0,0,1,0,2,1,Physical,false,1
 Super,1500,3.5,6,0,0,0,1,0,3,1,Physical,false,1

@@ -29,10 +29,10 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 ## Commands (quiet versions)
 - Build rules: `cargo build -q --release -p catpop_rules`
 - Tests: `cargo test -q -p catpop_rules -p catpop_web 2>&1 | grep -E "test result|panicked|error"`
-- Bot: `./target/release/balance report 2>&1 | tail -3` (money column is after the round's income)
+- Bot: `./target/release/balance report 2>&1 | tail -3` (money column is after the round's income). It uses Cat Cafes (Cf in the list), money path included, whenever its cats are safe for 4 rounds; `BOT_NO_CAFE=1` plays without any.
 - What freezing or gluing blimps is worth: `./target/release/lab blimp`.
 - Stress test (strength of every build, 40 s): `./target/release/stress > /tmp/stress.csv` and `./target/release/stress money > /tmp/stress_money.txt`, then `python3 tools/stress_prices.py K` (K = 25 now) and `python3 tools/apply_prices.py`. Do this first, then the bot.
-- `apply_prices.py` overwrites every price, including ones the owner set by hand in the sheet (Dart Cat path 1 100/200/300/500, Hissy Fit 2500, Ring Of Fire 3000, Decim 9000, Loyalty Card 500, Bulk Buying 1000, Tip Jar 10000, Franchise 50000): put his back after it.
+- `apply_prices.py` overwrites the upgrade prices except the owner's own that still fit (`OWNER` in it). Last time (24 Dec) only the upgrades whose stats changed took the new price; the others kept theirs, because repricing all of them made the bot lose.
 - Ice Cat and Glue Cat upgrades are priced by how much stronger they make the cats around them (early, middle and late team): `./target/release/stress stall > /tmp/stall.csv` (3 min), then `python3 tools/stall_prices.py --write`, always after `apply_prices.py`.
 - CI: `gh run list -R KKDNg/erins-first-tower-defence -L 3`
 
@@ -47,7 +47,7 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 - While holding a cat to place, a tap anywhere off the map (shop, Play and Settings included) only puts it back. The right mouse button does nothing except that, or closing a cat's card; the browser's menu never opens (`letGo`).
 - Placing a cat shows no card. The line under the map says what to do, never what the cat does.
 - Attack effects stay small, never hide the bloons for long, and keep the cat's face clear. Ice Cat and Tack Cat show their range first, with a different circle for each upgrade.
-- A tap anywhere outside the cat card closes it, buttons included (tapping another cat opens that cat's card). Speeds are 1X, 2X, 4X and 8X, shown as one to four triangles.
+- A tap anywhere outside the cat card closes it, buttons included (tapping another cat opens that cat's card). Speeds are 1X, 2X, 4X, 8X and 16X, shown as one to five triangles.
 - Stall cats (Ice, Glue): every layer of a bloon (its RBE) counts towards their Pierce, and the bloon that uses up the last of it is still caught (`within_pierce`). The owner doesn't want arbitrary target limits. Frozen Fish Blimps thaw in half the time.
 - Cats attack every bloon they can see, also the ones immune to their damage (Black to Magical, White to Physical, and those Fish Blimps): the hit does nothing at all, and it uses up the shot and its Pierce (`can_attack`, `can_affect`).
 - Theme: Erin's favourite colours, set once at the top of web/index.html: Sage #82916E, Steel Teal #518F97, Light Mint #C4FCE4, Kelly Green #189349, Cherry Blossom Pink #FCC4DC. Use only these (or lighter/darker versions) for the map, panels and buttons. Red stays for warnings; cats and bloons keep their own colours.
@@ -58,6 +58,7 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 - Every screenshot shown to the owner has the layout grid on (`?grid=1`; skill: screenshots). The grid is never shown to players.
 - Cat Cafe is a cat tree with a sleeping cat on top: upgrades only add to it, and the cat never leaves (what it sits on may change).
 - When a round ends, each Cat Cafe that made money shows it in green: it appears just above the Cafe, slowly rises, fades and is gone in 2 s (`drawMade`: income plus its Tip Jar's extra). The round card waits until then so it doesn't hide them. Picture: `python3 tools/shots.py cafe-money`.
+- Path identities (owner's idea, 24 Dec; project doc `claude/path-identities.md`): each path has a job (Raw Damage, Blimp Destroyer, Cleaver, Control...). Tiers 1-2 hold the early quality of life: every cat that pops can fix the colour it can't pop. Only low-cost cats (Dart to Sniper) can see Camo, and Super Cat's X-Ray Vision. Glue Cat's Double Team and Big Toy swapped paths, so `artOf` finds their drawings.
 - Price steps (owner's rule): multiples of 50 up to 1000 and of 250 from there, so Cat Cafe's 10% off is always whole. A test checks it.
 - Balance by changing prices, not stats. Cheaper cats are the better deals; each shop cat costs more than the one before; tier 3 is the dearest on its path; no upgrade beats a fresh copy of the cat.
 - Ask critical questions and suggest improvements. Ask when unsure.
