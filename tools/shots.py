@@ -10,7 +10,7 @@ Page errors are printed at the end. Needs: pip install playwright, and Chrome.
 import argparse, asyncio, functools, http.server, os, threading
 from playwright.async_api import async_playwright
 
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "web")
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "web", "2")
 BEST = "[{round:88,lives:2101,money:51234,setup:'EFTD2|87|3000|2101|0:9:3:2:0:1:0:500;7:14:8:0:2:3:1:3000'}]"
 
 def place(kinds, ups=0):
