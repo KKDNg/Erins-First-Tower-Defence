@@ -22,6 +22,9 @@ pub const START_LIVES: i64 = 2323;
 const THAW_GUARD_S: f32 = 0.5;
 /// Longer for Fish Blimps, whatever the cat, so no number of Ice Cats can hold one still for good.
 const BLIMP_THAW_GUARD_S: f32 = 2.0;
+/// A Fish Blimp stays frozen for this share of the time, and takes up this many of an Ice Cat's targets (the owner's rule).
+const BLIMP_FREEZE: f32 = 0.5;
+const BLIMP_TARGETS: u32 = 4;
 const REGROW_S: f32 = 2.3;
 /// Lightning bloons move this many times faster.
 const LIGHTNING: f32 = 2.3;
@@ -698,7 +701,13 @@ impl Game {
                 }
             }
             Kind::Ice => {
-                for i in ts.iter().copied().take(e.pierce.max(1) as usize) {
+                let mut room = e.pierce.max(1);
+                for &i in &ts {
+                    let takes = if bloons::is_fish(self.bloons[i].t) { BLIMP_TARGETS } else { 1 };
+                    if takes > room {
+                        continue;
+                    }
+                    room -= takes;
                     self.freeze(i, &e);
                     if e.damage > 0 {
                         self.hit(i, e.damage, Dmg::Purrfect);
@@ -814,7 +823,7 @@ impl Game {
             return;
         }
         b.brittle |= e.x.brittle;
-        b.frozen = b.frozen.max(e.freeze_s);
+        b.frozen = b.frozen.max(e.freeze_s * if bloons::is_fish(b.t) { BLIMP_FREEZE } else { 1.0 });
         b.thaw_slow = e.x.slow_thaw;
         if e.x.strip_camo {
             b.camo = false;
@@ -1112,10 +1121,33 @@ mod tests {
         for cats in [1, 4] {
             for tiers in [[4, 0, 0], [4, 2, 2]] {
                 let (moved, worst) = blimp_past_ice(tiers, cats);
-                assert!(worst > 1.0 && worst < 3.0, "{tiers:?} x{cats}: held for {worst}");
+                assert!(worst > 0.8 && worst < 1.5, "{tiers:?} x{cats}: held for {worst}");
                 println!("{tiers:?} x{cats}: moved {moved}, held {worst}");
                 assert!(moved > 2.0, "{tiers:?} x{cats}: moved {moved}");
             }
+        }
+    }
+
+    #[test]
+    fn a_blimp_takes_up_four_of_ice_cats_targets() {
+        for (tiers, frozen) in [([4u8, 0, 0], 2), ([4, 2, 2], 3)] {
+            let mut g = Game::default();
+            g.money = 1_000_000;
+            let at = spot(&g, Kind::Ice);
+            let id = g.place(Kind::Ice, at).unwrap();
+            for p in 1..=3u8 {
+                for _ in 0..tiers[p as usize - 1] {
+                    g.upgrade(id, p);
+                }
+            }
+            let c = g.cats[0].centre(1);
+            let d = (0..(g.len * 10.0) as usize).map(|i| i as f32 / 10.0).find(|&d| { let p = g.pos(d); (p.0 - c.0).hypot(p.1 - c.1) < 1.2 }).unwrap();
+            for _ in 0..6 {
+                g.bloons.push(Bloon::new(bloons::FISH, d, false, None));
+            }
+            let pos: Vec<(f32, f32)> = g.bloons.iter().map(|b| g.pos(b.d)).collect();
+            g.act(0, &pos);
+            assert_eq!(g.bloons.iter().filter(|b| b.frozen > 0.0).count(), frozen, "{tiers:?}");
         }
     }
 
