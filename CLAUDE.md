@@ -19,7 +19,7 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 - Moving pictures of every attack and look: `python3 tools/attacks.py /tmp/attacks Dart Mage` (GIFs, half speed).
 - How smooth a packed late round is: `python3 tools/busy.py` (frames a second, normal and slowed down). Things that repeat are drawn once with `stamp` in web/index.html.
 - Fish Blimps are fish-shaped party balloons with a knot and string (the owner's wish: they must read as balloons, not fish): four pictures each (`drawFish`; ways 0 right, 1 down, 2 left, 3 up, from `heading` in the rules), each kind 7% bigger than the last (`fishL`). Art sheet: `python3 tools/fish.py`.
-- A busy round at 1X, 2X and 4X (pictures and a film): `python3 tools/midround.py`.
+- A busy round at 1X, 2X, 4X and 8X (pictures and a film): `python3 tools/midround.py`.
 - A cat attacking in real rounds: `python3 tools/ingame.py Mage` (8 pictures in one, in /tmp/send).
 - Checks after any drawing change: `python3 tools/tap_test.py` (phone, upright, desktop, pane), `python3 tools/check_pictures.py` (nothing cut off), `python3 tools/overlap.py` (animations fit between attacks).
 - Attack code in web/index.html: `drawAttacker` (the cat's movement), `lookBehind`/`lookFront` (looks, which read `pose` while attacking), `mageShot`, `ninja`, `superShot`, `icing`, `gluing`, `blast` and `drawFx` (shots), `shotLife` (seconds), `shotPace`/`movePace` (speeds them up to fit the cat's real attack speed and the game speed).
@@ -30,6 +30,7 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 - Build rules: `cargo build -q --release -p catpop_rules`
 - Tests: `cargo test -q -p catpop_rules -p catpop_web 2>&1 | grep -E "test result|panicked|error"`
 - Bot: `./target/release/balance report 2>&1 | tail -3` (money column is after the round's income)
+- What freezing or gluing blimps is worth: `./target/release/lab blimp`.
 - Stress test (strength of every build, 40 s): `./target/release/stress > /tmp/stress.csv` and `./target/release/stress money > /tmp/stress_money.txt`, then `python3 tools/stress_prices.py K` (K = 25 now) and `python3 tools/apply_prices.py`. Do this first, then the bot.
 - CI: `gh run list -R KKDNg/erins-first-tower-defence -L 3`
 
@@ -42,6 +43,7 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 - Sniper Cookie has no projectiles (it hits at once) and every cookie always holds a sniper rifle.
 - Placing a cat shows no card. The line under the map says what to do, never what the cat does.
 - Attack effects stay small, never hide the bloons for long, and keep the cat's face clear. Ice Cat and Tack Cat show their range first, with a different circle for each upgrade.
+- A tap anywhere outside the cat card closes it, buttons included (tapping another cat opens that cat's card). Speeds are 1X, 2X, 4X and 8X, shown as one to four triangles.
 - Theme: Erin's favourite colours, set once at the top of web/index.html: Sage #82916E, Steel Teal #518F97, Light Mint #C4FCE4, Kelly Green #189349, Cherry Blossom Pink #FCC4DC. Use only these (or lighter/darker versions) for the map, panels and buttons. Red stays for warnings; cats and bloons keep their own colours.
 - Glue Cat's jokes stay innuendo: nothing explicit in the pictures.
 - Mobile first: one landscape layout, and a computer just shows it bigger.

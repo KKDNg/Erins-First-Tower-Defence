@@ -20,6 +20,8 @@ pub fn round_bonus(round: u32) -> u64 {
 }
 pub const START_LIVES: i64 = 2323;
 const THAW_GUARD_S: f32 = 0.5;
+/// Longer for Fish Blimps, whatever the cat, so no number of Ice Cats can hold one still for good.
+const BLIMP_THAW_GUARD_S: f32 = 2.0;
 const REGROW_S: f32 = 2.3;
 /// Lightning bloons move this many times faster.
 const LIGHTNING: f32 = 2.3;
@@ -51,6 +53,8 @@ pub struct Bloon {
     burn_by: usize,
     vuln: bool,
     thaw_slow: bool,
+    /// Frozen by Mahapadma: every hit does 1 more damage until it thaws.
+    brittle: bool,
 }
 
 impl Bloon {
@@ -59,7 +63,7 @@ impl Bloon {
             lightning: false, fortified: false,
             t, d, hp: bloons::hits(t), camo, regrow_to, regrow_t: 0.0, lowest: t,
             frozen: 0.0, guard: 0.0, glue: 0.0, glue_t: 0.0, perma_t: 0.0, stun: 0.0, zone: false, alive: true,
-            burn_t: 0.0, burn_p: 1.0, burn_cd: 0.0, burn_by: 0, vuln: false, thaw_slow: false,
+            burn_t: 0.0, burn_p: 1.0, burn_cd: 0.0, burn_by: 0, vuln: false, thaw_slow: false, brittle: false,
         }
     }
 }
@@ -450,7 +454,8 @@ impl Game {
             if b.frozen > 0.0 {
                 b.frozen -= DT;
                 if b.frozen <= 0.0 {
-                    b.guard = THAW_GUARD_S;
+                    b.guard = if bloons::is_fish(b.t) { BLIMP_THAW_GUARD_S } else { THAW_GUARD_S };
+                    b.brittle = false;
                     if b.thaw_slow {
                         b.perma_t = 3.0;
                     }
@@ -549,7 +554,9 @@ impl Game {
         if e.dmg == Dmg::Stall {
             return !bloons::immune(b.t, Dmg::Stall) || (e.has(cats::STICKY_BIG) && bloons::is_fish(b.t));
         }
-        !bloons::immune(b.t, e.dmg) && (b.frozen <= 0.0 || e.x.pop_frozen || matches!(e.dmg, Dmg::Magical | Dmg::Purrfect))
+        !bloons::immune(b.t, e.dmg) && (b.frozen <= 0.0 || e.x.pop_frozen || matches!(e.dmg, Dmg::Magical | Dmg::Purrfect)
+            // Ice covers a bloon, but not a whole Fish Blimp.
+            || bloons::is_fish(b.t))
     }
 
     /// Bloons this cat could hit within `r` of `c`, furthest along first.
@@ -798,9 +805,15 @@ impl Game {
 
     fn freeze(&mut self, i: usize, e: &Eff) {
         let b = &mut self.bloons[i];
-        if (b.guard > 0.0 && !e.x.rethaw) || bloons::immune(b.t, Dmg::Stall) {
+        if bloons::is_fish(b.t) {
+            // Mahapadma can freeze Fish Blimps, but only once they have thawed and moved on a bit.
+            if !e.has(cats::STICKY_BIG) || b.frozen > 0.0 || b.guard > 0.0 {
+                return;
+            }
+        } else if (b.guard > 0.0 && !e.x.rethaw) || bloons::immune(b.t, Dmg::Stall) {
             return;
         }
+        b.brittle |= e.x.brittle;
         b.frozen = b.frozen.max(e.freeze_s);
         b.thaw_slow = e.x.slow_thaw;
         if e.x.strip_camo {
@@ -838,8 +851,8 @@ impl Game {
             if e.x.vuln {
                 b.vuln = true;
             }
-            if b.frozen > 0.0 {
-                left += e.x.frozen_bonus;
+            if b.frozen > 0.0 && b.brittle {
+                left += 1;
             }
             if !fish {
                 if e.x.knock > 0.0 {
@@ -919,6 +932,7 @@ impl Game {
             for (n, &k) in kids.iter().enumerate().skip(1) {
                 let mut nb = Bloon::new(k, (b.d - 0.2 * n as f32).max(0.0), b.camo, b.regrow_to);
                 nb.frozen = b.frozen;
+                nb.brittle = b.brittle;
                 nb.lightning = b.lightning;
                 self.born.push(nb);
             }
@@ -1060,6 +1074,68 @@ mod tests {
             g.act(0, &pos);
             assert_eq!(g.bloons.iter().filter(|b| b.glue_t > 0.0).count(), glued);
         }
+    }
+
+    /// A Fish Blimp crawling past Ice Cats: how far it gets in 20 seconds, and the longest it is held still.
+    fn blimp_past_ice(tiers: [u8; 3], cats: usize) -> (f32, f32) {
+        let mut g = Game::default();
+        g.money = 10_000_000;
+        let at = spot(&g, Kind::Ice);
+        for _ in 0..cats {
+            let id = g.place(Kind::Ice, at).or_else(|| { let s = spot(&g, Kind::Ice); g.place(Kind::Ice, s) }).unwrap();
+            for p in 1..=3u8 {
+                for _ in 0..tiers[p as usize - 1] {
+                    g.upgrade(id, p);
+                }
+            }
+        }
+        let c = g.cats[0].centre(1);
+        let d = (0..(g.len * 10.0) as usize).map(|i| i as f32 / 10.0).find(|&d| { let p = g.pos(d); (p.0 - c.0).hypot(p.1 - c.1) < 1.4 }).unwrap();
+        g.bloons.push(Bloon::new(bloons::FISH, d, false, None));
+        g.bloons[0].hp = 1_000_000;
+        let (mut still, mut worst) = (0.0f32, 0.0f32);
+        for _ in 0..(20.0 / DT) as usize {
+            let was = g.bloons[0].d;
+            g.tick();
+            if g.bloons.is_empty() {
+                return (99.0, worst); // off the end of the track
+            }
+            still = if g.bloons[0].d > was { 0.0 } else { still + DT };
+            worst = worst.max(still);
+        }
+        (g.bloons[0].d - d, worst)
+    }
+
+    #[test]
+    fn mahapadma_freezes_blimps_but_never_for_good() {
+        assert_eq!(blimp_past_ice([3, 0, 0], 1).1, 0.0, "only Tier 4 can");
+        for cats in [1, 4] {
+            for tiers in [[4, 0, 0], [4, 2, 2]] {
+                let (moved, worst) = blimp_past_ice(tiers, cats);
+                assert!(worst > 1.0 && worst < 3.0, "{tiers:?} x{cats}: held for {worst}");
+                println!("{tiers:?} x{cats}: moved {moved}, held {worst}");
+                assert!(moved > 2.0, "{tiers:?} x{cats}: moved {moved}");
+            }
+        }
+    }
+
+    #[test]
+    fn mahapadma_makes_frozen_bloons_brittle_for_every_cat() {
+        let mut g = Game::default();
+        g.money = 1_000_000;
+        let dart = g.place(Kind::Dart, spot(&g, Kind::Dart)).unwrap();
+        g.bloons.push(Bloon::new(bloons::FISH, 10.0, false, None));
+        let ci = g.cats.iter().position(|c| c.id == dart).unwrap();
+        g.payer = (ci, 1.0);
+        let hp = g.bloons[0].hp;
+        g.hit(0, 1, Dmg::Physical);
+        assert_eq!(hp - g.bloons[0].hp, 1);
+        let ice = g.data.eff(Kind::Ice, [4, 0, 0]);
+        g.freeze(0, &ice);
+        let dart_eff = g.cats[ci].eff.clone();
+        assert!(g.can_affect(&dart_eff, &g.bloons[0]), "darts still hit a frozen blimp");
+        g.hit(0, 1, Dmg::Physical);
+        assert_eq!(hp - g.bloons[0].hp, 3);
     }
 
     #[test]

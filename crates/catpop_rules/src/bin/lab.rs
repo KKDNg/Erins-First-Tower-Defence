@@ -64,6 +64,7 @@ fn builds() -> Vec<[u8; 3]> {
 fn main() {
     if std::env::args().nth(1).as_deref() == Some("spots") { spot_counts(); return; }
     if std::env::args().nth(1).as_deref() == Some("stall") { stall_report(); return; }
+    if std::env::args().nth(1).as_deref() == Some("blimp") { blimp_report(); return; }
     println!("cat      build  cost   crowd/s  per$1k   blimp/s  per$1k");
     for k in Kind::ALL {
         if matches!(k, Kind::Ice | Kind::Glue | Kind::Cafe) {
@@ -147,4 +148,45 @@ fn stall_report() {
 #[allow(dead_code)]
 fn g_can(_k: Kind, b: [u8; 3]) -> bool {
     b.iter().filter(|&&t| t == 3).count() <= 1
+}
+
+/// Damage a fixed team does to one Fortified Fish Blimp passing by, with each stall build beside it: what freezing or gluing blimps is worth.
+fn blimp_report() {
+    println!("blimp                       stall build  spent   team damage   times as much");
+    for stream in ["Fortified Red Fish Blimp", "Fortified Blue Fish Blimp"] {
+        let run = |stall: Option<(Kind, [u8; 3])>| -> (u64, u64) {
+            let mut g = Game::default();
+            g.money = 10_000_000;
+            let bot = Bot::new(&g, &[Kind::Dart, Kind::Ninja, Kind::Mage, Kind::Ice, Kind::Glue]);
+            let mut spent = 0;
+            if let Some((k, b)) = stall {
+                let m = g.money;
+                let id = bot.spots[k.i()].iter().find_map(|s| g.place(k, s.1)).unwrap();
+                for (p, &t) in b.iter().enumerate() {
+                    for _ in 0..t { assert!(g.upgrade(id, p as u8 + 1)); }
+                }
+                spent = m - g.money;
+            }
+            for (k, b) in [(Kind::Dart, [2u8, 4, 2]), (Kind::Ninja, [2, 2, 0]), (Kind::Mage, [2, 2, 3]), (Kind::Dart, [2, 2, 4])] {
+                // beside the stall cat's favourite spot
+                let c = bot.spots[Kind::Ice.i()][0].1;
+                let mut s = bot.spots[k.i()].clone();
+                s.sort_by_key(|x| (x.1.x - c.x).pow(2) + (x.1.y - c.y).pow(2));
+                let id = s.iter().find_map(|x| g.place(k, x.1)).unwrap();
+                for (p, &t) in b.iter().enumerate() {
+                    for _ in 0..t { assert!(g.upgrade(id, p as u8 + 1)); }
+                }
+            }
+            g.rounds = vec![Round { number: 1, groups: vec![Group { items: parse_bloons(stream).unwrap(), count: 1, gap_s: 1.0, turn_s: 1.0, delay_s: 0.0 }] }];
+            g.lives = 1 << 40;
+            g.play_round();
+            (g.cats.iter().map(|c| c.dealt).sum(), spent)
+        };
+        let (alone, _) = run(None);
+        println!("{stream:26}  none              0   {alone:11}");
+        for (k, b) in [(Kind::Ice, [3, 2, 2]), (Kind::Ice, [4, 0, 0]), (Kind::Ice, [4, 2, 2]), (Kind::Glue, [2, 2, 3]), (Kind::Glue, [2, 2, 4]), (Kind::Ninja, [2, 4, 2])] {
+            let (with, spent) = run(Some((k, b)));
+            println!("{stream:26}  {:5} {}{}{}  {spent:7}   {with:11}   {:.2}", k.name(), b[0], b[1], b[2], with as f64 / alone as f64);
+        }
+    }
 }

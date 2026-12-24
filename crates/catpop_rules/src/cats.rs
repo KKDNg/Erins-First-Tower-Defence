@@ -210,7 +210,7 @@ pub fn can_buy(bought: [u8; 3], path: u8) -> bool {
 }
 
 // Specials built in by slot (everything else comes from the sheet's columns).
-/// Stall cats that can also hit Fish Blimps (Ice Cat's Mahapadma, Glue Cat's Size Queen).
+/// Stall cats that can also freeze or glue Fish Blimps (Ice Cat's Mahapadma, Glue Cat's Size Queen).
 pub const STICKY_BIG: u64 = 1 << 0;
 /// Cat Cafe: bloons in range stop regrowing (Pest Control).
 pub const CLIPPERS: u64 = 1 << 1;
@@ -255,8 +255,8 @@ pub struct Sp {
     pub rethaw: bool,
     /// Bloons stay slow after thawing.
     pub slow_thaw: bool,
-    /// Extra layers against frozen bloons.
-    pub frozen_bonus: u32,
+    /// Bloons it freezes take 1 more damage from every hit until they thaw (Mahapadma).
+    pub brittle: bool,
     /// Bloons hit take one extra layer from every cat's attacks.
     pub vuln: bool,
     /// Glue also splashes onto the bloons near the target.
@@ -357,7 +357,7 @@ impl Eff {
             (Kind::Glue, 3, 4) => x.glue_party = true,
             (Kind::Ice, 1, 1) => x.slow_thaw = true,
             (Kind::Ice, 1, 3) => { x.strip_camo = true; x.strip_regrow = true; }
-            (Kind::Ice, 1, 4) => x.frozen_bonus = 1,
+            (Kind::Ice, 1, 4) => x.brittle = true,
             (Kind::Ice, 2, 3) => x.cold_aura = true,
             (Kind::Ice, 3, 2) => x.rethaw = true,
             (Kind::Ninja, 1, 4) => x.crows = true,

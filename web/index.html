@@ -55,7 +55,7 @@ const DMG_NAMES = ["Physical", "Magical", "Stall", "Purr-fect", "Support"];
 const STATS = [["Damage", 5, 4], ["Blimp Bonus", 5, 4], ["Pierce", 5, 4], ["Speed", 5, 4], ["Range", 3, 2], ["Camo", 1, 1]];   // name, circles, points for each circle; one row each on the card. A quarter is 1 point (half a cell for Range)
 const TIER_COL = ["#E24B4A", "#EF9F27", "#F5C342", "#639922", "#378ADD", "#3C3489", "#8E4FC9", "#2C2C2A", "#F1EFE8"];
 const RAINBOW = 9, FISH = 10;
-const SPEEDS = [1, 2, 4];
+const SPEEDS = [1, 2, 4, 8];
 const TARGETS = 4;                 // First, Last, Close, Strong
 const SAVE_KEY = "eftd-v2-save", BEST_KEY = "eftd-v2-best", PREFS_KEY = "eftd-v2-prefs", BEST_MAX = 5;
 
@@ -1014,7 +1014,7 @@ function drawCats(cats) {
     if (attacks.has(c.id)) actingCat(cx, cy - U * 0.15, U * n / 44, c); else restingCat(cx, cy - U * 0.15, U * n / 44, c.k, c.tiers);
   }
 }
-// A cat on the map, moving as it attacks: once for each attack, faster for faster cats and at 2x and 4x speed (see `movePace`).
+// A cat on the map, moving as it attacks: once for each attack, faster for faster cats and at 2x, 4x and 8x speed (see `movePace`).
 function drawAttacker(cx, cy, s, c) {
   const a = attacks.get(c.id), k = c.k; if (!a) { restingCat(cx, cy, s, k, c.tiers); return; }
   const {dx, dy} = a, t = k === ICE ? a.t - iceLead(lookOf(c.tiers)) : a.t, p = Math.max(0, Math.min(1, t / 0.05, (0.34 - t) / 0.2)), q = Math.min(1, t / 0.34), look = lookOf(c.tiers), path = look ? look[0] : 0;
@@ -1398,7 +1398,7 @@ function takeFx() {
 function drawFx(dt) {
   const keep = [];
   for (const e of fx) {
-    e.t += dt * SPEEDS[speed] * (e.pace || 1);
+    e.t += dt * Math.min(SPEEDS[speed] * (e.pace || 1), Math.max(4, e.life / 0.06));   // at 8X a shot still gets a few frames, or it would never be seen
     if (e.t >= e.life) continue; keep.push(e); if (e.t < 0) continue;   // still to come: a blast waits for its bomb to land
     const f = e.t / e.life, a = 1 - f;
     const X = mx(e.x0), Y = my(e.y0);
@@ -1539,10 +1539,11 @@ function drawPanel() {
   const inR = G.in_round();
   const pr = cell(PANEL, PLAY_ROW, BTN, PLAY_H);
   rbox(pr[0] + 3, pr[1] + 3, pr[2] - 6, pr[3] - 6, 8, inR ? PINK : GREEN, null);
-  const pcx = pr[0] + pr[2] / 2, pcy = pr[1] + pr[3] * (inR ? 0.32 : 0.5);
-  if (inR) { ctx.save(); ctx.translate(pcx, pcy); const z = PLAY_H < 3 ? 0.65 : 0.85; ctx.scale(z, z); ctx.translate(-pcx, -pcy); poly([[pcx - U * 0.7, pcy - U * 0.5], [pcx, pcy], [pcx - U * 0.7, pcy + U * 0.5]], INK); poly([[pcx, pcy - U * 0.5], [pcx + U * 0.7, pcy], [pcx, pcy + U * 0.5]], INK); ctx.restore(); }
-  else poly([[pcx - U * 0.42, pcy - U * 0.58], [pcx + U * 0.6, pcy], [pcx - U * 0.42, pcy + U * 0.58]], "#fff");
-  if (inR) txt(`${SPEEDS[speed]}X`, pcx, pr[1] + pr[3] * 0.71, U * 0.78, INK, "center", true, pr[2] - 10);
+  const pcx = pr[0] + pr[2] / 2, pcy = pr[1] + pr[3] / 2;
+  if (inR) {   // one triangle for 1X, two for 2X, three for 4X, four for 8X, in the middle of the top two rows; the speed in the row under them
+    const n = speed + 1, w = U * 0.36, h = U * 0.42, y = pr[1] + pr[3] / 3; for (let i = 0; i < n; i++) { const x = pcx + (i - n / 2) * w; poly([[x, y - h], [x + w, y], [x, y + h]], INK); }
+    txt(`${SPEEDS[speed]}X`, pcx, pr[1] + pr[3] * 5 / 6, U * 0.7, INK, "center", true);
+  } else poly([[pcx - U * 0.42, pcy - U * 0.58], [pcx + U * 0.6, pcy], [pcx - U * 0.42, pcy + U * 0.58]], "#fff");
   hit(pr, "play");
   const sr = cell(PANEL + BTN, PLAY_ROW, BTN, PLAY_H);
   rbox(sr[0] + 3, sr[1] + 3, sr[2] - 6, sr[3] - 6, 8, card === "settings" ? INK : TEAL, null);
@@ -1920,6 +1921,7 @@ function autoFull() { if (canFull() && prefs.full !== false && matchMedia("(poin
 function act(a, arg) {
   if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
   if (a !== "up" && a !== "sell") pending = 0;
+  if (selected && !["up", "sell", "target"].includes(a)) selected = 0;   // a tap anywhere outside the cat card closes it, buttons included
   switch (a) {
     case "play":
       if (G.in_round()) { speed = (speed + 1) % SPEEDS.length; return; }
