@@ -1539,9 +1539,8 @@ function playPop() {
   o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.09);
 }
 
-// ---- special rounds: one short themed sound when Play starts them ----
+// ---- rounds with Lightning, Camo, Regrow or Fortified bloons: one short sound for the property when Play starts them ----
 // Made here from tones and noise: nothing recorded, no tunes from songs, no cat sounds. `au` is the sound card (or an offline one, for the tests), `out` where it goes, `t` when it starts.
-const NOTES = [392, 440, 523, 587, 659, 784, 880, 1047, 1175, 1319];   // a five-note scale: every new bloon is a step higher than the last
 function kit(au, out) {
   const env = (t, dur, vol, attack) => { const g = au.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); g.connect(out); return g; };
   const tone = (t, dur, f0, f1, vol, type = "sine", attack = 0.008) => { const o = au.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); o.connect(env(t, dur, vol, attack)); o.start(t); o.stop(t + dur + 0.02); return o; };
@@ -1549,16 +1548,7 @@ function kit(au, out) {
     const n = Math.ceil(au.sampleRate * dur), b = au.createBuffer(1, n, au.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     const s = au.createBufferSource(), f = au.createBiquadFilter(); s.buffer = b; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); s.connect(f).connect(env(t, dur, vol, attack)); s.start(t);
   };
-  const bell = (t, f, vol, dur = 1.1) => { for (const [m, v, d] of [[1, 1, 1], [2.76, 0.35, 0.55], [5.4, 0.15, 0.3]]) tone(t, dur * d, f * m, f * m, vol * v); };
-  const wobble = (t, dur, f0, f1, vol, type, rate, depth) => { const o = tone(t, dur, f0, f1, vol, type, dur * 0.35), l = au.createOscillator(), g = au.createGain(); l.frequency.value = rate; g.gain.value = depth; l.connect(g).connect(o.frequency); l.start(t); l.stop(t + dur); };
-  const bubbles = (t, n, vol, low = 1) => { for (let i = 0; i < n; i++) { const f = low * (420 + 130 * ((i * 5) % 7)); tone(t + i * 0.085, 0.09, f, f * 1.9, vol, "sine", 0.012); } };
   return {
-    // a balloon blown up in two puffs, then its own note
-    colour(t, tier) { for (const [d, k] of [[0, 1], [0.24, 1.25]]) { noise(t + d, 0.2, 700 * k, 1900 * k, 0.12, "bandpass", 1.5, 0.06); tone(t + d, 0.2, 260 * k, 420 * k, 0.05, "triangle", 0.06); } const f = NOTES[tier]; tone(t + 0.5, 0.12, f * 0.7, f, 0.2, "triangle"); bell(t + 0.58, f, 0.16); },
-    // Black is Magical-proof: a fuse, then a deep rubbery thud. White is Physical-proof: ice
-    black(t) { noise(t, 0.55, 5200, 3600, 0.07, "highpass", 1, 0.05); tone(t + 0.55, 0.5, 330, 95, 0.4, "triangle"); tone(t + 0.6, 0.45, 190, 180, 0.14, "square"); },
-    white(t) { [1568, 2093, 2637, 3136, 2349].forEach((f, i) => bell(t + i * 0.11, f, 0.085, 0.8)); noise(t, 0.7, 6000, 9000, 0.03, "highpass", 1, 0.2); },
-    rainbow(t) { NOTES.slice(0, 8).forEach((f, i) => bell(t + i * 0.08, f, 0.1, 0.9)); noise(t + 0.6, 0.6, 5000, 9500, 0.03, "highpass", 1, 0.2); },
     lightning(t) { for (const d of [0, 0.07, 0.17]) { tone(t + d, 0.07, 2600, 300, 0.12, "sawtooth", 0.003); noise(t + d, 0.06, 4500, 2500, 0.18, "highpass", 1, 0.003); } noise(t + 0.26, 1.1, 1100, 170, 0.5, "lowpass", 0.8, 0.012); },
     // three tiptoes and a "shh"
     camo(t) { [330, 294, 330].forEach((f, i) => tone(t + i * 0.24, 0.11, f, f * 0.8, 0.22, "triangle", 0.004)); noise(t + 0.8, 0.75, 3200, 4300, 0.11, "bandpass", 1.2, 0.18); },
@@ -1566,32 +1556,17 @@ function kit(au, out) {
     regrow(t) { [[0, 0.3], [0.55, 0.42]].forEach(([d, v]) => { tone(t + d, 0.15, 190, 105, v, "triangle"); tone(t + d + 0.18, 0.17, 150, 90, v * 0.8, "triangle"); }); [523, 659, 784].forEach((f, i) => tone(t + 1 + i * 0.1, 0.24, f * 0.9, f, 0.13, "sine", 0.03)); },
     // a hammer on an anvil, twice
     fortified(t) { [0, 0.34].forEach((d, i) => { noise(t + d, 0.05, 3000, 2000, 0.3, "bandpass", 1, 0.002); for (const [f, v, l] of [[830, 0.14, 0.9], [1387, 0.1, 0.7], [2210, 0.07, 0.5], [3370, 0.04, 0.35]]) tone(t + d, l * (i ? 1 : 0.5), f, f, v, "triangle", 0.003); }); },
-    // bubbles, then something big and round floats up: deeper for every bigger blimp
-    blimp(t, i) { const f = 330 * Math.pow(0.9, i); bubbles(t, 5, 0.12); wobble(t + 0.4, 1.0, f * 0.7, f * 1.12, 0.26, "triangle", 5.5, f * 0.04); wobble(t + 0.4, 1.0, f * 1.4, f * 2.24, 0.07, "sine", 5.5, f * 0.08); bubbles(t + 1.25, 3, 0.07, 1.5); },
-    // the bees: two of them fly past
-    bees(t) { wobble(t, 1.1, 205, 250, 0.15, "sawtooth", 23, 16); wobble(t + 0.45, 1.2, 262, 215, 0.13, "sawtooth", 27, 18); },
-    // a bag of sweets poured into a bowl
-    sweets(t) { noise(t, 0.22, 2500, 5200, 0.12, "highpass", 1, 0.05); for (let i = 0; i < 24; i++) { const d = 0.22 + 1.1 * Math.pow(i / 24, 0.8), f = NOTES[(i * 7) % 10] * 2; tone(t + d, 0.07, f, f * 0.94, 0.075, "triangle", 0.002); noise(t + d, 0.025, 4200, 3800, 0.06, "bandpass", 2, 0.002); } },
-    // wind, a few drops, and thunder a long way off
-    storm(t) { noise(t, 1.5, 320, 900, 0.3, "bandpass", 1.6, 0.6); [0.5, 0.82, 1.0].forEach((d, i) => tone(t + d, 0.06, 1300 + 260 * i, 760, 0.09, "sine", 0.003)); noise(t + 1.25, 1.5, 420, 120, 0.6, "lowpass", 0.8, 0.12); },
-    // round 100: a heartbeat, then bells
-    last(t) { [[0, 0.32], [0.62, 0.36]].forEach(([d, v]) => { tone(t + d, 0.15, 190, 105, v, "triangle"); tone(t + d + 0.18, 0.17, 150, 90, v * 0.8, "triangle"); }); [523, 659, 784, 1047, 1319].forEach((f, i) => bell(t + 1.15 + i * 0.13, f, 0.13, 1.7)); [1047, 1319, 1568].forEach(f => bell(t + 1.95, f, 0.07, 1.8)); noise(t + 1.9, 0.9, 5000, 9500, 0.02, "highpass", 1, 0.3); },
   };
 }
-// What a round plays: [sound, bloon, seconds after the start], or nothing for an ordinary round.
-const THEMED = {39: [["bees"]], 49: [["sweets"]], 54: [["storm"]], 100: [["last"]]};
+// What a round plays: [sound, seconds after the start] for the property its bloons have, nothing for a round without one. Round 100 has all four, one after the other.
+const PROP_LENGTH = {lightning: 1.0, fortified: 0.9, regrow: 1.4, camo: 1.4};
 function roundSounds(n) {
-  if (THEMED[n]) return THEMED[n];
-  const name = text(G.new_bloon(n)); if (!name) return [];
-  if (isProperty(name)) return [[name.toLowerCase()]];
-  const b = newBloonOf(n, name), own = ["black", "white", "rainbow"][(b.t % FISH) - 7];
-  if (b.t < FISH) return [own ? [own] : ["colour", b.t]];
-  const prop = PROPS.find(p => b[p.toLowerCase()]);   // a blimp with a new trick: the blimp, then the trick. The last three blimps also bring their own bloon's sound
-  return [["blimp", b.t - FISH], ...(prop ? [[prop.toLowerCase(), 0, 1.3]] : own ? [[own, 0, 1.2]] : [])];
+  const list = upcomingList(n); let wait = 0;
+  return Object.keys(PROP_LENGTH).filter(p => list.some(b => b[p])).map(p => { const at = wait; wait += PROP_LENGTH[p]; return [p, at]; });
 }
 // How much louder or softer each sound has to be for all of them to seem equally loud (tools/sounds.py measures it).
-const LEVEL = {colour: 1.35, lightning: 1.75, camo: 2.3, regrow: 1.25, black: 0.85, bees: 1.9, white: 2, rainbow: 1.6, fortified: 1.6, sweets: 3, blimp: 0.9, storm: 2.2, last: 1.15};
-function schedule(au, out, list, t) { const c = au.createDynamicsCompressor(); c.threshold.value = -10; c.ratio.value = 14; c.attack.value = 0.001; c.connect(out); for (const [what, tier, wait = 0] of list) { const g = au.createGain(); g.gain.value = 0.7 * LEVEL[what]; g.connect(c); kit(au, g)[what](t + wait, tier); } }
+const LEVEL = {lightning: 1.75, camo: 2.3, regrow: 1.25, fortified: 1.6};
+function schedule(au, out, list, t) { const c = au.createDynamicsCompressor(); c.threshold.value = -10; c.ratio.value = 14; c.attack.value = 0.001; c.connect(out); for (const [what, wait] of list) { const g = au.createGain(); g.gain.value = 0.7 * LEVEL[what]; g.connect(c); kit(au, g)[what](t + wait); } }
 let themeOut = null;
 function playRound(n) {
   if (!prefs.sound || !audio) return;
