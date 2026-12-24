@@ -7,7 +7,8 @@ Serves web/ on a local port, opens the page in Chrome (Playwright) at 1140x660,
 and saves one PNG per scene. With no scene names it takes them all; --list shows them.
 Page errors are printed at the end. Needs: pip install playwright, and Chrome.
 """
-import argparse, asyncio, functools, http.server, os, threading
+import argparse, asyncio, functools, http.server, os, sys, threading
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import ruler
 from playwright.async_api import async_playwright
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "web", "2")
@@ -58,13 +59,13 @@ async def main(out, names):
         for name in names:
             pg = await b.new_page(viewport={"width": 1140, "height": 660}, device_scale_factor=1.5)
             pg.on("pageerror", lambda e, n=name: errors.append(f"{n}: {e}"))
-            await pg.goto(f"http://127.0.0.1:{port}/?grid=1")
+            await pg.goto(f"http://127.0.0.1:{port}/")
             await pg.wait_for_function("window.EFTD", timeout=15000)
             for kind, arg in SCENES[name]:
                 if kind == "js": await pg.evaluate(arg)
                 else: await pg.wait_for_timeout(arg)
             await pg.wait_for_timeout(350)
-            await pg.screenshot(path=os.path.join(out, f"{name}.png"))
+            (await ruler.grab(pg)).save(os.path.join(out, f"{name}.png"))
             await pg.close()
         await b.close()
     print(f"{len(names)} screenshots in {out}")

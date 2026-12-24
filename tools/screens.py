@@ -3,7 +3,7 @@
     python3 tools/screens.py [OUT_DIR]     (default /tmp/send/screens)
 Runs and money in them are made up."""
 import asyncio, io, os, sys
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import shots
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import ruler, shots
 from PIL import Image, ImageDraw, ImageFont
 from playwright.async_api import async_playwright
 shots.ROOT = os.path.normpath(os.path.join(shots.ROOT, ".."))
@@ -65,9 +65,9 @@ async def main(out):
     async with async_playwright() as p:
         b = await p.chromium.launch(args=["--no-sandbox"]); pics = []
         pg = await b.new_page(viewport={"width": 1140, "height": 660}, device_scale_factor=1); pg.on("pageerror", lambda e: print("ERR", e))
-        async def snap(name, clip=None): pics.append((name, Image.open(io.BytesIO(await pg.screenshot(**({"clip": clip} if clip else {})))).convert("RGB")))
-        await pg.goto(base + "?grid=1"); await pg.wait_for_timeout(700); await snap("Choose Game 1 Or 2")
-        await pg.goto(base + "2/index.html?grid=1"); await pg.wait_for_function("window.EFTD")
+        async def snap(name, box=None): pics.append((name, await ruler.grab(pg, box)))
+        await pg.goto(base); await pg.wait_for_timeout(700); await snap("Choose Game 1 Or 2")
+        await pg.goto(base + "2/index.html"); await pg.wait_for_function("window.EFTD")
         for name, js, wait in S:
             await pg.evaluate("([js, TEAM]) => { flash = null; new Function('TEAM', js)(TEAM); }", [js, TEAM]); await pg.wait_for_timeout(int(wait * 1000)); await snap(name)
         pics = [(f"{i + 1}. {t}", q) for i, (t, q) in enumerate(pics)]
@@ -76,12 +76,12 @@ async def main(out):
         new = await pg.evaluate("Array.from({length:100},(_,i)=>i+1).filter(n=>text(G.new_bloon(n)))")
         for n in new:
             await pg.evaluate(f"localStorage.clear();EFTD.startGame('EFTD2|{n - 1}|2323|2323|')"); await pg.wait_for_timeout(120)
-            r = await pg.evaluate("(() => { const a = onScreen(gx(4.5), gy(MAP_ROW + 3)), b = onScreen(gx(24.5), gy(MAP_ROW + 14)); return [a[0], a[1], b[0] - a[0], b[1] - a[1]]; })()"); await snap(f"Round {n}", {"x": int(r[0]) - 6, "y": int(r[1]) - 6, "width": int(r[2]) + 14, "height": int(r[3]) + 14})
+            await snap(f"Round {n}", (5, 6, 26, 17))   # the card: middle of column 5 to middle of 25, rows 6-16
         print(len(pics), "round cards"); sheet(pics, 4, f"{out}/New Bloon Cards.png"); pics.clear()
         for n in (36, 55):
             await pg.evaluate(f"localStorage.clear();EFTD.startGame('EFTD2|{n - 1}|9000|2323|')"); await pg.wait_for_timeout(200); await snap(f"Round {n}")
         sheet(pics, 1, f"{out}/Longest Comments.png"); pics.clear()
-        await pg.goto(base + "1/index.html"); await pg.wait_for_function("typeof G !== 'undefined' && G && hits.length"); await pg.evaluate("showGrid = true")
+        await pg.goto(base + "1/index.html"); await pg.wait_for_function("typeof G !== 'undefined' && G && hits.length")
         for name, js, wait in ONE:
             await pg.evaluate(js); await pg.wait_for_timeout(int(wait * 1000)); await snap(name)
         sheet(pics, 2, f"{out}/Game 1 Screens.png"); await b.close()

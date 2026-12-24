@@ -3,7 +3,7 @@
     python3 tools/chooser.py pics     takes its two pictures again (web/pics)
     python3 tools/chooser.py          checks it: both games open, start and come back, saves stay apart; pictures in /tmp/chooser"""
 import asyncio, os, sys
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import shots
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import ruler, shots
 from playwright.async_api import async_playwright
 WEB = os.path.normpath(os.path.join(shots.ROOT, "..")); shots.ROOT = WEB
 async def pics(b, base):
@@ -32,7 +32,7 @@ async def main():
         for n, w, h, mob in (("phone", 844, 390, 1), ("upright", 390, 844, 1), ("desktop", 1440, 900, 0), ("pane", 760, 900, 0)):
             c = await b.new_context(viewport={"width": w, "height": h}, device_scale_factor=2, has_touch=bool(mob), is_mobile=bool(mob)); pg = await c.new_page(); pg.on("pageerror", lambda e: print("ERR", e)); out = []
             pg.on("response", lambda r: r.status >= 400 and "favicon" not in r.url and print("ERR", r.status, r.url))
-            await pg.goto(base + "?grid=1"); await pg.wait_for_timeout(500); await pg.screenshot(path=f"/tmp/chooser/{n}.png")
+            await pg.goto(base); await pg.wait_for_timeout(500); (await ruler.grab(pg) if n != "upright" else None) and (await ruler.grab(pg)).save(f"/tmp/chooser/{n}.png")
             await pg.goto(base); await pg.evaluate("localStorage.setItem('bloons-td-1-clone-save','catpop2|24|9000|2300|'); localStorage.setItem('eftd-v2-save','EFTD2|6|800|2323|')")
             for g, ready, find in ((1, "typeof G !== 'undefined' && G && hits.length", """k => { const h = hits.find(h => h[1] === k)[0], x = h[0] + h[2] / 2, y = h[1] + h[3] / 2, r = cv.getBoundingClientRect(); return turned ? [r.right - y * r.width / H, r.top + x * r.height / W] : [r.left + x * r.width / W, r.top + y * r.height / H]; }"""),
                                    (2, "window.EFTD && EFTD.hits().length", "k => { const h = EFTD.hits().filter(h => h[4] === k).pop(); return onScreen(h[0] + h[2] / 2, h[1] + h[3] / 2); }")):

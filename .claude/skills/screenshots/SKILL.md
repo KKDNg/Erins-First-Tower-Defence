@@ -10,5 +10,5 @@ description: Take screenshots of the EFTD web game (web/2/) with the layout grid
    - Add a scene to `SCENES` in the script for anything new; scenes are a few lines of JS using `window.EFTD` (`act`, `startGame(saveText)`, `set({...})`, `G` = the game).
    - Save text: `EFTD2|<rounds played>|<money>|<lives>|<cats>`; e.g. `EFTD2|54|1000|2323|` opens before round 55.
 3. Look at each picture yourself before sending (crop or zoom to check small details). Fix what's off, then retake.
-4. Send them with SendUserFile (display: attach). The grid is always on in these (`?grid=1`); players never see it.
+4. Send them with SendUserFile (display: attach). The grid and the game's own row and column numbers are always on in these, crops included; players never see them. For any other picture use `ruler.grab(pg, (left column, top row, right edge, bottom edge))` from `tools/ruler.py` on a page opened without `?grid=1`; never crop by hand, as that loses the numbers.
 5. Test data (fake Best Runs, huge money) is only in the screenshot browser; say so if it shows.

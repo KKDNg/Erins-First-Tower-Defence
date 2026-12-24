@@ -10,7 +10,7 @@ import argparse, asyncio, io, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image, ImageDraw, ImageFont
 from playwright.async_api import async_playwright
-import shots
+import ruler, shots
 
 NAMES = ["Dart Cat", "Mage Cat", "Tack Cat", "Cannon Cat", "Sniper Cookie", "Cat Cafe", "Glue Cat", "Ice Cat", "Ninja Cat", "Super Cat"]
 rows = lambda f, sep: [l.rstrip("\n").split(sep) for l in open(f) if l.strip() and not l.startswith("#") and not l.startswith("cat" + sep)]
@@ -59,7 +59,7 @@ async def main(out):
         br = await p.chromium.launch(args=["--no-sandbox"])
         pg = await br.new_page(viewport={"width": 33 * 26, "height": 20 * 26}, device_scale_factor=2)
         errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
-        await pg.goto(f"http://127.0.0.1:{port}/?grid=1"); await pg.wait_for_function("window.EFTD")
+        await pg.goto(f"http://127.0.0.1:{port}/"); await pg.wait_for_function("window.EFTD")
         for k in range(10):
             cells = []
             for path in range(3):
@@ -67,7 +67,7 @@ async def main(out):
                     b = [0, 0, 0]; b[path] = t; up = next(u for u in UPS if u[0] == CATS[k][0] and int(u[1]) == path + 1 and int(u[2]) == t)
                     cells.append((f"Path {path + 1}, Tier {t}: {up[-1]} ({up[-2]})", b))
             cells += [(f"No Upgrades ({CATS[k][1]})", [0, 0, 0])] + [(f"Fully Upgraded {'-'.join(map(str, b))}", b) for b in ([4, 2, 2], [2, 4, 2], [2, 2, 4])]
-            U = 52; cw, ch, cap, head = 16 * U, 17 * U, 150, 58; gap = 24
+            U = 52; edge = round(U * 0.72); cw, ch, cap, head = 16 * U + edge, 17 * U + edge, 150, 58; gap = 24
             sheet = Image.new("RGB", (4 * (cw + gap) + gap, 90 + 4 * (ch + cap + head + gap)), "#E6ECDD"); d = ImageDraw.Draw(sheet)
             d.text((gap, 20), NAMES[k], font=F(48, True), fill="#2C2C2A")
             for i, (title, b) in enumerate(cells):
@@ -77,7 +77,7 @@ async def main(out):
                   EFTD.set({selected:id,roundCard:false,pending:0}); const f=G.cat_card(id), a=new Float32Array(mem.buffer,G.floats_ptr(),f); return [id,ok,a[12]]; }""", [k, b])
                 assert r[0] and r[1], (k, b, r)
                 await pg.wait_for_timeout(60)
-                im = Image.open(io.BytesIO(await pg.screenshot(clip={"x": 13 * 26, "y": 2 * 26, "width": 16 * 26, "height": 17 * 26})))
+                im = await ruler.grab(pg, (14, 3, 30, 20))
                 x, y = gap + (i % 4) * (cw + gap), 90 + (i // 4) * (ch + cap + head + gap)
                 size = 28
                 while d.textlength(title, font=F(size, True)) > cw: size -= 1

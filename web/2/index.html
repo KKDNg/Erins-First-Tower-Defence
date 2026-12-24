@@ -1918,8 +1918,9 @@ function parseSetup(save) {
 
 // ---- the home screen ----
 // Like game 1's (his request, 25 Dec): a card in the middle, with the map and a parade of bloons behind it.
-// The card is 15 wide (columns 10-24). Its rows: 1 the name, 2-3 "2", 4-6 and 7-9 the cats, then two rows for each line of buttons, and the version in the last one.
-const MENU_W = 15, MENU_CATS = [[DART, TACK, SNIPER, GLUE, NINJA], [MAGE, CANNON, CAFE, ICE, SUPER]];
+// Both games' cards take exactly the same space (his rule, 25 Dec): only the colours, the background and the cats differ, so change drawMenu in web/1/index.html with this one.
+// The card is always 15 wide and 16 tall (columns 10-24, rows 3-18). Its rows: 1 the name, 2-3 the number, 4-6 and 7-9 the cats, 10-15 three lines of buttons, 16 empty.
+const MENU_W = 15, MENU_H = 16, MENU_CATS = [[DART, TACK, SNIPER, GLUE, NINJA], [MAGE, CANNON, CAFE, ICE, SUPER]];
 function menuMap() {   // the map, big enough to cover the whole screen, with every kind of bloon going round
   const k = Math.max(W / (MAP_C * U), H / (MAP_R * U)); ctx.save();
   ctx.translate(W / 2, H / 2); ctx.scale(k, k); ctx.translate(-mx(MAP_C / 2), -my(MAP_R / 2)); putMap();
@@ -1934,9 +1935,9 @@ function menuMap() {   // the map, big enough to cover the whole screen, with ev
 function drawMenu() {
   menuMap();
   const save = fetchStore(SAVE_KEY), lines = [];
-  if (save) lines.push([[`Continue (Round ${Number(save.split("|")[1]) + 1})`, "continue"]]);
-  lines.push([["New Game", "new"]], [["Best Runs", "best"], ["Settings", "settings"]]);
-  const tall = 10 + 2 * lines.length, left = midC(MENU_W), top = (ROWS - tall) / 2, r = cell(left, top, MENU_W, tall), mid = r[0] + r[2] / 2, at = n => gy(top + n);
+  if (save) lines.push([[`Continue (Round ${Number(save.split("|")[1]) + 1})`, "continue"]], [["New Game", "new"]], [["Best Runs", "best"], ["Settings", "settings"]]);
+  else lines.push([["New Game", "new"]], [["Best Runs", "best"]], [["Settings", "settings"]]);
+  const left = midC(MENU_W), top = (ROWS - MENU_H) / 2, r = cell(left, top, MENU_W, MENU_H), mid = r[0] + r[2] / 2, at = n => gy(top + n);
   rbox(r[0], r[1] + U * 0.15, r[2], r[3], 14, "rgba(0,0,0,0.12)", null); rbox(...r, 14, "rgba(255,255,255,0.97)", EDGE, 1.5);
   txt("Erin's First Tower Defence", mid, at(0.5), U * 0.7, MUTED, "center", true);   // both games share the name; this one is 2 (his answer, 25 Dec)
   txt("2", mid, at(2), U * 2.1, INK, "center", true);
@@ -1945,7 +1946,7 @@ function drawMenu() {
     const w = (MENU_W - 2 - 0.4 * (line.length - 1)) / line.length, b = [r[0] + U + i * (w + 0.4) * U, at(9 + 2 * j) + U * 0.12, w * U, U * 1.76], main = j === 0;
     rbox(...b, 9, main ? GREEN : "#FFFFFF", main ? null : EDGE, 1.5); txt(label, b[0] + b[2] / 2, b[1] + b[3] / 2, U * 0.8, main ? "#fff" : INK, "center", true); hit(b, action);
   }));
-  txt(`Version ${VERSION}`, mid, at(tall - 0.5), U * 0.45, MUTED, "center", false, 0, true);
+  txt(`Version ${VERSION}`, gx(COLS - 0.3), gy(ROWS - 0.5), U * 0.45, INK, "right", false, 0, true);
   const gb = [SAFE + U * 0.4, gy(0) + U * 0.12, U * 6.2, U * 1.76];   // back to choosing between games 1 and 2, across rows 1-2
   rbox(...gb, 9, "#FFFFFF", EDGE, 1.5); txt("‹ Choose Game", gb[0] + gb[2] / 2, gb[1] + gb[3] / 2, U * 0.65, INK, "center", true); hit(gb, "games");
 }
