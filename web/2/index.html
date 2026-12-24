@@ -55,7 +55,7 @@ const DMG_NAMES = ["Physical", "Magical", "Stall", "Purr-fect", "Support"];
 const STATS = [["Damage", 5, 4], ["Blimp Bonus", 5, 4], ["Pierce", 5, 4], ["Speed", 5, 4], ["Range", 3, 2], ["Camo", 1, 1]];   // name, circles, points for each circle; one row each on the card. A quarter is 1 point (half a cell for Range)
 const TIER_COL = ["#E24B4A", "#EF9F27", "#F5C342", "#639922", "#378ADD", "#3C3489", "#8E4FC9", "#2C2C2A", "#F1EFE8"];
 const RAINBOW = 9, FISH = 10;
-const SPEEDS = [1, 2, 4, 8, 16];
+const SPEEDS = [1, 2, 4, 8, 16, 32, 64];
 const TARGETS = 3;                 // First, Last, Strong
 const SAVE_KEY = "eftd-v2-save", BEST_KEY = "eftd-v2-best", PREFS_KEY = "eftd-v2-prefs", BEST_MAX = 5;
 
@@ -168,13 +168,13 @@ function ovalPts(x, y, rx, ry) { const p = [], n = ry > 14 ? 72 : 24; for (let k
 const pulse = () => 0.5 + 0.5 * Math.sin(now / 160);
 // The glow round anything waiting for a second tap (a spot to buy, an upgrade, Sell), and round the game that just ended: a wide halo that never goes out and swells,
 // a ring that runs outwards from it, and a very thick edge with a white line that flashes inside. The first screen (web/index.html) has the same one in CSS.
-const HOT = "226,40,120", HOT_RED = "226,55,54";   // a deeper Cherry Blossom Pink; red for selling
-function glow([x, y, w, h], r, rgb = HOT) {
-  const p = pulse(), reach = U * (0.35 + 0.4 * p), n = 9, edge = U * (0.17 + 0.09 * p), run = now / 1005 % 1;
+const HOT = "226,40,120", HOT_RED = "226,55,54", HOT_GREEN = "24,160,74";   // a deeper Cherry Blossom Pink; red for selling; green for what an upgrade would change
+function glow([x, y, w, h], r, rgb = HOT, size = 1) {   // size: smaller for small things
+  const p = pulse(), u = U * size, reach = u * (0.35 + 0.4 * p), n = 9, edge = u * (0.17 + 0.09 * p), run = now / 1005 % 1;
   const ring = (o, width, col) => { ctx.beginPath(); ctx.roundRect(x - o, y - o, w + 2 * o, h + 2 * o, Math.max(1, r + o)); ctx.strokeStyle = col; ctx.lineWidth = width; ctx.stroke(); };
   for (let i = n; i > 0; i--) ring(reach * (i - 0.5) / n, reach / n + 0.6, `rgba(${rgb},${(0.45 + 0.4 * p) * Math.pow(1 - (i - 1) / n, 1.3)})`);
-  ring(U * (0.15 + 0.85 * run), U * 0.1, `rgba(${rgb},${0.85 * (1 - run)})`);
-  ring(0, edge, `rgb(${rgb})`); ring(-edge * 0.6, U * 0.07, `rgba(255,255,255,${0.35 + 0.65 * p})`);
+  ring(u * (0.15 + 0.85 * run), u * 0.1, `rgba(${rgb},${0.85 * (1 - run)})`);
+  ring(0, edge, `rgb(${rgb})`); ring(-edge * 0.6, u * 0.07, `rgba(255,255,255,${0.35 + 0.65 * p})`);
 }
 function hit(r, action, arg) { hits.push([...r, action, arg]); }
 
@@ -297,20 +297,25 @@ function dartAt(x, y, ang, len, s, tip = "#5F5E5A") {   // a dart from its tail 
   poly([Q(-0.05, -2), Q(0.22, 0), Q(-0.05, 2)], "#E24B4A", "#8E2A22", 0.5 * s);
   poly([Q(1.05, 0), Q(0.74, -1.7), Q(0.74, 1.7)], tip, INK, 0.5 * s);
 }
-function crownAt(x, y, s, rot = 0) {   // a tiny crown, from the middle of its band
-  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
-  poly([[-6, 0], [-7.4, -8], [-3.2, -4.4], [0, -9.6], [3.2, -4.4], [7.4, -8], [6, 0]].map(p => [p[0] * s, p[1] * s]), "#F5C342", "#8A6000", 1 * s);
-  for (const [u, c] of [[-3.4, "#E24B4A"], [0, "#378ADD"], [3.4, "#E24B4A"]]) ell(u * s, -1.9 * s, 1 * s, 1 * s, c);
-  ctx.restore();
+// Dart Cat's whip (path 3, tiers 3 and 4). `gold` is the Lion Tamer's.
+const WHIP = gold => gold ? ["#8A6000", "#F5C342"] : ["#3A2110", "#8A5A2C"];
+function whipHandle(x, y, ang, s, gold) {   // from the paw (x, y), pointing along `ang`
+  const Q = (u, v) => [x + (Math.cos(ang) * u - Math.sin(ang) * v) * s, y + (Math.sin(ang) * u + Math.cos(ang) * v) * s];
+  line(...Q(-6, 0), ...Q(7, 0), INK, 4.6 * s); line(...Q(-6, 0), ...Q(7, 0), gold ? "#B3223A" : "#5F3A12", 3 * s); for (const u of [-3, 0, 3]) line(...Q(u, -1.4), ...Q(u + 1, 1.4), gold ? "#F5C342" : "#C98B4E", 0.8 * s); ell(...Q(-6.6, 0), 2.1 * s, 2.1 * s, gold ? "#F5C342" : "#C98B4E", INK, 0.7 * s);
 }
-function crossbow(x, y, s, ang, load, tip, kick, paw) {   // held in both paws and aimed along `ang`; load 0 to 1 pulls the string back, a bolt shows when tip is a colour
-  ctx.save(); ctx.translate(x - Math.cos(ang) * kick * 4 * s, y - Math.sin(ang) * kick * 4 * s); ctx.rotate(ang); const Q = (u, v) => [u * s, v * s];
-  line(...Q(-9, 0), ...Q(17, 0), "#4A2A12", 5 * s); line(...Q(-9, 0), ...Q(17, 0), "#9A6A3E", 3.2 * s);
-  const nock = 11 - 9 * load, bend = 1.5 * load; line(...Q(11 - bend, -12), ...Q(nock, 0), "#F1EFE8", 0.9 * s); line(...Q(11 - bend, 12), ...Q(nock, 0), "#F1EFE8", 0.9 * s);
-  if (tip && load > 0) { line(...Q(nock, 0), ...Q(nock + 19, 0), "#D9B07A", 1.5 * s); poly([Q(nock + 24, 0), Q(nock + 18, -2.6), Q(nock + 18, 2.6)], tip, INK, 0.6 * s); }
-  ctx.beginPath(); ctx.moveTo(...Q(11 - bend, -12)); ctx.quadraticCurveTo(...Q(21, -6), ...Q(18, 0)); ctx.quadraticCurveTo(...Q(21, 6), ...Q(11 - bend, 12)); ctx.lineCap = "round"; ctx.strokeStyle = "#4A2A12"; ctx.lineWidth = 3.4 * s; ctx.stroke(); ctx.strokeStyle = "#C98B4E"; ctx.lineWidth = 1.9 * s; ctx.stroke();
-  for (const u of [-4, 8]) ell(...Q(u, 2.2), 3.3 * s, 2.9 * s, FUR[DART], DARK[DART], 1 * s);
-  ctx.restore();
+function whipCoil(x, y, s, gold) {   // rolled up, hanging from the paw
+  const [edge, col] = WHIP(gold); for (const [w, c] of [[3.4, edge], [1.9, col]]) { ctx.lineCap = "round"; ctx.strokeStyle = c; for (const [u, v, a, b, t] of [[0.5, 6.5, 5.6, 7, 0.25], [-0.6, 6.2, 5, 6.4, -0.2], [0.8, 5.6, 4.2, 5.4, 0.1]]) { ctx.beginPath(); ctx.ellipse(x + u * s, y + v * s, a * s, b * s, t, 0, Math.PI * 2); ctx.lineWidth = w * s; ctx.stroke(); } ctx.beginPath(); ctx.moveTo(x + 3 * s, y + 12 * s); ctx.quadraticCurveTo(x + 8 * s, y + 15 * s, x + 6.5 * s, y + 19 * s); ctx.lineWidth = w * 0.7 * s; ctx.stroke(); }
+}
+// The whip's paw, in the cat's own units from its middle: out to the side when aiming up or down, clear of the face.
+const whipHand = (dx, dy) => [(dx < -0.3 ? -1 : 1) * 17 * Math.abs(dy) ** 1.5 + dx * 17, 6 + dy * 13];
+function whipCrack(X, Y, tx, ty, f, gold) {   // out it curls, cracks at the bloon, and is pulled back
+  const d = Math.hypot(tx - X, ty - Y) || 1, s = U / 22, [hx, hy] = whipHand((tx - X) / d, (ty - Y) / d), x0 = X + (hx + (tx - X) / d * 10) * s, y0 = Y - U * 0.15 + (hy + 1 + (ty - Y) / d * 10) * s, q = f < 0.32 ? Math.sin(f / 0.32 * Math.PI / 2) : 1 - ((f - 0.32) / 0.68) ** 2, L = Math.hypot(tx - x0, ty - y0) || 1, nx = -(ty - y0) / L, ny = (tx - x0) / L, side = tx < X ? 1 : -1, pts = [];
+  for (let i = 0; i <= 18; i++) { const u = i / 18, w = side * U * (0.75 * (1 - q) + 0.1) * Math.sin(u * Math.PI * (f < 0.32 ? 1.3 : 2) + (f < 0.32 ? 0 : f * 4)) * Math.sin(u * Math.PI) ** 0.6; pts.push([x0 + (tx - x0) * q * u + nx * w, y0 + (ty - y0) * q * u + ny * w]); }
+  const [edge, col] = WHIP(gold); ctx.lineCap = "round"; for (const [w, c] of [[0.2, edge], [0.12, col]]) for (let i = 0; i < 18; i++) line(...pts[i], ...pts[i + 1], c, U * Math.max(0.045, w * (1 - i / 20)));
+  if (f > 0.26 && f < 0.75) {   // the crack
+    const g = (f - 0.26) / 0.49, n = gold ? 8 : 6, r = U * (gold ? 0.5 : 0.4); ctx.globalAlpha = 1 - g * g;
+    for (let i = 0; i < n; i++) { const b = i * Math.PI * 2 / n + 0.3, c = Math.cos(b), h = Math.sin(b); line(tx + c * r * (0.35 + 0.4 * g), ty + h * r * (0.35 + 0.4 * g), tx + c * r * (0.7 + 0.5 * g), ty + h * r * (0.7 + 0.5 * g), INK, U * 0.09); line(tx + c * r * (0.35 + 0.4 * g), ty + h * r * (0.35 + 0.4 * g), tx + c * r * (0.7 + 0.5 * g), ty + h * r * (0.7 + 0.5 * g), gold ? "#F5C342" : "#FFFFFF", U * 0.05); } ctx.globalAlpha = 1;
+  }
 }
 function zap(x, y, r, col = "#FFE433") { poly([[x + r * 0.2, y - r], [x - r * 0.5, y + r * 0.15], [x - r * 0.02, y + r * 0.1], [x - r * 0.25, y + r], [x + r * 0.55, y - r * 0.2], [x + r * 0.05, y - r * 0.15]], col, "#7A5A00", r * 0.12); }
 function bomb(x, y, r, lit = true) {   // a round black bomb with a fuse
@@ -425,11 +430,8 @@ function lookBehind(cx, cy, s, k, tiers) {
       for (const [x, a] of [[-21.5, -2.6], [-20.6, -2.25], [-19.4, -1.95], [-18, -1.7], [-16.4, -1.48]]) dartAt(cx + x * s, cy - 3 * s, a, 12 * s, s);
       poly([P(-22, -4), P(-12, -7), P(-8, 14), P(-15, 16)], "#9A6A3E", "#4A2A12", 1.1 * s); line(...P(-20.8, 0), ...P(-11.4, -3), "#F5C342", 1.6 * s);
     }
-    if (path === 3 && !pose) {   // Crossbow Cat: a crossbow strapped to the back
-      line(...P(-15, 15), ...P(20, -17), "#4A2A12", 4.4 * s); line(...P(-15, 15), ...P(20, -17), "#9A6A3E", 2.8 * s);
-      ctx.beginPath(); ctx.moveTo(...P(8, -25)); ctx.quadraticCurveTo(...P(22, -20), ...P(25, -5)); ctx.strokeStyle = "#4A2A12"; ctx.lineWidth = 3.2 * s; ctx.lineCap = "round"; ctx.stroke(); ctx.strokeStyle = "#C98B4E"; ctx.lineWidth = 1.7 * s; ctx.stroke();
-      line(...P(8, -25), ...P(25, -5), "#F1EFE8", 0.8 * s);
-      const tip = tier >= 4 ? "#F5C342" : "#8A8478"; poly([P(25.5, -22), P(19, -19.6), P(22.4, -15.9)], tip, INK, 0.6 * s);
+    if (path === 3 && tier >= 4) {   // Lion Tamer: a lion's mane
+      for (const [n, R, w, col] of [[15, 25, 7.5, "#B4651A"], [13, 21.5, 7, "#D98325"]]) for (let i = 0; i < n; i++) { const a = Math.PI * 2 * i / n, c = Math.cos(a), d = Math.sin(a), m = P(c * (R - 8), -2 + d * (R - 8.5)); ctx.save(); ctx.translate(...m); ctx.rotate(a); ell(0, 0, 8 * s, w * 0.62 * s, col, "#6E3A0C", 0.9 * s); ctx.restore(); }
     }
   }
   if (k === MAGE) {
@@ -556,20 +558,14 @@ function lookFront(cx, cy, s, k, tiers) {
       if (loaded) for (const a of tier >= 4 ? [-1.9, -1.5, -1.1, -0.7, -0.3] : [-1.75, -1.25, -0.75]) dartAt(cx + (x + 0.5) * s, cy + (y - 0.5) * s, a, 13 * s, s);
       paw(x, y);
     }
-    if (path === 3) {
-      line(...P(-10, 7.5), ...P(7, 17), "#5F3A12", 2 * s);   // the strap
-      const king = tier >= 4, shut = pose && !resting, side = pose ? (pose.dx < -0.3 ? -1 : 1) * 17 * Math.abs(pose.dy) ** 1.5 : 0;   // held out to the side when aiming up or down, clear of the face
-      if (pose) crossbow(cx + side * s, cy + 7 * s, s, Math.atan2(pose.dy, pose.dx), shut ? Math.max(0, Math.min(1, (t - 0.16) / 0.07)) : 1, king ? null : "#8A8478", shut ? Math.max(0, 1 - t / 0.16) : 0, paw);
-      if (king) {   // Main Character: a tiny crown. Attacking: it comes off the head, on to the bow, and off it goes
-        let x = 0, y = -12, rot = 0, on = true;
-        if (pose) {
-          const g = Math.atan2(pose.dy, pose.dx), bx = side + Math.cos(g) * 19, by = 7 + Math.sin(g) * 19, q = shut ? (t - 0.13) / 0.1 : pose.fly;
-          on = !shut || t > 0.07; x = mix(0, bx, q); y = mix(-12, by, q) - Math.sin(Math.PI * Math.max(0, Math.min(1, q))) * 6; rot = Math.max(0, Math.min(1, q)) * (g + Math.PI / 2);
-          if (on && q > 0 && q < 1) paw(x - 5, y + 2);
-        }
-        if (on) crownAt(cx + x * s, cy + y * s, s, rot);
-        star(...P(pose ? 9 : 27, pose ? -22 : -23), (1.6 + pulse()) * s, "#FFF3B0", 4, 0.3);
+    if (path === 3) {   // a whip, rolled up in the paw. Attacking: the paw swings it at the bloon (`whipCrack` draws it flying), then rolls it up again
+      const gold = tier >= 4;
+      if (gold) {   // Lion Tamer: a small top hat, worn over one ear
+        ctx.save(); ctx.translate(...P(3.5, -14)); ctx.rotate(0.16); const H = (x, y) => [x * s, y * s];
+        poly([H(-5, 0), H(-5.8, -9.5), H(5.8, -9.5), H(5, 0)], "#B3223A", INK, 1 * s); poly([H(-5.1, -1), H(-5.3, -3.6), H(5.3, -3.6), H(5.1, -1)], "#F5C342"); ell(...H(0, 0), 9 * s, 2 * s, "#B3223A", INK, 1 * s); ctx.restore();
       }
+      if (pose && !resting && t < 0.24) { const [x, y] = whipHand(pose.dx, pose.dy), g = Math.atan2(pose.dy, pose.dx); whipHandle(cx + x * s, cy + y * s, g + (pose.dx < 0 ? 1 : -1) * mix(1.1, 0, t / 0.06), s, gold); paw(x, y); }
+      else { const h = pose && !resting ? whipHand(pose.dx, pose.dy) : [16.5, 9], q = pose && !resting ? (t - 0.24) / 0.08 : 1, x = mix(h[0], 16.5, q), y = mix(h[1], 9, q); whipCoil(cx + x * s, cy + y * s, s, gold); whipHandle(cx + x * s, cy + (y - 1) * s, -1.15, s, gold); paw(x, y); }
     }
   }
   if (k === MAGE) {
@@ -1072,8 +1068,7 @@ function drawAttacker(cx, cy, s, c) {
   if (k === TACK) { puff = p; pose = a; drawCat(cx, cy, s, k, c.tiers); puff = 0; pose = null; }
   else if (k === DART) {
     pose = a;
-    if (path === 3) moved(-dx * 1.6 * p, -dy * 1.2 * p, -dx * 0.05 * p);                  // the crossbow kicks
-    else if (path === 1) moved(dx * 2 * p, 0, dx * 0.1 * p, 1 + 0.05 * p, 1 - 0.07 * p);   // heaves it
+    if (path === 1) moved(dx * 2 * p, 0, dx * 0.1 * p, 1 + 0.05 * p, 1 - 0.07 * p);   // heaves it
     else moved(dx * 2.2 * p, dy * 1.6 * p, dx * 0.12 * p);
     pose = null; if (!path && p > 0.05) fist(12 + 9 * p, 3);   // throws
   } else if (k === MAGE) {
@@ -1409,13 +1404,12 @@ function rangeCircle(cx, cy, r, ok = true) {
 
 // How far a cat would reach with the upgrade waiting for its second tap: the extra part in the green of the new points on its card (his request, 25 Dec).
 function reachRing(cx, cy, r, to) {
-  if (to > 60) return;
   ctx.beginPath(); ctx.arc(cx, cy, to * U, 0, Math.PI * 2); ctx.arc(cx, cy, r * U, 0, Math.PI * 2, true); ctx.fillStyle = `rgba(24,147,73,${0.16 + 0.2 * pulse()})`; ctx.fill();
-  ell(cx, cy, to * U, to * U, null, GREEN, 2.5);
+  glow([cx - to * U, cy - to * U, 2 * to * U, 2 * to * U], to * U, HOT_GREEN, 0.7);
 }
 
 // ---- effects ----
-const shotLife = e => e.kind === 6 ? 0.42 : e.kind === 0 && e.who === MAGE ? !e.look ? 0.26 : [[0.3, 0.4], [0.38, 0.42], [0.22, 0.24]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.kind === 0 && e.who === SUPER ? !e.look ? 0.2 : [[0.2, 0.22], [0.13, 0.13], [0.24, 0.36]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.kind === 0 && e.who === NINJA && e.look ? [[0.3, 0.34], [0.32, 0.36], [0.32, 0.5]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.kind === 3 ? !e.look ? 0.45 : [[0.6, 0.8], [0.8, 0.75], [0.32, 0.55]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] + iceLead(e.look) : e.kind === 4 ? !e.look ? 0.28 : [[0.28, 0.5], [0.25, 0.32], [0.42, 0.62]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.who === SNIPER && e.kind === 0 ? e.look && e.look[1] >= 4 ? [0, 0.4, 0.4, 0.18][e.look[0]] : 0.24 : e.kind === 2 ? !e.look ? 0.34 : e.look[0] === 3 ? (e.look[1] >= 4 ? 0.85 : 0.6) : e.look[0] === 1 && e.look[1] >= 4 ? 0.55 : 0.42 : e.kind === 0 && e.who === CANNON && !(e.look && (e.look[0] === 2 || e.look[0] === 3 && e.look[1] >= 4)) ? 0.2 : e.kind === 0 && e.who === TACK && e.look && e.look[1] >= 4 ? [0, 0.36, 0.62, 0.55][e.look[0]] : e.kind === 0 && (e.who === TACK || e.who === DART && e.look && e.look[0] === 1) ? 0.24 : [0.14, 0.2, 0.28, 0.32, 0.25, 0.14][e.kind] || 0.2;   // seconds each effect lasts
+const shotLife = e => e.kind === 6 ? 0.42 : e.kind === 0 && e.who === DART && e.look && e.look[0] === 3 ? 0.32 : e.kind === 0 && e.who === MAGE ? !e.look ? 0.26 : [[0.3, 0.4], [0.38, 0.42], [0.22, 0.24]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.kind === 0 && e.who === SUPER ? !e.look ? 0.2 : [[0.2, 0.22], [0.13, 0.13], [0.24, 0.36]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.kind === 0 && e.who === NINJA && e.look ? [[0.3, 0.34], [0.32, 0.36], [0.32, 0.5]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.kind === 3 ? !e.look ? 0.45 : [[0.6, 0.8], [0.8, 0.75], [0.32, 0.55]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] + iceLead(e.look) : e.kind === 4 ? !e.look ? 0.28 : [[0.28, 0.5], [0.25, 0.32], [0.42, 0.62]][e.look[0] - 1][e.look[1] >= 4 ? 1 : 0] : e.who === SNIPER && e.kind === 0 ? e.look && e.look[1] >= 4 ? [0, 0.4, 0.4, 0.18][e.look[0]] : 0.24 : e.kind === 2 ? !e.look ? 0.34 : e.look[0] === 3 ? (e.look[1] >= 4 ? 0.85 : 0.6) : e.look[0] === 1 && e.look[1] >= 4 ? 0.55 : 0.42 : e.kind === 0 && e.who === CANNON && !(e.look && (e.look[0] === 2 || e.look[0] === 3 && e.look[1] >= 4)) ? 0.2 : e.kind === 0 && e.who === TACK && e.look && e.look[1] >= 4 ? [0, 0.36, 0.62, 0.55][e.look[0]] : e.kind === 0 && (e.who === TACK || e.who === DART && e.look && e.look[0] === 1) ? 0.24 : [0.14, 0.2, 0.28, 0.32, 0.25, 0.14][e.kind] || 0.2;   // seconds each effect lasts
 // Everything an attack shows fits in the time before the cat's next attack: `gap` is that time in seconds of the round, Cat Cafe boosts included.
 const shotPace = (e, gap) => Math.max(1, e.life / Math.max(gap - 0.02, e.who === SUPER && e.kind === 0 ? 0.12 : 0.1));   // how many times faster than normal a shot plays; Super Cat's come so thick that they may overlap
 const moveTime = (k, look) => k === ICE ? 0.34 + iceLead(look) : k === MAGE && look && look[0] === 2 && look[1] >= 4 ? 0.4 : 0.34;   // seconds the cat's own movement lasts at its normal pace
@@ -1482,10 +1476,9 @@ function drawFx(dt) {
       if (k === SUPER) { superShot(X, Y, mx(e.x1), my(e.y1), f, L || [0, 0], e.n || 0); continue; }
       if (k === NINJA && L) { ninja(X, Y, mx(e.x1), my(e.y1), f, L, e.n || 0, e.hits); continue; }
       if (k === TACK && !is(TACK, 1, 4)) tackCircle(X, Y, (e.reach || 1.5) * U, L || [0, 0], e.t, e.life);   // Ring Of Fire is a circle already
+      if (is(DART, 3)) { whipCrack(X, Y, mx(e.x1), my(e.y1), f, L[1] >= 4); continue; }
       const shot = (px, py, ang) => {
       if (is(DART, 1)) hairball(px, py - (1 - f) * U * 1.1 - Math.sin(Math.PI * f) * U * 0.7, U * (L[1] >= 4 ? 0.38 : 0.2), now / 80, L[1] >= 4 ? 15 : 11);   // lobbed from over the head
-      else if (is(DART, 3, 4)) crownAt(px, py, U / 22, now / 50);
-      else if (is(DART, 3)) dartAt(px - Math.cos(ang) * U * 0.6, py - Math.sin(ang) * U * 0.6, ang, U * 0.8, U / 18, "#8A8478");
       else if (k === CANNON && !is(CANNON, 2) && !is(CANNON, 3, 4)) {   // thrown in an arc: a small bomb, a huge one, a glowing one or a bunch
         const y = py - (L ? (1 - f) * U * 0.7 : 0) - Math.sin(Math.PI * f) * U * 0.55; ctx.save(); ctx.translate(px, y); ctx.rotate(f * 5 * (Math.cos(ang) < 0 ? -1 : 1));
         if (is(CANNON, 1)) ringedBomb(0, 0, U * 0.24, L[1] >= 4); else if (is(CANNON, 3)) bombBunch(0, 0, U * 0.19); else bomb(0, 0, U * 0.15); ctx.restore(); }
@@ -1669,7 +1662,7 @@ function drawPanel() {
   const pr = cell(PANEL, PLAY_ROW, BTN, PLAY_H);
   rbox(pr[0] + 3, pr[1] + 3, pr[2] - 6, pr[3] - 6, 8, inR ? PINK : GREEN, null);
   const pcx = pr[0] + pr[2] / 2, pcy = pr[1] + pr[3] / 2;
-  // one triangle for 1X, two for 2X, three for 4X, four for 8X, five for 16X, before a round too; the speed itself is chosen in Settings (his request, 25 Dec)
+  // one triangle for 1X, two for 2X, three for 4X, four for 8X, five for 16X, six for 32X, seven for 64X, before a round too; the speed itself is chosen in Settings (his request, 25 Dec)
   const speedMarks = (y, h, w, col) => { const n = speed + 1; w = Math.min(w, U * 1.4 / n); for (let i = 0; i < n; i++) { const x = pcx + (i - n / 2) * w; poly([[x, y - h], [x + w, y], [x, y + h]], col); } };
   if (inR) {   // in the middle of the top two rows, with the speed in the row under them
     speedMarks(pr[1] + pr[3] / 3, U * 0.42, U * 0.36, INK);
@@ -1699,12 +1692,13 @@ function cog(x, y, r) {
   poly(p, "#fff"); ell(x, y, r * 0.35, r * 0.35, TEAL);
 }
 
-// ---- the cat card (16 wide, 17 tall: the whole height of the map; always from the middle of column 14 to 29, wherever the cat is). Everything starts one column in, and every line of text is in the middle of its row ----
+// ---- the cat card (14 wide, 17 tall: the whole height of the map, on the other half of the map from its cat, so no cat is ever under its own card). Everything starts one column in, and every line of text is in the middle of its row ----
 // Columns and rows as seen on the screen (the owner's layout):
-//   rows 3-4    the cat, centred in columns 15-16; its name and damage type from 19; Black in 25 with its tick in 26, White in 28 and 29
-//   rows 5-10   six stats from column 15, circles in 19-23, one a row; Target and under it Sell in 25-29, 3 rows each
+//   on the right it is from the middle of column 16 to 29, on the left from the middle of column 1 to 14 (15 columns less than these)
+//   rows 3-4    the cat, centred in columns 17-18; its name and damage type from 21; the cross in 29; Black in 26 with its tick in 27, White in 28 and 29
+//   rows 5-10   six stats from column 17, circles in 21-25, one a row; Target and under it Sell in 26-29, 3 rows each
 //   rows 11-19  three upgrades, 3 rows each: name and price, what it does, the joke
-const CARD_W = 16, CARD_H = 17, CARD_TEXT = 0.55;   // CARD_TEXT is the size of both description lines on every card, in cells
+const CARD_W = 14, CARD_H = 17, CARD_TEXT = 0.55;   // CARD_TEXT is the size of both description lines on every card, in cells
 function splitDesc(d) { const i = d.search(/[.!?]\s(?!.*[.!?]\s)/); return i < 0 ? [d, ""] : [d.slice(0, i + 1), d.slice(i + 2)]; }   // what the upgrade does, and the joke (always the last sentence)
 const boxes = new Map();
 function catBox(k, tiers) {   // the middle and size of a cat's picture as it is drawn (hats, bombs and all, but not its shadow), at scale 1 from the cat's own centre
@@ -1720,37 +1714,41 @@ function drawCatCard() {   // only for a cat on the map; placing shows no card
   const f = floats(G.cat_card(selected)); if (!f.length) { selected = 0; return; }
   const c = catList().find(c => c.id === selected), k = f[0], c0 = cardLeft(c), r0 = MAP_ROW, sell = f[12], target = f[11];
   const R = (c, r, w, h) => cell(c0 + c, r0 + r, w, h), X = c => gx(c0 + c), Y = r => gy(r0 + r), tiers = Array.from(f.slice(8, 11)), cafe = k === CAFE;
-  const all = R(0.5, 0, CARD_W - 0.5, CARD_H);   // its left edge is in the middle of column 14
+  const all = R(0.5, 0, CARD_W - 0.5, CARD_H);   // its left edge is in the middle of a column
   rbox(all[0], all[1] + 2, all[2] - 2, all[3] - 4, 8, PAPER, EDGE, 1.5);
   hit(all, "card");
+  // what the upgrade waiting for its second tap would change: each change is shown in green and glows (his request, 25 Dec)
+  let after = null; const glows = [];
+  if (pending > 0) { const p = floats(G.preview(selected, pending)); if (p.length) after = Array.from(p); }
   // the cat, its name, its damage type and what it can pop
   const [bx, by, bw, bh] = catBox(k, tiers), cs = Math.min(U * 1.6 / 44, U * 1.9 / Math.max(bw, bh)); drawCat(X(2) - bx * cs, Y(1) - by * cs, cs, k, tiers);   // in the exact middle of its 2 x 2 cells
   txt(kindName(k), X(5), Y(0.5), U * 0.85, INK, "left", true);
-  txt(DMG_NAMES[f[1]], X(5), Y(1.5), U * 0.6, MUTED, "left", true);
-  const xb = R(15, 0, 1, 1), xm = X(15.5), ym = Y(0.5), xa = U * 0.17;   // a little cross closes the card, as a tap outside it does (his request, 25 Dec); its tap area is 2 x 2 cells, as nothing else there can be tapped
+  const type = after ? after[6] : f[1]; txt(DMG_NAMES[type], X(5), Y(1.5), U * 0.6, type !== f[1] ? GREEN : MUTED, "left", true);
+  if (type !== f[1]) glows.push([[X(4.8), Y(1.08), ctx.measureText(DMG_NAMES[type]).width + U * 0.4, U * 0.84], U * 0.2]);
+  const xb = R(13, 0, 1, 1), xm = X(13.5), ym = Y(0.5), xa = U * 0.17;   // a little cross closes the card, as a tap outside it does (his request, 25 Dec); its tap area is 2 x 2 cells, as nothing else there can be tapped
   rbox(xb[0] + U * 0.1, xb[1] + U * 0.1, U * 0.8, U * 0.8, 5, "#FFFFFF", EDGE, 1.5); line(xm - xa, ym - xa, xm + xa, ym + xa, INK, U * 0.1); line(xm + xa, ym - xa, xm - xa, ym + xa, INK, U * 0.1);
-  hit(R(14, 0, 2, 2), "shut");
+  hit(R(12, 0, 2, 2), "shut");
   if (!cafe) [[7, f[16]], [8, f[17]]].forEach(([t, ok], i) => {   // Black and White: the bloon in one cell, a tick or cross in the next, above Target
-    drawBloon(X(11.5 + i * 3), Y(1.42), U * 0.32, t, false, false, false, false, 1); tick(X(12.5 + i * 3), Y(1.5), U * 0.32, ok > 0);
+    const will = after ? after[7 + i] : ok, x = X(11.5 + i * 2);
+    drawBloon(X(10.5 + i * 2), Y(1.42), U * 0.32, t, false, false, false, false, 1); tick(x, Y(1.5), U * 0.32, will > 0); if (will !== ok) glows.push([[x - U * 0.32, Y(1.5) - U * 0.32, U * 0.64, U * 0.64], U * 0.32]);
   });
   // stats: a name, then circles, one in each cell
-  const circ = Array.from(f.slice(2, 8)); let after = null;
-  if (pending > 0) { const p = floats(G.preview(selected, pending)); if (p.length) after = Array.from(p); }
+  const circ = Array.from(f.slice(2, 8));
   STATS.forEach(([name, count, per], i) => {
     const y = Y(2.5 + i), have = circ[i] / per, will = after ? after[i] / per : have;
     txt(name, X(1), y, U * 0.57, INK, "left", true);
-    for (let j = 0; j < count; j++) statCircle(X(5.5 + j), y, U * 0.36, have - j, will - j, DARK[k]);
+    for (let j = 0; j < count; j++) { const x = X(5.5 + j), z = U * 0.36, q = v => Math.max(0, Math.min(1, v - j)); statCircle(x, y, z, have - j, will - j, DARK[k]); if (q(have) !== q(will)) glows.push([[x - z, y - z, 2 * z, 2 * z], z]); }
   });
   // Target and Sell, one above the other beside the stats; Cat Cafe has nothing to target
   if (!cafe) {   // one button: each tap moves on to the next choice, and the dots show which one it is
-    const tr = R(11, 2, 5, 3); rbox(tr[0] + 5, tr[1] + 2, tr[2] - 10, tr[3] - 4, 6, "#FFFFFF", EDGE, 1.5);
-    txt("Target", X(13.5), Y(2.5), U * 0.6, MUTED, "center", true); txt(text(G.target_name(target)), X(13.5), Y(3.5), U * 0.8, INK, "center", true);
-    for (let i = 0; i < TARGETS; i++) ell(X(13.5 + (i - (TARGETS - 1) / 2) * 0.5), Y(4.5), U * 0.11, U * 0.11, i === target ? INK : "rgba(44,44,42,0.2)");
+    const tr = R(10, 2, 4, 3); rbox(tr[0] + 5, tr[1] + 2, tr[2] - 10, tr[3] - 4, 6, "#FFFFFF", EDGE, 1.5);
+    txt("Target", X(12), Y(2.5), U * 0.6, MUTED, "center", true); txt(text(G.target_name(target)), X(12), Y(3.5), U * 0.8, INK, "center", true);
+    for (let i = 0; i < TARGETS; i++) ell(X(12 + (i - (TARGETS - 1) / 2) * 0.5), Y(4.5), U * 0.11, U * 0.11, i === target ? INK : "rgba(44,44,42,0.2)");
     hit(tr, "target", 1);
   }
-  const sl = R(11, 5, 5, 3), sure = pending === -1;
+  const sl = R(10, 5, 4, 3), sure = pending === -1;
   rbox(sl[0] + 5, sl[1] + 2, sl[2] - 10, sl[3] - 4, 6, sure ? `rgba(226,75,74,${0.7 + 0.3 * pulse()})` : PINK, sure ? RED : ROSE, 1.5); let hot = sure ? [[sl[0] + 5, sl[1] + 2, sl[2] - 10, sl[3] - 4], 6, HOT_RED] : null;
-  txt(sure ? "Tap Again" : "Sell", X(13.5), Y(5.5), U * 0.6, sure ? "#fff" : ROSE, "center", true); txt(String(sell), X(13.5), Y(7), U * 1.3, sure ? "#fff" : ROSE, "center", true);   // the value is centred in rows 9-10, as big as fits five digits (a full Cat Cafe sells for about 32000)
+  txt(sure ? "Tap Again" : "Sell", X(12), Y(5.5), U * 0.6, sure ? "#fff" : ROSE, "center", true); txt(String(sell), X(12), Y(7), U * 1.15, sure ? "#fff" : ROSE, "center", true);   // the value is centred in rows 9-10, as big as fits five digits (a full Cat Cafe sells for about 32000)
   hit(sl, "sell");
   // three upgrades, three rows each
   for (let p = 1; p <= 3; p++) {
@@ -1759,10 +1757,11 @@ function drawCatCard() {   // only for a cat on the map; placing shows no card
     rbox(r[0] + 2.5, r[1] + 2, r[2] - 7.5, r[3] - 4, 6, isPend ? `rgba(252,176,210,${0.3 + 0.7 * pulse()})` : "#FFFFFF", isPend ? null : EDGE, 1); if (isPend) hot = [[r[0] + 2.5, r[1] + 2, r[2] - 7.5, r[3] - 4], 6];
     for (let t = 0; t < 4; t++) rbox(X(0.7), Y(top + 0.42 + t * 0.56), U * 0.17, U * 0.48, 1.5, t < have ? GREEN : "rgba(44,44,42,0.15)", null);
     txt(text(G.up_name(k, p, show)), X(1), Y(top + 0.5), U * 0.68, off ? MUTED : INK, "left", true);
-    txt(maxed ? "Maxed" : blocked ? "Locked" : String(price), X(15.5), Y(top + 0.5), U * 0.68, off ? MUTED : afford ? INK : RED, "right", true, 0, true);
+    txt(maxed ? "Maxed" : blocked ? "Locked" : String(price), X(13.5), Y(top + 0.5), U * 0.68, off ? MUTED : afford ? INK : RED, "right", true, 0, true);
     txt(does, X(1), Y(top + 1.5), U * CARD_TEXT, off ? MUTED : INK, "left"); txt(joke, X(1), Y(top + 2.5), U * CARD_TEXT, MUTED, "left");   // never shrunk: tools/check_text.py checks that every line fits
     if (!off) hit(r, "up", p);
   }
+  for (const [b, round] of glows) glow(b, round, HOT_GREEN, 0.45);
   if (hot) glow(...hot);   // waiting for the second tap
 }
 // One stat circle: `have` of it filled in the cat's colour (to the nearest quarter), and
@@ -1857,11 +1856,13 @@ function newBloonOf(n, name) {
 }
 
 // ---- settings ----
-// 14 wide: the title across rows 1-2, then two rows for each choice, and in a game a last row for the note. Every text is in the middle of its rows.
+// Every card but a cat's starts and ends in the middle of a column and of a row (his rule, 25 Dec), so half a cell of it stays empty all around what it holds.
+// 17 wide inside: the title across two rows, then two rows for each choice, and in a game a last row for the note. Every text is in the middle of its rows.
+let pickSpeed = -1;   // the speed that waits for its second tap
 function drawSettings() {
-  const n = canFull() ? 3 : 2, tall = 2 + 2 * (n + 1) + 1, r = cell(midC(14), MAP_ROW + (MAP_R - tall) / 2, 14, tall);
-  rbox(r[0], r[1], r[2], r[3], 12, "rgba(247,255,251,0.98)", EDGE, 1.5);
-  hit(r, "card");
+  const n = canFull() ? 3 : 2, tall = 2 + 2 * (n + 1) + (screen === "game" ? 1 : 0), left = midC(17), top = MAP_ROW + Math.floor((MAP_R - tall) / 2), r = cell(left, top, 17, tall), all = cell(left - 0.5, top - 0.5, 18, tall + 1);
+  rbox(...all, 12, "rgba(247,255,251,0.98)", EDGE, 1.5);
+  hit(all, "card");
   txt("Settings", r[0] + r[2] / 2, r[1] + U, U * 1.0, INK, "center", true);
   const row = (i, label, value, action) => {
     const b = [r[0] + U, r[1] + U * (2.15 + i * 2), r[2] - U * 2, U * 1.7];
@@ -1874,25 +1875,27 @@ function drawSettings() {
     }
     hit(b, action);
   };
-  row(0, "Speed", null, "card");   // five choices beside the word; the one in use is green
-  SPEEDS.forEach((s, i) => {
-    const b = [r[0] + U * (3.9 + i * 1.8), r[1] + U * 2.35, U * 1.7, U * 1.3], on = i === speed;
-    rbox(...b, 6, on ? GREEN : "#FFFFFF", on ? null : EDGE, 1); txt(`${s}X`, b[0] + b[2] / 2, b[1] + b[3] / 2, U * 0.6, on ? "#fff" : INK, "center", true); hit([b[0] - U * 0.05, r[1] + U * 2, U * 1.8, U * 2], "speed", i);
+  row(0, "Speed", null, "card");   // seven choices beside the word; the one in use is green, and another takes two taps (his request, 25 Dec)
+  let hot = null; SPEEDS.forEach((s, i) => {
+    const b = [r[0] + U * (4.2 + i * 1.65), r[1] + U * 2.35, U * 1.55, U * 1.3], on = i === speed, wait = i === pickSpeed;
+    rbox(...b, 6, wait ? `rgba(252,176,210,${0.3 + 0.7 * pulse()})` : on ? GREEN : "#FFFFFF", on || wait ? null : EDGE, 1); txt(`${s}X`, b[0] + b[2] / 2, b[1] + b[3] / 2, U * 0.6, on ? "#fff" : INK, "center", true); hit([b[0] - U * 0.05, r[1] + U * 2, U * 1.65, U * 2], "speed", i);
+    if (wait) hot = b;
   });
   row(1, "Sound", prefs.sound, "sound");
   if (n === 3) row(2, "Full Screen", isFull(), "full");
   if (screen === "game") row(n, "Quit To Home", null, "home");
   else row(n, "Clear Best Runs", null, "clearbest");
   if (screen === "game") txt("Your game saves after every round.", r[0] + r[2] / 2, r[1] + r[3] - U * 0.5, U * 0.5, MUTED, "center");
+  if (hot) glow(hot, 6);
 }
 
 // ---- Game Over / Best Runs (one shared card) ----
-// Best Runs has no message, so it is shorter (rows 5-16, title across 5-6). Each column of numbers is lined up on the right, as if zeroes filled the front, and the block sits under its heading.
-// Columns 7-23, rows 4-17, every line of text in the middle of its own row: title 5, message 6, buttons 7-8, headings 10, runs 11-15 (and this game in 16 if it isn't one of the best)
+// Best Runs has no message, so it is shorter (title across rows 5-6). Each column of numbers is lined up on the right, as if zeroes filled the front, and the block sits under its heading.
+// From the middle of column 6 to the middle of 24, and from the middle of row 4 to the middle of 17 (of 16 for Best Runs), every line of text in the middle of its own row: title 5, message 6, buttons 7-8, headings 10, runs 11-15 (and this game in 16 if it isn't one of the best)
 const BEST_W = 17, BEST_ROW = 3, BEST_COLS = [1.5, 4.5, 8.5, 11.5, 14.5];
 function drawBest() {
   const fromGame = card === "over", left = midC(BEST_W), at = c => gx(left + c), row = n => gy(BEST_ROW + n + 0.5), mid = at(BEST_W / 2);
-  const r = fromGame ? cell(left, BEST_ROW, BEST_W, 14) : cell(left, BEST_ROW + 1, BEST_W, 12);
+  const r = cell(left - 0.5, BEST_ROW + 0.5, BEST_W + 1, fromGame ? 13 : 12);
   rbox(...r, 12, "rgba(247,255,251,0.98)", EDGE, 1.5);
   hit(r, "card");
   txt(fromGame && !over.won ? "Game Over" : "Best Runs", mid, row(fromGame ? 1 : 1.5), U * 1.0, INK, "center", true);
@@ -1940,8 +1943,8 @@ function parseSetup(save) {
 // ---- the home screen ----
 // Like game 1's (his request, 25 Dec): a card in the middle, with the map and a parade of bloons behind it.
 // Both games' cards take exactly the same space (his rule, 25 Dec): only the colours, the background and the cats differ, so change drawMenu in web/1/index.html with this one.
-// The card is always 15 wide and 16 tall (columns 10-24, rows 3-18). Its rows: 1 the name, 2-3 the number, 4-6 and 7-9 the cats, 10-15 three lines of buttons, 16 empty.
-const MENU_W = 15, MENU_H = 16, MENU_CATS = [[DART, TACK, SNIPER, GLUE, NINJA], [MAGE, CANNON, CAFE, ICE, SUPER]];
+// It holds columns 10-24 and rows 3-17, and its edges are half a cell further out. Its rows: 1 the name, 2-3 the number, 4-6 and 7-9 the cats, 10-15 three lines of buttons.
+const MENU_W = 15, MENU_H = 15, MENU_CATS = [[DART, TACK, SNIPER, GLUE, NINJA], [MAGE, CANNON, CAFE, ICE, SUPER]];
 function menuMap() {   // the map, big enough to cover the whole screen, with every kind of bloon going round
   const k = Math.max(W / (MAP_C * U), H / (MAP_R * U)); ctx.save();
   ctx.translate(W / 2, H / 2); ctx.scale(k, k); ctx.translate(-mx(MAP_C / 2), -my(MAP_R / 2)); putMap();
@@ -1958,8 +1961,8 @@ function drawMenu() {
   const save = fetchStore(SAVE_KEY), lines = [];
   if (save) lines.push([[`Continue (Round ${Number(save.split("|")[1]) + 1})`, "continue"]], [["New Game", "new"]], [["Best Runs", "best"], ["Settings", "settings"]]);
   else lines.push([["New Game", "new"]], [["Best Runs", "best"]], [["Settings", "settings"]]);
-  const left = midC(MENU_W), top = (ROWS - MENU_H) / 2, r = cell(left, top, MENU_W, MENU_H), mid = r[0] + r[2] / 2, at = n => gy(top + n);
-  rbox(r[0], r[1] + U * 0.15, r[2], r[3], 14, "rgba(0,0,0,0.12)", null); rbox(...r, 14, "rgba(255,255,255,0.97)", EDGE, 1.5);
+  const left = midC(MENU_W), top = Math.floor((ROWS - MENU_H) / 2), r = cell(left, top, MENU_W, MENU_H), all = cell(left - 0.5, top - 0.5, MENU_W + 1, MENU_H + 1), mid = r[0] + r[2] / 2, at = n => gy(top + n);
+  rbox(all[0], all[1] + U * 0.15, all[2], all[3], 14, "rgba(0,0,0,0.12)", null); rbox(...all, 14, "rgba(255,255,255,0.97)", EDGE, 1.5);
   txt("Erin's First Tower Defence", mid, at(0.5), U * 0.7, MUTED, "center", true);   // both games share the name; this one is 2 (his answer, 25 Dec)
   txt("2", mid, at(2), U * 2.1, INK, "center", true);
   MENU_CATS.forEach((row, j) => row.forEach((k, i) => restingCat(mid + (i - 2) * U * 2.7, at(4.5 + j * 3) + Math.sin(now / 333 + i * 1.3 + j) * U * 0.08, U * 2.3 / 44, k, [0, 0, 0])));
@@ -2013,7 +2016,7 @@ function draw(dt) {
     if (card === "setup") drawSetup(); else drawCats(cats);
     const sel = cats.find(c => c.id === selected);
     if (sel) { const n = tileOf(sel.k); rangeCircle(mx(sel.x + n / 2), my(sel.y + n / 2), sel.reach);
-      if (pending > 0) { const p = floats(G.preview(selected, pending)); if (p[6] > sel.reach + 0.01) reachRing(mx(sel.x + n / 2), my(sel.y + n / 2), sel.reach, p[6]); } }
+      if (pending > 0) { const p = floats(G.preview(selected, pending)); for (let i = 9; i < p.length; i += 2) { const c = cats.find(c => c.id === p[i]), m = tileOf(c.k); reachRing(mx(c.x + m / 2), my(c.y + m / 2), c.reach, p[i + 1]); } } }
     const bl = floats(G.bloons());
     const r = U * 0.36;
     const top = new Set(), seen = [];   // bloons hidden exactly behind another of the same kind aren't drawn
@@ -2077,6 +2080,7 @@ function act(a, arg) {
   if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
   if (audio && audio.state !== "running" && audio.resume) audio.resume().catch(() => {});   // phones pause it when the game is out of sight
   if (a !== "up" && a !== "sell") pending = 0;
+  if (a !== "speed") pickSpeed = -1;
   if (selected && !["up", "sell", "target"].includes(a)) selected = 0;   // a tap anywhere outside the cat card closes it, buttons included
   switch (a) {
     case "play":
@@ -2086,7 +2090,9 @@ function act(a, arg) {
       if (G.start_round()) { playRound(n); playing = true; roundCard = false; placing = -1; preview = null; acc = 0; }
       return;
     case "settings": card = card === "settings" ? null : "settings"; return;
-    case "speed": speed = prefs.speed = arg; savePrefs(); return;
+    case "speed":
+      if (arg !== speed && pickSpeed !== arg) { pickSpeed = arg; return; }
+      pickSpeed = -1; if (arg !== speed) { speed = prefs.speed = arg; savePrefs(); } return;
     case "sound": prefs.sound = !prefs.sound; savePrefs(); return;
     case "full": prefs.full = !isFull(); savePrefs(); setFull(prefs.full); return;
     case "home": screen = "menu"; card = null; G.reset(); return;
@@ -2136,9 +2142,9 @@ function onTap(px, py) {
   if (screen === "game" && !card && placing >= 0 && !onMap) { letGo(); return; }   // holding a cat, a tap anywhere off the map (buttons included) only puts it back
   for (let i = hits.length - 1; i >= 0; i--) {
     const [x, y, w, h, a, arg] = hits[i];
-    if (px >= x && py >= y && px <= x + w && py <= y + h) { if (a !== "card") act(a, arg); else if (screen === "game" && !card) pending = 0; return; }
+    if (px >= x && py >= y && px <= x + w && py <= y + h) { if (a !== "card") act(a, arg); else { pickSpeed = -1; if (screen === "game" && !card) pending = 0; } return; }
   }
-  if (card) { if (card !== "over") card = null; return; }
+  pickSpeed = -1; if (card) { if (card !== "over") card = null; return; }
   if (screen !== "game") return;
   if (onMap) tapMap(cx, cy); else letGo();
 }

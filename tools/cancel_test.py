@@ -33,13 +33,14 @@ async def main():
         await click(spot, "right"); check("right click on a cat doesn't open its card", not (await st())["selected"])
         await click(await btn("settings")); await click(spot, "right"); check("right click leaves Settings open", (await st())["card"] == "settings")
         cash = await pg.evaluate("G.money()"); await pg.evaluate("EFTD.set({card: null, selected: catList()[0].id, pending: 1})"); await pg.wait_for_timeout(200); await click(await btn("shut")); s = await st(); check("the little cross closes the card, buys nothing", not s["selected"] and s["n"] == 1 and await pg.evaluate("G.money()") == cash)
+        hidden = await pg.evaluate("""() => { const G = EFTD.G; let n = 0; for (let k = 0; k < 10; k++) for (let x = 0; x < 29; x++) { const z = tileOf(k), l = cardLeft({x, k}) + 0.5, r = l + CARD_W - 0.5; if (x + z <= 29 && x < r && x + z > l) n++; } return n; }"""); check("no cat is ever under its own card", hidden == 0)
         for x, side in ((3, "right"), (22, "left")):
             await pg.evaluate("x => { const G = EFTD.G; let b; for (let j = 0; j < 17; j++) for (let i = 0; i < 29; i++) if (G.can_place(1, i, j)) { const d = Math.abs(i - x) + Math.abs(j - 8); if (!b || d < b[0]) b = [d, i, j]; } EFTD.set({selected: G.place(1, b[1], b[2]), pending: 0}); }", x); await pg.wait_for_timeout(150)
-            left = await pg.evaluate("Math.round((EFTD.hits().find(h => h[4] === 'card')[0] - EFTD.gx(0)) / EFTD.U() * 2) / 2"); check(f"a cat near column {x + 1} has its card on the {side}", left == (13.5 if side == "right" else 0.5))
+            left = await pg.evaluate("Math.round((EFTD.hits().find(h => h[4] === 'card')[0] - EFTD.gx(0)) / EFTD.U() * 2) / 2"); check(f"a cat near column {x + 1} has its card on the {side}", left == (15.5 if side == "right" else 0.5))
             names = []
             for _ in range(4): names.append(await pg.evaluate("text(G.target_name(floats(G.cat_card(selected))[11]))")); await click(await btn("target"))
             check("Target goes First, Last, Strong, First", names == ["First", "Last", "Strong", "First"]); await click(await btn("shut"))
-        await click(await btn("settings")); await click(await btn("speed", 3)); check("Settings sets the speed and stays open", await pg.evaluate("SPEEDS[speed]") == 8 and (await st())["card"] == "settings")
+        await click(await btn("settings")); await click(await btn("speed", 3)); check("one tap on a speed only makes it glow", await pg.evaluate("SPEEDS[speed]") == 1); await click(await btn("sound")); await click(await btn("sound")); await click(await btn("speed", 3)); check("a tap elsewhere lets go of it", await pg.evaluate("SPEEDS[speed]") == 1); await click(await btn("speed", 3)); check("a second tap in Settings sets the speed and stays open", await pg.evaluate("SPEEDS[speed]") == 8 and (await st())["card"] == "settings")
         await click(off["the comment"]); await click(await btn("play")); await click(await btn("play")); check("Play in a round leaves the speed alone", (await st())["round"] and await pg.evaluate("SPEEDS[speed]") == 8)
         await pg.reload(); await pg.wait_for_function("window.EFTD && EFTD.hits().length"); check("the speed is remembered", await pg.evaluate("SPEEDS[speed]") == 8)
         check("the browser's menu never opened", not await pg.evaluate("window.menu")); await b.close()

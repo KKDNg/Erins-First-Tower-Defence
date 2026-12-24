@@ -20,11 +20,11 @@ async def main(out, rnd):
         await pg.add_init_script(CLOCK); await pg.goto(f"http://127.0.0.1:{port}/?grid=1"); await pg.wait_for_function("window.EFTD", polling=100); await pg.evaluate("document.fonts.ready.then(() => step(5))")
         print("cats:", await pg.evaluate(SETUP, [rnd, TEAM])); await pg.evaluate("step(400)")
         for name, frames in (("1X", 240), ("2X", 180), ("4X", 105), ("8X", 104)):
-            if name == "8X": await pg.evaluate(SETUP, [rnd, TEAM]); await pg.evaluate("EFTD.act('speed', 3); step(50)")   # from the start again, or the round would be over
+            if name == "8X": await pg.evaluate(SETUP, [rnd, TEAM]); await pg.evaluate("speed = 3; step(50)")   # from the start again, or the round would be over
             for f in range(frames):
                 await pg.evaluate("step(2)"); ff.stdin.write(await pg.screenshot(type="jpeg", quality=90))
                 if f == (40 if name == '8X' else 100): await pg.screenshot(path=os.path.join(out, f"Mid Round {name}.png")); print(name, await pg.evaluate("[EFTD.G.in_round(), EFTD.G.lives(), SPEEDS[speed]]"))
-            print("end", await pg.evaluate("[EFTD.G.in_round(), EFTD.G.lives()]")); await pg.evaluate("EFTD.act('play')")
+            print("end", await pg.evaluate("[EFTD.G.in_round(), EFTD.G.lives()]")); await pg.evaluate("speed++")
         await b.close()
     ff.stdin.close(); ff.wait()
 asyncio.run(main(sys.argv[1] if len(sys.argv) > 1 else "/tmp/send", int(sys.argv[2]) if len(sys.argv) > 2 else 62))

@@ -21,8 +21,9 @@ main{--w:100vw;--h:100vh;position:fixed;left:0;top:0;width:var(--w);height:var(-
 @media (orientation:portrait) and (pointer:coarse){main{--w:100vh;--h:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}@supports(height:100dvh){main{--w:100dvh}}}
 h1{grid-area:2/2/5/33;margin:0;box-sizing:border-box;padding-top:calc(var(--u)*.18);display:flex;align-items:center;justify-content:center;font-size:calc(var(--u)*1.9);line-height:1;white-space:nowrap}
 a{display:flex;flex-direction:column;border-radius:calc(var(--u)*.6);overflow:hidden;color:#fff;text-decoration:none;background:var(--c);border:calc(var(--u)*.25) solid;touch-action:manipulation}
-a:nth-of-type(1){grid-area:6/3/19/17;--c:#518F97}
-a:nth-of-type(2){grid-area:6/18/19/32;--c:#189349}
+a{margin:calc(var(--h)/40) calc(var(--w)/66)} /* like every card: its edges are in the middle of a column and of a row */
+a:nth-of-type(1){grid-area:5/2/20/17;--c:#518F97}
+a:nth-of-type(2){grid-area:5/18/20/33;--c:#189349}
 /* only the part with the number glows, blue for 1 and green for 2: a halo that swells, a ring running outwards, a flashing white line (like `glow` in game 2) */
 a{position:relative;overflow:visible;border-color:var(--c)}
 a:nth-of-type(1){--g:0,140,200}a:nth-of-type(2){--g:0,190,70}
@@ -35,7 +36,7 @@ b::after{inset:calc(var(--u)*.08);border:calc(var(--u)*.1) solid #fff;animation:
 @keyframes line{from{opacity:.35}to{opacity:1}}
 a:active{filter:brightness(.92)}a:focus-visible{outline:calc(var(--u)*.25) solid #2C2C2A;outline-offset:2px}
 img{flex:1;min-height:0;width:100%;object-fit:cover;display:block;border-radius:calc(var(--u)*.4)}
-b{box-sizing:border-box;padding-top:calc(var(--u)*.3);border-radius:calc(var(--u)*.4);flex:none;height:calc(var(--h)*.145);display:flex;align-items:center;justify-content:center;font-size:calc(var(--u)*2.5);line-height:1}
+b{box-sizing:border-box;padding-top:calc(var(--u)*.25);border-radius:calc(var(--u)*.4);flex:none;height:calc(var(--h)*.2 - var(--u)*.25);display:flex;align-items:center;justify-content:center;font-size:calc(var(--u)*3);line-height:1}
 i{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,#ff008066 0 1px,#0000 1px calc(100%/33)),repeating-linear-gradient(0deg,#ff008066 0 1px,#0000 1px 5%)}
 i span{position:absolute;font:700 calc(var(--u)*.4)/1 sans-serif;color:#C2185B}
 </style>

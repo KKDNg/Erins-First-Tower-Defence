@@ -17,7 +17,7 @@ u("Dart Cat",2,3,"Triple Darts",(),1.5,0,"Why throw one dart when three is more 
 u("Dart Cat",2,4,"Dart Storm",(),1.4,0,"Five darts and zero regrets.","Wears a quiver stuffed with darts.")
 u("Dart Cat",3,1,"Window Perch",(0,0,0,0,0.5),1,0,"Sits in the window all day. Sees bloons coming from miles away.")
 u("Dart Cat",3,2,"Eagle Eyes",(0,0,0,0,0.5,0,0,0,1),1,0,"Has stared at birds for so long that hiding bloons don't stand a chance.")
-u("Dart Cat",3,3,"Crossbow Cat",(0,1,0,0,0.5),1.13,0,"Upgraded to a crossbow. Absolutely unnecessary, absolutely stylish.")
+u("Dart Cat",3,3,"Whippersnapper",(0,1,0,0,0.5),1.13,0,"Nobody should give an orange cat a whip.")
 u("Dart Cat",3,4,"Lucky Streak",(0,2),1.12,0,"Every few throws one is just a little bit smug.","Gold dart tips and a tiny crown.")
 # ---- Mage Cat
 u("Mage Cat",1,1,"Flowing Stance",(0,0,0,1),1,0,"Does yoga by the window. Throws air with great calm.")
