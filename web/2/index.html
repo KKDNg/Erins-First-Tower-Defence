@@ -1863,17 +1863,32 @@ function newBloonOf(n, name) {
 
 // ---- settings ----
 // Every card but a cat's starts and ends in the middle of a column and of a row (his rule, 25 Dec), so half a cell of it stays empty all around what it holds.
-// 17 wide inside: the title across two rows, then two rows for each choice, and in a game a last row for the note. Every text is in the middle of its rows.
-let pickSpeed = -1, sureRestart = false;   // the speed, or Restart Game, that waits for its second tap
+// Icons instead of words (his request, 25 Dec). 17 wide inside: the cog across two rows, two rows for each choice, two rows of buttons (the Game Over card's restart and home, or clearing the Best Runs), and in a game a last row for the note.
+let pickSpeed = -1, sureRestart = false;   // the speed, or the restart button, that waits for its second tap
+function speedIcon(x, y, r) { for (const d of [-0.95, 0.05]) poly([[x + d * r, y - r * 0.8], [x + (d + 1) * r, y], [x + d * r, y + r * 0.8]], INK); }
+function soundIcon(x, y, r, on) {   // a loudspeaker: with waves when it's on, crossed out when it's off
+  poly([[x - r, y - r * 0.35], [x - r * 0.55, y - r * 0.35], [x, y - r * 0.85], [x, y + r * 0.85], [x - r * 0.55, y + r * 0.35], [x - r, y + r * 0.35]], INK, INK, r * 0.12);
+  if (on) for (const q of [0.45, 0.85]) { ctx.beginPath(); ctx.arc(x + r * 0.1, y, r * q, -0.9, 0.9); ctx.strokeStyle = INK; ctx.lineWidth = r * 0.19; ctx.lineCap = "round"; ctx.stroke(); }
+  else { line(x + r * 0.35, y - r * 0.32, x + r, y + r * 0.32, INK, r * 0.19); line(x + r, y - r * 0.32, x + r * 0.35, y + r * 0.32, INK, r * 0.19); }
+}
+function fullIcon(x, y, r) { for (const u of [-1, 1]) for (const v of [-1, 1]) { const q = (a, b) => [x + u * a * r, y + v * b * r]; ctx.beginPath(); ctx.moveTo(...q(0.35, 0.8)); ctx.lineTo(...q(0.95, 0.8)); ctx.lineTo(...q(0.95, 0.25)); ctx.strokeStyle = INK; ctx.lineWidth = r * 0.22; ctx.lineCap = ctx.lineJoin = "round"; ctx.stroke(); } }   // four corners
+function trophyIcon(x, y, r) {
+  for (const d of [-1, 1]) { ctx.beginPath(); ctx.ellipse(x + d * r * 0.62, y - r * 0.48, r * 0.33, r * 0.34, 0, 0, Math.PI * 2); ctx.strokeStyle = "#8A6000"; ctx.lineWidth = r * 0.15; ctx.stroke(); }
+  poly([[x - r * 0.65, y - r * 0.95], [x + r * 0.65, y - r * 0.95], [x + r * 0.5, y - r * 0.1], [x + r * 0.12, y + r * 0.22], [x + r * 0.12, y + r * 0.6], [x + r * 0.5, y + r * 0.6], [x + r * 0.5, y + r * 0.92], [x - r * 0.5, y + r * 0.92], [x - r * 0.5, y + r * 0.6], [x - r * 0.12, y + r * 0.6], [x - r * 0.12, y + r * 0.22], [x - r * 0.5, y - r * 0.1]], "#F5C342", "#8A6000", r * 0.12);
+}
+function binIcon(x, y, r) {
+  poly([[x - r * 0.62, y - r * 0.42], [x + r * 0.62, y - r * 0.42], [x + r * 0.48, y + r * 0.95], [x - r * 0.48, y + r * 0.95]], INK, INK, r * 0.1); line(x - r * 0.82, y - r * 0.66, x + r * 0.82, y - r * 0.66, INK, r * 0.2); line(x - r * 0.25, y - r * 0.92, x + r * 0.25, y - r * 0.92, INK, r * 0.2);
+  for (const d of [-0.24, 0, 0.24]) line(x + d * r, y - r * 0.12, x + d * r * 0.85, y + r * 0.65, "#FFFFFF", r * 0.11);
+}
 function drawSettings() {
-  const n = canFull() ? 3 : 2, tall = 2 + 2 * (n + 1) + (screen === "game" ? 3 : 0), left = midC(17), top = MAP_ROW + Math.floor((MAP_R - tall) / 2), r = cell(left, top, 17, tall), all = cell(left - 0.5, top - 0.5, 18, tall + 1);
+  const inGame = screen === "game", n = canFull() ? 3 : 2, tall = 2 + 2 * (n + 1) + (inGame ? 1 : 0), left = midC(17), top = MAP_ROW + Math.floor((MAP_R - tall) / 2), r = cell(left, top, 17, tall), all = cell(left - 0.5, top - 0.5, 18, tall + 1);
   rbox(...all, 12, "rgba(247,255,251,0.98)", EDGE, 1.5);
   hit(all, "card");
-  txt("Settings", r[0] + r[2] / 2, r[1] + U, U * 1.0, INK, "center", true);
-  const row = (i, label, value, action) => {
+  { const x = r[0] + r[2] / 2, y = r[1] + U; ctx.save(); ctx.translate(x, y); const p = []; for (let i = 0; i < 16; i++) { const a = Math.PI * 2 * i / 16, q = U * (i % 2 ? 0.6 : 0.8); p.push([Math.cos(a) * q, Math.sin(a) * q]); } poly(p, TEAL); ell(0, 0, U * 0.28, U * 0.28, "#F7FFFB"); ctx.restore(); }
+  const row = (i, icon, value, action) => {
     const b = [r[0] + U, r[1] + U * (2.15 + i * 2), r[2] - U * 2, U * 1.7];
     rbox(...b, 6, "#FFFFFF", EDGE, 1);
-    txt(label, b[0] + U * 0.5, b[1] + b[3] / 2, U * 0.65, INK, "left", true);
+    icon(b[0] + U * 1.3, b[1] + b[3] / 2, U * 0.6, value);
     if (value !== null) {
       const tw = [b[0] + b[2] - U * 2.6, b[1] + b[3] / 2 - U * 0.45, U * 2.2, U * 0.9];
       rbox(...tw, U * 0.45, value ? GREEN : "#BCC6AE", null);
@@ -1881,21 +1896,22 @@ function drawSettings() {
     }
     hit(b, action);
   };
-  row(0, "Speed", null, "card");   // seven choices beside the word; the one in use is green, and another takes two taps (his request, 25 Dec)
+  row(0, speedIcon, null, "card");   // seven choices; the one in use is green, and another takes two taps (his request, 25 Dec). They keep their numbers: seven small rows of triangles are hard to tell apart
   let hot = null, hotRgb = HOT; SPEEDS.forEach((s, i) => {
     const b = [r[0] + U * (4.2 + i * 1.65), r[1] + U * 2.35, U * 1.55, U * 1.3], on = i === speed, wait = i === pickSpeed;
     rbox(...b, 6, wait ? `rgba(252,176,210,${0.3 + 0.7 * pulse()})` : on ? GREEN : "#FFFFFF", on || wait ? null : EDGE, 1); txt(`${s}X`, b[0] + b[2] / 2, b[1] + b[3] / 2, U * 0.6, on ? "#fff" : INK, "center", true); hit([b[0] - U * 0.05, r[1] + U * 2, U * 1.65, U * 2], "speed", i);
     if (wait) hot = b;
   });
-  row(1, "Sound", prefs.sound, "sound");
-  if (n === 3) row(2, "Full Screen", isFull(), "full");
-  if (screen === "game") {   // Restart Game takes two taps, as it throws this game away (his request, 25 Dec)
-    row(n, "Restart Game", null, "restart");
-    if (sureRestart) { const b = [r[0] + U, r[1] + U * (2.15 + n * 2), r[2] - U * 2, U * 1.7]; rbox(...b, 6, "#FFFFFF", null); rbox(...b, 6, `rgba(226,75,74,${0.7 + 0.3 * pulse()})`, null); txt("Tap Again To Restart", b[0] + U * 0.5, b[1] + b[3] / 2, U * 0.65, "#fff", "left", true); hot = b; hotRgb = HOT_RED; }
-    row(n + 1, "Quit To Home", null, "home");
-  }
-  else row(n, "Clear Best Runs", null, "clearbest");
-  if (screen === "game") txt("Your game saves after every round.", r[0] + r[2] / 2, r[1] + r[3] - U * 0.5, U * 0.5, MUTED, "center");
+  row(1, soundIcon, prefs.sound, "sound");
+  if (n === 3) row(2, fullIcon, isFull(), "full");
+  const y = r[1] + U * (2.15 + n * 2), h = U * 1.7;
+  if (inGame) {   // restarting takes two taps, as it throws this game away
+    const b = [r[0] + U, y, U * 7.2, h], q = [r[0] + U * 8.8, y, U * 7.2, h];
+    rbox(...b, 8, sureRestart ? "#FFFFFF" : GREEN, null); if (sureRestart) { rbox(...b, 8, `rgba(226,75,74,${0.7 + 0.3 * pulse()})`, null); hot = b; hotRgb = HOT_RED; }
+    restartIcon(b[0] + b[2] / 2, y + h / 2, U * 0.45); hit(b, "restart");
+    rbox(...q, 8, TEAL, null); homeIcon(q[0] + q[2] / 2, y + h / 2 + U * 0.05, U * 0.52); hit(q, "home");
+    txt("Your game saves after every round.", r[0] + r[2] / 2, r[1] + r[3] - U * 0.5, U * 0.5, MUTED, "center");
+  } else { const b = [r[0] + U, y, r[2] - U * 2, h], x = b[0] + b[2] / 2; rbox(...b, 6, "#FFFFFF", EDGE, 1); trophyIcon(x - U * 0.8, y + h / 2, U * 0.6); binIcon(x + U * 0.8, y + h / 2, U * 0.55); hit(b, "clearbest"); }   // the Best Runs, into the bin
   if (hot) glow(hot, 6, hotRgb);
 }
 
