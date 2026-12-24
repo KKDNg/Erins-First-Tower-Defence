@@ -1889,9 +1889,10 @@ function drawSettings() {
     hit(b, action);
   };
   row(0, speedIcon, null, "card");   // seven choices; the one in use is green, and another takes two taps (his request, 25 Dec). They keep their numbers: seven small rows of triangles are hard to tell apart
+  ctx.font = `700 ${U * 0.6}px ${FONT}`; const zero = ctx.measureText("0").width / 2;   // 1X to 8X sit as if an invisible zero stood in front (his request, 25 Dec)
   let hot = null, hotRgb = HOT; SPEEDS.forEach((s, i) => {
     const b = [r[0] + U * (4.2 + i * 1.65), r[1] + U * 2.35, U * 1.55, U * 1.3], on = i === speed, wait = i === pickSpeed;
-    rbox(...b, 6, wait ? `rgba(252,176,210,${0.3 + 0.7 * pulse()})` : on ? GREEN : "#FFFFFF", on || wait ? null : EDGE, 1); txt(`${s}X`, b[0] + b[2] / 2, b[1] + b[3] / 2, U * 0.6, on ? "#fff" : INK, "center", true); hit([b[0] - U * 0.05, r[1] + U * 2, U * 1.65, U * 2], "speed", i);
+    rbox(...b, 6, wait ? `rgba(252,176,210,${0.3 + 0.7 * pulse()})` : on ? GREEN : "#FFFFFF", on || wait ? null : EDGE, 1); txt(`${s}X`, b[0] + b[2] / 2 + (s < 10 ? zero : 0), b[1] + b[3] / 2, U * 0.6, on ? "#fff" : INK, "center", true); hit([b[0] - U * 0.05, r[1] + U * 2, U * 1.65, U * 2], "speed", i);
     if (wait) hot = b;
   });
   row(1, soundIcon, prefs.sound, "sound");

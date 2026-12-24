@@ -1,7 +1,7 @@
 //! Plays the 100 rounds with one kind of cat only, and says where it loses and to what:  solo Dart
-//! No Cat Cafe and no stall cats. Before each round it tries out several plans on a copy of the game (buy a little
+//! No Cat Cafe and no stall cats, unless asked for:  solo Dart cafe  lets it build Cat Cafes too (his idea, 25 Dec). Before each round it tries out several plans on a copy of the game (buy a little
 //! or a lot, or sell everything and start again, as selling gives everything back) and keeps the one that loses the fewest lives.
-use catpop_rules::{bloons, bot::Bot, game::Bloon, Game, Kind};
+use catpop_rules::{bloons, bot::Bot, game::{touches, Bloon}, Game, Kind};
 use std::collections::BTreeMap;
 
 fn name(b: &Bloon) -> String {
@@ -40,10 +40,101 @@ fn uniform(h: &mut Game, spots: &[(f32, catpop_core::GridPos)], kind: Kind, p: u
     }
 }
 
+/// A whole team with Cat Cafes: `n` of them with one build where they help the best spots, then the cats, then Cat Cafes
+/// that only earn money. Selling gives everything back, so money that isn't needed for cats this round can always earn.
+#[derive(Clone, Copy, PartialEq, Debug)]
+struct Team {
+    n: usize,
+    help: [u8; 3],
+    p: u8,
+    q: u8,
+    deep: u8,
+    anywhere: bool,
+    /// Whether spare money may go into Cafes that only earn (`solo Dart cafe help`: no).
+    earns: bool,
+    /// How much of the money goes to cats and the Cafes that help them.
+    share: f32,
+}
+
+fn build(h: &mut Game, spots: &[(f32, catpop_core::GridPos)], cafes: &[(f32, catpop_core::GridPos)], kind: Kind, t: Team) {
+    for id in h.cats.iter().map(|c| c.id).collect::<Vec<_>>() {
+        h.sell(id);
+    }
+    let all = h.money;
+    let rest = (all as f64 * (1.0 - t.share as f64)) as u64;
+    h.money = all - rest;
+    let size = h.tile(kind) as f32;
+    let reach = h.data.eff(Kind::Cafe, t.help).range;
+    let mut helped = vec![false; spots.len()];
+    let top = spots.len().min(70);
+    for _ in 0..t.n {
+        let gain = |at: catpop_core::GridPos| -> f32 {
+            let c = (at.x as f32 + 0.5, at.y as f32 + 0.5);
+            (0..top).filter(|&i| !helped[i] && touches(c, reach, spots[i].1, size)).map(|i| spots[i].0).sum::<f32>()
+                - 3.0 * (0..top).filter(|&i| touches(c, 0.0, spots[i].1, size)).map(|i| spots[i].0).fold(0.0, f32::max)
+        };
+        let Some(at) = cafes.iter().map(|s| s.1).filter(|&at| h.can_place(Kind::Cafe, at)).max_by(|a, b| gain(*a).total_cmp(&gain(*b))) else { break };
+        let Some(id) = h.place(Kind::Cafe, at) else { break };
+        for p in 1..=3u8 {
+            for _ in 0..t.help[p as usize - 1] {
+                h.upgrade(id, p);
+            }
+        }
+        let c = (at.x as f32 + 0.5, at.y as f32 + 0.5);
+        for i in 0..spots.len() {
+            helped[i] |= touches(c, reach, spots[i].1, size);
+        }
+    }
+    let mut order: Vec<usize> = (0..spots.len()).collect();
+    order.sort_by(|&a, &b| (spots[b].0 * if helped[b] { 1.7 } else { 1.0 }).total_cmp(&(spots[a].0 * if helped[a] { 1.7 } else { 1.0 })));
+    let mut n = 0;
+    for i in order {
+        if !h.can_place(kind, spots[i].1) {
+            continue;
+        }
+        let Some(id) = h.place(kind, spots[i].1) else { break };
+        let main = if n % 2 == 0 { t.p } else { t.q };
+        n += 1;
+        for _ in 0..t.deep {
+            h.upgrade(id, main);
+        }
+        if t.deep == 4 {
+            for other in (1..=3u8).filter(|&o| o != main) {
+                h.upgrade(id, other);
+                h.upgrade(id, other);
+            }
+        }
+    }
+    h.money += rest;
+    if t.earns {
+        earn(h, cafes);
+    }
+}
+
+/// Puts the money that is left into Cat Cafes that pay after every round: Franchises first, then Loyalty Cards.
+fn earn(h: &mut Game, cafes: &[(f32, catpop_core::GridPos)]) {
+    for (cost, tiers) in [(62250u64, 4), (1250, 1)] {
+        for s in cafes.iter().rev() {
+            if h.money < cost {
+                break;
+            }
+            if h.can_place(Kind::Cafe, s.1) {
+                if let Some(id) = h.place(Kind::Cafe, s.1) {
+                    for _ in 0..tiers {
+                        h.upgrade(id, 3);
+                    }
+                }
+            }
+        }
+    }
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let kind = Kind::ALL.into_iter().find(|k| k.name() == args[0]).expect("a cat's name, like Dart");
     let mut g = Game::default();
+    let cafe = args.iter().any(|a| a == "cafe");
+    let mut team: Option<Team> = None;
     let mut bots = vec![];
     for anywhere in [false, true] {
         for (margin, eager) in [(1.5, false), (1.5, true), (3.0, true), (6.0, true), (12.0, true), (30.0, true), (100.0, true)] {
@@ -56,6 +147,59 @@ fn main() {
     let mut again = args.iter().any(|a| a == "on"); // after losing, carry on once with full lives, to see what would beat it next
     let mut last = (0, false); // the plan that worked last time goes first
     while !g.won() && !g.is_over() {
+        let mut second: Option<(i64, Game, Team)> = None; // the best team with Cat Cafes, when none saves every life
+        if cafe {
+            let spots = |any: bool| &bots[if any { 7 } else { 0 }].spots[kind.i()];
+            let cells = &bots[7].spots[Kind::Cafe.i()];
+            // lives lost in the whole round, even past the end of the game, then the hits left on the toughest one that got through
+            let lost = |h: &Game| -> (i64, u32) {
+                let mut t = h.clone();
+                (t.leaks, t.lives) = (Some(vec![]), i64::MAX / 2); // a round stops when the lives run out
+                t.play_round();
+                let l = t.leaks.unwrap();
+                (l.iter().map(|x| x.1).sum(), l.iter().max_by_key(|x| x.1).map_or(0, |x| x.0.hp as u32))
+            };
+            let mut found: Option<((i64, u32), Game, Team)> = None;
+            let mut attempt = |t: Team| -> bool {
+                let mut h = g.clone();
+                build(&mut h, spots(t.anywhere), cells, kind, t);
+                let l = lost(&h);
+                if found.as_ref().is_none_or(|f| l < f.0) {
+                    found = Some((l, h, t));
+                }
+                l.0 == 0
+            };
+            const SHARES: [f32; 8] = [0.05, 0.1, 0.2, 0.35, 0.5, 0.7, 0.85, 1.0];
+            // the team that worked last time, with as little of the money as will do; then every other team
+            let ok = team.is_some_and(|t| SHARES.iter().any(|&share| attempt(Team { share, ..t })));
+            if !ok {
+                'all: for n in [0usize, 1, 2, 4, 7, 12, 18, 26] {
+                    for help in [[4u8, 2, 0], [2, 4, 0], [1, 2, 0]] {
+                        for k in 0..54u8 {
+                            let t = Team { n, help, p: k / 3 % 3 + 1, q: k % 3 + 1, deep: k / 9 % 3 + 2, anywhere: k >= 27, share: 1.0, earns: !args.iter().any(|a| a == "help") };
+                            if attempt(t) {
+                                break 'all;
+                            }
+                        }
+                        if n == 0 {
+                            break;
+                        }
+                    }
+                }
+            }
+            let f = found.unwrap();
+            if f.0.0 == 0 {
+                (g, team) = (f.1, Some(f.2));
+                if [20, 40, 48, 61, 74, 100].contains(&(g.round + 1)) {
+                    let (cats, coffee): (Vec<_>, Vec<_>) = g.cats.iter().partition(|c| c.kind != Kind::Cafe);
+                    println!("  round {}: lives {} | worth {} | {} cats, {} Cafes ({} Franchises) | {:?}", g.round + 1, g.lives, g.money + g.cats.iter().map(|c| c.spent as u64).sum::<u64>(), cats.len(), coffee.len(), coffee.iter().filter(|c| c.bought[2] == 4).count(), f.2);
+                }
+                g.play_round();
+                continue;
+            }
+            println!("  teams with Cat Cafes lose at least {:?} in round {} ({:?})", f.0, g.round + 1, f.2);
+            second = Some((f.0.0, f.1, f.2));
+        }
         let mut plans = vec![last];
         plans.extend([false, true].into_iter().flat_map(|fresh| (0..bots.len()).map(move |i| (i, fresh))).filter(|p| *p != last));
         // whole teams of one or two finished builds
@@ -92,7 +236,13 @@ fn main() {
             }
         }
         let b = best.unwrap();
-        (g, last) = (b.1, (b.2.0, b.2.0 >= bots.len()));
+        (g, last) = match second {
+            Some(f) if f.0 <= b.0 => {
+                team = Some(f.2);
+                (f.1, last)
+            }
+            _ => (b.1, (b.2.0, b.2.0 >= bots.len())),
+        };
         g.leaks = Some(vec![]);
         let (left, cats) = (g.money, g.cats.clone());
         let r = g.play_round();
@@ -127,5 +277,5 @@ fn main() {
     for c in &g.cats {
         *builds.entry(format!("{}-{}-{}", c.bought[0], c.bought[1], c.bought[2])).or_default() += 1;
     }
-    println!("{} {} | cats {} | {:?}", if g.won() { "WON" } else { "LOST" }, g.round, g.cats.len(), builds);
+    println!("{} {} | lives {} | cats {} | {:?}", if g.won() { "WON" } else { "LOST" }, g.round, g.lives, g.cats.len(), builds);
 }
