@@ -30,6 +30,10 @@ SCENES = {
     "upgrade-pending": [("js", "EFTD.startGame('EFTD2|0|2323|2323|')"), ("js", f"EFTD.set({{selected: {place('[0]')}[0], roundCard: false, pending: 1}})")],
     "village-card": [("js", "EFTD.startGame('EFTD2|10|5000|2323|')"), ("js", f"EFTD.set({{selected: {place('[8]')}[0], roundCard: false}})")],
     "playing": [("js", "EFTD.startGame('EFTD2|30|20000|2323|')"), ("js", place("[2,3,0,7,5]", 2)), ("js", "EFTD.act('play')"), ("wait", 6000)],
+    # what Cat Cafes made, just after a round: Franchise, Tip Jar and Loyalty Card (kind 5)
+    "cafe-money": [("js", "EFTD.startGame('EFTD2|30|900000|2323|')"),
+                   ("js", "(()=>{const G=EFTD.G; for(const [k,x,y,t] of [[5,9,9,4],[5,18,4,3],[5,0,0,1],[5,28,11,4],[9,9,8,0],[9,18,5,0],[2,17,4,0],[2,9,10,0]]){ const id=G.place(k,x,y); if(!id) console.log('no room',x,y); for(let i=0;i<t;i++) G.upgrade(id,3); }})()"),
+                   ("js", "EFTD.act('play'); EFTD.G.advance(400000)"), ("wait", 900)],
     "round-100": [("js", "EFTD.startGame('EFTD2|99|60000|2323|')")],
     "props": [("js", "EFTD.startGame('EFTD2|99|60000|2323|')"), ("js", "EFTD.act('play')"), ("wait", 5000)],
     "settings-in-game": [("js", "EFTD.startGame('EFTD2|0|2323|2323|'); EFTD.act('settings')")],

@@ -339,6 +339,13 @@ pub extern "C" fn cats() -> u32 {
     put_floats(v)
 }
 
+/// What each Cat Cafe made in the round just played: id, money.
+#[unsafe(no_mangle)]
+pub extern "C" fn cafe_money() -> u32 {
+    let v = with(|g| g.cats.iter().filter(|c| c.made > 0).flat_map(|c| [c.id as f32, c.made as f32]).collect());
+    put_floats(v)
+}
+
 /// One cat for its card: kind, damage type, points (damage, blimp bonus, pierce, speed, range, camo),
 /// tiers 1-3, targeting, sell value, next upgrade price on paths 1-3 (-1 if none),
 /// pops Black, pops White.

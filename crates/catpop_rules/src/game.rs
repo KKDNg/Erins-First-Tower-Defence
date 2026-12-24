@@ -82,6 +82,11 @@ pub struct Cat {
     pub earned: u64,
     /// Hits it has landed, shell hits included (for the value lab).
     pub dealt: u64,
+    /// Cat Cafe: the money it made in the round just played (income and tips), shown above it.
+    pub made: u64,
+    /// Tips this cat earned this round, and the Cat Cafe (its id) whose Tip Jar they came from.
+    tips: u64,
+    tip_jar: u32,
     pub eff: Eff,
     /// Index into TARGETS.
     pub target: u8,
@@ -93,7 +98,7 @@ pub struct Cat {
 
 impl Cat {
     pub fn fresh(id: u32, kind: Kind, at: GridPos, eff: Eff, spent: u32) -> Cat {
-        Cat { id, kind, at, bought: [0; 3], spent, earned: 0, dealt: 0, eff, target: 0, cd: 0.0, timer: 0.0, burst: 0, count: 0 }
+        Cat { id, kind, at, bought: [0; 3], spent, earned: 0, dealt: 0, made: 0, tips: 0, tip_jar: 0, eff, target: 0, cd: 0.0, timer: 0.0, burst: 0, count: 0 }
     }
 
     pub fn centre(&self, tile: i32) -> (f32, f32) {
@@ -353,6 +358,8 @@ impl Game {
         for c in &mut self.cats {
             c.cd = 0.0;
             c.burst = 0;
+            c.made = 0;
+            c.tips = 0;
         }
         self.live = true;
         true
@@ -390,6 +397,11 @@ impl Game {
             self.money += round_bonus(number);
             // Cat Cafe income (path 3, tiers 1 and 4).
             self.money += self.cats.iter().map(|c| c.eff.income as u64).sum::<u64>();
+            // What each Cat Cafe made, for the screen: its income and the tips from its Tip Jar.
+            let tips: Vec<(u32, u64)> = self.cats.iter().filter(|c| c.tips > 0).map(|c| (c.tip_jar, c.tips)).collect();
+            for c in self.cats.iter_mut().filter(|c| c.kind == Kind::Cafe) {
+                c.made = c.eff.income as u64 + tips.iter().filter(|t| t.0 == c.id).map(|t| t.1).sum::<u64>();
+            }
         }
         self.puddles.clear();
         self.last = Some(RoundResult { lives_lost: lost, seconds: self.time, cash });
@@ -907,6 +919,7 @@ impl Game {
                     self.frac -= whole;
                     self.money += whole as u64;
                     self.cats[ci].earned += whole as u64;
+                    self.cats[ci].tips += (whole * (1.0 - 1.0 / mult)).round() as u64;
                 }
                 continue;
             }
@@ -929,6 +942,7 @@ impl Game {
                 self.frac -= whole;
                 self.money += whole as u64;
                 self.cats[ci].earned += whole as u64;
+                self.cats[ci].tips += (whole * (1.0 - 1.0 / mult)).round() as u64;
             }
             if self.record {
                 let p = self.pos(bd);
@@ -972,12 +986,12 @@ pub const CAFE_RANGE: f32 = 1.0;
 /// Recompute every cat's stats, with the best Cat Cafe help in range.
 /// Two Cafes don't stack: each kind of help comes from the best one.
 pub fn refresh_cats(data: &Data, cats: &mut [Cat]) {
-    let cafes: Vec<((f32, f32), f32, Eff)> = cats
+    let cafes: Vec<((f32, f32), f32, Eff, u32)> = cats
         .iter()
         .filter(|c| c.kind == Kind::Cafe)
         .map(|c| {
             let e = data.eff(Kind::Cafe, c.bought);
-            (c.centre(data.base(Kind::Cafe).tile), e.range, e)
+            (c.centre(data.base(Kind::Cafe).tile), e.range, e, c.id)
         })
         .collect();
     for i in 0..cats.len() {
@@ -985,15 +999,17 @@ pub fn refresh_cats(data: &Data, cats: &mut [Cat]) {
         let mut e = data.eff(k, bought);
         if k != Kind::Cafe {
             let (at, n) = (cats[i].at, data.base(k).tile as f32);
-            let (mut spd, mut money) = (0.0f32, 1.0f32);
+            let (mut spd, mut money, mut jar) = (0.0f32, 1.0f32, 0);
             let (mut camo, mut clip, mut purr, mut party, mut near) = (false, false, false, false, false);
-            for (vc, vr, v) in &cafes {
+            for (vc, vr, v, id) in &cafes {
                 if !touches(*vc, *vr, at, n) {
                     continue;
                 }
                 near = true;
                 spd = spd.max(v.give_speed);
-                money = money.max(v.money);
+                if v.money > money {
+                    (money, jar) = (v.money, *id);
+                }
                 camo |= v.camo;
                 clip |= v.has(cats::CLIPPERS);
                 purr |= v.has(cats::PURR_TRAINING);
@@ -1006,6 +1022,7 @@ pub fn refresh_cats(data: &Data, cats: &mut [Cat]) {
                 e.aps *= 1.0 + spd;
             }
             e.money = money;
+            cats[i].tip_jar = jar;
             e.camo |= camo;
             if clip {
                 e.sp |= cats::CLIPPERS;
@@ -1348,5 +1365,35 @@ mod live_tests {
             g.step();
         }
         assert_eq!(g.money - before, cats::INCOME_1 as u64 + crate::game::round_bonus(1));
+        assert_eq!(g.cats[c].made, cats::INCOME_1 as u64);
+    }
+
+    /// The number shown above a Cat Cafe is exactly the extra money it brought in.
+    #[test]
+    fn cafe_shows_what_it_made() {
+        let play = |tiers: u8| {
+            let mut g = Game::default();
+            g.money = 10_000_000;
+            let c = GridPos::new(9, 8);
+            let id = g.place(Kind::Cafe, c).unwrap();
+            let near = (0..g.map.height).flat_map(|y| (0..g.map.width).map(move |x| GridPos::new(x, y)))
+                .find(|&p| g.can_place(Kind::Mage, p) && (p.x - c.x).abs() + (p.y - c.y).abs() == 1).unwrap();
+            g.place(Kind::Mage, near).unwrap();
+            for _ in 0..tiers {
+                assert!(g.upgrade(id, 3));
+            }
+            g.round = 9;
+            let before = g.money;
+            g.play_round();
+            let made = g.cats.iter().find(|c| c.id == id).unwrap().made;
+            (g.money - before, made)
+        };
+        let (plain, none) = play(0);
+        assert_eq!(none, 0);
+        for t in 1..=4 {
+            let (all, made) = play(t);
+            assert_eq!(all - plain, made, "tier {t}");
+            assert!(made >= cats::INCOME_1 as u64 + if t >= 3 { 1 } else { 0 });
+        }
     }
 }

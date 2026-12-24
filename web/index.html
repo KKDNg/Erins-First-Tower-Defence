@@ -79,6 +79,7 @@ let shotCount = 0;
 let pose = null;            // the attack of the cat being drawn, for looks whose paws do something
 let puff = 0, lift = 0;     // for the cat being drawn: how far Tack Cat's hair stands up (0 to 1), how high it floats
 let roundStartSave = "";         // the setup at the start of the round being played
+let made = {t: 0, cats: []};     // what each Cat Cafe earned in the round just played, shown above it until the next round
 let over = null;                 // {won, row} after a run ends
 let setupView = null;            // [cats, round] shown from the Best Runs table
 let hits = [];                   // tappable rects this frame: [x, y, w, h, action, arg]
@@ -1014,6 +1015,19 @@ function drawCats(cats) {
     if (attacks.has(c.id)) actingCat(cx, cy - U * 0.15, U * n / 44, c); else restingCat(cx, cy - U * 0.15, U * n / 44, c.k, c.tiers);
   }
 }
+// The money each Cat Cafe made in the last round, in green just above it, clear of the sleeping cat (under it in the top row, where there's no room above). It hops up when the round ends and stays until the next one starts.
+const MADE_MS = 1800;   // how long the numbers have the map to themselves before the round card comes up
+function drawMade(cats) {
+  if (G.in_round()) return;
+  const p = Math.min(1, (now - made.t) / 250), size = U * 0.72 * (0.6 + 0.4 * p);
+  for (const [id, sum] of made.cats) {
+    const c = cats.find(c => c.id === id); if (!c) continue;
+    const s = `+${sum}`; ctx.font = `700 ${size}px ${FONT}`;
+    const half = ctx.measureText(s).width / 2 + U * 0.12, x = Math.max(mx(0) + half, Math.min(mx(MAP_C) - half, mx(c.x + 0.5))), y = c.y ? my(c.y) - U * (0.4 + 0.42 * p) : my(1) + U * 0.36;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.lineWidth = U * 0.2; ctx.strokeStyle = PAPER; ctx.strokeText(s, x, y + size * 0.078);
+    txt(s, x, y, size, GREEN, "center", true);
+  }
+}
 // A cat on the map, moving as it attacks: once for each attack, faster for faster cats and at 2x, 4x and 8x speed (see `movePace`).
 function drawAttacker(cx, cy, s, c) {
   const a = attacks.get(c.id), k = c.k; if (!a) { restingCat(cx, cy, s, k, c.tiers); return; }
@@ -1867,13 +1881,14 @@ function draw(dt) {
     for (let i = bl.length - 11; i >= 0; i -= 11) { const spot = ((bl[i + 1] * 12 + 64) | 0) * 1e6 + ((bl[i + 2] * 12 + 64) | 0) * 100 + bl[i]; if (!top.has(spot)) { top.add(spot); seen.push(i); } }
     for (const i of seen.reverse()) bloonPic(mx(bl[i + 1]), my(bl[i + 2]) - r * 0.3, r, bl[i], bl[i + 3], bl[i + 4], bl[i + 5], bl[i + 6], bl[i + 7], bl[i + 8], bl[i + 9], bl[i + 10]);
     drawMoons(dt); drawFx(dt);
+    drawMade(cats);
     drawPlacing();
     drawBar(); drawStrip(); drawPanel();
     if (card === "setup") { hits = []; }
     else if (card === "settings") { hits = hits.filter(h => h[4] === "settings"); drawSettings(); }
     else if (card === "over") { hits = []; drawBest(); }
     else {
-      if (!G.in_round() && roundCard && placing < 0 && !selected) drawRoundCard();
+      if (!G.in_round() && roundCard && (!made.cats.length || now - made.t > MADE_MS) && placing < 0 && !selected) drawRoundCard();
       drawCatCard();
     }
     if (flash && now - flash.t < 1400) {
@@ -1905,9 +1920,11 @@ function roundEnded() {
     over = {won, row, run}; card = "over"; selected = 0; placing = -1; preview = null;
     return;
   }
+  const m = floats(G.cafe_money()); made = {t: now, cats: []}; for (let i = 0; i < m.length; i += 2) made.cats.push([m[i], m[i + 1]]);
   autosave(); roundCard = true;
 }
 function startGame(save) {
+  made = {t: 0, cats: []};
   G.reset();
   if (save) { const n = sendText(save); if (!G.load_save(n)) G.reset(); }
   screen = "game"; card = null; roundCard = true; playing = false; placing = -1; preview = null; selected = 0; pending = 0; speed = 0; fx = []; attacks.clear(); over = null;
@@ -1925,7 +1942,7 @@ function act(a, arg) {
     case "play":
       if (G.in_round()) { speed = (speed + 1) % SPEEDS.length; return; }
       roundStartSave = text(G.save_text());
-      if (G.start_round()) { playing = true; roundCard = false; placing = -1; preview = null; acc = 0; }
+      if (G.start_round()) { made.cats = []; playing = true; roundCard = false; placing = -1; preview = null; acc = 0; }
       return;
     case "settings": card = card === "settings" ? null : "settings"; return;
     case "sound": prefs.sound = !prefs.sound; savePrefs(); return;
