@@ -175,6 +175,8 @@ pub struct Game {
     /// Whether to record `fx` (the screen wants them; the bot doesn't).
     pub record: bool,
     pub fx: Vec<Fx>,
+    /// What got through this round, when asked for (the one-cat test): the bloon and the lives it took.
+    pub leaks: Option<Vec<(Bloon, i64)>>,
 }
 
 impl Default for Game {
@@ -197,7 +199,7 @@ impl Game {
         Game {
             data, map, pts, len, rounds, round: 0, money: std::env::var("START").ok().and_then(|v| v.parse().ok()).unwrap_or(START_MONEY), lives: START_LIVES,
             cats: vec![], bloons: vec![], born: vec![], next_id: 1, clock: 0.0, payer: (0, 1.0), party_pops: vec![], puddles: vec![], cur_pos: vec![], frac: 0.0,
-            spawns: vec![], time: 0.0, live: false, start: (0, 0), last: None, record: false, fx: vec![],
+            spawns: vec![], time: 0.0, live: false, start: (0, 0), last: None, record: false, fx: vec![], leaks: None,
         }
     }
 
@@ -520,11 +522,16 @@ impl Game {
         }
         let len = self.len;
         let mut lost = 0i64;
+        let leaks = &mut self.leaks;
         self.bloons.retain(|b| {
             if b.d >= len {
-                lost += bloons::lives(b.t) as i64;
+                let mut n = bloons::lives(b.t) as i64;
                 if b.fortified {
-                    lost += (rounds::FORTIFIED - 1) as i64 * bloons::hits(b.t) as i64;
+                    n += (rounds::FORTIFIED - 1) as i64 * bloons::hits(b.t) as i64;
+                }
+                lost += n;
+                if let Some(v) = leaks {
+                    v.push((b.clone(), n));
                 }
                 false
             } else {

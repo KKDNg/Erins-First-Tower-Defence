@@ -48,10 +48,19 @@ pub struct Bot {
     pub kinds: Vec<Kind>,
     /// Free tiles per kind, best track coverage first.
     pub spots: Vec<Vec<(f32, GridPos)>>,
+    /// Never saves up: always buys the best thing it can afford.
+    pub eager: bool,
+    /// Plans for this many times what the next rounds need, instead of the usual 1.5.
+    pub margin: Option<f32>,
 }
 
 impl Bot {
     pub fn new(g: &Game, kinds: &[Kind]) -> Bot {
+        Self::with_spots(g, kinds, false)
+    }
+
+    /// `anywhere`: cats may stand on any free cell, not only where the owner's strategy puts their kind.
+    pub fn with_spots(g: &Game, kinds: &[Kind], anywhere: bool) -> Bot {
         let mut spots = vec![vec![]; Kind::ALL.len()];
         for k in Kind::ALL {
             let e = g.data.eff(k, [0; 3]);
@@ -70,6 +79,9 @@ impl Bot {
             // The owner's strategy: edges are for Snipers only; Tack, Ice
             // and Cannon go at U-bends; everything else fills the middle.
             v.retain(|&(_, at)| {
+                if anywhere {
+                    return true;
+                }
                 let edge = at.x == 0 || at.y == 0 || at.x + n >= g.map.width || at.y + n >= g.map.height;
                 match k {
                     Kind::Sniper => edge,
@@ -80,7 +92,7 @@ impl Bot {
             v.sort_by(|a, b| b.0.total_cmp(&a.0));
             spots[k.i()] = v;
         }
-        Bot { kinds: kinds.to_vec(), spots }
+        Bot { kinds: kinds.to_vec(), spots, eager: false, margin: None }
     }
 
     /// Whether the owner's strategy lets kind `k` stand at `at`.
@@ -195,7 +207,10 @@ impl Bot {
     }
 
     fn best(&self, g: &Game) -> Option<(Action, u32)> {
-        let need = Self::needs(g);
+        let mut need = Self::needs(g);
+        if let Some(m) = self.margin {
+            need.iter_mut().for_each(|n| *n *= m / 1.5);
+        }
         let now = Self::score(g, &g.cats, &need);
         let mut options: Vec<(f32, u32, Action)> = vec![];
         for &k in &self.kinds {
@@ -266,7 +281,7 @@ impl Bot {
         let income: u64 = g.rounds.iter().skip(g.round).take(2).map(|r| r.layers() + crate::game::round_bonus(r.number)).sum();
         match affordable {
             Some(n) if n.1 == best.1 && n.0 == best.0 => Some((n.2, n.1)),
-            Some(n) if best.1 as u64 > g.money + income => Some((n.2, n.1)),
+            Some(n) if self.eager || best.1 as u64 > g.money + income => Some((n.2, n.1)),
             _ => Some((best.2, best.1)),
         }
     }

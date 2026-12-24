@@ -165,12 +165,15 @@ function heartPts(x, y, r) {
 }
 function ovalPts(x, y, rx, ry) { const p = []; for (let k = 0; k < 24; k++) { const a = Math.PI * 2 * k / 24; p.push([x + Math.cos(a) * rx, y + Math.sin(a) * ry]); } return p; }
 const pulse = () => 0.5 + 0.5 * Math.sin(now / 160);
-// The glow round anything waiting for a second tap (a spot to buy, an upgrade, Sell), and round the game that just ended: a halo that swells and fades, and a thick bright edge.
-const HOT = "226,72,138", HOT_RED = "226,75,74";   // a deeper Cherry Blossom Pink; red for selling
+// The glow round anything waiting for a second tap (a spot to buy, an upgrade, Sell), and round the game that just ended: a wide halo that never goes out and swells,
+// a ring that runs outwards from it, and a very thick edge with a white line that flashes inside. The first screen (web/index.html) has the same one in CSS.
+const HOT = "226,40,120", HOT_RED = "226,55,54";   // a deeper Cherry Blossom Pink; red for selling
 function glow([x, y, w, h], r, rgb = HOT) {
-  const p = pulse(), reach = U * (0.12 + 0.3 * p), n = 6;
-  for (let i = n; i > 0; i--) { const o = reach * i / n; ctx.beginPath(); ctx.roundRect(x - o, y - o, w + 2 * o, h + 2 * o, r + o); ctx.strokeStyle = `rgba(${rgb},${(0.1 + 0.42 * p) * (1 - (i - 1) / n)})`; ctx.lineWidth = reach / n + 1; ctx.stroke(); }
-  rbox(x, y, w, h, r, null, `rgb(${rgb})`, U * (0.09 + 0.06 * p));
+  const p = pulse(), reach = U * (0.35 + 0.4 * p), n = 9, edge = U * (0.17 + 0.09 * p), run = now / 1005 % 1;
+  const ring = (o, width, col) => { ctx.beginPath(); ctx.roundRect(x - o, y - o, w + 2 * o, h + 2 * o, Math.max(1, r + o)); ctx.strokeStyle = col; ctx.lineWidth = width; ctx.stroke(); };
+  for (let i = n; i > 0; i--) ring(reach * (i - 0.5) / n, reach / n + 0.6, `rgba(${rgb},${(0.45 + 0.4 * p) * Math.pow(1 - (i - 1) / n, 1.3)})`);
+  ring(U * (0.15 + 0.85 * run), U * 0.1, `rgba(${rgb},${0.85 * (1 - run)})`);
+  ring(0, edge, `rgb(${rgb})`); ring(-edge * 0.6, U * 0.07, `rgba(255,255,255,${0.35 + 0.65 * p})`);
 }
 function hit(r, action, arg) { hits.push([...r, action, arg]); }
 

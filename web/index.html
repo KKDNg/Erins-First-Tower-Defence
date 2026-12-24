@@ -20,12 +20,20 @@ main{--w:100vw;--h:100vh;position:fixed;left:0;top:0;width:var(--w);height:var(-
 /* a phone held upright: turned sideways, like both games */
 @media (orientation:portrait) and (pointer:coarse){main{--w:100vh;--h:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}@supports(height:100dvh){main{--w:100dvh}}}
 h1{grid-area:2/2/5/33;margin:0;display:flex;align-items:center;justify-content:center;font-size:calc(var(--u)*1.9);line-height:1;white-space:nowrap}
-a{display:flex;flex-direction:column;border-radius:calc(var(--u)*.6);overflow:hidden;color:#fff;text-decoration:none;background:var(--c);border:calc(var(--u)*.2) solid var(--c);touch-action:manipulation}
+a{display:flex;flex-direction:column;border-radius:calc(var(--u)*.6);overflow:hidden;color:#fff;text-decoration:none;background:var(--c);border:calc(var(--u)*.25) solid;touch-action:manipulation}
 a:nth-of-type(1){grid-area:6/3/19/17;--c:#518F97}
 a:nth-of-type(2){grid-area:6/18/19/32;--c:#189349}
+/* both cards glow like everything in game 2 that waits for a tap (`glow` there): a halo that swells, a ring running outwards, a flashing white line */
+a{position:relative;overflow:visible;border-color:rgb(226,40,120);animation:halo .5s ease-in-out infinite alternate}
+a::before,a::after{content:"";position:absolute;pointer-events:none}
+a::before{inset:calc(var(--u)*-.2);border-radius:calc(var(--u)*.6);border:calc(var(--u)*.12) solid rgb(226,40,120);animation:ring 1s linear infinite}
+a::after{inset:0;border-radius:calc(var(--u)*.4);border:calc(var(--u)*.1) solid #fff;animation:line .5s ease-in-out infinite alternate}
+@keyframes halo{from{box-shadow:0 0 calc(var(--u)*.5) calc(var(--u)*.15) rgba(226,40,120,.55)}to{box-shadow:0 0 calc(var(--u)*1.1) calc(var(--u)*.45) rgba(226,40,120,.9)}}
+@keyframes ring{from{transform:none;opacity:.85}to{transform:scale(1.07,1.09);opacity:0}}
+@keyframes line{from{opacity:.35}to{opacity:1}}
 a:active{filter:brightness(.92)}a:focus-visible{outline:calc(var(--u)*.25) solid #2C2C2A;outline-offset:2px}
 img{flex:1;min-height:0;width:100%;object-fit:cover;display:block;border-radius:calc(var(--u)*.4)}
-b{flex:none;height:calc(var(--h)*.145);display:flex;align-items:center;justify-content:center;font-size:calc(var(--u)*2.5);line-height:1}
+b{border-radius:0 0 calc(var(--u)*.4) calc(var(--u)*.4);flex:none;height:calc(var(--h)*.145);display:flex;align-items:center;justify-content:center;font-size:calc(var(--u)*2.5);line-height:1}
 i{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,#ff008066 0 1px,#0000 1px calc(100%/33)),repeating-linear-gradient(0deg,#ff008066 0 1px,#0000 1px 5%)}
 i span{position:absolute;font:700 calc(var(--u)*.4)/1 sans-serif;color:#C2185B}
 </style>
