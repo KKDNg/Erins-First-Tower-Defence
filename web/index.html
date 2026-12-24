@@ -1566,7 +1566,7 @@ function cog(x, y, r) {
   poly(p, "#fff"); ell(x, y, r * 0.35, r * 0.35, TEAL);
 }
 
-// ---- the cat card (16 wide, 17 tall: the whole height of the map; always columns 14-29, wherever the cat is). Everything starts one column in, and every line of text is in the middle of its row ----
+// ---- the cat card (16 wide, 17 tall: the whole height of the map; always from the middle of column 14 to 29, wherever the cat is). Everything starts one column in, and every line of text is in the middle of its row ----
 // Columns and rows as seen on the screen (the owner's layout):
 //   rows 3-4    the cat, centred in columns 15-16; its name and damage type from 19; Black in 25 with its tick in 26, White in 28 and 29
 //   rows 5-10   six stats from column 15, circles in 19-23, one a row; Target and under it Sell in 25-29, 3 rows each
@@ -1585,8 +1585,8 @@ function drawCatCard() {   // only for a cat on the map; placing shows no card
   const f = floats(G.cat_card(selected)); if (!f.length) { selected = 0; return; }
   const c = catList().find(c => c.id === selected), k = f[0], c0 = MAP_C - CARD_W, r0 = MAP_ROW, sell = f[12], target = f[11];
   const R = (c, r, w, h) => cell(c0 + c, r0 + r, w, h), X = c => gx(c0 + c), Y = r => gy(r0 + r), tiers = Array.from(f.slice(8, 11)), cafe = k === CAFE;
-  const all = R(0, 0, CARD_W, CARD_H);
-  rbox(all[0] + 2, all[1] + 2, all[2] - 4, all[3] - 4, 10, PAPER, EDGE, 1.5);
+  const all = R(0.5, 0, CARD_W - 0.5, CARD_H);   // its left edge is in the middle of column 14
+  rbox(all[0], all[1] + 2, all[2] - 2, all[3] - 4, 8, PAPER, EDGE, 1.5);
   hit(all, "card");
   // the cat, its name, its damage type and what it can pop
   const [bx, by, bw, bh] = catBox(k, tiers), cs = Math.min(U * 1.6 / 44, U * 1.9 / Math.max(bw, bh)); drawCat(X(2) - bx * cs, Y(1) - by * cs, cs, k, tiers);   // in the exact middle of its 2 x 2 cells
@@ -1616,10 +1616,10 @@ function drawCatCard() {   // only for a cat on the map; placing shows no card
   hit(sl, "sell");
   // three upgrades, three rows each
   for (let p = 1; p <= 3; p++) {
-    const top = 8 + (p - 1) * 3, r = R(0, top, CARD_W, 3), have = tiers[p - 1], price = f[12 + p], maxed = have >= 4, blocked = price < 0 && !maxed, off = maxed || blocked;
+    const top = 8 + (p - 1) * 3, r = R(0.5, top, CARD_W - 0.5, 3), have = tiers[p - 1], price = f[12 + p], maxed = have >= 4, blocked = price < 0 && !maxed, off = maxed || blocked;
     const afford = price >= 0 && G.money() >= price, isPend = pending === p, show = maxed ? 4 : have + 1, [does, joke] = splitDesc(text(G.up_desc(k, p, show)));
-    rbox(r[0] + 5, r[1] + 2, r[2] - 10, r[3] - 4, 6, isPend ? `rgba(252,196,220,${0.45 + 0.4 * pulse()})` : "#FFFFFF", isPend ? TEAL : EDGE, isPend ? 2.5 : 1);
-    for (let t = 0; t < 4; t++) rbox(X(0.38), Y(top + 0.46 + t * 0.56), U * 0.4, U * 0.4, 2, t < have ? GREEN : "rgba(44,44,42,0.15)", null);
+    rbox(r[0] + 2.5, r[1] + 2, r[2] - 7.5, r[3] - 4, 6, isPend ? `rgba(252,196,220,${0.45 + 0.4 * pulse()})` : "#FFFFFF", isPend ? TEAL : EDGE, isPend ? 2.5 : 1);
+    for (let t = 0; t < 4; t++) rbox(X(0.7), Y(top + 0.42 + t * 0.56), U * 0.17, U * 0.48, 1.5, t < have ? GREEN : "rgba(44,44,42,0.15)", null);
     txt(text(G.up_name(k, p, show)), X(1), Y(top + 0.5), U * 0.68, off ? MUTED : INK, "left", true);
     txt(maxed ? "Maxed" : blocked ? "Locked" : String(price), X(15.5), Y(top + 0.5), U * 0.68, off ? MUTED : afford ? INK : RED, "right", true, 0, true);
     txt(does, X(1), Y(top + 1.5), U * CARD_TEXT, off ? MUTED : INK, "left"); txt(joke, X(1), Y(top + 2.5), U * CARD_TEXT, MUTED, "left");   // never shrunk: tools/check_text.py checks that every line fits
