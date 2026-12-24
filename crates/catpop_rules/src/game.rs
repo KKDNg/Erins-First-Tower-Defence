@@ -236,6 +236,14 @@ impl Game {
         e.range
     }
 
+    /// How far a new cat would reach from this spot, with the help of any Cat Cafe that covers it.
+    pub fn reach_at(&self, k: Kind, at: GridPos) -> f32 {
+        let mut cats: Vec<Cat> = self.cats.iter().filter(|c| c.kind == Kind::Cafe).cloned().collect();
+        cats.push(Cat::fresh(0, k, at, self.data.eff(k, [0; 3]), 0));
+        refresh_cats(&self.data, &mut cats);
+        self.reach(k, &cats.last().unwrap().eff)
+    }
+
     // ---- Building -------------------------------------------------------
 
     pub fn can_place(&self, k: Kind, at: GridPos) -> bool {
@@ -561,34 +569,41 @@ impl Game {
         self.bloons.append(&mut self.born);
     }
 
-    fn can_affect(&self, e: &Eff, b: &Bloon) -> bool {
+    /// Bloons a cat attacks. That includes the ones immune to its damage (Black to Magical, White to Physical): it
+    /// tries anyway, the hit does nothing, and it uses up the shot's Pierce (the owner's rule, 24 Dec).
+    fn can_attack(&self, e: &Eff, b: &Bloon) -> bool {
         if !b.alive || (b.camo && !e.camo) {
             return false;
         }
         if e.dmg == Dmg::Stall {
             return !bloons::immune(b.t, Dmg::Stall) || (e.has(cats::STICKY_BIG) && bloons::is_fish(b.t));
         }
-        !bloons::immune(b.t, e.dmg) && (b.frozen <= 0.0 || e.x.pop_frozen || matches!(e.dmg, Dmg::Magical | Dmg::Purrfect)
+        b.frozen <= 0.0 || e.x.pop_frozen || matches!(e.dmg, Dmg::Magical | Dmg::Purrfect)
             // Ice covers a bloon, but not a whole Fish Blimp.
-            || bloons::is_fish(b.t))
+            || bloons::is_fish(b.t)
     }
 
-    /// Bloons this cat could hit within `r` of `c`, furthest along first.
+    /// Bloons a cat's attack does something to.
+    fn can_affect(&self, e: &Eff, b: &Bloon) -> bool {
+        self.can_attack(e, b) && (e.dmg == Dmg::Stall || !bloons::immune(b.t, e.dmg))
+    }
+
+    /// Bloons this cat would attack within `r` of `c`, furthest along first.
     fn targets(&self, e: &Eff, pos: &[(f32, f32)], c: (f32, f32), r: f32) -> Vec<usize> {
         let mut v: Vec<usize> = (0..self.bloons.len())
             .filter(|&i| {
                 let p = pos[i];
-                (p.0 - c.0).powi(2) + (p.1 - c.1).powi(2) <= r * r && self.can_affect(e, &self.bloons[i])
+                (p.0 - c.0).powi(2) + (p.1 - c.1).powi(2) <= r * r && self.can_attack(e, &self.bloons[i])
             })
             .collect();
         v.sort_by(|&a, &b| self.bloons[b].d.total_cmp(&self.bloons[a].d));
         v
     }
 
-    /// Up to `n` hittable bloons nearest `p` within `r`, nearest first.
+    /// Up to `n` bloons it would attack nearest `p` within `r`, nearest first.
     fn near(&self, e: &Eff, pos: &[(f32, f32)], p: (f32, f32), r: f32, n: usize, skip: &[usize]) -> Vec<usize> {
         let mut v: Vec<(f32, usize)> = (0..self.bloons.len())
-            .filter(|i| !skip.contains(i) && self.can_affect(e, &self.bloons[*i]))
+            .filter(|i| !skip.contains(i) && self.can_attack(e, &self.bloons[*i]))
             .map(|i| ((pos[i].0 - p.0).powi(2) + (pos[i].1 - p.1).powi(2), i))
             .filter(|(d2, _)| *d2 <= r * r)
             .collect();
@@ -617,10 +632,14 @@ impl Game {
         if e.x.decoy {
             self.cats[ci].timer += DT;
             if self.cats[ci].timer >= 8.0 {
-                let ts = self.targets(&e, pos, c, reach);
+                let mut ts = self.targets(&e, pos, c, reach);
+                ts.retain(|&i| self.can_affect(&e, &self.bloons[i]));
                 if let Some(&first) = ts.first() {
                     self.cats[ci].timer = 0.0;
                     for i in self.near(&e, pos, pos[first], 1.5, 20, &[]) {
+                        if !self.can_affect(&e, &self.bloons[i]) {
+                            continue;
+                        }
                         let b = &mut self.bloons[i];
                         if !bloons::is_fish(b.t) {
                             b.d = (b.d - 1.0).max(0.0);
@@ -636,7 +655,8 @@ impl Game {
         if e.x.amaterasu {
             self.cats[ci].timer += DT;
             if self.cats[ci].timer >= 3.5 {
-                let ts = self.targets(&e, pos, c, reach);
+                let mut ts = self.targets(&e, pos, c, reach);
+                ts.retain(|&i| self.can_affect(&e, &self.bloons[i]));
                 let pick = ts.iter().copied().max_by_key(|&i| (bloons::is_fish(self.bloons[i].t), self.bloons[i].t));
                 if let Some(i) = pick {
                     self.cats[ci].timer = 0.0;
@@ -774,15 +794,16 @@ impl Game {
         // Specials that ride on top of the attack.
         if e.x.chain > 0 {
             for i in self.near(&e, pos, pos[first], 2.5, e.x.chain as usize, &[first]) {
+                let works = self.can_affect(&e, &self.bloons[i]);
                 self.hit(i, e.damage, e.dmg);
-                if !bloons::immune(self.bloons[i].t, Dmg::Stall) {
+                if works && !bloons::immune(self.bloons[i].t, Dmg::Stall) {
                     self.bloons[i].stun = self.bloons[i].stun.max(0.3);
                 }
             }
         }
         if e.x.quake && count % 5 == 0 {
             for i in self.near(&e, pos, pos[first], 1.5, 20, &[]) {
-                if !bloons::immune(self.bloons[i].t, Dmg::Stall) {
+                if self.can_affect(&e, &self.bloons[i]) && !bloons::immune(self.bloons[i].t, Dmg::Stall) {
                     self.bloons[i].stun = self.bloons[i].stun.max(1.5);
                 }
             }
@@ -853,6 +874,10 @@ impl Game {
 
     /// Pop up to `layers` layers off bloon `i` with damage of type `ty`.
     fn hit(&mut self, i: usize, layers: u32, ty: Dmg) {
+        // An immune bloon shrugs off the whole hit: no pop, no push, no burn.
+        if bloons::immune(self.bloons[i].t, ty) {
+            return;
+        }
         let (ci, mult) = self.payer;
         let mut left = layers;
         {
@@ -1347,6 +1372,64 @@ mod live_tests {
         let at = Game::default().map.route[0];
         let g = Game::from_save(&format!("EFTD2|3|100|2323|4:{}:{}:0:0:0:0:625;4:0:0:0:0:0:0:625", at.x, at.y)).expect("loads");
         assert_eq!((g.cats.len(), g.money), (1, 725));
+    }
+
+    /// The circle shown while placing a cat is the reach it really has once it's there.
+    #[test]
+    fn placing_shows_the_reach_a_cafe_gives() {
+        let mut g = Game::default();
+        g.money = 1_000_000;
+        g.place(Kind::Cafe, GridPos::new(9, 8)).unwrap();
+        let mut helped = 0;
+        for k in [Kind::Dart, Kind::Mage, Kind::Super] {
+            for y in 0..g.map.height {
+                for x in 0..g.map.width {
+                    let at = GridPos::new(x, y);
+                    if !g.can_place(k, at) {
+                        continue;
+                    }
+                    let shown = g.reach_at(k, at);
+                    let id = g.place(k, at).unwrap();
+                    assert_eq!(shown, g.cats.iter().find(|c| c.id == id).unwrap().eff.range);
+                    helped += (shown > g.data.eff(k, [0; 3]).range) as u32;
+                    g.sell(id);
+                }
+            }
+        }
+        assert!(helped > 0);
+    }
+
+    /// Cats attack bloons they can't pop: nothing happens to the bloon, and the shot is used up.
+    #[test]
+    fn immune_bloons_are_attacked_and_shrug_it_off() {
+        for (k, t) in [(Kind::Dart, bloons::WHITE), (Kind::Mage, bloons::BLACK), (Kind::Cannon, bloons::BLACK), (Kind::Sniper, bloons::WHITE)] {
+            let mut g = Game::default();
+            g.money = 1_000_000;
+            g.record = true;
+            let (at, d) = (0..g.map.height).flat_map(|y| (0..g.map.width).map(move |x| GridPos::new(x, y)))
+                .filter(|&p| g.can_place(k, p))
+                .find_map(|p| (4..60).map(|d| d as f32).find(|&d| { let q = g.pos(d); (q.0 - p.x as f32 - 0.5).hypot(q.1 - p.y as f32 - 0.5) < 1.2 }).map(|d| (p, d))).unwrap();
+            g.place(k, at).unwrap();
+            g.start_round();
+            g.spawns.clear();
+            g.bloons = vec![Bloon::new(t, d, false, None)];
+            g.fx.clear();
+            g.tick();
+            assert!(!g.fx.is_empty(), "{k:?} should attack");
+            assert_eq!((g.bloons.len(), g.bloons[0].t, g.cats[0].dealt), (1, t, 0), "{k:?}");
+        }
+        // A dart that meets a White first (1 pierce) doesn't reach the Red behind it.
+        let mut g = Game::default();
+        g.money = 1_000_000;
+        let e = g.data.eff(Kind::Dart, [0; 3]);
+        g.place(Kind::Dart, (0..g.map.height).flat_map(|y| (0..g.map.width).map(move |x| GridPos::new(x, y))).find(|&p| g.can_place(Kind::Dart, p)).unwrap()).unwrap();
+        g.bloons = vec![Bloon::new(bloons::WHITE, 5.0, false, None), Bloon::new(0, 4.9, false, None)];
+        let pos: Vec<(f32, f32)> = g.bloons.iter().map(|b| g.pos(b.d)).collect();
+        g.payer = (0, 1.0);
+        g.volley(&e, &pos, 0, 1, 1.0);
+        assert!(g.bloons.iter().all(|b| b.alive));
+        g.volley(&e, &pos, 0, 2, 1.0);
+        assert!(g.bloons[0].alive && !g.bloons[1].alive);
     }
 
     #[test]

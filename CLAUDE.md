@@ -43,10 +43,12 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 - Secret messages: comments 1-50 start with their Leading Word; 51-99 end with their Trailing Word; round 100 is "Say yes. :)". Never invent letters or words: ask.
 - Themes from shows and films (Naruto, Avatar, Superman, Akame Ga Kill) live in names and descriptions only: draw original cats, never the characters or their signature designs.
 - Sniper Cookie has no projectiles (it hits at once) and every cookie always holds a sniper rifle.
+- While placing a cat, its circle grows to the reach it would really have on that spot, with a Cat Cafe's help (`reach_at`).
 - Placing a cat shows no card. The line under the map says what to do, never what the cat does.
 - Attack effects stay small, never hide the bloons for long, and keep the cat's face clear. Ice Cat and Tack Cat show their range first, with a different circle for each upgrade.
 - A tap anywhere outside the cat card closes it, buttons included (tapping another cat opens that cat's card). Speeds are 1X, 2X, 4X and 8X, shown as one to four triangles.
 - Stall cats (Ice, Glue): every layer of a bloon (its RBE) counts towards their Pierce, and the bloon that uses up the last of it is still caught (`within_pierce`). The owner doesn't want arbitrary target limits. Frozen Fish Blimps thaw in half the time.
+- Cats attack every bloon they can see, also the ones immune to their damage (Black to Magical, White to Physical, and those Fish Blimps): the hit does nothing at all, and it uses up the shot and its Pierce (`can_attack`, `can_affect`).
 - Theme: Erin's favourite colours, set once at the top of web/index.html: Sage #82916E, Steel Teal #518F97, Light Mint #C4FCE4, Kelly Green #189349, Cherry Blossom Pink #FCC4DC. Use only these (or lighter/darker versions) for the map, panels and buttons. Red stays for warnings; cats and bloons keep their own colours.
 - Glue Cat's jokes stay innuendo: nothing explicit in the pictures.
 - Mobile first: one landscape layout, and a computer just shows it bigger.

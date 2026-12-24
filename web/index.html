@@ -1659,12 +1659,17 @@ function tick(x, y, r, yes) {
 }
 
 // ---- placing ----
+let grow = {k: -1, r: 0, t: 0};   // the circle of the cat being placed, as it grows or shrinks
 function drawPlacing() {
-  if (placing < 0) return;
+  if (placing < 0) { grow.k = -1; return; }
   const n = tileOf(placing), spot = preview || (hover && !matchMedia("(pointer: coarse)").matches ? hover : null);
   if (!spot) return;
   const [x, y] = spot, ok = G.can_place(placing, x, y) === 1;
-  const reach = G.kind_reach(placing);
+  // the circle grows to what the cat would really reach here, with a Cat Cafe's help
+  const goal = G.reach_at(placing, x, y);
+  if (grow.k !== placing) grow = {k: placing, r: G.kind_reach(placing), t: now};
+  grow.r += (goal - grow.r) * (1 - Math.exp(-(now - grow.t) / 60)); grow.t = now;
+  const reach = Math.abs(goal - grow.r) < 0.01 ? goal : grow.r;
   rangeCircle(mx(x + n / 2), my(y + n / 2), reach, ok);
   if (preview) {
     const a = 0.35 + 0.45 * pulse();

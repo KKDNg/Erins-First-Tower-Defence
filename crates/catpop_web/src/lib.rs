@@ -243,7 +243,17 @@ pub extern "C" fn kind_tile(k: i32) -> i32 {
     kind(k).map_or(2, |k| with(|g| g.tile(k)))
 }
 
-/// Base reach from the cat's centre, in cells (the Sniper's is the whole map: 99).
+/// How far a new cat would reach from this spot, Cat Cafe help included (the Sniper's is the whole map: 99).
+#[unsafe(no_mangle)]
+pub extern "C" fn reach_at(k: i32, x: i32, y: i32) -> f32 {
+    match kind(k) {
+        None => 0.0,
+        Some(Kind::Sniper) => 99.0,
+        Some(k) => with(|g| g.reach_at(k, GridPos::new(x, y))),
+    }
+}
+
+/// How far a new cat of this kind reaches with no help.
 #[unsafe(no_mangle)]
 pub extern "C" fn kind_reach(k: i32) -> f32 {
     kind(k).map_or(0.0, |k| {
