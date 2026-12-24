@@ -43,8 +43,8 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 - Secret messages: comments 1-50 start with their Leading Word; 51-99 end with their Trailing Word; round 100 is "Say yes. :)". Never invent letters or words: ask.
 - Themes from shows and films (Naruto, Avatar, Superman, Akame Ga Kill) live in names and descriptions only: draw original cats, never the characters or their signature designs.
 - Sniper Cookie has no projectiles (it hits at once) and every cookie always holds a sniper rifle.
-- While placing a cat, its circle grows to the reach it would really have on that spot, with a Cat Cafe's help (`reach_at`).
-- While holding a cat to place, a tap anywhere off the map (shop, Play and Settings included) only puts it back. The right mouse button does nothing except that, or closing a cat's card; the browser's menu never opens (`letGo`).
+- While placing a cat, its circle grows to the reach it would really have on that spot, with a Cat Cafe's help (`reach_at`). Placing a Cat Cafe lights up in green the cats it would help (`helpedBy`).
+- While holding a cat to place, a tap anywhere off the map (shop, Play and Settings included) only puts it back, a different cat in the shop included (his answer). The right mouse button does nothing except that, or closing a cat's card; the browser's menu never opens (`letGo`).
 - Placing a cat shows no card. The line under the map says what to do, never what the cat does.
 - Attack effects stay small, never hide the bloons for long, and keep the cat's face clear. Ice Cat and Tack Cat show their range first, with a different circle for each upgrade.
 - A tap anywhere outside the cat card closes it, buttons included (tapping another cat opens that cat's card). Speeds are 1X, 2X, 4X, 8X and 16X, shown as one to five triangles.
@@ -61,6 +61,7 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 - The Game Over and Best Runs card (`drawBest`) is 17 wide and 14 tall (columns 7-23, rows 4-17 in the game), with every line of text in the middle of its own row (owner's request). Its layout is listed above the function.
 - Path identities (owner's idea, 24 Dec; project doc `claude/path-identities.md`): each path has a job (Raw Damage, Blimp Destroyer, Cleaver, Control...). Tiers 1-2 hold the early quality of life: every cat that pops can fix the colour it can't pop. Only low-cost cats (Dart to Sniper) can see Camo, and Super Cat's X-Ray Vision. Glue Cat's Double Team and Big Toy swapped paths, so `artOf` finds their drawings.
 - Tack Cat with Hissy Fit or Ring Of Fire hits every bloon in its circle at once, up to its Pierce, not in eight directions (owner's rule, `fire_ring`).
+- Selling always gives back everything paid, Franchise included (owner's answer).
 - Price steps (owner's rule): multiples of 50 up to 1000 and of 250 from there, so Cat Cafe's 10% off is always whole. A test checks it.
 - Balance by changing prices, not stats. Cheaper cats are the better deals; each shop cat costs more than the one before; tier 3 is the dearest on its path; no upgrade beats a fresh copy of the cat.
 - Ask critical questions and suggest improvements. Ask when unsure.

@@ -1010,9 +1010,19 @@ function catList() {
   return v;
 }
 const tileOf = k => G.kind_tile(k);
+// Where the cat being placed would go: the pink square, or under the mouse.
+const placeSpot = () => placing < 0 ? null : preview || (hover && !matchMedia("(pointer: coarse)").matches ? hover : null);
+// The cats a Cat Cafe would help from the spot where it's being placed: its circle reaches some part of their tile, the same test as in the rules.
+function helpedBy(cats) {
+  const spot = placing === CAFE && placeSpot(); if (!spot || G.can_place(CAFE, ...spot) !== 1) return new Set();
+  const [x, y] = [spot[0] + 0.5, spot[1] + 0.5], r = G.kind_reach(CAFE);
+  return new Set(cats.filter(c => { const n = tileOf(c.k); return c.k !== CAFE && Math.hypot(Math.max(c.x, Math.min(c.x + n, x)) - x, Math.max(c.y, Math.min(c.y + n, y)) - y) <= r; }).map(c => c.id));
+}
 function drawCats(cats) {
+  const helped = helpedBy(cats);
   for (const c of cats) {
     const n = tileOf(c.k), cx = mx(c.x + n / 2), cy = my(c.y + n / 2);
+    if (helped.has(c.id)) { ctx.globalAlpha = 0.35 + 0.25 * pulse(); rbox(mx(c.x) + 2, my(c.y) + 2, n * U - 4, n * U - 4, 5, GREEN, null); ctx.globalAlpha = 1; rbox(mx(c.x) + 1.5, my(c.y) + 1.5, n * U - 3, n * U - 3, 5, null, GREEN, 2.5); }
     if (c.id === selected) { rbox(mx(c.x) + 1, my(c.y) + 1, n * U - 2, n * U - 2, 4, "rgba(255,255,255,0.35)", ROSE, 2); }
     if (attacks.has(c.id)) actingCat(cx, cy - U * 0.15, U * n / 44, c); else restingCat(cx, cy - U * 0.15, U * n / 44, c.k, c.tiers);
   }
@@ -1688,7 +1698,7 @@ function tick(x, y, r, yes) {
 let grow = {k: -1, r: 0, t: 0};   // the circle of the cat being placed, as it grows or shrinks
 function drawPlacing() {
   if (placing < 0) { grow.k = -1; return; }
-  const n = tileOf(placing), spot = preview || (hover && !matchMedia("(pointer: coarse)").matches ? hover : null);
+  const n = tileOf(placing), spot = placeSpot();
   if (!spot) return;
   const [x, y] = spot, ok = G.can_place(placing, x, y) === 1;
   // the circle grows to what the cat would really reach here, with a Cat Cafe's help
