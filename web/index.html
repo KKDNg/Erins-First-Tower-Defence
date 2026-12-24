@@ -1757,36 +1757,33 @@ function drawSettings() {
 }
 
 // ---- Game Over / Best Runs (one shared card) ----
+// Columns 7-23, rows 4-17, every line of text in the middle of its own row: title 5, message 6, buttons 7-8, headings 10, runs 11-15 (and this game in 16 if it isn't one of the best)
+const BEST_W = 17, BEST_ROW = 3, BEST_COLS = [1.5, 4.5, 8.5, 11.5, 14.5];
 function drawBest() {
-  const r = cell(midC(22), Math.floor((ROWS - 16) / 2), 22, 16);
-  rbox(r[0], r[1], r[2], r[3], 12, "rgba(247,255,251,0.98)", EDGE, 1.5);
+  const left = midC(BEST_W), r = cell(left, BEST_ROW, BEST_W, 14), at = c => gx(left + c), row = n => gy(BEST_ROW + n + 0.5);
+  rbox(...r, 12, "rgba(247,255,251,0.98)", EDGE, 1.5);
   hit(r, "card");
-  const fromGame = card === "over";
-  txt(fromGame && !over.won ? "Game Over" : "Best Runs", r[0] + r[2] / 2, r[1] + U * 1.2, U * 1.1, INK, "center", true);
+  const fromGame = card === "over", mid = at(BEST_W / 2);
+  txt(fromGame && !over.won ? "Game Over" : "Best Runs", mid, row(1), U * 1.0, INK, "center", true);
   const msg = !fromGame ? "These are your best runs." : over.won ? "Proud of you, sweet girl!" : "Out of Lives!";
-  txt(msg, r[0] + r[2] / 2, r[1] + U * 2.4, U * 0.7, fromGame && !over.won ? RED : GREEN, "center", true);
-  // buttons
-  const b1 = [r[0] + U * 4, r[1] + U * 3.3, U * 6.5, U * 1.6], b2 = fromGame ? [r[0] + r[2] - U * 10.5, r[1] + U * 3.3, U * 6.5, U * 1.6] : [r[0] + r[2] / 2 - U * 3.25, r[1] + U * 3.3, U * 6.5, U * 1.6];
-  if (fromGame) { rbox(...b1, 8, GREEN, null); restartIcon(b1[0] + b1[2] / 2, b1[1] + b1[3] / 2, U * 0.5); hit(b1, "new"); }
-  rbox(...b2, 8, TEAL, null); homeIcon(b2[0] + b2[2] / 2, b2[1] + b2[3] / 2 + U * 0.1, U * 0.55);
+  txt(msg, mid, row(2), U * 0.7, fromGame && !over.won ? RED : GREEN, "center", true);
+  const button = (c, col) => { const b = cell(left + c, BEST_ROW + 3, 5, 2); b[1] += U * 0.1; b[3] -= U * 0.2; rbox(...b, 8, col, null); return b; };
+  if (fromGame) { const b = button(2, GREEN); restartIcon(b[0] + b[2] / 2, b[1] + b[3] / 2, U * 0.5); hit(b, "new"); }
+  const b2 = button(fromGame ? 10 : 6, TEAL); homeIcon(b2[0] + b2[2] / 2, b2[1] + b2[3] / 2 + U * 0.1, U * 0.55);
   hit(b2, fromGame ? "home" : "close");
   // table
-  const best = readBest(), cols = [1.4, 6.5, 11, 15, 19.3], hy = r[1] + U * 5.9;
-  ["#", "Round Cleared", "Lives", "Money", "Setup"].forEach((h, i) => txt(h, r[0] + U * cols[i], hy, U * 0.55, MUTED, "center", true));
-  line(r[0] + U * 0.8, hy + U * 0.55, r[0] + r[2] - U * 0.8, hy + U * 0.55, EDGE, 1);
+  const best = readBest();
+  ["#", "Round Cleared", "Lives", "Money", "Setup"].forEach((h, i) => txt(h, at(BEST_COLS[i]), row(6), U * 0.55, MUTED, "center", true));
+  line(at(0.5), gy(BEST_ROW + 7), at(BEST_W - 0.5), gy(BEST_ROW + 7), EDGE, 1);
   const rows = best.map((b, i) => [i, b]);
   if (fromGame && over.row === BEST_MAX && over.run) rows.push([-1, over.run]);
-  if (!rows.length) txt("No runs yet. Beat round 1 to get on the board.", r[0] + r[2] / 2, hy + U * 2, U * 0.6, MUTED, "center");
+  if (!rows.length) txt("No runs yet. Beat round 1 to get on the board.", mid, row(8), U * 0.6, MUTED, "center", false, U * (BEST_W - 1));
   rows.forEach(([i, b], j) => {
-    const y = hy + U * (1.4 + j * 1.45), mine = fromGame && (i === over.row || i === -1);
-    if (mine) rbox(r[0] + U * 0.8, y - U * 0.65, r[2] - U * 1.6, U * 1.3, 6, "#FFE6F0", TEAL, 1.5);
-    txt(i < 0 ? "–" : String(i + 1), r[0] + U * cols[0], y, U * 0.62, INK, "center", true, 0, true);
-    txt(String(b.round), r[0] + U * cols[1], y, U * 0.62, INK, "center", true, 0, true);
-    txt(String(b.lives), r[0] + U * cols[2], y, U * 0.62, INK, "center", true, 0, true);
-    txt(String(b.money), r[0] + U * cols[3], y, U * 0.62, INK, "center", true, 0, true);
-    const vb = [r[0] + U * (cols[4] - 1.3), y - U * 0.5, U * 2.6, U * 1.0];
-    rbox(...vb, 5, "#FFFFFF", EDGE, 1); txt("View", vb[0] + vb[2] / 2, y, U * 0.5, INK, "center", true);
-    hit(vb, "view", b);
+    const n = 7 + j, y = row(n), mine = fromGame && (i === over.row || i === -1), line1 = cell(left + 0.5, BEST_ROW + n, BEST_W - 1, 1);
+    if (mine) rbox(line1[0], line1[1] + 1, line1[2], line1[3] - 2, 6, "#FFE6F0", TEAL, 1.5);
+    [i < 0 ? "–" : i + 1, b.round, b.lives, b.money].forEach((v, k) => txt(String(v), at(BEST_COLS[k]), y, U * 0.62, INK, "center", true, 0, true));
+    rbox(at(BEST_COLS[4] - 1.25), y - U * 0.4, U * 2.5, U * 0.8, 5, "#FFFFFF", EDGE, 1); txt("View", at(BEST_COLS[4]), y, U * 0.5, INK, "center", true);
+    hit(line1, "view", b);   // the whole row opens it: the button alone is small on a phone
   });
 }
 function restartIcon(x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0.6, Math.PI * 1.8); ctx.strokeStyle = "#fff"; ctx.lineWidth = r * 0.35; ctx.stroke(); poly([[x + r * 0.95, y - r * 1.2], [x + r * 1.15, y - r * 0.1], [x + r * 0.1, y - r * 0.45]], "#fff"); }
