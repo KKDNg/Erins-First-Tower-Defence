@@ -49,7 +49,7 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 - Attack effects stay small, never hide the bloons for long, and keep the cat's face clear. Ice Cat and Tack Cat show their range first, with a different circle for each upgrade.
 - A tap anywhere outside the cat card closes it, buttons included (tapping another cat opens that cat's card). Speeds are 1X, 2X, 4X, 8X and 16X, shown as one to five triangles.
 - Stall cats (Ice, Glue): every layer of a bloon (its RBE) counts towards their Pierce, and the bloon that uses up the last of it is still caught (`within_pierce`). The owner doesn't want arbitrary target limits. Frozen Fish Blimps thaw in half the time.
-- Cats attack every bloon they can see, also the ones immune to their damage (Black to Magical, White to Physical, and those Fish Blimps): the hit does nothing at all, and it uses up the shot and its Pierce (`can_attack`, `can_affect`).
+- Cats attack every bloon they can see, also the ones immune to their damage (Black to Magical, White to Physical, and those Fish Blimps): the hit does nothing at all, and it uses up the shot and its Pierce (`can_attack`, `can_affect`). The bloon shows small grey sparks and "Tink" (`tink`, FX_TINK; owner's yes), kept to a few at once.
 - Theme: Erin's favourite colours, set once at the top of web/index.html: Sage #82916E, Steel Teal #518F97, Light Mint #C4FCE4, Kelly Green #189349, Cherry Blossom Pink #FCC4DC. Use only these (or lighter/darker versions) for the map, panels and buttons. Red stays for warnings; cats and bloons keep their own colours.
 - Glue Cat's jokes stay innuendo: nothing explicit in the pictures.
 - Mobile first: one landscape layout, and a computer just shows it bigger.

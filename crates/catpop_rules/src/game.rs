@@ -127,6 +127,8 @@ pub const FX_FREEZE: u8 = 3;
 pub const FX_GLUE: u8 = 4;
 /// Plasma beam from (x0, y0) to (x1, y1).
 pub const FX_BEAM: u8 = 5;
+/// A hit bounces off an immune bloon: `who` is the bloon's kind.
+pub const FX_TINK: u8 = 6;
 
 /// Targeting: which bloon in range a cat aims at.
 pub const TARGETS: [&str; 4] = ["First", "Last", "Close", "Strong"];
@@ -879,6 +881,10 @@ impl Game {
     fn hit(&mut self, i: usize, layers: u32, ty: Dmg) {
         // An immune bloon shrugs off the whole hit: no pop, no push, no burn.
         if bloons::immune(self.bloons[i].t, ty) {
+            if self.record {
+                let (t, p) = (self.bloons[i].t, self.pos(self.bloons[i].d));
+                self.fx.push(Fx { kind: FX_TINK, who: t as u8, x0: p.0, y0: p.1, x1: 0.0, y1: 0.0 });
+            }
             return;
         }
         let (ci, mult) = self.payer;
@@ -1438,7 +1444,8 @@ mod live_tests {
             g.bloons = vec![Bloon::new(t, d, false, None)];
             g.fx.clear();
             g.tick();
-            assert!(!g.fx.is_empty(), "{k:?} should attack");
+            assert!(g.fx.iter().any(|f| f.kind != FX_TINK), "{k:?} should attack");
+            assert!(g.fx.iter().any(|f| f.kind == FX_TINK && f.who as usize == t), "{k:?} should tink");
             assert_eq!((g.bloons.len(), g.bloons[0].t, g.cats[0].dealt), (1, t, 0), "{k:?}");
         }
         // A dart that meets a White first (1 pierce) doesn't reach the Red behind it.
