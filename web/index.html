@@ -1555,13 +1555,25 @@ function kit(au, out) {
     const n = Math.ceil(au.sampleRate * dur), b = au.createBuffer(1, n, au.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     const s = au.createBufferSource(), f = au.createBiquadFilter(); s.buffer = b; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); s.connect(f).connect(env(t, dur, vol, attack)); s.start(t);
   };
-  // a metal plate knocked: a few tones that don't fit together, and the hit itself
-  const clank = (t, f, vol, dur) => { noise(t, 0.03, f * 3, f * 2.4, vol * 1.6, "bandpass", 1.5, 0.002); for (const [m, v, d] of [[1, 1, 1], [1.52, 0.8, 0.8], [2.31, 0.6, 0.6], [3.47, 0.4, 0.45], [4.9, 0.22, 0.3]]) tone(t, dur * d, f * m, f * m * 0.99, vol * v * 0.55, "triangle", 0.002); };
   return {
     // Lightning bloons are the fast ones: something shoots past, and its pitch drops as it goes
     lightning(t) { noise(t, 0.42, 500, 4200, 0.3, "bandpass", 1.1, 0.34); noise(t + 0.34, 0.6, 3900, 350, 0.32, "bandpass", 1.1, 0.02); tone(t, 0.42, 300, 760, 0.16, "sawtooth", 0.34); tone(t + 0.34, 0.55, 640, 170, 0.17, "sawtooth", 0.02); },
-    // Fortified ones wear a suit of armour: three heavy, rattling steps, then the visor snaps shut
-    fortified(t) { [0, 0.3, 0.6].forEach((d, i) => { tone(t + d, 0.12, 170, 95, 0.3, "triangle", 0.004); clank(t + d + 0.01, 620 + 70 * (i % 2), 0.13, 0.2); clank(t + d + 0.075, 1130 - 90 * (i % 2), 0.08, 0.14); clank(t + d + 0.13, 1480 + 120 * (i % 2), 0.05, 0.1); }); noise(t + 0.88, 0.11, 1500, 3600, 0.1, "bandpass", 3, 0.09); clank(t + 1.0, 480, 0.24, 0.6); clank(t + 1.02, 905, 0.12, 0.35); },
+    // Fortified ones wear a suit of armour, modelled on a recording the owner sent (measured, not copied): loose plates and mail rattle, settle, and clank together as it takes a step
+    fortified(t) {
+      const hi = [4580, 6090, 7170, 4390, 5170, 6390], mid = [1800, 2720, 3070, 1220, 2010, 1400], low = [660, 900, 1220, 1316, 1605, 1030, 1460];
+      const ting = (at, vol, i) => {   // one small plate: a tick and three or four pitches that don't fit together, gone in a moment
+        noise(at, 0.022, 5200 + 500 * (i % 4), 4200, vol * 2.2, "bandpass", 0.8, 0.0015);
+        [[hi[i % 6], 1, 0.075], [hi[(i * 5 + 2) % 6] * 1.013, 0.8, 0.055], [mid[(i * 5) % 6], 0.75, 0.05], [mid[(i + 3) % 6] * 1.02, 0.5, 0.035]].forEach(([f, v, d]) => tone(at, d, f, f * 0.997, vol * v, "sine", 0.0015));
+      };
+      const clang = (at, vol, i) => {   // two big plates
+        noise(at, 0.035, 2600, 1100, vol * 3.4, "bandpass", 0.6, 0.0015); low.forEach((f, k) => tone(at, 0.1 - 0.009 * k, f * (1 + 0.017 * ((i * 3 + k) % 3)), f, vol * (0.75 - 0.05 * k), "triangle", 0.0015)); tone(at, 0.09, 4580, 4570, vol * 0.25, "sine", 0.0015);
+      };
+      [0, 0.024, 0.06, 0.1, 0.13, 0.165, 0.2, 0.232, 0.25, 0.283, 0.31, 0.347, 0.372, 0.41, 0.45].forEach((d, i) => ting(t + d, [0.05, 0.028, 0.02, 0.03, 0.022, 0.034, 0.04, 0.03, 0.05, 0.036, 0.075, 0.04, 0.026, 0.02, 0.014][i], i));
+      [0.56, 0.585, 0.622, 0.66, 0.68].forEach((d, i) => ting(t + d, 0.03 + 0.012 * (i % 2), i + 3));
+      noise(t, 0.5, 4300, 5600, 0.085, "bandpass", 0.5, 0.25); noise(t + 0.54, 0.22, 4800, 3600, 0.07, "bandpass", 0.5, 0.08); noise(t + 0.84, 0.3, 1900, 1200, 0.16, "bandpass", 0.5, 0.004); noise(t + 0.84, 0.36, 5200, 4300, 0.05, "bandpass", 0.5, 0.01);
+      [[0.84, 0.2], [0.862, 0.1], [0.888, 0.05], [0.93, 0.075], [0.965, 0.04]].forEach(([d, v], i) => clang(t + d, v, i));
+      ting(t + 0.9, 0.04, 1); ting(t + 0.95, 0.03, 4); ting(t + 1.1, 0.035, 2); ting(t + 1.128, 0.02, 5);
+    },
     // Camo ones hide in a bush: leaves rustle, stop, and rustle once more
     camo(t) { [0, 0.07, 0.15, 0.21, 0.3, 0.38, 0.95, 1.03, 1.1].forEach((d, i) => noise(t + d, 0.1 + 0.03 * (i % 3), 2600 + 900 * ((i * 2) % 5), 4200 + 700 * ((i * 3) % 4), 0.13 + 0.05 * (i % 2), "bandpass", 0.9, 0.03)); },
     // Regrow ones blow themselves up again: three puffs, each bigger, and a happy squeak
