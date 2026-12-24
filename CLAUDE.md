@@ -25,12 +25,14 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 - Checks after any drawing change: `python3 tools/tap_test.py` (phone, upright, desktop, pane), `python3 tools/check_pictures.py` (nothing cut off), `python3 tools/overlap.py` (animations fit between attacks).
 - Attack code in web/2/index.html: `drawAttacker` (the cat's movement), `lookBehind`/`lookFront` (looks, which read `pose` while attacking), `mageShot`, `ninja`, `superShot`, `icing`, `gluing`, `blast` and `drawFx` (shots), `shotLife` (seconds), `shotPace`/`movePace` (speeds them up to fit the cat's real attack speed and the game speed).
 - The cat card is 16 wide and 17 tall (always from the middle of column 14 to 29, wherever the cat is; rows 3-19); its rows are listed above `drawCatCard`.
+- Every screen a player can meet, every new-bloon card and the longest comments: `python3 tools/screens.py` (pictures in /tmp/send/screens).
 - Card pictures (every cat, every upgrade): `python3 tools/cards.py --out /tmp/eftd-cards`.
 
 ## Commands (quiet versions)
 - Build rules: `cargo build -q --release -p catpop_rules`
 - Tests: `cargo test -q -p catpop_rules -p catpop_web 2>&1 | grep -E "test result|panicked|error"`
 - Bot: `./target/release/balance report 2>&1 | tail -3` (money column is after the round's income). It uses Cat Cafes (Cf in the list), money path included, whenever its cats are safe for 4 rounds; `BOT_NO_CAFE=1` plays without any.
+- One kind of cat alone, no Cat Cafe or stall cats (his request, 25 Dec): `./target/release/solo Dart` (add `on` to carry on once after losing). It says what got through and why; results in the project doc `claude/one-cat-runs.md`. He said not to change prices because of it.
 - What freezing or gluing blimps is worth: `./target/release/lab blimp`.
 - Stress test (strength of every build, 40 s): `./target/release/stress > /tmp/stress.csv` and `./target/release/stress money > /tmp/stress_money.txt`, then `python3 tools/stress_prices.py K` (K = 25 now) and `python3 tools/apply_prices.py`. Do this first, then the bot.
 - `apply_prices.py` overwrites the upgrade prices except the owner's own that still fit (`OWNER` in it). Last time (24 Dec) only the upgrades whose stats changed took the new price; the others kept theirs, because repricing all of them made the bot lose.

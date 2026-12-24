@@ -1861,7 +1861,7 @@ function drawBest() {
   hit(r, "card");
   const fromGame = card === "over", mid = at(BEST_W / 2);
   txt(fromGame && !over.won ? "Game Over" : "Best Runs", mid, row(1), U * 1.0, INK, "center", true);
-  const msg = !fromGame ? "These are your best runs." : over.won ? "Proud of you, sweet girl!" : "Out of Lives!";
+  const msg = !fromGame ? "These are your best runs." : over.won ? "Proud of you, sweet girl!" : "Out Of Lives!";
   txt(msg, mid, row(2), U * 0.7, fromGame && !over.won ? RED : GREEN, "center", true);
   const button = (c, col) => { const b = cell(left + c, BEST_ROW + 3, 5, 2); b[1] += U * 0.1; b[3] -= U * 0.2; rbox(...b, 8, col, null); return b; };
   if (fromGame) { const b = button(2, GREEN); restartIcon(b[0] + b[2] / 2, b[1] + b[3] / 2, U * 0.5); hit(b, "new"); }
@@ -1970,12 +1970,12 @@ function draw(dt) {
   ctx.fillStyle = SAGE; ctx.fillRect(0, 0, W, H);
   hits = [];
   putMap();
-  if (screen === "menu") {
+  if (screen === "menu" && card === "setup") drawSetup();   // a Best Run's cats, on the map
+  else if (screen === "menu") {
     drawMenu();
     if (card) { hits = []; ctx.fillStyle = "rgba(44,44,42,0.35)"; ctx.fillRect(0, 0, W, H); }
     if (card === "settings") { hits = []; drawSettings(); }
     else if (card === "best") { hits = []; drawBest(); }
-    else if (card === "setup") { hits = []; drawSetup(); }
   } else {
     const cats = catList();
     if (card === "setup") drawSetup(); else drawCats(cats);

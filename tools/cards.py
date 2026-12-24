@@ -37,15 +37,16 @@ def stats(k, b, spent):
         if b[1] >= 2: give.append("Camo")
         if b[1] >= 3: give.append("Pops Black And White")
         m = []
-        inc = (30 if b[2] >= 1 else 0) + (1000 if b[2] >= 4 else 0)
-        if inc: m.append(f"${inc} A Round")
+        inc = (23 if b[2] >= 1 else 0) + (2300 if b[2] >= 4 else 0)
+        if inc: m.append(f"{inc} A Round")
         if b[2] >= 2: m.append("10% Off")
-        if b[2] >= 3: m.append("+$1 A Layer")
+        if b[2] >= 3: m.append("+1 A Layer")
         return [f"Range {rtxt}  |  Total {spent}", "Gives: " + (", ".join((give + m)[:3]) or "More Range" if b != [0, 0, 0] else "Gives: Nothing Yet"[7:]), ", ".join((give + m)[3:]) or " "]
     l2 = f"Speed {n(aps)}  |  Range {rtxt}  |  Camo {'Yes' if camo else 'No'}"
     l1 = f"Damage {n(dmg)}  |  Blimp Bonus {n(blimp)}  |  Pierce {n(pierce)}"
     ex = [f"Total {spent}"]
-    if proj > 1: ex.append(f"Projectiles {n(proj)}")
+    if c[0] == "Tack" and b[0] >= 3: ex.append("Hits All In Its Circle")
+    elif proj > 1: ex.append(f"Projectiles {n(proj)}")
     if blast: ex.append(f"Blast {n(blast)}")
     if stall: ex.append(f"Stall {n(stall)} s")
     if slow and c[0] == "Glue": ex.append(f"Slow {n(slow * 100)}%")

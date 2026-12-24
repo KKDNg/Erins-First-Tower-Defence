@@ -53,6 +53,7 @@ fn main() {
         }
     }
     let sees = (1..=3u8).any(|p| (1..=4u8).any(|t| { let mut b = [0; 3]; b[p as usize - 1] = t; g.data.eff(kind, b).camo }));
+    let mut again = args.iter().any(|a| a == "on"); // after losing, carry on once with full lives, to see what would beat it next
     let mut last = (0, false); // the plan that worked last time goes first
     while !g.won() && !g.is_over() {
         let mut plans = vec![last];
@@ -100,7 +101,8 @@ fn main() {
         }
         // what got through, and how many of the cats could have hurt it
         let mut by: BTreeMap<String, (u32, i64, usize)> = BTreeMap::new();
-        for (b, n) in g.leaks.take().unwrap() {
+        let leaked = g.leaks.take().unwrap();
+        for (b, n) in leaked.iter().cloned() {
             let can = cats.iter().filter(|c| (c.eff.camo || !b.camo) && !bloons::immune(b.t, c.eff.dmg)).count();
             let e = by.entry(name(&b)).or_insert((0, 0, can));
             e.0 += 1;
@@ -109,7 +111,17 @@ fn main() {
         let mut v: Vec<_> = by.into_iter().collect();
         v.sort_by_key(|x| -x.1.1);
         let what: Vec<String> = v.iter().take(6).map(|(k, (c, n, can))| format!("{c}x {k} ({n} lives, {can}/{} cats could hurt it)", cats.len())).collect();
-        println!("round {} lost {} left {} | money unspent {left} | {}", g.round, r.lives_lost, g.lives, what.join("; "));
+        // the toughest thing that got through, and how much of it was left
+        if let Some((b, _)) = leaked.iter().max_by_key(|x| x.1) {
+            println!("  toughest: {} had {} hits left of {}", name(b), b.hp, bloons::hits(b.t) * if b.fortified { catpop_rules::rounds::FORTIFIED } else { 1 });
+        }
+        println!("round {} lost {} left {} | money unspent {left} | cats {} | {}", g.round, r.lives_lost, g.lives, cats.len(), what.join("; "));
+        if g.is_over() && again {
+            again = false;
+            println!("-- LOST HERE; carrying on with 2323 lives");
+            g.lives = 2323;
+            g.money += catpop_rules::game::round_bonus(g.round as u32);
+        }
     }
     let mut builds: BTreeMap<String, u32> = BTreeMap::new();
     for c in &g.cats {
