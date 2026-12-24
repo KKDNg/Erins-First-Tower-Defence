@@ -13,7 +13,8 @@ open("data/v2/cats.csv", "w").write("\n".join(out))
 out = []; i = 0
 for l in open("data/v2/upgrades.csv").read().split("\n"):
     if l and not l.startswith("#") and not l.startswith("cat|"):
-        f = l.split("|"); f[13] = str(OWNER.get(f[14], d["ups"][i])); i += 1; l = "|".join(f)
+        f = l.split("|"); f[13] = f[13] if f[0] in ("Mage", "Cannon", "Sniper", "Ninja") else str(OWNER.get(f[14], d["ups"][i])); i += 1;   # those four are priced with `plan` (25 Dec)
+        l = "|".join(f)
     out.append(l)
 open("data/v2/upgrades.csv", "w").write("\n".join(out))
 print("ok", i)

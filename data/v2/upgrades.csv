@@ -13,18 +13,18 @@ Dart|3|1|0|0|0|0|0.5|0|0|0|0|0|100|Window Perch
 Dart|3|2|0|0|0|0|0.5|0|0|0|1|0|250|Vacant Stare
 Dart|3|3|0|2|0|0|0.5|0|0|0|0|0|350|Crossbow Cat
 Dart|3|4|0|4|0|0|0|0|0|0|0|0|500|Main Character
-Mage|1|1|0|0|0|1|0|0|0|0|0|0|100|Flowing Stance
-Mage|1|2|0|0|0|0|0|0|0.5|0.25|0|0|250|Swamp Mist
-Mage|1|3|0|0|2|0|0|0|0|0|0|0|350|Water Whip
-Mage|1|4|0|1|1|0|0|0|0|0|0|0|500|Full Moon Surge
-Mage|2|1|0|0|1|0|0|0|0|0|0|0|100|Neutral Jing
-Mage|2|2|0|0|0|0|0|0|0|0|1|0|250|Seismic Sense
-Mage|2|3|1|3|0|0|0|0|0|0|0|0|500|Boulder Toss
-Mage|2|4|0|4|1|0|0|0|0|0|0|0|600|King Of Omashu
-Mage|3|1|0|0|0|0|0.5|0|0|0|0|0|100|Breath Of Fire
-Mage|3|2|0|0|0|0|0|0|0|0|0|0|250|Jasmine Tea
-Mage|3|3|0|0|0|1|0|0|0|0|0|0|1500|Agni Kai
-Mage|3|4|0|0|4|0|0|0|0|0|0|0|1750|Lightning Bending
+Mage|1|1|0|0|0|1|0|0|0|0|0|0|200|Flowing Stance
+Mage|1|2|0|0|0|0|0|0|0.5|0.25|0|0|500|Swamp Mist
+Mage|1|3|0|0|2|0|0|0|0|0|0|0|650|Water Whip
+Mage|1|4|0|1|1|0|0|0|0|0|0|0|950|Full Moon Surge
+Mage|2|1|0|0|1|0|0|0|0|0|0|0|250|Neutral Jing
+Mage|2|2|0|0|0|0|0|0|0|0|1|0|500|Seismic Sense
+Mage|2|3|1|3|0|0|0|0|0|0|0|0|950|Boulder Toss
+Mage|2|4|0|4|1|0|0|0|0|0|0|0|1000|King Of Omashu
+Mage|3|1|0|0|0|0|0.5|0|0|0|0|0|200|Breath Of Fire
+Mage|3|2|0|0|0|0|0|0|0|0|0|0|500|Jasmine Tea
+Mage|3|3|0|0|0|1|0|0|0|0|0|0|2750|Agni Kai
+Mage|3|4|0|0|4|0|0|0|0|0|0|0|3250|Lightning Bending
 Tack|1|1|0|0|0|1|0|0|0|0|0|0|250|Grumpy Swipes
 Tack|1|2|0|0|0|1|0|0|0|0|0|0|350|Hair Trigger
 Tack|1|3|1|0|2|0|0|0|0|0|0|0|1500|Hissy Fit
@@ -37,30 +37,30 @@ Tack|3|1|0|0|3|0|0|0|0|0|0|0|250|Goosebumps
 Tack|3|2|0|0|4|0|0|0|0|0|0|0|350|Vacuum Day
 Tack|3|3|0|0|5|0|0|0|0|0|0|8|500|Sixteen Spikes
 Tack|3|4|0|0|5|0|0|0|0|0|0|16|600|Thirty-Two Spikes
-Cannon|1|1|0|0|1|0|0|0.5|0|0|0|0|350|Bigger Bombs
-Cannon|1|2|0|0|1|0|0|0|0|0|0|0|450|Heavy Bombs
-Cannon|1|3|1|0|0|0|0|0.5|0|0|0|0|1250|Huge Bombs
-Cannon|1|4|0|0|1|0|0.5|0.5|0|0|0|0|1750|Shockwave Bombs
-Cannon|2|1|0|0|0|1|0|0|0|0|0|0|250|Short Fuse
-Cannon|2|2|0|0|0|1|0.5|0|0|0|0|0|350|Fish Missiles
-Cannon|2|3|0|5|0|0|0|0|0|0|0|0|500|Blimp Mauler
-Cannon|2|4|0|5|0|0|0.5|0|0|0|0|0|600|Blimp Buster
-Cannon|3|1|0|0|0|0|0.5|0|0|0|1|0|100|Long Toss
-Cannon|3|2|0|0|3|0|0|0|0|0|0|0|250|Frag Bombs
-Cannon|3|3|0|0|2|0|0|0.5|0|0|0|0|350|Cluster Bombs
-Cannon|3|4|0|0|3|0|0|0|0|0|0|0|500|Cluster Of Clusters
-Sniper|1|1|2|0|0|0|0|0|0|0|0|0|1250|Choc-Chip
-Sniper|1|2|3|0|0|0|0|0|0|0|0|0|1500|Double Choc
-Sniper|1|3|5|4|0|0|0|0|0|0|0|0|1750|Burnt To A Crisp
-Sniper|1|4|7|16|0|0|0|0|0|0|0|0|9000|Decim
-Sniper|2|1|1|0|0|0|0|0|0|0|1|0|500|Fortune Cookie
-Sniper|2|2|0|0|1|0|0|0|0|0|0|0|1250|Crumb Shot
-Sniper|2|3|0|0|2|0|0|0|0|0|0|0|1750|Smart Cookie
-Sniper|2|4|0|0|3|0|0|0|0|0|0|0|2000|Megatron
-Sniper|3|1|0|0|0|1|0|0|0|0|0|0|1250|Sugar Rush
-Sniper|3|2|0|0|0|1|0|0|0|0|0|0|1500|Hundreds And Thousands
-Sniper|3|3|0|0|0|1|0|0|0|0|0|0|1750|Cookie Jar
-Sniper|3|4|0|0|0|2|0|0|0|0|0|0|2000|Accept All Cookies
+Cannon|1|1|0|0|1|0|0|0.5|0|0|0|0|900|Bigger Bombs
+Cannon|1|2|0|0|1|0|0|0|0|0|0|0|1250|Heavy Bombs
+Cannon|1|3|1|0|0|0|0|0.5|0|0|0|0|3250|Huge Bombs
+Cannon|1|4|0|0|1|0|0.5|0.5|0|0|0|0|4500|Shockwave Bombs
+Cannon|2|1|0|0|0|1|0|0|0|0|0|0|650|Short Fuse
+Cannon|2|2|0|0|0|1|0.5|0|0|0|0|0|900|Fish Missiles
+Cannon|2|3|0|5|0|0|0|0|0|0|0|0|1250|Blimp Mauler
+Cannon|2|4|0|5|0|0|0.5|0|0|0|0|0|1500|Blimp Buster
+Cannon|3|1|0|0|0|0|0.5|0|0|0|1|0|250|Long Toss
+Cannon|3|2|0|0|3|0|0|0|0|0|0|0|650|Frag Bombs
+Cannon|3|3|0|0|2|0|0|0.5|0|0|0|0|900|Cluster Bombs
+Cannon|3|4|0|0|3|0|0|0|0|0|0|0|1250|Cluster Of Clusters
+Sniper|1|1|2|0|0|0|0|0|0|0|0|0|2000|Choc-Chip
+Sniper|1|2|3|0|0|0|0|0|0|0|0|0|2500|Double Choc
+Sniper|1|3|5|4|0|0|0|0|0|0|0|0|2750|Burnt To A Crisp
+Sniper|1|4|7|16|0|0|0|0|0|0|0|0|14500|Decim
+Sniper|2|1|1|0|0|0|0|0|0|0|1|0|800|Fortune Cookie
+Sniper|2|2|0|0|1|0|0|0|0|0|0|0|2000|Crumb Shot
+Sniper|2|3|0|0|2|0|0|0|0|0|0|0|2750|Smart Cookie
+Sniper|2|4|0|0|3|0|0|0|0|0|0|0|3250|Megatron
+Sniper|3|1|0|0|0|1|0|0|0|0|0|0|2000|Sugar Rush
+Sniper|3|2|0|0|0|1|0|0|0|0|0|0|2500|Hundreds And Thousands
+Sniper|3|3|0|0|0|1|0|0|0|0|0|0|2750|Cookie Jar
+Sniper|3|4|0|0|0|2|0|0|0|0|0|0|3250|Accept All Cookies
 Cafe|1|1|0|0|0|0|0.5|0|0|0|0|0|100|Bigger Terrace
 Cafe|1|2|0|0|0|0|0|0|0|0|0|0|250|Quick Service
 Cafe|1|3|0|0|0|0|0|0|0|0|0|0|350|Barista Cat
@@ -97,18 +97,18 @@ Ice|3|1|0|0|0|0|0.5|0|0|0|0|0|250|Hunting Trip
 Ice|3|2|0|0|1|0|0|0|0.5|0|0|0|500|No Escape
 Ice|3|3|0|0|2|1|0.5|0|0|0|0|0|750|Weissschnabel
 Ice|3|4|0|0|2|2|0.5|0|0|0|0|0|1000|Hagelsprung
-Ninja|1|1|0|0|1|0|0|0|0|0|0|0|250|Academy Taijutsu
-Ninja|1|2|0|0|1|0|0|0|0|0|0|0|350|Blind Spot
-Ninja|1|3|0|0|0|0|0|0|0|0|0|1|1250|Two-Paw Combo
-Ninja|1|4|1|0|0|0|0|0|0|0|0|3|7250|Susanoo
-Ninja|2|1|0|0|0|1|0.5|0|0|0|0|0|350|Finger Genjutsu
-Ninja|2|2|0|0|1|0|0|0|0|0|0|0|500|Sharingan Gaze
-Ninja|2|3|0|0|0|0|0|0|0.8|1|0|0|1250|Crow Illusion
-Ninja|2|4|1|1|0|0|0|0|0|0|0|0|2750|Tsukuyomi
-Ninja|3|1|0|0|1|0|0|0|0|0|0|0|550|Phoenix Fire
-Ninja|3|2|0|0|0|0|0|0.5|0|0|0|0|1750|Exploding Clone
-Ninja|3|3|0|2|0|0|0|0|0|0|0|0|4750|Fireball Jutsu
-Ninja|3|4|0|8|1|0|0|0|0|0|0|0|7750|Amaterasu
+Ninja|1|1|0|0|1|0|0|0|0|0|0|0|150|Academy Taijutsu
+Ninja|1|2|0|0|1|0|0|0|0|0|0|0|250|Blind Spot
+Ninja|1|3|0|0|0|0|0|0|0|0|0|1|700|Two-Paw Combo
+Ninja|1|4|1|0|0|0|0|0|0|0|0|3|4000|Susanoo
+Ninja|2|1|0|0|0|1|0.5|0|0|0|0|0|250|Finger Genjutsu
+Ninja|2|2|0|0|1|0|0|0|0|0|0|0|300|Sharingan Gaze
+Ninja|2|3|0|0|0|0|0|0|0.8|1|0|0|750|Crow Illusion
+Ninja|2|4|1|1|0|0|0|0|0|0|0|0|1500|Tsukuyomi
+Ninja|3|1|0|0|1|0|0|0|0|0|0|0|350|Phoenix Fire
+Ninja|3|2|0|0|0|0|0|0.5|0|0|0|0|1000|Exploding Clone
+Ninja|3|3|0|2|0|0|0|0|0|0|0|0|2750|Fireball Jutsu
+Ninja|3|4|0|8|1|0|0|0|0|0|0|0|4250|Amaterasu
 Super|1|1|0|0|2|0|0|0|0|0|0|0|350|Heat Vision
 Super|1|2|0|2|1|0|0|0|0|0|0|0|1500|Plasma Vision
 Super|1|3|1|2|0|0|0|0|0|0|0|0|3000|Yellow Sun
