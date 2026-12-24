@@ -1993,21 +1993,27 @@ function tapMap(x, y) {
   selected = id && id !== selected ? id : 0; pending = 0;
   roundCard = false;
 }
+const letGo = () => { placing = -1; preview = null; hover = null; selected = 0; pending = 0; };   // put the cat down, and close any cat's card
 function onTap(px, py) {
   if (card === "setup") { card = setupView.back || null; setupView = null; return; }
+  const cx = Math.floor((px - OX) / U), cy = Math.floor((py - OY) / U) - MAP_ROW, onMap = cx >= 0 && cx < MAP_C && cy >= 0 && cy < MAP_R;
+  if (screen === "game" && !card && placing >= 0 && !onMap) { letGo(); return; }   // holding a cat, a tap anywhere off the map (buttons included) only puts it back
   for (let i = hits.length - 1; i >= 0; i--) {
     const [x, y, w, h, a, arg] = hits[i];
     if (px >= x && py >= y && px <= x + w && py <= y + h) { if (a !== "card") act(a, arg); else if (screen === "game" && !card) pending = 0; return; }
   }
   if (card) { if (card !== "over") card = null; return; }
   if (screen !== "game") return;
-  const cx = Math.floor((px - OX) / U), cy = Math.floor((py - OY) / U) - MAP_ROW;
-  if (cx >= 0 && cx < MAP_C && cy >= 0 && cy < MAP_R) tapMap(cx, cy);
-  else { placing = -1; preview = null; selected = 0; pending = 0; }
+  if (onMap) tapMap(cx, cy); else letGo();
 }
 const pointAt = e => turned ? [e.clientY / SX, H - e.clientX / SY] : [e.clientX / SX, e.clientY / SY];   // screen to picture
 const onScreen = (x, y) => turned ? [(H - y) * SY, x * SX] : [x * SX, y * SY];   // and back (for the tests)
-cv.addEventListener("pointerup", e => { e.preventDefault(); onTap(...pointAt(e)); });
+// Only the left button taps. The right one puts back the cat being placed or closes the cat card, and never opens the browser's menu.
+cv.addEventListener("pointerup", e => {
+  e.preventDefault();
+  if (e.button === 2) { if (screen === "game" && !card) letGo(); } else if (e.button === 0) onTap(...pointAt(e));
+});
+addEventListener("contextmenu", e => e.preventDefault());
 cv.addEventListener("pointermove", e => {
   if (placing < 0 || preview) { hover = null; return; }
   const n = tileOf(placing), [ex, ey] = pointAt(e), cx = Math.floor((ex - OX) / U), cy = Math.floor((ey - OY) / U) - MAP_ROW;

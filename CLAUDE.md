@@ -44,6 +44,7 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 - Themes from shows and films (Naruto, Avatar, Superman, Akame Ga Kill) live in names and descriptions only: draw original cats, never the characters or their signature designs.
 - Sniper Cookie has no projectiles (it hits at once) and every cookie always holds a sniper rifle.
 - While placing a cat, its circle grows to the reach it would really have on that spot, with a Cat Cafe's help (`reach_at`).
+- While holding a cat to place, a tap anywhere off the map (shop, Play and Settings included) only puts it back. The right mouse button does nothing except that, or closing a cat's card; the browser's menu never opens (`letGo`).
 - Placing a cat shows no card. The line under the map says what to do, never what the cat does.
 - Attack effects stay small, never hide the bloons for long, and keep the cat's face clear. Ice Cat and Tack Cat show their range first, with a different circle for each upgrade.
 - A tap anywhere outside the cat card closes it, buttons included (tapping another cat opens that cat's card). Speeds are 1X, 2X, 4X and 8X, shown as one to four triangles.
