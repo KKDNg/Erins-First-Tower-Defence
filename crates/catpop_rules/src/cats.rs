@@ -220,8 +220,8 @@ pub const PURR_TRAINING: u64 = 1 << 2;
 /// Cat Cafe path 3: money paid after every round by tier 1 and tier 4.
 /// Glue slows bloons by 75% at most.
 pub const GLUE_MAX_SLOW: f32 = 0.75;
-pub const INCOME_1: u32 = 30;
-pub const INCOME_4: u32 = 1000;
+pub const INCOME_1: u32 = 23;
+pub const INCOME_4: u32 = 2300;
 pub const PARTY: u64 = 1 << 3;
 
 /// Special abilities built in by slot (cat, path, tier); the sheet's Effect text says what they do.
