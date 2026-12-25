@@ -14,53 +14,53 @@ Dart|3|2|0|0|0|0|0.5|0|0|0|1|0|250|Vacant Stare
 Dart|3|3|0|2|0|0|0.5|0|0|0|0|0|350|Crossbow Cat
 Dart|3|4|0|4|0|0|0|0|0|0|0|0|500|Main Character
 Mage|1|1|0|0|0|1|0|0|0|0|0|0|200|Flowing Stance
-Mage|1|2|0|0|0|0|0|0|0.5|0.25|0|0|450|Swamp Mist
-Mage|1|3|0|0|2|0|0|0|0|0|0|0|600|Water Whip
-Mage|1|4|0|1|1|0|0|0|0|0|0|0|850|Full Moon Surge
+Mage|1|2|0|0|0|0|0|0|0.5|0.25|0|0|500|Swamp Mist
+Mage|1|3|0|0|2|0|0|0|0|0|0|0|650|Water Whip
+Mage|1|4|0|1|1|0|0|0|0|0|0|0|950|Full Moon Surge
 Mage|2|1|0|0|1|0|0|0|0|0|0|0|200|Neutral Jing
-Mage|2|2|0|0|0|0|0|0|0|0|1|0|450|Seismic Sense
-Mage|2|3|1|3|0|0|0|0|0|0|0|0|850|Boulder Toss
-Mage|2|4|0|4|1|0|0|0|0|0|0|0|900|King Of Omashu
+Mage|2|2|0|0|0|0|0|0|0|0|1|0|500|Seismic Sense
+Mage|2|3|1|3|0|0|0|0|0|0|0|0|950|Boulder Toss
+Mage|2|4|0|4|1|0|0|0|0|0|0|0|1000|King Of Omashu
 Mage|3|1|0|0|0|0|0.5|0|0|0|0|0|200|Breath Of Fire
-Mage|3|2|0|0|0|0|0|0|0|0|0|0|450|Jasmine Tea
-Mage|3|3|0|0|0|1|0|0|0|0|0|0|2500|Agni Kai
-Mage|3|4|0|0|4|0|0|0|0|0|0|0|3000|Lightning Bending
-Tack|1|1|0|0|0|1|0|0|0|0|0|0|250|Grumpy Swipes
-Tack|1|2|0|0|0|1|0|0|0|0|0|0|350|Hair Trigger
-Tack|1|3|1|0|2|0|0|0|0|0|0|0|1500|Hissy Fit
-Tack|1|4|1|0|2|0|0|0|0|0|0|0|1750|Ring Of Fire
-Tack|2|1|0|0|0|0|0.5|0|0|0|0|0|100|Big Floof
-Tack|2|2|0|0|0|0|0.5|0|0|0|1|0|250|Jumpy Whiskers
-Tack|2|3|0|2|0|0|0.5|0|0|0|0|0|400|Porcupine Quills
-Tack|2|4|0|4|0|0|0|0|0|0|0|0|650|Spike Rain
-Tack|3|1|0|0|3|0|0|0|0|0|0|0|250|Goosebumps
-Tack|3|2|0|0|4|0|0|0|0|0|0|0|350|Vacuum Day
-Tack|3|3|0|0|5|0|0|0|0|0|0|8|500|Sixteen Spikes
-Tack|3|4|0|0|5|0|0|0|0|0|0|16|600|Thirty-Two Spikes
-Cannon|1|1|0|0|1|0|0|0.5|0|0|0|0|750|Bigger Bombs
-Cannon|1|2|0|0|1|0|0|0|0|0|0|0|1000|Heavy Bombs
-Cannon|1|3|1|0|0|0|0|0.5|0|0|0|0|2750|Huge Bombs
-Cannon|1|4|0|0|1|0|0.5|0.5|0|0|0|0|3750|Shockwave Bombs
-Cannon|2|1|0|0|0|1|0|0|0|0|0|0|550|Short Fuse
-Cannon|2|2|0|0|0|1|0.5|0|0|0|0|0|750|Fish Missiles
-Cannon|2|3|0|5|0|0|0|0|0|0|0|0|1000|Blimp Mauler
-Cannon|2|4|0|5|0|0|0.5|0|0|0|0|0|1250|Blimp Buster
-Cannon|3|1|0|0|0|0|0.5|0|0|0|1|0|200|Long Toss
-Cannon|3|2|0|0|3|0|0|0|0|0|0|0|550|Frag Bombs
-Cannon|3|3|0|0|2|0|0|0.5|0|0|0|0|750|Cluster Bombs
-Cannon|3|4|0|0|3|0|0|0|0|0|0|0|1000|Cluster Of Clusters
-Sniper|1|1|2|0|0|0|0|0|0|0|0|0|1750|Choc-Chip
-Sniper|1|2|3|0|0|0|0|0|0|0|0|0|2250|Double Choc
-Sniper|1|3|5|4|0|0|0|0|0|0|0|0|2500|Burnt To A Crisp
-Sniper|1|4|7|16|0|0|0|0|0|0|0|0|13000|Decim
-Sniper|2|1|1|0|0|0|0|0|0|0|1|0|700|Fortune Cookie
-Sniper|2|2|0|0|1|0|0|0|0|0|0|0|1750|Crumb Shot
-Sniper|2|3|0|0|2|0|0|0|0|0|0|0|2500|Smart Cookie
-Sniper|2|4|0|0|3|0|0|0|0|0|0|0|3000|Megatron
-Sniper|3|1|0|0|0|1|0|0|0|0|0|0|1750|Sugar Rush
-Sniper|3|2|0|0|0|1|0|0|0|0|0|0|2250|Hundreds And Thousands
-Sniper|3|3|0|0|0|1|0|0|0|0|0|0|2500|Cookie Jar
-Sniper|3|4|0|0|0|2|0|0|0|0|0|0|3000|Accept All Cookies
+Mage|3|2|0|0|0|0|0|0|0|0|0|0|500|Jasmine Tea
+Mage|3|3|0|0|0|1|0|0|0|0|0|0|2750|Agni Kai
+Mage|3|4|0|0|4|0|0|0|0|0|0|0|3250|Lightning Bending
+Tack|1|1|0|0|0|1|0|0|0|0|0|0|350|Grumpy Swipes
+Tack|1|2|0|0|0|1|0|0|0|0|0|0|450|Hair Trigger
+Tack|1|3|1|0|2|0|0|0|0|0|0|0|2000|Hissy Fit
+Tack|1|4|1|0|2|0|0|0|0|0|0|0|2250|Ring Of Fire
+Tack|2|1|0|0|0|0|0.5|0|0|0|0|0|150|Big Floof
+Tack|2|2|0|0|0|0|0.5|0|0|0|1|0|350|Jumpy Whiskers
+Tack|2|3|0|2|0|0|0.5|0|0|0|0|0|500|Porcupine Quills
+Tack|2|4|0|4|0|0|0|0|0|0|0|0|850|Spike Rain
+Tack|3|1|0|0|3|0|0|0|0|0|0|0|350|Goosebumps
+Tack|3|2|0|0|4|0|0|0|0|0|0|0|450|Vacuum Day
+Tack|3|3|0|0|5|0|0|0|0|0|0|8|650|Sixteen Spikes
+Tack|3|4|0|0|5|0|0|0|0|0|0|16|800|Thirty-Two Spikes
+Cannon|1|1|0|0|1|0|0|0.5|0|0|0|0|1000|Bigger Bombs
+Cannon|1|2|0|0|1|0|0|0|0|0|0|0|1500|Heavy Bombs
+Cannon|1|3|1|0|0|0|0|0.5|0|0|0|0|4000|Huge Bombs
+Cannon|1|4|0|0|1|0|0.5|0.5|0|0|0|0|5500|Shockwave Bombs
+Cannon|2|1|0|0|0|1|0|0|0|0|0|0|800|Short Fuse
+Cannon|2|2|0|0|0|1|0.5|0|0|0|0|0|1000|Fish Missiles
+Cannon|2|3|0|5|0|0|0|0|0|0|0|0|1500|Blimp Mauler
+Cannon|2|4|0|5|0|0|0.5|0|0|0|0|0|1750|Blimp Buster
+Cannon|3|1|0|0|0|0|0.5|0|0|0|1|0|300|Long Toss
+Cannon|3|2|0|0|3|0|0|0|0|0|0|0|800|Frag Bombs
+Cannon|3|3|0|0|2|0|0|0.5|0|0|0|0|1000|Cluster Bombs
+Cannon|3|4|0|0|3|0|0|0|0|0|0|0|1500|Cluster Of Clusters
+Sniper|1|1|2|0|0|0|0|0|0|0|0|0|2000|Choc-Chip
+Sniper|1|2|3|0|0|0|0|0|0|0|0|0|2500|Double Choc
+Sniper|1|3|5|4|0|0|0|0|0|0|0|0|2750|Burnt To A Crisp
+Sniper|1|4|7|16|0|0|0|0|0|0|0|0|14250|Decim
+Sniper|2|1|1|0|0|0|0|0|0|0|1|0|750|Fortune Cookie
+Sniper|2|2|0|0|1|0|0|0|0|0|0|0|2000|Crumb Shot
+Sniper|2|3|0|0|2|0|0|0|0|0|0|0|2750|Smart Cookie
+Sniper|2|4|0|0|3|0|0|0|0|0|0|0|3250|Megatron
+Sniper|3|1|0|0|0|1|0|0|0|0|0|0|2000|Sugar Rush
+Sniper|3|2|0|0|0|1|0|0|0|0|0|0|2500|Hundreds And Thousands
+Sniper|3|3|0|0|0|1|0|0|0|0|0|0|2750|Cookie Jar
+Sniper|3|4|0|0|0|2|0|0|0|0|0|0|3250|Accept All Cookies
 Cafe|1|1|0|0|0|0|0.5|0|0|0|0|0|100|Bigger Terrace
 Cafe|1|2|0|0|0|0|0|0|0|0|0|0|250|Quick Service
 Cafe|1|3|0|0|0|0|0|0|0|0|0|0|350|Barista Cat
@@ -109,15 +109,15 @@ Ninja|3|1|0|0|1|0|0|0|0|0|0|0|350|Phoenix Fire
 Ninja|3|2|0|0|0|0|0|0.5|0|0|0|0|1000|Exploding Clone
 Ninja|3|3|0|2|0|0|0|0|0|0|0|0|2750|Fireball Jutsu
 Ninja|3|4|0|8|1|0|0|0|0|0|0|0|4250|Amaterasu
-Super|1|1|0|0|2|0|0|0|0|0|0|0|500|Heat Vision
-Super|1|2|0|2|1|0|0|0|0|0|0|0|2250|Plasma Vision
-Super|1|3|1|2|0|0|0|0|0|0|0|0|4500|Yellow Sun
-Super|1|4|1|6|2|0|0|0|0|0|0|0|6000|Solar Flare
-Super|2|1|0|0|0|2|0.5|0|0|0|0|0|1500|Up, Up And Away
-Super|2|2|0|0|0|3|0.5|0|0|0|0|0|2000|Faster Than A Bullet
-Super|2|3|0|0|0|4|0|0|0|0|0|1|7000|Brainiac's Arm
-Super|2|4|0|0|0|5|0|0|0|0|0|1|7500|Doomsday
-Super|3|1|0|0|2|0|0|0|0|0|0|0|2000|Super Breath
-Super|3|2|0|0|3|0|0.5|0|0|0|1|0|2250|X-Ray Vision
-Super|3|3|0|0|4|0|0|0|0|0|0|1|6500|Black Suit
-Super|3|4|0|0|5|0|0|0|0|0|0|1|6750|Champion Of Krypton
+Super|1|1|0|0|2|0|0|0|0|0|0|0|850|Heat Vision
+Super|1|2|0|2|1|0|0|0|0|0|0|0|3750|Plasma Vision
+Super|1|3|1|2|0|0|0|0|0|0|0|0|7750|Yellow Sun
+Super|1|4|1|6|2|0|0|0|0|0|0|0|10250|Solar Flare
+Super|2|1|0|0|0|2|0.5|0|0|0|0|0|2500|Up, Up And Away
+Super|2|2|0|0|0|3|0.5|0|0|0|0|0|3500|Faster Than A Bullet
+Super|2|3|0|0|0|4|0|0|0|0|0|1|12000|Brainiac's Arm
+Super|2|4|0|0|0|5|0|0|0|0|0|1|12750|Doomsday
+Super|3|1|0|0|2|0|0|0|0|0|0|0|3500|Super Breath
+Super|3|2|0|0|3|0|0.5|0|0|0|1|0|3750|X-Ray Vision
+Super|3|3|0|0|4|0|0|0|0|0|0|1|11000|Black Suit
+Super|3|4|0|0|5|0|0|0|0|0|0|1|11500|Champion Of Krypton
