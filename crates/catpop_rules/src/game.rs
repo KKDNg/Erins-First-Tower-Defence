@@ -841,7 +841,7 @@ impl Game {
                 ts.retain(|&i| self.can_affect(&e, &self.bloons[i]));
                 if let Some(&first) = ts.first() {
                     self.cats[ci].timer = 0.0;
-                    for i in self.near(&e, pos, pos[first], 1.5, 20, &[]) {
+                    for i in self.near(&e, pos, pos[first], 1.5, usize::MAX, &[]) {
                         if !self.can_affect(&e, &self.bloons[i]) {
                             continue;
                         }
@@ -1011,7 +1011,7 @@ impl Game {
             }
         }
         if e.x.quake && count % 5 == 0 {
-            for i in self.near(&e, pos, pos[first], 1.5, 20, &[]) {
+            for i in self.near(&e, pos, pos[first], 1.5, usize::MAX, &[]) {
                 if self.can_affect(&e, &self.bloons[i]) && !bloons::immune(self.bloons[i].t, Dmg::Stall) {
                     self.bloons[i].stun = self.bloons[i].stun.max(1.5);
                 }
@@ -1023,7 +1023,7 @@ impl Game {
             }
         }
         if e.x.bomb && count % 4 == 0 {
-            for i in self.near(&e, pos, pos[first], 1.0 + e.blast, 20, &[]) {
+            for i in self.near(&e, pos, pos[first], 1.0 + e.blast, usize::MAX, &[]) {
                 self.hit(i, e.damage * 2, e.dmg);
             }
         }
@@ -1032,7 +1032,7 @@ impl Game {
                 Some(j) => (pos[j], Some(j)),
                 None => (was, None),
             };
-            for i in self.near(&e, pos, at, 1.5, 20, skip.as_slice()) {
+            for i in self.near(&e, pos, at, 1.5, usize::MAX, skip.as_slice()) {
                 if !bloons::immune(self.bloons[i].t, Dmg::Stall) {
                     self.bloons[i].stun = self.bloons[i].stun.max(1.0);
                 }
