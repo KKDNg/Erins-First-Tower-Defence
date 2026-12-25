@@ -1,0 +1,23 @@
+# The PC game: the web games in a Windows window of their own, playable offline.
+# A workspace of its own, so the web and rules builds never see its libraries.
+[workspace]
+
+[package]
+name = "eftd"
+version = "1.0.0"
+edition = "2024"
+
+[dependencies]
+include_dir = "0.7.4"
+tao = "0.38.0"
+wry = "0.58.2"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
+
+[build-dependencies]
+winresource = "0.1.34"
