@@ -1,7 +1,7 @@
 chooser: 2 games, 2 pictures
 save from last time: kept
 game 1: loaded
-game 2: loaded, version b223590
-packed round: 60 cats, 64 frames a second, slowest 1 in 20 took 19 ms
+game 2: loaded, version b2db491
+packed round: 60 cats, 64 frames a second, slowest 1 in 20 took 18 ms
 full screen: 1024 x 768 of undefined x undefined
 end
