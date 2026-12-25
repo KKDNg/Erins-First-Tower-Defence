@@ -1,0 +1,51 @@
+name: Build PC game
+
+# Builds EFTD.exe (desktop/: the web games in a window of their own), starts it
+# twice to check that it works and keeps saves, and commits it to desktop/bin/.
+on:
+  push:
+    paths:
+      - "desktop/**"
+      - "web/**"
+      - ".github/workflows/pc-build.yml"
+      - "!desktop/bin/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  pc:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build EFTD.exe
+        shell: bash
+        run: |
+          cd desktop
+          EFTD_VERSION="${GITHUB_SHA::7}" RUSTFLAGS="-C target-feature=+crt-static" cargo build --release
+      - name: Check it runs and keeps saves
+        shell: pwsh
+        run: |
+          foreach ($n in 1, 2) {
+            $p = Start-Process desktop/target/release/eftd.exe -ArgumentList "--check", "$PWD/check$n.txt" -PassThru
+            if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "EFTD.exe didn't finish (run $n)" }
+            Write-Host "--- run $n"; Get-Content "check$n.txt"
+            Start-Sleep 3
+          }
+          if (-not (Select-String -Quiet "^end$" check2.txt)) { throw "the check didn't get to the end" }
+          if (-not (Select-String -Quiet "save from last time: kept" check2.txt)) { throw "the save was lost" }
+      - name: Commit EFTD.exe
+        shell: bash
+        run: |
+          mkdir -p desktop/bin
+          cp desktop/target/release/eftd.exe desktop/bin/EFTD.exe
+          cp check2.txt desktop/bin/check.txt
+          git config user.name "EFTD build"
+          git config user.email "build@localhost"
+          git add desktop/bin
+          if git diff --cached --quiet; then echo "unchanged"; exit 0; fi
+          git commit -m "Build PC game [skip ci]"
+          for i in 1 2 3; do git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && exit 0; sleep 5; done
+          exit 1
