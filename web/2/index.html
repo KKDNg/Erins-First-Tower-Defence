@@ -74,7 +74,7 @@ let speed = 0;                   // index into SPEEDS: chosen in Settings and re
 let prefs = {sound: true};
 let showGrid = false;   // the layout grid: a developer view, only with ?grid=1 in the address
 let fx = [], hover = null, flash = null;
-let drag = null;                 // a shop cat held down: {id: the finger, k: the cat, box: its button, out: the finger has left the button, x, y: the finger, spot: [x, y] on the map or null, off: put back by the right button}
+let drag = null;                 // a shop cat held down: {id: the finger, mouse: it is a mouse, k: the cat, box: its button, out: the finger has left the button, x, y: the finger, spot: [x, y] on the map or null, off: put back by the right button}
 let attacks = new Map();   // cats that just attacked: id -> {t: seconds since, dx, dy: which way, look, last: seconds since the latest shot}
 let shotCount = 0;
 let pose = null;            // the attack of the cat being drawn, for looks whose paws do something
@@ -1805,16 +1805,17 @@ function drawPlacing() {
 }
 
 // ---- dragging a cat out of the shop, as in game 1 (his request, 25 Dec) ----
-// Hold a shop cat and leave its button: the cat floats above the finger, snaps to the nearest open spot within 2 cells, and letting go buys it there.
+// Hold a shop cat and leave its button: the cat floats above the finger, or sits right under a mouse's pointer, which hides nothing (his answer, 25 Dec). It snaps to the nearest open spot within 2 cells, and letting go buys it there.
 // Letting go off the map, or where nothing is open, puts it back. A finger that never left the button is an ordinary tap.
 const DRAG_LIFT = 2.8, DRAG_SNAP = 2;   // in cells, both the same as in game 1
 // Where the dragged cat is held, in map cells. Near the bottom of the screen it comes closer to the finger, so the last row can be reached too.
 function dragAim() {
+  if (drag.mouse) return [(drag.x - OX) / U, (drag.y - OY) / U - MAP_ROW];
   const f = (drag.y - OY) / U, up = DRAG_LIFT - (DRAG_LIFT - 1) * Math.max(0, Math.min(1, (f - ROWS + 5.5) / 5));
   return [(drag.x - OX) / U, Math.min(MAP_R - 0.01, f - up - MAP_ROW)];
 }
 function dragSpot() {
-  const [ax, ay] = dragAim(); if (ax < 0 || ax >= MAP_C || ay < 0) return null;
+  const [ax, ay] = dragAim(); if (ax < 0 || ax >= MAP_C || ay < 0 || ay >= MAP_R) return null;
   const n = tileOf(placing), at = (v, max) => Math.max(0, Math.min(max - n, Math.round(v - n / 2))), bx = at(ax, MAP_C), by = at(ay, MAP_R);
   if (G.can_place(placing, bx, by) === 1) return [bx, by];
   let best = [bx, by], bd = 1e9;
@@ -1823,7 +1824,7 @@ function dragSpot() {
   }
   return best;
 }
-function fingerLine(x, y) { ell(drag.x, drag.y, U / 2, U / 2, "rgba(0,0,0,0.18)"); line(drag.x, drag.y, x, y, "rgba(0,0,0,0.18)", 2); }
+function fingerLine(x, y) { if (drag.mouse) return; ell(drag.x, drag.y, U / 2, U / 2, "rgba(0,0,0,0.18)"); line(drag.x, drag.y, x, y, "rgba(0,0,0,0.18)", 2); }
 function drawCarried() {   // on its way to the map, over the shop
   if (placing < 0 || !drag || !drag.out || drag.spot) return;
   const [ax, ay] = dragAim(), n = tileOf(placing); fingerLine(mx(ax), my(ay));
@@ -1834,7 +1835,7 @@ function dragStart(e) {
   if (e.button !== 0 || screen !== "game" || card) return;
   const [x, y] = pointAt(e), h = [...hits].reverse().find(h => x >= h[0] && y >= h[1] && x <= h[0] + h[2] && y <= h[1] + h[3]);
   if (!h || h[4] !== "shop") return;
-  drag = {id: e.pointerId, k: h[5], box: h, out: false, x, y, spot: null, off: false};
+  drag = {id: e.pointerId, mouse: e.pointerType === "mouse", k: h[5], box: h, out: false, x, y, spot: null, off: false};
   try { cv.setPointerCapture(e.pointerId); } catch (err) {}   // so a mouse let go outside the window still counts
 }
 function dragMove(e) {
