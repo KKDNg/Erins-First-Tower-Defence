@@ -3,7 +3,7 @@
 A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules in Rust, front ends on the web and in Godot.
 
 ## Start here
-- **All current work is on branch `sheet-update-21dec`, not `main`** (the owner's choice: the live site still has the old game until he says so). Push the branch only: `git -c push.negotiate=true push -q origin sheet-update-21dec`.
+- **Both games are live since 25 Dec (his yes).** `main` is the live site, so new work goes on branch `sheet-update-21dec` and is merged into `main` only when he says so. Push the branch: `git -c push.negotiate=true push -q origin sheet-update-21dec`.
 - Read the project doc `claude/handover.md` first (where things stand, his latest answers, Still To Do), then `claude/roadmap.md` for history.
 
 ## Where things are
