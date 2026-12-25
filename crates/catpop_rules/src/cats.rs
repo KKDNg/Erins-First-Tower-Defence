@@ -126,7 +126,7 @@ impl Data {
                 tile: f[13].parse().unwrap(),
             });
         }
-        let ups = rows(UPGRADES_CSV, '|')
+        let mut ups: Vec<Upgrade> = rows(UPGRADES_CSV, '|')
             .map(|f| Upgrade {
                 kind: Kind::parse(f[0]).expect("unknown cat"),
                 path: f[1].parse().unwrap(),
@@ -145,6 +145,9 @@ impl Data {
                 name: f[14].into(),
             })
             .collect();
+        // Kept in the order of the Upgrades tab (cat, path, tier), so one is found without searching.
+        ups.sort_by_key(|u| Data::slot(u.kind, u.path, u.tier));
+        assert!(ups.iter().enumerate().all(|(i, u)| Data::slot(u.kind, u.path, u.tier) == Some(i)), "every cat needs 3 paths of 4 tiers");
         Data { base, ups }
     }
 
@@ -152,12 +155,17 @@ impl Data {
         &self.base[k.i()]
     }
 
+    /// Where an upgrade is in `ups`.
+    fn slot(k: Kind, path: u8, tier: u8) -> Option<usize> {
+        ((1..=3).contains(&path) && (1..=4).contains(&tier)).then(|| k.i() * 12 + (path as usize - 1) * 4 + tier as usize - 1)
+    }
+
     pub fn up(&self, k: Kind, path: u8, tier: u8) -> Option<&Upgrade> {
-        self.ups.iter().find(|u| u.kind == k && u.path == path && u.tier == tier)
+        self.ups.get(Data::slot(k, path, tier)?)
     }
 
     pub fn up_mut(&mut self, k: Kind, path: u8, tier: u8) -> Option<&mut Upgrade> {
-        self.ups.iter_mut().find(|u| u.kind == k && u.path == path && u.tier == tier)
+        self.ups.get_mut(Data::slot(k, path, tier)?)
     }
 
     /// Stats with upgrades bought (no Cat Cafe help yet).
@@ -227,8 +235,6 @@ pub const PARTY: u64 = 1 << 3;
 /// Special abilities built in by slot (cat, path, tier); the sheet's Effect text says what they do.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Sp {
-    /// Hits can pop Frozen bloons whatever the damage type.
-    pub pop_frozen: bool,
     /// Every Nth attack is a critical hit (double damage).
     pub crit_every: u32,
     /// Cells a hit bloon is pushed back along the track.
@@ -260,8 +266,6 @@ pub struct Sp {
     pub brittle: bool,
     /// Bloons hit take one extra layer from every cat's attacks.
     pub vuln: bool,
-    /// Glue also splashes onto the bloons near the target.
-    pub melt: bool,
     /// A glued bloon that pops stuns the bloons around it.
     pub glue_party: bool,
     /// Hits slow Fish Blimps even though they can't be glued.
@@ -355,7 +359,7 @@ impl Eff {
             (Kind::Cannon, 1, 4) => x.stun_hit = 1.0,
             (Kind::Sniper, 1, 4) => x.cripple = true,
             (Kind::Glue, 1, 2) => x.acid = true,
-            (Kind::Glue, 1, 4) => { x.melt = true; x.puddle = true; }
+            (Kind::Glue, 1, 4) => { x.puddle = true; }
             (Kind::Ninja, 2, 3) => x.decoy = true,
             (Kind::Glue, 3, 4) => x.glue_party = true,
             (Kind::Ice, 1, 1) => x.slow_thaw = true,

@@ -52,7 +52,8 @@ pub struct Bloon {
     burn_t: f32,
     burn_p: f32,
     burn_cd: f32,
-    burn_by: usize,
+    /// The id of the cat that lit it, so selling another cat can't change who it was.
+    burn_by: u32,
     vuln: bool,
     thaw_slow: bool,
     /// Frozen by Mahapadma: every hit does 1 more damage until it thaws.
@@ -94,17 +95,87 @@ pub struct Cat {
     timer: f32,
     burst: u32,
     count: u32,
+    spans: Spans,
 }
 
 impl Cat {
     pub fn fresh(id: u32, kind: Kind, at: GridPos, eff: Eff, spent: u32) -> Cat {
-        Cat { id, kind, at, bought: [0; 3], spent, earned: 0, dealt: 0, made: 0, tips: 0, tip_jar: 0, eff, target: 0, cd: 0.0, timer: 0.0, burst: 0, count: 0 }
+        Cat { id, kind, at, bought: [0; 3], spent, earned: 0, dealt: 0, made: 0, tips: 0, tip_jar: 0, eff, target: 0, cd: 0.0, timer: 0.0, burst: 0, count: 0, spans: Spans::default() }
     }
 
     pub fn centre(&self, tile: i32) -> (f32, f32) {
         let h = tile as f32 / 2.0;
         (self.at.x as f32 + h, self.at.y as f32 + h)
     }
+}
+
+/// The stretches of track (as distances from the entrance, furthest first) that pass within `r` of a
+/// cat. A cat only has to look at the bloons on these, not at every bloon on the map.
+#[derive(Debug, Clone, Copy, Default)]
+struct Spans {
+    r: f32,
+    n: u8,
+    at: [(f32, f32); 4],
+}
+
+impl Spans {
+    /// Never misses: if there are more than 4 stretches, the last one takes in the rest.
+    fn new(pts: &[(f32, f32)], c: (f32, f32), r: f32) -> Spans {
+        let mut out = Spans { r, ..Spans::default() };
+        let last = pts.len() - 2;
+        for i in (0..=last).rev() {
+            let (a, b) = (pts[i], pts[i + 1]);
+            let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+            let t = (((c.0 - a.0) * dx + (c.1 - a.1) * dy) / (dx * dx + dy * dy).max(1e-6)).clamp(0.0, 1.0);
+            if (a.0 + dx * t - c.0).hypot(a.1 + dy * t - c.1) > r + 0.01 {
+                continue;
+            }
+            let lo = if i == 0 { f32::NEG_INFINITY } else { i as f32 + 0.5 };
+            let hi = if i == last { f32::INFINITY } else { i as f32 + 1.5 };
+            let n = out.n as usize;
+            if n > 0 && (out.at[n - 1].0 <= hi || n == out.at.len()) {
+                out.at[n - 1].0 = lo;
+            } else {
+                out.at[n] = (lo, hi);
+                out.n += 1;
+            }
+        }
+        out
+    }
+}
+
+/// Working lists for one step, kept between steps so they aren't made again each time.
+/// A copy of a game starts with empty ones.
+#[derive(Default)]
+struct Scratch {
+    /// Where each bloon was when the cats started acting, and how far along.
+    pos: Vec<(f32, f32)>,
+    snap: Vec<f32>,
+    /// A key for each bloon (see `key`), sorted: furthest along first. Only good while `sorted`.
+    order: Vec<u64>,
+    sorted: bool,
+    /// The most any bloon has been knocked back since `snap`.
+    knocked: f32,
+    /// The bloons by map cell (a linked list for each), built when first needed.
+    head: Vec<u32>,
+    next: Vec<u32>,
+    gridded: bool,
+}
+
+impl Clone for Scratch {
+    fn clone(&self) -> Self {
+        Scratch::default()
+    }
+}
+
+const NONE: u32 = u32::MAX;
+
+/// Sorts bloons furthest along first, then by place in the list: the distance in the top half
+/// (turned upside down, so bigger comes first), the place in the bottom half.
+fn key(d: f32, i: usize) -> u64 {
+    let b = d.to_bits();
+    let up = b ^ if b >> 31 == 1 { u32::MAX } else { 1 << 31 };
+    ((!up as u64) << 32) | i as u64
 }
 
 /// Something for the screen to draw: an attack, a pop, a blast.
@@ -125,8 +196,6 @@ pub const FX_BLAST: u8 = 2;
 /// Ice sneeze around (x0, y0), radius x1.
 pub const FX_FREEZE: u8 = 3;
 pub const FX_GLUE: u8 = 4;
-/// Plasma beam from (x0, y0) to (x1, y1).
-pub const FX_BEAM: u8 = 5;
 /// A hit bounces off an immune bloon: `who` is the bloon's kind.
 pub const FX_TINK: u8 = 6;
 
@@ -170,11 +239,11 @@ pub struct Game {
     clock: f32,
     /// Which cat's pops are being paid right now, and its money multiplier.
     payer: (usize, f32),
-    /// Bloons that popped while glued (Aftercare), and where everything is now.
-    party_pops: Vec<usize>,
+    /// Bloons that popped while glued (Aftercare): which one, while it is still the same step, and where.
+    party_pops: Vec<(Option<usize>, (f32, f32))>,
     /// Acid puddles on the track: (distance, seconds left, cat that made it).
-    puddles: Vec<(f32, f32, usize)>,
-    cur_pos: Vec<(f32, f32)>,
+    puddles: Vec<(f32, f32, u32)>,
+    scratch: Scratch,
     /// Fractions of a dollar from money multipliers, paid out as they add up.
     frac: f32,
     /// The round being played: bloons still to come, as (time, bloon), latest first.
@@ -210,7 +279,7 @@ impl Game {
         let len = pts.len() as f32;
         Game {
             data, map, pts, len, rounds, round: 0, money: std::env::var("START").ok().and_then(|v| v.parse().ok()).unwrap_or(START_MONEY), lives: START_LIVES,
-            cats: vec![], bloons: vec![], born: vec![], next_id: 1, clock: 0.0, payer: (0, 1.0), party_pops: vec![], puddles: vec![], cur_pos: vec![], frac: 0.0,
+            cats: vec![], bloons: vec![], born: vec![], next_id: 1, clock: 0.0, payer: (0, 1.0), party_pops: vec![], puddles: vec![], scratch: Scratch::default(), frac: 0.0,
             spawns: vec![], time: 0.0, live: false, start: (0, 0), last: None, record: false, fx: vec![], leaks: None,
         }
     }
@@ -428,6 +497,7 @@ impl Game {
             }
         }
         self.puddles.clear();
+        self.party_pops.clear();
         self.last = Some(RoundResult { lives_lost: lost, seconds: self.time, cash });
     }
 
@@ -557,37 +627,92 @@ impl Game {
         // Acid puddles set bloons crossing them burning.
         self.puddles.iter_mut().for_each(|p| p.1 -= DT);
         self.puddles.retain(|p| p.1 > 0.0);
-        for &(d, _, by) in &self.puddles {
-            for b in self.bloons.iter_mut().filter(|b| b.alive && (b.d - d).abs() < 0.5) {
-                if b.burn_t <= 0.0 {
-                    b.burn_cd = 0.0;
+        self.scratch.sorted = false;
+        if !self.puddles.is_empty() {
+            self.sort_bloons();
+            for &(d, _, by) in &self.puddles {
+                let from = self.scratch.order.partition_point(|&k| self.bloons[k as u32 as usize].d - d >= 0.5);
+                for &k in &self.scratch.order[from..] {
+                    let b = &mut self.bloons[k as u32 as usize];
+                    if d - b.d >= 0.5 {
+                        break;
+                    }
+                    if !b.alive {
+                        continue;
+                    }
+                    if b.burn_t <= 0.0 {
+                        b.burn_cd = 0.0;
+                    }
+                    b.burn_t = b.burn_t.max(1.5);
+                    b.burn_p = 1.0;
+                    b.burn_by = by;
                 }
-                b.burn_t = b.burn_t.max(1.5);
-                b.burn_p = 1.0;
-                b.burn_by = by;
             }
         }
-        // Burning bloons lose a layer a second, paid to the cat that lit them.
-        let burning: Vec<(usize, usize)> = self.bloons.iter().enumerate()
-            .filter_map(|(i, b)| (b.alive && b.burn_t > 0.0).then_some((i, b.burn_by))).collect();
-        for (i, by) in burning {
+        // Burning bloons lose a layer a second, paid to the cat that lit them (nobody, once it is sold).
+        for i in 0..self.bloons.len() {
             let b = &mut self.bloons[i];
+            if !b.alive || b.burn_t <= 0.0 {
+                continue;
+            }
             b.burn_t -= DT;
             b.burn_cd -= DT;
-            if b.burn_cd <= 0.0 && by < self.cats.len() {
-                b.burn_cd = b.burn_p;
-                self.payer = (by, self.cats[by].eff.money);
-                self.hit(i, 1, Dmg::Purrfect);
+            if b.burn_cd > 0.0 {
+                continue;
             }
+            // Cats are in the order they were placed, so their ids only go up.
+            let Ok(by) = self.cats.binary_search_by_key(&b.burn_by, |c| c.id) else { continue };
+            b.burn_cd = b.burn_p;
+            self.payer = (by, self.cats[by].eff.money);
+            self.hit(i, 1, Dmg::Purrfect);
         }
         // Cats act, furthest-along bloon first.
-        let pos: Vec<(f32, f32)> = self.bloons.iter().map(|b| self.pos(b.d)).collect();
-        self.cur_pos = pos.clone();
+        let mut pos = std::mem::take(&mut self.scratch.pos);
+        pos.clear();
+        pos.extend(self.bloons.iter().map(|b| self.pos(b.d)));
+        self.scratch.snap.clear();
+        self.scratch.snap.extend(self.bloons.iter().map(|b| b.d));
+        self.scratch.knocked = 0.0;
+        self.scratch.sorted = false;
+        self.scratch.gridded = false;
         for ci in 0..self.cats.len() {
             self.act(ci, &pos);
         }
+        self.scratch.pos = pos;
+        // The bloon numbers change now, so a pop still waiting keeps only its place.
+        self.party_pops.iter_mut().for_each(|p| p.0 = None);
         self.bloons.retain(|b| b.alive);
         self.bloons.append(&mut self.born);
+    }
+
+    /// Put `scratch.order` right: furthest along first, ties in the order of the list.
+    fn sort_bloons(&mut self) {
+        if self.scratch.sorted {
+            return;
+        }
+        let order = &mut self.scratch.order;
+        order.clear();
+        order.extend(self.bloons.iter().enumerate().map(|(i, b)| key(b.d, i)));
+        order.sort_unstable();
+        self.scratch.sorted = true;
+    }
+
+    /// Bloon `i`, which was at `from`, has been pushed back: move it to its new place in the order.
+    fn pushed(&mut self, i: usize, from: f32) {
+        let to = self.bloons[i].d;
+        if let Some(&was) = self.scratch.snap.get(i) {
+            self.scratch.knocked = self.scratch.knocked.max(was - to);
+        }
+        if !self.scratch.sorted {
+            return;
+        }
+        let order = &mut self.scratch.order;
+        // A bloon that popped out of another this step isn't in the order yet.
+        let Ok(old) = order.binary_search(&key(from, i)) else { return };
+        let new = key(to, i);
+        let after = old + order[old..].partition_point(|&k| k <= new) - 1;
+        order[old..=after].rotate_left(1);
+        order[after] = new;
     }
 
     /// Bloons a cat attacks. That includes the ones immune to its damage (Black to Magical, White to Physical): it
@@ -599,7 +724,7 @@ impl Game {
         if e.dmg == Dmg::Stall {
             return !bloons::immune(b.t, Dmg::Stall) || (e.has(cats::STICKY_BIG) && bloons::is_fish(b.t));
         }
-        b.frozen <= 0.0 || e.x.pop_frozen || matches!(e.dmg, Dmg::Magical | Dmg::Purrfect)
+        b.frozen <= 0.0 || matches!(e.dmg, Dmg::Magical | Dmg::Purrfect)
             // Ice covers a bloon, but not a whole Fish Blimp.
             || bloons::is_fish(b.t)
     }
@@ -609,27 +734,86 @@ impl Game {
         self.can_attack(e, b) && (e.dmg == Dmg::Stall || !bloons::immune(b.t, e.dmg))
     }
 
-    /// Bloons this cat would attack within `r` of `c`, furthest along first.
-    fn targets(&self, e: &Eff, pos: &[(f32, f32)], c: (f32, f32), r: f32) -> Vec<usize> {
-        let mut v: Vec<usize> = (0..self.bloons.len())
-            .filter(|&i| {
+    /// Bloons cat `ci` would attack within `r` of `c`, furthest along first.
+    fn targets(&mut self, ci: usize, e: &Eff, pos: &[(f32, f32)], c: (f32, f32), r: f32) -> Vec<usize> {
+        if self.bloons.is_empty() {
+            return Vec::new();
+        }
+        if self.cats[ci].spans.r != r {
+            self.cats[ci].spans = Spans::new(&self.pts, c, r);
+        }
+        self.sort_bloons();
+        let spans = self.cats[ci].spans;
+        let (order, bloons) = (&self.scratch.order, &self.bloons);
+        // `pos` is from before any knockback this step, so look that much further back.
+        let slack = self.scratch.knocked + 0.01;
+        let mut v = Vec::new();
+        let mut done = 0;
+        for &(lo, hi) in &spans.at[..spans.n as usize] {
+            let mut k = done.max(order.partition_point(|&k| bloons[k as u32 as usize].d > hi + 0.01));
+            while k < order.len() {
+                let i = order[k] as u32 as usize;
+                if bloons[i].d < lo - slack {
+                    break;
+                }
                 let p = pos[i];
-                (p.0 - c.0).powi(2) + (p.1 - c.1).powi(2) <= r * r && self.can_attack(e, &self.bloons[i])
-            })
-            .collect();
-        v.sort_by(|&a, &b| self.bloons[b].d.total_cmp(&self.bloons[a].d));
+                if (p.0 - c.0).powi(2) + (p.1 - c.1).powi(2) <= r * r && self.can_attack(e, &bloons[i]) {
+                    v.push(i);
+                }
+                k += 1;
+            }
+            done = k;
+        }
         v
     }
 
+    fn cell_of(&self, p: (f32, f32)) -> (usize, usize) {
+        ((p.0.max(0.0) as usize).min(self.map.width as usize - 1), (p.1.max(0.0) as usize).min(self.map.height as usize - 1))
+    }
+
     /// Up to `n` bloons it would attack nearest `p` within `r`, nearest first.
-    fn near(&self, e: &Eff, pos: &[(f32, f32)], p: (f32, f32), r: f32, n: usize, skip: &[usize]) -> Vec<usize> {
-        let mut v: Vec<(f32, usize)> = (0..self.bloons.len())
-            .filter(|i| !skip.contains(i) && self.can_attack(e, &self.bloons[*i]))
-            .map(|i| ((pos[i].0 - p.0).powi(2) + (pos[i].1 - p.1).powi(2), i))
-            .filter(|(d2, _)| *d2 <= r * r)
-            .collect();
-        v.sort_by(|a, b| a.0.total_cmp(&b.0));
-        v.into_iter().take(n).map(|x| x.1).collect()
+    fn near(&mut self, e: &Eff, pos: &[(f32, f32)], p: (f32, f32), r: f32, n: usize, skip: &[usize]) -> Vec<usize> {
+        if n == 0 {
+            return Vec::new();
+        }
+        let w = self.map.width as usize;
+        if !self.scratch.gridded {
+            let mut head = std::mem::take(&mut self.scratch.head);
+            let mut next = std::mem::take(&mut self.scratch.next);
+            head.clear();
+            head.resize(w * self.map.height as usize, NONE);
+            next.clear();
+            next.resize(pos.len(), NONE);
+            for (i, &q) in pos.iter().enumerate() {
+                let (x, y) = self.cell_of(q);
+                next[i] = head[y * w + x];
+                head[y * w + x] = i as u32;
+            }
+            (self.scratch.head, self.scratch.next, self.scratch.gridded) = (head, next, true);
+        }
+        let (x0, y0) = self.cell_of((p.0 - r - 0.01, p.1 - r - 0.01));
+        let (x1, y1) = self.cell_of((p.0 + r + 0.01, p.1 + r + 0.01));
+        let mut v: Vec<(f32, usize)> = Vec::new();
+        for y in y0..=y1 {
+            for x in x0..=x1 {
+                let mut i = self.scratch.head[y * w + x];
+                while i != NONE {
+                    let j = i as usize;
+                    i = self.scratch.next[j];
+                    let d2 = (pos[j].0 - p.0).powi(2) + (pos[j].1 - p.1).powi(2);
+                    if d2 <= r * r && !skip.contains(&j) && self.can_attack(e, &self.bloons[j]) {
+                        v.push((d2, j));
+                    }
+                }
+            }
+        }
+        let order = |a: &(f32, usize), b: &(f32, usize)| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1));
+        if v.len() > n {
+            v.select_nth_unstable_by(n, order);
+            v.truncate(n);
+        }
+        v.sort_unstable_by(order);
+        v.into_iter().map(|x| x.1).collect()
     }
 
     fn act(&mut self, ci: usize, pos: &[(f32, f32)]) {
@@ -643,7 +827,7 @@ impl Game {
         self.payer = (ci, e.money);
         // Always-on: Cold Aura slows everything in range a little.
         if e.x.cold_aura {
-            for i in self.targets(&e, pos, c, reach) {
+            for i in self.targets(ci, &e, pos, c, reach) {
                 let b = &mut self.bloons[i];
                 b.glue = b.glue.max(0.25);
                 b.glue_t = b.glue_t.max(0.2);
@@ -653,7 +837,7 @@ impl Game {
         if e.x.decoy {
             self.cats[ci].timer += DT;
             if self.cats[ci].timer >= 8.0 {
-                let mut ts = self.targets(&e, pos, c, reach);
+                let mut ts = self.targets(ci, &e, pos, c, reach);
                 ts.retain(|&i| self.can_affect(&e, &self.bloons[i]));
                 if let Some(&first) = ts.first() {
                     self.cats[ci].timer = 0.0;
@@ -662,11 +846,13 @@ impl Game {
                             continue;
                         }
                         let b = &mut self.bloons[i];
-                        if !bloons::is_fish(b.t) {
-                            b.d = (b.d - 1.0).max(0.0);
-                        }
                         if !bloons::immune(b.t, Dmg::Stall) {
                             b.stun = b.stun.max(0.8);
+                        }
+                        if !bloons::is_fish(b.t) {
+                            let from = b.d;
+                            b.d = (from - 1.0).max(0.0);
+                            self.pushed(i, from);
                         }
                     }
                 }
@@ -676,7 +862,7 @@ impl Game {
         if e.x.amaterasu {
             self.cats[ci].timer += DT;
             if self.cats[ci].timer >= 3.5 {
-                let mut ts = self.targets(&e, pos, c, reach);
+                let mut ts = self.targets(ci, &e, pos, c, reach);
                 ts.retain(|&i| self.can_affect(&e, &self.bloons[i]));
                 let pick = ts.iter().copied().max_by_key(|&i| (bloons::is_fish(self.bloons[i].t), self.bloons[i].t));
                 if let Some(i) = pick {
@@ -692,7 +878,7 @@ impl Game {
         if cat.cd > 0.0 || aps <= 0.0 {
             return;
         }
-        let ts = self.targets(&e, pos, c, reach);
+        let ts = self.targets(ci, &e, pos, c, reach);
         if ts.is_empty() {
             self.cats[ci].cd = 0.0;
             return;
@@ -768,6 +954,7 @@ impl Game {
                     .filter(|&i| self.bloons[i].glue_t <= 1.0 || self.bloons[i].glue < e.slow)
                     .collect();
                 // One layer a squirt, and one more for each Pierce.
+                let id = self.cats[ci].id;
                 for i in self.within_pierce(&fresh, 1 + e.pierce) {
                     let b = &mut self.bloons[i];
                     b.glue = b.glue.max(e.slow);
@@ -777,7 +964,7 @@ impl Game {
                         if b.burn_t <= 0.0 {
                             b.burn_cd = 3.0;
                             b.burn_p = 3.0;
-                            b.burn_by = ci;
+                            b.burn_by = id;
                         }
                         b.burn_t = b.burn_t.max(e.freeze_s);
                     }
@@ -840,8 +1027,12 @@ impl Game {
                 self.hit(i, e.damage * 2, e.dmg);
             }
         }
-        for j in std::mem::take(&mut self.party_pops) {
-            for i in self.near(&e, pos, pos[j], 1.5, 20, &[j]) {
+        for (j, was) in std::mem::take(&mut self.party_pops) {
+            let (at, skip) = match j {
+                Some(j) => (pos[j], Some(j)),
+                None => (was, None),
+            };
+            for i in self.near(&e, pos, at, 1.5, 20, skip.as_slice()) {
                 if !bloons::immune(self.bloons[i].t, Dmg::Stall) {
                     self.bloons[i].stun = self.bloons[i].stun.max(1.0);
                 }
@@ -903,6 +1094,7 @@ impl Game {
         }
         let (ci, mult) = self.payer;
         let mut left = layers;
+        let mut knocked_from = None;
         {
             let e = &self.cats[ci].eff;
             let b = &mut self.bloons[i];
@@ -928,6 +1120,7 @@ impl Game {
             }
             if !fish {
                 if e.x.knock > 0.0 {
+                    knocked_from = Some(b.d);
                     b.d = (b.d - e.x.knock).max(0.0);
                 }
                 if e.x.stun_hit > 0.0 {
@@ -937,13 +1130,16 @@ impl Game {
             if e.x.burn {
                 b.burn_t = 3.0;
                 b.burn_p = 1.0;
-                b.burn_by = ci;
+                b.burn_by = self.cats[ci].id;
             }
             // Mage Cat's Swamp Mist, Ninja Cat's decoy: hits also stall.
             if e.dmg != Dmg::Stall && e.freeze_s > 0.0 && e.slow > 0.0 && !bloons::immune(b.t, Dmg::Stall) {
                 b.glue = b.glue.max(e.slow);
                 b.glue_t = b.glue_t.max(e.freeze_s);
             }
+        }
+        if let Some(from) = knocked_from {
+            self.pushed(i, from);
         }
         while left > 0 {
             let b = &mut self.bloons[i];
@@ -972,11 +1168,14 @@ impl Game {
             self.cats[ci].dealt += 1;
             b.regrow_t = 0.0;
             if b.glue_t > 0.0 && self.cats[ci].eff.x.glue_party {
-                self.party_pops.push(i);
+                let d = b.d;
+                let p = self.pos(d);
+                self.party_pops.push((Some(i), p));
             }
+            let b = &mut self.bloons[i];
             if b.glue_t > 0.0 && self.cats[ci].eff.x.puddle {
                 let d = self.bloons[i].d;
-                self.puddles.push((d, 5.0, ci));
+                self.puddles.push((d, 5.0, self.cats[ci].id));
             }
             let b = &mut self.bloons[i];
             let (bt, bd) = (b.t, b.d);

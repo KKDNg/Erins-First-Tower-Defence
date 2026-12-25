@@ -79,6 +79,11 @@ fn pops_bw(k: Kind, e: &catpop_rules::cats::Eff) -> [f32; 2] {
 // ---- Buffers ----
 
 #[unsafe(no_mangle)]
+pub extern "C" fn kinds() -> i32 {
+    Kind::ALL.len() as i32
+}
+
+#[unsafe(no_mangle)]
 pub extern "C" fn floats_ptr() -> *const f32 {
     FLOATS.with(|b| b.borrow().as_ptr())
 }
@@ -176,12 +181,6 @@ pub extern "C" fn total_rounds() -> i32 {
     with(|g| g.rounds.len() as i32)
 }
 
-/// Lives lost in the last finished round (-1 before any).
-#[unsafe(no_mangle)]
-pub extern "C" fn last_lost() -> i32 {
-    with(|g| g.last.as_ref().map_or(-1, |r| r.lives_lost as i32))
-}
-
 // ---- Map ----
 
 #[unsafe(no_mangle)]
@@ -224,16 +223,6 @@ pub extern "C" fn cells() -> u32 {
 // ---- Cat kinds (the shop) ----
 
 #[unsafe(no_mangle)]
-pub extern "C" fn kinds() -> i32 {
-    Kind::ALL.len() as i32
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn kind_name(k: i32) -> u32 {
-    put_text(kind(k).map_or("", |k| k.full_name()))
-}
-
-#[unsafe(no_mangle)]
 pub extern "C" fn kind_cost(k: i32) -> i32 {
     kind(k).map_or(0, |k| with(|g| g.data.base(k).cost as i32))
 }
@@ -265,28 +254,6 @@ pub extern "C" fn kind_reach(k: i32) -> f32 {
             g.reach(k, &e)
         })
     })
-}
-
-/// Base stats: damage type (0 Physical, 1 Magical, 2 Stall, 3 Purr-fect, 4 Support),
-/// then points for damage, blimp bonus, pierce, speed, range, camo, then pops Black, pops White.
-#[unsafe(no_mangle)]
-pub extern "C" fn kind_info(k: i32) -> u32 {
-    let v = kind(k).map_or(vec![], |k| {
-        with(|g| {
-            let e = g.data.eff(k, [0; 3]);
-            let c = stat_points(g, k, &e);
-            let d = if k == Kind::Cafe { 4.0 } else { dmg_index(e.dmg) };
-            let [b, w] = pops_bw(k, &e);
-            vec![d, c[0], c[1], c[2], c[3], c[4], c[5], b, w]
-        })
-    });
-    put_floats(v)
-}
-
-/// Upgrade (kind, path 1-3, tier 1-4): its price.
-#[unsafe(no_mangle)]
-pub extern "C" fn up_cost(k: i32, path: i32, tier: i32) -> i32 {
-    kind(k).map_or(0, |k| with(|g| g.data.up(k, path as u8, tier as u8).map_or(0, |u| u.cost as i32)))
 }
 
 #[unsafe(no_mangle)]

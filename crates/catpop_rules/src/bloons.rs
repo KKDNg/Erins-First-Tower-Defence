@@ -91,9 +91,18 @@ pub fn lives(t: usize) -> u32 {
     layers(t)
 }
 
-/// Total hits to clear it completely.
+/// Total hits to clear it completely. Worked out once for each tier: a big Fish Blimp has thousands
+/// of bloons inside, and this is asked for on every stall and leak.
 pub fn layers(t: usize) -> u32 {
-    hits(t) + children(t).iter().map(|&c| layers(c)).sum::<u32>()
+    static ALL: std::sync::OnceLock<[u32; N]> = std::sync::OnceLock::new();
+    ALL.get_or_init(|| {
+        let mut all = [0; N];
+        // Every bloon pops into lower tiers only, so these are ready when needed.
+        for t in 0..N {
+            all[t] = hits(t) + children(t).iter().map(|&c| all[c]).sum::<u32>();
+        }
+        all
+    })[t]
 }
 
 /// Money for clearing it: $1 a layer, but a Fish Blimp's shell is only $1.

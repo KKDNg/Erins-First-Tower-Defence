@@ -144,16 +144,6 @@ function txt(s, x, y, size, col, align = "left", bold = false, maxW = 0, mono = 
   ctx.fillStyle = col; ctx.textAlign = align; ctx.textBaseline = "middle"; ctx.fillText(s, x, y + sz * 0.078);   // both fonts sit high: this puts the middle of the capitals exactly on y
 }
 // wrapped text for prose (comments): returns the lines' bottom
-function wrap(s, x, y, size, col, maxW, lineH, align = "center", maxLines = 4) {
-  ctx.font = `400 ${size}px ${FONT}`;
-  const words = s.split(" "), lines = []; let cur = "";
-  for (const w of words) { const t = cur ? cur + " " + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
-  if (cur) lines.push(cur);
-  if (lines.length > maxLines) return wrap(s, x, y, size * 0.9, col, maxW, lineH * 0.9, align, maxLines);
-  ctx.fillStyle = col; ctx.textAlign = align; ctx.textBaseline = "middle";
-  lines.forEach((l, i) => ctx.fillText(l, x, y + i * lineH));
-  return y + lines.length * lineH;
-}
 function star(x, y, r, col, n = 5, inner = 0.45, rot = -Math.PI / 2) {
   const p = []; for (let i = 0; i < n * 2; i++) { const a = rot + Math.PI * i / n, rr = i % 2 ? r * inner : r; p.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr]); }
   poly(p, col);
@@ -1421,21 +1411,25 @@ const moveTime = (k, look) => k === ICE ? 0.34 + iceLead(look) : k === MAGE && l
 const movePace = (k, look, gap, game) => Math.min(moveTime(k, look) / 0.15, game * Math.max(1, moveTime(k, look) / gap));   // never quicker than 0.15 s for one movement, or it would only be a blur
 let bombLook = null, bombPace = 1, bombTime = 0, bombGap = 9;
 function takeFx() {
-  const f = floats(G.take_fx()), owners = f.length ? catList() : [], popped = new Set(); let bombed = false;
+  const f = floats(G.take_fx()), popped = new Set(); let bombed = false;
+  // Looked up once for all the effects of this frame: the cats, the bloons (only if an effect asks) and the tinks showing.
+  const owners = f.length ? catList() : [];
+  let found = null; const bloonsNow = () => found || (found = floats(G.bloons()));
+  const tinks = fx.filter(o => o.kind === 6);
   for (let i = 0; i < f.length; i += 6) {
     const e = {kind: f[i], who: f[i + 1], x0: f[i + 2], y0: f[i + 3], x1: f[i + 4], y1: f[i + 5], t: 0};
     if (e.kind === 6) {   // a hit bounced off an immune bloon: one at a time for each spot, and few at once, however many hits
-      const live = fx.filter(o => o.kind === 6); if (live.length >= 14 || live.some(o => Math.hypot(o.x0 - e.x0, o.y0 - e.y0) < 0.5)) continue;
+      const live = tinks; if (live.length >= 14 || live.some(o => Math.hypot(o.x0 - e.x0, o.y0 - e.y0) < 0.5)) continue;
       e.life = shotLife(e); e.ring = true; if (bombed) { e.t = -bombTime * bombPace; e.pace = bombPace; }   // a bomb has to land first
       const y = Math.floor(e.y0), words = live.filter(o => o.word), clear = v => [-0.45, 0.45].every(d => !G.cat_at(Math.floor(e.x0 + d), v));   // the word goes above the bloon, or under it, never over a cat
       e.word = words.length < 4 && words.every(o => Math.hypot(o.x0 - e.x0, o.y0 - e.y0) > 1.4) ? clear(y - 1) ? -1 : clear(y + 1) ? 1 : 0 : 0;
-      fx.push(e); continue;
+      fx.push(e); tinks.push(e); continue;
     }
     if (e.kind !== 1) bombed = e.kind === 2;
     if (e.kind === 0 || e.kind >= 3) {
       const c = owners.find(c => c.k === e.who && Math.abs(c.x + tileOf(c.k) / 2 - e.x0) < 0.1 && Math.abs(c.y + tileOf(c.k) / 2 - e.y0) < 0.1); e.look = c ? artOf(c.k, c.tiers) : null; e.reach = c ? c.reach : 0; e.gap = c ? c.gap : 9;
       if (e.kind === 3) {   // Ice Cat: the bloons in range, nearest first
-        const b = floats(G.bloons()), v = []; for (let i = 0; i < b.length; i += 11) { const d = Math.hypot(b[i + 1] - e.x0, b[i + 2] - e.y0); if (d <= e.x1 + 0.2) v.push([b[i + 1], b[i + 2], d]); }
+        const b = bloonsNow(), v = []; for (let i = 0; i < b.length; i += 11) { const d = Math.hypot(b[i + 1] - e.x0, b[i + 2] - e.y0); if (d <= e.x1 + 0.2) v.push([b[i + 1], b[i + 2], d]); }
         e.at = v.sort((p, q) => p[2] - q[2]).slice(0, 14);
       }
       const tx = e.kind === 3 ? (e.at[0] || [e.x0, e.y0 - 1])[0] : e.x1, ty = e.kind === 3 ? (e.at[0] || [e.x0, e.y0 - 1])[1] : e.y1;
@@ -1444,7 +1438,7 @@ function takeFx() {
         const M = moveTime(c.k, e.look); if (!a || a.t > M * 0.9) attacks.set(c.id, {t: 0, last: 0, fly: a ? a.fly : 0, k: c.k, own: e.look, gap: c.gap, ...d}); else a.last = 0;   // a movement is always finished before the next one starts
         if (c.k === SUPER) { const b = attacks.get(c.id); Object.assign(b, d); e.n = b.n = shotCount++; }   // shoots so fast that it re-aims with every shot
         if (c.k === MAGE) { const b = attacks.get(c.id); Object.assign(b, d); b.hits = e.hits = (a && a.hits || 0) + 1; b.n = e.n = shotCount++;
-          if (e.look && e.look[0] === 3 && e.look[1] >= 4) { const q = floats(G.bloons()), v = []; for (let i = 0; i < q.length; i += 11) { const m = Math.hypot(q[i + 1] - e.x1, q[i + 2] - e.y1); if (m > 0.15 && m <= 2.5) v.push([q[i + 1], q[i + 2], m]); } e.chain = v.sort((p, q) => p[2] - q[2]).slice(0, 4); } }   // the bloons its lightning jumps to
+          if (e.look && e.look[0] === 3 && e.look[1] >= 4) { const q = bloonsNow(), v = []; for (let i = 0; i < q.length; i += 11) { const m = Math.hypot(q[i + 1] - e.x1, q[i + 2] - e.y1); if (m > 0.15 && m <= 2.5) v.push([q[i + 1], q[i + 2], m]); } e.chain = v.sort((p, q) => p[2] - q[2]).slice(0, 4); } }   // the bloons its lightning jumps to
         if (c.k === NINJA) { const b = attacks.get(c.id); b.look = e.look; b.to = [tx, ty]; b.moon = a && a.moon; b.hits = e.hits = (a && a.hits || 0) + 1; e.n = shotCount++; }
       }
     }
@@ -1540,8 +1534,7 @@ function drawFx(dt) {
       icing(X, Y, e.x1 * U, f, e.look || [0, 0], (e.at || []).map(p => [mx(p[0]), my(p[1])]), e.t, e.life);
     } else if (e.kind === 4) {   // glue squirt
       gluing(X, Y, mx(e.x1), my(e.y1), f, e.look || [0, 0]);
-    } else if (e.kind === 5) {   // plasma beam
-      ctx.globalAlpha = a; line(X, Y, mx(e.x1), my(e.y1), "rgba(226,75,74,0.8)", U * 0.35); line(X, Y, mx(e.x1), my(e.y1), "#FFE9A8", U * 0.12); ctx.globalAlpha = 1;
+
     }
   }
   fx = keep;

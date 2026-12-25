@@ -3,5 +3,8 @@ resolver = "2"
 members = ["crates/catpop_core", "crates/catpop_godot", "crates/catpop_wasm", "crates/catpop_bot", "crates/catpop_rules", "crates/catpop_web"]
 
 [profile.release]
-opt-level = "s"
+# Fast code, then as small as that allows (one unit, no symbols).
+opt-level = 3
 lto = true
+codegen-units = 1
+strip = true
