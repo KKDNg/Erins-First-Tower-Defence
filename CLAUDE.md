@@ -49,6 +49,7 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 - Push to GitHub after every prompt that changes the game (skill: ship); say "nothing to push" otherwise.
 - End every message with a "Still To Do" list.
 - Lives stay at 2323. One mode. No music, pause button, keyboard shortcuts, retry-the-round or checkpoints.
+- The game saves when a round ends, so leaving mid-round starts that round again and undoes buys made since. He chose to leave it that way (25 Dec).
 - Secret messages: comments 1-50 start with their Leading Word; 51-99 end with their Trailing Word; round 100 is "Say yes. :)". Never invent letters or words: ask.
 - Themes from shows and films (Naruto, Avatar, Superman, Akame Ga Kill) live in names and descriptions only: draw original cats, never the characters or their signature designs.
 - Sniper Cookie has no projectiles (it hits at once) and every cookie always holds a sniper rifle.
