@@ -17,7 +17,7 @@ for i, c in enumerate(C):
     inside = 10 * V["Rainbow"] if i == 0 else V["Violet Fish Blimp"] if c == "White" else sum(V[k + " Fish Blimp"] for k in C[:9]) if c == "Rainbow" else V[C[i - 1] + " Fish Blimp"]
     V[n] = HP[n] + inside
 # What the comments count, and the one special Fish Blimp of round 100: round -> colours that keep their number.
-FIXED = {76: ("Green", "Yellow", "Red"), 88: ("Black",), 90: ("White",), 92: ("Black",), 98: ("Rainbow",)}
+FIXED = {76: ("Green", "Yellow", "Red"), 88: ("Black",), 90: ("White",), 92: ("Black",), 98: ("Rainbow",)}   # 98 is "Forty" since 26 Dec
 LAST = (91, 99)          # their comments mention the single bloon at the end
 SAME = {94: (0, 1)}      # "opposites attract": as many White as Black
 FLOOR, LONGEST = 0.3, 6.0   # seconds between two Fish Blimps, at the least and at the most

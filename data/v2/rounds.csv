@@ -380,12 +380,12 @@ round,group,bloon,count,gap_s,turn_s,delay_s
 97,4,Rainbow,176,0.07,0.07,0.6
 97,5,White,8,0.13,0.13,0.6
 97,6,Blue,13,0.15,0.15,0.6
-98,1,Rainbow Fish Blimp,20,0.63,0.63,0.0
-98,2,White Fish Blimp,77,0.30,0.30,2.5
-98,3,Black Fish Blimp,77,0.30,0.30,2.5
-98,4,Violet Fish Blimp,21,0.30,0.30,2.5
-98,5,Rainbow,26,0.04,0.04,2.5
-98,6,White,14,0.04,0.04,2.5
+98,1,Rainbow Fish Blimp,40,0.31,0.31,0.0
+98,2,White Fish Blimp,19,0.57,0.57,2.5
+98,3,Black Fish Blimp,20,0.54,0.54,2.5
+98,4,Violet Fish Blimp,5,0.75,0.75,2.5
+98,5,Rainbow,10,0.04,0.04,2.5
+98,6,White,17,0.04,0.04,2.5
 98,7,Red,3,0.30,0.30,2.5
 99,1,Black Fish Blimp,13,0.30,0.30,0.0
 99,2,White Fish Blimp,13,0.30,0.30,0.5
