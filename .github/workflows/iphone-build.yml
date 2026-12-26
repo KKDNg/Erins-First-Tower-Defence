@@ -2,17 +2,19 @@ name: Build iPhone app
 
 # Builds ios/ (both web games in an app of their own), tries it on a simulated
 # iPhone and keeps EFTD-unsigned.ipa with the run. It isn't signed, so it can't
-# be put on a phone yet, and it's never committed or published.
+# be put on a phone yet, and it's never committed or published. What the test
+# said and saw goes to ios/test/results/, as the PC game's goes to desktop/bin/.
 on:
   push:
     paths:
       - "ios/**"
+      - "!ios/test/results/**"
       - "web/**"
       - ".github/workflows/iphone-build.yml"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: iphone-${{ github.ref }}
@@ -44,3 +46,15 @@ jobs:
           name: iphone
           path: out
           retention-days: 14
+      - name: Commit the results
+        run: |
+          R=ios/test/results; mkdir -p $R
+          for n in first again wiped; do echo "--- $n"; cat out/check-$n.txt; echo; done > $R/check.txt
+          for n in first game1 game2 round; do sips -Z 1748 -s format jpeg -s formatOptions 75 out/$n.png --out $R/$n.jpg > /dev/null; cp out/$n.txt $R/$n.txt; done
+          git config user.name "EFTD build"
+          git config user.email "build@localhost"
+          git add $R
+          git diff --cached --quiet && exit 0
+          git commit -qm "Try iPhone app [skip ci]"
+          for i in 1 2 3; do git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && exit 0; sleep 5; done
+          exit 1
