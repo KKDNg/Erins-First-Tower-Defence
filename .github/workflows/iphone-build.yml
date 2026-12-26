@@ -1,0 +1,46 @@
+name: Build iPhone app
+
+# Builds ios/ (both web games in an app of their own), tries it on a simulated
+# iPhone and keeps EFTD-unsigned.ipa with the run. It isn't signed, so it can't
+# be put on a phone yet, and it's never committed or published.
+on:
+  push:
+    paths:
+      - "ios/**"
+      - "web/**"
+      - ".github/workflows/iphone-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: Make the project
+        run: |
+          brew install -q xcodegen
+          ios/prepare.sh "${GITHUB_SHA::7}"
+          cd ios && xcodegen -q && xcodebuild -version
+      - name: Build for the simulator
+        run: cd ios && xcodebuild -quiet -project EFTD.xcodeproj -scheme EFTD -configuration Debug -sdk iphonesimulator -destination "generic/platform=iOS Simulator" -derivedDataPath build/dd build
+      - name: Try it on a simulated iPhone
+        run: ios/test/run.sh ios/build/dd/Build/Products/Debug-iphonesimulator/EFTD.app out
+      - name: Build for a real iPhone, unsigned
+        run: |
+          cd ios && xcodebuild -quiet -project EFTD.xcodeproj -scheme EFTD -configuration Release -sdk iphoneos -destination "generic/platform=iOS" -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build
+          mkdir -p build/Payload && cp -R build/dd/Build/Products/Release-iphoneos/EFTD.app build/Payload/
+          cd build && zip -qry ../../out/EFTD-unsigned.ipa Payload && ls -la ../../out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone
+          path: out
+          retention-days: 14

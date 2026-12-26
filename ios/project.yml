@@ -1,0 +1,33 @@
+# The Xcode project is made from this by XcodeGen (`cd ios && xcodegen`), so no project file is kept.
+name: EFTD
+options:
+  bundleIdPrefix: com.kkdng
+  deploymentTarget: {iOS: "16.0"}
+targets:
+  EFTD:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - {path: build/web, type: folder, buildPhase: resources}   # a copy of ../web with its version stamped in (ios/prepare.sh)
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.kkdng.eftd
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: build/Info.plist
+      properties:
+        CFBundleDisplayName: EFTD
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UIRequiresFullScreen: true
+        UIStatusBarHidden: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UILaunchScreen: {UIColorName: Launch}
+        UIApplicationSceneManifest: {UIApplicationSupportsMultipleScenes: false, UISceneConfigurations: {}}
+        ITSAppUsesNonExemptEncryption: false

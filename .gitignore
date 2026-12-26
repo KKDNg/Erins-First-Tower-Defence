@@ -3,3 +3,5 @@
 *.swp
 .DS_Store
 __pycache__/
+/ios/build/
+/ios/*.xcodeproj/
