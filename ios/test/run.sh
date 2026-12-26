@@ -31,3 +31,5 @@ done
 grep -q "^end$" "$OUT/check-first.txt"
 grep -q "^end$" "$OUT/check-again.txt"; grep -q "save from last time: kept" "$OUT/check-again.txt"
 grep -q "^end$" "$OUT/check-wiped.txt"; grep -q "save from last time: kept" "$OUT/check-wiped.txt"
+# the round's first column starts after the camera
+python3 -c "import json, sys; x = json.load(open('$OUT/round.txt'))[0]; print('camera strip', x); sys.exit(x < 40)"

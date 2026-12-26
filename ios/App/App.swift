@@ -59,6 +59,7 @@ final class GameController: UIViewController, WKNavigationDelegate, WKScriptMess
         c.mediaTypesRequiringUserActionForPlayback = []
         c.userContentController.add(self, name: "saves")
         c.userContentController.addUserScript(WKUserScript(source: savesScript(), injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        c.userContentController.addUserScript(WKUserScript(source: GameController.cameraScript, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         #if DEBUG
         let start = Testing.prepare(c, self)
         #else
@@ -76,6 +77,17 @@ final class GameController: UIViewController, WKNavigationDelegate, WKScriptMess
         view.addSubview(web)
         web.load(URLRequest(url: URL(string: "eftd://app/" + start)!))
     }
+
+    // iOS says where the camera is only after a page has first been drawn, and tells nobody. So a box as wide as the camera's
+    // strips is watched, and when it changes the games lay themselves out again.
+    static let cameraScript = """
+        (() => {
+          const d = document.createElement("div");
+          d.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
+          document.body.append(d);
+          new ResizeObserver(() => dispatchEvent(new Event("resize"))).observe(d, {box: "border-box"});
+        })();
+        """
 
     // ---- saves ----
     // The games save in the browser's storage, which iOS may clear when the phone is full. So the app keeps a copy of its own
