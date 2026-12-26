@@ -3,12 +3,12 @@ Fish Blimp stays where it can, and the Rainbows (then the last small bloons) mak
 Usage: python3 tools/fit_rounds.py <sheet.xlsx>   (edits data/v2/rounds.csv, writes /tmp/fit.json)"""
 import json, sys, itertools, openpyxl
 H = dict(Red=1, Orange=2, Yellow=3, Green=4, Blue=5, Indigo=6, Violet=7, Black=8, White=8, Rainbow=64)
-F = dict(Red=1140, Orange=1640, Yellow=2140, Green=2640, Blue=3140, Indigo=3640, Violet=4140, Black=4640, White=4640, Rainbow=28260)
+F = dict(Red=870, Orange=1100, Yellow=1330, Green=1560, Blue=1790, Indigo=2020, Violet=2250, Black=2480, White=2480, Rainbow=16110)
 KEEP = (91, 99)   # their comments mention the single bloon at the end
 def one(b):
     w = b.split(); fish = w[-1] == "Blimp"; c = w[-3] if fish else w[-1]
     v = F[c] if fish else H[c]
-    if "Fortified" in w: v += 22 * (500 if fish else 20 if c == "Rainbow" else 1)
+    if "Fortified" in w: v += 22 * (230 if fish else 20 if c == "Rainbow" else 1)
     return v
 def rbe(b, n): p = b.split("/"); return sum(one(p[i % len(p)]) for i in range(n))
 def main():
