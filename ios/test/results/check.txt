@@ -2,23 +2,23 @@
 chooser: 2 games, 2 pictures
 save from last time: none
 game 1: loaded
-game 2: loaded, version e460d11
-packed round: 60 cats, 18 frames a second, slowest 1 in 20 took 105 ms
+game 2: loaded, version 3f96ddc
+packed round: 60 cats, 34 frames a second, slowest 1 in 20 took 60 ms
 full screen: 874 x 402 of undefined x undefined
 end
 --- again
 chooser: 2 games, 2 pictures
 save from last time: kept
 game 1: loaded
-game 2: loaded, version e460d11
-packed round: 60 cats, 33 frames a second, slowest 1 in 20 took 55 ms
+game 2: loaded, version 3f96ddc
+packed round: 60 cats, 46 frames a second, slowest 1 in 20 took 29 ms
 full screen: 874 x 402 of undefined x undefined
 end
 --- wiped
 chooser: 2 games, 2 pictures
 save from last time: kept
 game 1: loaded
-game 2: loaded, version e460d11
-packed round: 60 cats, 17 frames a second, slowest 1 in 20 took 140 ms
+game 2: loaded, version 3f96ddc
+packed round: 60 cats, 38 frames a second, slowest 1 in 20 took 41 ms
 full screen: 874 x 402 of undefined x undefined
 end
