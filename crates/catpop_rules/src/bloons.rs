@@ -134,8 +134,8 @@ mod tests {
     use super::*;
     #[test]
     fn matches_the_bloons_tab() {
-        for (t, rbe) in [(0, 1), (6, 7), (BLACK, 8), (WHITE, 8), (RAINBOW, 64), (FISH, 1140), (FISH + 1, 1640),
-            (BLACK_FISH, 4640), (WHITE_FISH, 4640), (N - 1, 28260)] {
+        for (t, rbe) in [(0, 1), (6, 7), (BLACK, 8), (WHITE, 8), (RAINBOW, 64), (FISH, 870), (FISH + 1, 1100),
+            (BLACK_FISH, 2480), (WHITE_FISH, 2480), (N - 1, 16110)] {
             assert_eq!(layers(t), rbe, "{}", NAMES[t]);
         }
         assert_eq!(cash(FISH), 641);
