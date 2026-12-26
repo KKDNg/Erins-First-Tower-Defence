@@ -15,10 +15,11 @@
    The same 33 x 20 cells as game 2, stretched to the screen. */
 @font-face{font-family:"Atkinson Hyperlegible Next";src:url(2/fonts/AtkinsonHyperlegibleNext.ttf) format("truetype");font-weight:200 800;font-display:swap}
 html,body{margin:0;height:100%;background:#C4FCE4;overflow:hidden;color:#2C2C2A;font-family:"Atkinson Hyperlegible Next",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-main{--w:100vw;--h:100vh;position:fixed;left:0;top:0;width:var(--w);height:var(--h);display:grid;grid-template:repeat(20,minmax(0,1fr))/repeat(33,minmax(0,1fr));--u:min(var(--w)/33,var(--h)/20)}
+/* --s: the strip a phone's camera needs, kept free on both sides so the screen stays in the middle (0 without one) */
+main{--s:max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));--w:calc(100vw - 2*var(--s));--h:100vh;position:fixed;left:var(--s);top:0;width:var(--w);height:var(--h);display:grid;grid-template:repeat(20,minmax(0,1fr))/repeat(33,minmax(0,1fr));--u:min(var(--w)/33,var(--h)/20)}
 @supports(height:100dvh){main{--h:100dvh}}
 /* a phone held upright: turned sideways, like both games */
-@media (orientation:portrait) and (pointer:coarse){main{--w:100vh;--h:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}@supports(height:100dvh){main{--w:100dvh}}}
+@media (orientation:portrait) and (pointer:coarse){main{--s:max(env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px));--w:calc(100vh - 2*var(--s));--h:100vw;left:0;transform-origin:0 0;transform:translate(100vw,var(--s)) rotate(90deg)}@supports(height:100dvh){main{--w:calc(100dvh - 2*var(--s))}}}
 h1{grid-area:2/2/5/33;margin:0;box-sizing:border-box;padding-top:calc(var(--u)*.18);display:flex;align-items:center;justify-content:center;font-size:calc(var(--u)*1.9);line-height:1;white-space:nowrap}
 a{display:flex;flex-direction:column;border-radius:calc(var(--u)*.6);overflow:hidden;color:#fff;text-decoration:none;background:var(--c);border:calc(var(--u)*.25) solid;touch-action:manipulation}
 a{margin:calc(var(--h)/40) calc(var(--w)/66)} /* like every card: its edges are in the middle of a column and of a row */

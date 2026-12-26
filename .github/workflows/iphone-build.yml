@@ -4,12 +4,12 @@ name: Build iPhone app
 # iPhone and keeps EFTD-unsigned.ipa with the run. It isn't signed, so it can't
 # be put on a phone yet, and it's never committed or published. What the test
 # said and saw goes to ios/test/results/, as the PC game's goes to desktop/bin/.
+# Only when ios/ changes: he chose the home screen icon over the app (27 Dec).
 on:
   push:
     paths:
       - "ios/**"
       - "!ios/test/results/**"
-      - "web/**"
       - ".github/workflows/iphone-build.yml"
   workflow_dispatch:
 
