@@ -1929,7 +1929,7 @@ const NEW_NOTE = ["The classic: slow, simple, one pop.", "A red bloon wearing an
 function drawRoundCard() {
   const n = curRound(); if (n > G.total_rounds()) return;
   const nb = text(G.new_bloon(n)); if (!nb) return;
-  if (selected) hit(cell(0, MAP_ROW, MAP_C, CARD_H), "round");
+  selected = 0; pending = 0;
   const left = (MAP_C - NEW_W) / 2, top = MAP_ROW + Math.floor((MAP_R - NEW_H) / 2), r = cell(left, top - 0.5, NEW_W, NEW_H + 1), X = c => gx(left + c), Y = n => gy(top + n - 0.5), mid = X(NEW_W / 2);
   const all = upcomingList(n).find(b => PROPS.every(p => b[p.toLowerCase()])), b = all || newBloonOf(n, nb), props = PROPS.filter(p => b[p.toLowerCase()]), note = text(G.round_note(n));
   rbox(r[0], r[1], r[2], r[3], 12, "#FFFFFF", GREEN, 2.5);
@@ -2163,13 +2163,12 @@ function draw(dt) {
     drawMade(cats);
     drawPlacing();
     drawBar(); drawStrip(); drawPanel();
-    if (card === "settings") { drawCatCard(); hits = hits.filter(h => h[4] === "settings"); drawSettings(); }
+    if (card === "settings") { hits = hits.filter(h => h[4] === "settings"); drawSettings(); }
     else if (card === "bank") { hits = []; drawBank(); }
     else if (card === "over") { hits = []; drawBest(); }
     else {
-      drawCatCard();
-      if (!G.in_round() && roundCard && (!made.cats.length || now - made.t > MADE_MS) && placing < 0) drawRoundCard();   // over a cat's card that stayed open through the round
-      drawCarried();
+      if (!G.in_round() && roundCard && (!made.cats.length || now - made.t > MADE_MS) && placing < 0) drawRoundCard();   // closes a cat's card that stayed open through the round
+      drawCatCard(); drawCarried();
     }
     if (flash && now - flash.t < 1400) {
       const r = cell(midC(16), MAP_ROW + Math.floor((MAP_R - 2) / 2), 16, 2); ctx.globalAlpha = Math.min(1, (1400 - (now - flash.t)) / 300);
@@ -2228,8 +2227,7 @@ function act(a, arg) {
       if (G.start_round()) { playRound(n); playing = true; roundCard = false; placing = -1; preview = null; acc = 0; }
       return;
     case "shut": selected = 0; return;   // the cat card's cross
-    case "round": roundCard = false; return;   // the round card over a cat's card: the first tap only puts it away
-    case "settings": card = card === "settings" ? null : "settings"; return;
+    case "settings": selected = 0; card = card === "settings" ? null : "settings"; return;
     case "speed":
       if (arg !== speed && pickSpeed !== arg) { pickSpeed = arg; return; }
       pickSpeed = -1; if (arg !== speed) { speed = prefs.speed = arg; savePrefs(); } return;
@@ -2298,7 +2296,7 @@ function onTap(px, py) {
   }
   pickSpeed = -1; sureRestart = false; if (card) { if (card !== "over") card = null; return; }
   if (screen !== "game") return;
-  if (onMap) tapMap(cx, cy);   // only a tap on the map closes a cat's card; Play, Settings, the top bar and the comment leave it open (his rule, 28 Dec)
+  if (onMap) tapMap(cx, cy);   // only a tap on the map closes a cat's card; Play, the top bar and the comment leave it open, Settings and a round card close it (his rule, 28 Dec)
 }
 const pointAt = e => turned ? [e.clientY / SX, H - e.clientX / SY] : [e.clientX / SX, e.clientY / SY];   // screen to picture
 const onScreen = (x, y) => turned ? [(H - y) * SY, x * SX] : [x * SX, y * SY];   // and back (for the tests)

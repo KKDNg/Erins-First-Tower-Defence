@@ -34,10 +34,11 @@ async def main():
         for name in ("the top bar", "the comment", "the money"):   # none of these closes a cat's card
             if not (await st())["selected"]: await click(spot)
             await click(off[name]); check(f"{name} leaves a cat's card open", (await st())["selected"])
-        await click(await btn("settings")); s = await st(); check("Settings opens over a cat's card", s["card"] == "settings" and s["selected"]); await click(await btn("settings")); s = await st(); check("and the cat's card is still there after it", not s["card"] and s["selected"])
+        await click(await btn("settings")); s = await st(); check("Settings closes the cat's card", s["card"] == "settings" and not s["selected"]); await click(await btn("settings")); await click(spot); check("and it opens again after it", (await st())["selected"])
         await click(await btn("up", 1)); check("an upgrade can still be chosen", (await st())["pending"] == 1)
         keep = await pg.evaluate("G.save_text() && text(G.save_text())"); await click(await btn("play")); s = await st(); check("Play starts the round and leaves the card open", s["round"] and s["selected"])
-        await pg.evaluate("EFTD.startGame('EFTD2|4|5000|2323|2:3:3:0:0:0:0:350')"); await pg.wait_for_timeout(100); await pg.evaluate("EFTD.set({selected: catList()[0].id})"); await pg.wait_for_timeout(100); await click(off["the comment"]); s = await st(); check("a round card over a cat's card: the first tap only puts it away", s["selected"] and not s["roundCard"])
+        await pg.evaluate("EFTD.startGame('EFTD2|4|5000|2323|2:3:3:0:0:0:0:350')"); await pg.evaluate("EFTD.set({selected: catList()[0].id})"); await pg.wait_for_timeout(150); s = await st(); check("a new bloon's card closes the cat's card", not s["selected"] and s["roundCard"])
+        await pg.evaluate("EFTD.startGame('EFTD2|2|5000|2323|2:3:3:0:0:0:0:350')"); await pg.evaluate("EFTD.set({selected: catList()[0].id})"); await pg.wait_for_timeout(150); check("a round with nothing new leaves it open", (await st())["selected"])
         await click(await btn("shop", 0)); s = await st(); check("picking a cat in the shop closes the card", not s["selected"] and s["placing"] == 0); await click(off["the top bar"])
         await pg.evaluate("EFTD.set({selected: catList()[0].id})"); await pg.wait_for_timeout(100); await click(await at("const c = catList()[0], left = cardLeft(c) > 0; return onScreen(EFTD.mx(left ? 9.5 : 25.5), EFTD.my(16.5))")); check("a tap on the other half of the map closes it", not (await st())["selected"])
         await pg.evaluate("s => EFTD.startGame(s)", keep); await pg.wait_for_timeout(100); await pg.evaluate("EFTD.set({roundCard: false})")
