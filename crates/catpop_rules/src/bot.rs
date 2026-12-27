@@ -301,10 +301,10 @@ impl Bot {
         let left = (g.rounds.len() - g.round) as f32;
         let cash = g.last.as_ref().map_or(0.0, |r| r.cash as f32);
         let all: f32 = g.cats.iter().map(|c| c.earned as f32).sum::<f32>().max(1.0);
-        // What Tip Jar would add: a round's pay for the cats in the circle that have none yet.
+        // What Moneymaker would add, roughly: a round's pay for the cats in the circle (it really counts the layers popped there).
         let tips = |at: GridPos, r: f32| {
             let c = (at.x as f32 + 0.5, at.y as f32 + 0.5);
-            cash * g.cats.iter().filter(|o| o.kind != Kind::Cafe && o.eff.money < 1.5 && crate::game::touches(c, r, o.at, g.tile(o.kind) as f32)).map(|o| o.earned as f32).sum::<f32>() / all
+            cash * g.cats.iter().filter(|o| o.kind != Kind::Cafe && crate::game::touches(c, r, o.at, g.tile(o.kind) as f32)).map(|o| o.earned as f32).sum::<f32>() / all
         };
         let mut places: Vec<(Option<u32>, GridPos, [u8; 3], f32, u32)> = g.cats.iter().filter(|c| c.kind == Kind::Cafe).map(|c| (Some(c.id), c.at, c.bought, c.eff.range, 0)).collect();
         let r = g.data.eff(Kind::Cafe, [0; 3]).range;
@@ -321,8 +321,7 @@ impl Bot {
                 cost += g.data.up(Kind::Cafe, 3, b[2]).unwrap().cost;
                 gain += match b[2] {
                     1 => cats::INCOME_1 as f32,
-                    3 => tips(at, r),
-                    4 => cats::INCOME_4 as f32,
+                    3 => tips(at, r),   // tier 4 is interest, and this bot saves nothing
                     _ => 0.0,
                 };
                 let back = cost as f32 / gain.max(0.01);
@@ -495,7 +494,7 @@ fn real_power(g: &Game, c: &Cat) -> (f32, f32) {
 /// Rough popping power: (layers per second on a crowd, on one big bloon).
 pub fn power(k: Kind, e: &Eff) -> (f32, f32) {
     let d = e.damage as f32;
-    let a = e.aps * if e.has(cats::PARTY) { 1.125 } else { 1.0 };
+    let a = e.aps;
     let p = e.pierce.max(1) as f32;
     let n = e.projectiles.max(1) as f32;
     let one = a * (d + e.blimp as f32);

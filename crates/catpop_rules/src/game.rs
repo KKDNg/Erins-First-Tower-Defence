@@ -38,6 +38,11 @@ pub struct Bloon {
     pub lightning: bool,
     /// Its own shell takes more hits (`rounds::fortified`); what pops out of it is normal.
     pub fortified: bool,
+    /// Fortified: hits its casing still takes, before its own.
+    pub armour: u32,
+    /// What a Cat Cafe's circle switches off right now (cats::NO_...), and the Moneymaker (its id) it is in, or 0.
+    off: u64,
+    jar: u32,
     regrow_t: f32,
     /// Lowest tier it has been: layers above it grew back and pay nothing.
     lowest: usize,
@@ -63,7 +68,7 @@ pub struct Bloon {
 impl Bloon {
     fn new(t: usize, d: f32, camo: bool, regrow_to: Option<usize>) -> Bloon {
         Bloon {
-            lightning: false, fortified: false,
+            lightning: false, fortified: false, armour: 0, off: 0, jar: 0,
             t, d, hp: bloons::hits(t), camo, regrow_to, regrow_t: 0.0, lowest: t,
             frozen: 0.0, guard: 0.0, glue: 0.0, glue_t: 0.0, perma_t: 0.0, stun: 0.0, zone: false, alive: true,
             burn_t: 0.0, burn_p: 1.0, burn_cd: 0.0, burn_by: 0, vuln: false, thaw_slow: false, brittle: false,
@@ -85,9 +90,8 @@ pub struct Cat {
     pub dealt: u64,
     /// Cat Cafe: the money it made in the round just played (income and tips), shown above it.
     pub made: u64,
-    /// Tips this cat earned this round, and the Cat Cafe (its id) whose Tip Jar they came from.
+    /// Cat Cafe: what its Moneymaker earned this round.
     tips: u64,
-    tip_jar: u32,
     pub eff: Eff,
     /// Index into TARGETS.
     pub target: u8,
@@ -100,7 +104,7 @@ pub struct Cat {
 
 impl Cat {
     pub fn fresh(id: u32, kind: Kind, at: GridPos, eff: Eff, spent: u32) -> Cat {
-        Cat { id, kind, at, bought: [0; 3], spent, earned: 0, dealt: 0, made: 0, tips: 0, tip_jar: 0, eff, target: 0, cd: 0.0, timer: 0.0, burst: 0, count: 0, spans: Spans::default() }
+        Cat { id, kind, at, bought: [0; 3], spent, earned: 0, dealt: 0, made: 0, tips: 0, eff, target: 0, cd: 0.0, timer: 0.0, burst: 0, count: 0, spans: Spans::default() }
     }
 
     pub fn centre(&self, tile: i32) -> (f32, f32) {
@@ -238,14 +242,16 @@ pub struct Game {
     next_id: u32,
     clock: f32,
     /// Which cat's pops are being paid right now, and its money multiplier.
-    payer: (usize, f32),
+    /// The cat the pops are credited to.
+    payer: usize,
+    /// What Cat Cafes do to bloons along the track, every 1/32 of a cell: (switched off, Moneymaker's id). Empty without such a Cafe.
+    zones: std::sync::Arc<Vec<(u64, u32)>>,
     /// Bloons that popped while glued (Aftercare): which one, while it is still the same step, and where.
     party_pops: Vec<(Option<usize>, (f32, f32))>,
     /// Acid puddles on the track: (distance, seconds left, cat that made it).
     puddles: Vec<(f32, f32, u32)>,
     scratch: Scratch,
     /// Fractions of a dollar from money multipliers, paid out as they add up.
-    frac: f32,
     /// The round being played: bloons still to come, as (time, bloon), latest first.
     spawns: Vec<(f32, rounds::Item)>,
     time: f32,
@@ -268,8 +274,7 @@ impl Default for Game {
 
 /// Attacks a second, with every boost counted.
 pub fn attack_speed(e: &Eff) -> f32 {
-    // Double Espresso is passive now: the old 5 s of double speed in every 20 s, averaged out.
-    e.aps * if e.has(cats::PARTY) { 1.125 } else { 1.0 }
+    e.aps
 }
 
 impl Game {
@@ -279,7 +284,7 @@ impl Game {
         let len = pts.len() as f32;
         Game {
             data, map, pts, len, rounds, round: 0, money: std::env::var("START").ok().and_then(|v| v.parse().ok()).unwrap_or(START_MONEY), lives: START_LIVES,
-            cats: vec![], bloons: vec![], born: vec![], next_id: 1, clock: 0.0, payer: (0, 1.0), party_pops: vec![], puddles: vec![], scratch: Scratch::default(), frac: 0.0,
+            cats: vec![], bloons: vec![], born: vec![], next_id: 1, clock: 0.0, payer: 0, zones: Default::default(), party_pops: vec![], puddles: vec![], scratch: Scratch::default(),
             spawns: vec![], time: 0.0, live: false, start: (0, 0), last: None, record: false, fx: vec![], leaks: None,
         }
     }
@@ -406,6 +411,21 @@ impl Game {
     /// Recompute every cat's stats, with the best Village help in range.
     pub fn refresh(&mut self) {
         refresh_cats(&self.data, &mut self.cats);
+        // Where on the track Cat Cafes do something to the bloons themselves.
+        const HERE: u64 = cats::NO_REGROW | cats::NO_CAMO | cats::NO_LIGHTNING | cats::NO_FORTIFIED;
+        let cafes: Vec<((f32, f32), f32, u64, u32)> = self.cats.iter()
+            .filter(|c| c.kind == Kind::Cafe && c.eff.sp & (HERE | cats::MONEYMAKER) != 0)
+            .map(|c| (c.centre(self.tile(Kind::Cafe)), c.eff.range, c.eff.sp & HERE, if c.eff.has(cats::MONEYMAKER) { c.id } else { 0 }))
+            .collect();
+        let zones = if cafes.is_empty() {
+            vec![]
+        } else {
+            (0..=(self.len * ZONE) as usize).map(|i| {
+                let p = self.pos((i as f32 + 0.5) / ZONE);
+                cafes.iter().filter(|c| (p.0 - c.0.0).hypot(p.1 - c.0.1) <= c.1).fold((0, 0), |z, c| (z.0 | c.2, if z.1 > 0 { z.1 } else { c.3 }))
+            }).collect()
+        };
+        self.zones = std::sync::Arc::new(zones);
     }
 
     // ---- Playing --------------------------------------------------------
@@ -468,7 +488,7 @@ impl Game {
             let mut b = Bloon::new(it.tier, 0.0, it.camo, it.regrow.then_some(it.tier));
             b.lightning = it.lightning;
             b.fortified = it.fortified;
-            b.hp = it.hits();
+            b.armour = if it.fortified { rounds::fortified(it.tier) } else { 0 };
             self.bloons.push(b);
         }
         self.tick();
@@ -488,12 +508,16 @@ impl Game {
         self.round += 1;
         if self.lives > 0 {
             self.money += round_bonus(number);
-            // Cat Cafe income (path 3, tiers 1 and 4).
-            self.money += self.cats.iter().map(|c| c.eff.income as u64).sum::<u64>();
-            // What each Cat Cafe made, for the screen: its income and the tips from its Tip Jar.
-            let tips: Vec<(u32, u64)> = self.cats.iter().filter(|c| c.tips > 0).map(|c| (c.tip_jar, c.tips)).collect();
+            // Cat Cafe income (path 3, tier 1), and what each one made, for the screen: income, Moneymaker and interest.
             for c in self.cats.iter_mut().filter(|c| c.kind == Kind::Cafe) {
-                c.made = c.eff.income as u64 + tips.iter().filter(|t| t.0 == c.id).map(|t| t.1).sum::<u64>();
+                self.money += c.eff.income as u64;
+                c.made = c.eff.income as u64 + c.tips;
+            }
+            // S&Purr 500: interest on everything in the bank by now. Only one Cafe pays it.
+            if let Some(c) = self.cats.iter_mut().find(|c| c.eff.has(cats::INTEREST)) {
+                let interest = self.money / 10;
+                self.money += interest;
+                c.made += interest;
             }
         }
         self.puddles.clear();
@@ -550,8 +574,11 @@ impl Game {
     pub fn bloon_view(&self) -> impl Iterator<Item = (usize, f32, f32, bool, bool, bool, bool, f32, bool, bool, u8)> + '_ {
         self.bloons.iter().map(|b| {
             let (x, y) = self.pos(b.d);
-            let full = bloons::hits(b.t).max(1) as f32 + if b.fortified { rounds::fortified(b.t) as f32 } else { 0.0 };
-            (b.t, x, y, b.camo, b.regrow_to.is_some(), b.frozen > 0.0, b.glue_t > 0.0, b.hp as f32 / full, b.lightning, b.fortified, self.heading(b.d))
+            // In a Cat Cafe's circle it looks as if it had lost what the Cafe switches off.
+            let on = |s: u64| b.off & s == 0;
+            let cased = b.fortified && on(cats::NO_FORTIFIED);
+            let (left, full) = if cased { (b.hp + b.armour, bloons::hits(b.t) + rounds::fortified(b.t)) } else { (b.hp, bloons::hits(b.t)) };
+            (b.t, x, y, b.camo && on(cats::NO_CAMO), b.regrow_to.is_some() && on(cats::NO_REGROW), b.frozen > 0.0, b.glue_t > 0.0, left as f32 / full.max(1) as f32, b.lightning && on(cats::NO_LIGHTNING), cased, self.heading(b.d))
         })
     }
 
@@ -576,7 +603,7 @@ impl Game {
                 continue;
             }
             let mut v = bloons::speed(b.t);
-            if b.lightning {
+            if b.lightning && b.off & cats::NO_LIGHTNING == 0 {
                 v *= LIGHTNING;
             }
             if b.glue_t > 0.0 {
@@ -591,7 +618,7 @@ impl Game {
                 v *= 0.5;
             }
             b.d += v * DT;
-            if let Some(top) = b.regrow_to {
+            if let Some(top) = b.regrow_to.filter(|_| b.off & cats::NO_REGROW == 0) {
                 b.regrow_t += DT;
                 if b.regrow_t >= REGROW_S && b.t < top {
                     b.regrow_t = 0.0;
@@ -623,6 +650,7 @@ impl Game {
         self.lives -= lost;
         for b in &mut self.bloons {
             b.zone = false;
+            (b.off, b.jar) = self.zones.get((b.d * ZONE) as usize).copied().unwrap_or_default();
         }
         // Acid puddles set bloons crossing them burning.
         self.puddles.iter_mut().for_each(|p| p.1 -= DT);
@@ -663,7 +691,7 @@ impl Game {
             // Cats are in the order they were placed, so their ids only go up.
             let Ok(by) = self.cats.binary_search_by_key(&b.burn_by, |c| c.id) else { continue };
             b.burn_cd = b.burn_p;
-            self.payer = (by, self.cats[by].eff.money);
+            self.payer = by;
             self.hit(i, 1, Dmg::Purrfect);
         }
         // Cats act, furthest-along bloon first.
@@ -718,7 +746,7 @@ impl Game {
     /// Bloons a cat attacks. That includes the ones immune to its damage (Black to Magical, White to Physical): it
     /// tries anyway, the hit does nothing, and it uses up the shot's Pierce (the owner's rule, 24 Dec).
     fn can_attack(&self, e: &Eff, b: &Bloon) -> bool {
-        if !b.alive || (b.camo && !e.camo) {
+        if !b.alive || (b.camo && !e.camo && b.off & cats::NO_CAMO == 0) {
             return false;
         }
         if e.dmg == Dmg::Stall {
@@ -824,7 +852,7 @@ impl Game {
         let mut e = self.cats[ci].eff.clone();
         let c = self.cats[ci].centre(self.tile(k));
         let reach = if k == Kind::Sniper { 999.0 } else { self.reach(k, &e) };
-        self.payer = (ci, e.money);
+        self.payer = ci;
         // Always-on: Cold Aura slows everything in range a little.
         if e.x.cold_aura {
             for i in self.targets(ci, &e, pos, c, reach) {
@@ -1082,6 +1110,20 @@ impl Game {
         }
     }
 
+    /// Pay $1 for each of `n` layers of bloon `i`, and $1 more each in a Moneymaker's circle (the Cafe's own `tips`).
+    fn pay(&mut self, i: usize, n: u32) {
+        let (n, jar) = (n as u64, self.bloons[i].jar);
+        let extra = match self.cats.binary_search_by_key(&jar, |c| c.id) {
+            Ok(j) if jar > 0 => {
+                self.cats[j].tips += n;
+                n
+            }
+            _ => 0,
+        };
+        self.money += n + extra;
+        self.cats[self.payer].earned += n + extra;
+    }
+
     /// Pop up to `layers` layers off bloon `i` with damage of type `ty`.
     fn hit(&mut self, i: usize, layers: u32, ty: Dmg) {
         // An immune bloon shrugs off the whole hit: no pop, no push, no burn.
@@ -1092,13 +1134,13 @@ impl Game {
             }
             return;
         }
-        let (ci, mult) = self.payer;
+        let ci = self.payer;
         let mut left = layers;
         let mut knocked_from = None;
         {
             let e = &self.cats[ci].eff;
             let b = &mut self.bloons[i];
-            if e.has(cats::CLIPPERS) || e.x.strip_regrow {
+            if e.x.strip_regrow {
                 b.regrow_to = None;
             }
             let fish = bloons::is_fish(b.t);
@@ -1146,6 +1188,14 @@ impl Game {
             if !b.alive || bloons::immune(b.t, ty) {
                 return;
             }
+            // Fortified: the casing takes hits first, unless a Can Opener's circle has it off.
+            if b.armour > 0 && b.off & cats::NO_FORTIFIED == 0 {
+                let take = left.min(b.armour);
+                b.armour -= take;
+                left -= take;
+                self.cats[ci].dealt += take as u64;
+                continue;
+            }
             if b.hp > 1 {
                 let take = left.min(b.hp - 1);
                 b.hp -= take;
@@ -1155,12 +1205,7 @@ impl Game {
                 // only when it pops, and a fortified shell pays no extra
                 // (both are settled at the pop).
                 if !bloons::is_fish(b.t) && !b.fortified && b.t <= b.lowest {
-                    self.frac += mult * take as f32;
-                    let whole = self.frac.floor();
-                    self.frac -= whole;
-                    self.money += whole as u64;
-                    self.cats[ci].earned += whole as u64;
-                    self.cats[ci].tips += (whole * (1.0 - 1.0 / mult)).round() as u64;
+                    self.pay(i, take);
                 }
                 continue;
             }
@@ -1181,12 +1226,7 @@ impl Game {
             let (bt, bd) = (b.t, b.d);
             if b.t <= b.lowest {
                 let pays = if b.fortified && !bloons::is_fish(b.t) { bloons::hits(b.t) } else { 1 };
-                self.frac += mult * pays as f32;
-                let whole = self.frac.floor();
-                self.frac -= whole;
-                self.money += whole as u64;
-                self.cats[ci].earned += whole as u64;
-                self.cats[ci].tips += (whole * (1.0 - 1.0 / mult)).round() as u64;
+                self.pay(i, pays);
             }
             if self.record {
                 let p = self.pos(bd);
@@ -1207,10 +1247,12 @@ impl Game {
                 nb.frozen = b.frozen;
                 nb.brittle = b.brittle;
                 nb.lightning = b.lightning;
+                (nb.off, nb.jar) = (b.off, b.jar);
                 self.born.push(nb);
             }
             b.t = kids[0];
             b.fortified = false;
+            b.armour = 0;
             b.hp = bloons::hits(b.t);
             b.lowest = b.lowest.min(b.t);
         }
@@ -1224,18 +1266,21 @@ pub fn touches(c: (f32, f32), r: f32, at: GridPos, n: f32) -> bool {
     (x - c.0).hypot(y - c.1) <= r
 }
 
+/// Entries a cell in `Game::zones`.
+const ZONE: f32 = 32.0;
+
 /// The base Cat Cafe gives cats in its range this much range.
 pub const CAFE_RANGE: f32 = 1.0;
 
 /// Recompute every cat's stats, with the best Cat Cafe help in range.
 /// Two Cafes don't stack: each kind of help comes from the best one.
 pub fn refresh_cats(data: &Data, cats: &mut [Cat]) {
-    let cafes: Vec<((f32, f32), f32, Eff, u32)> = cats
+    let cafes: Vec<((f32, f32), f32, Eff)> = cats
         .iter()
         .filter(|c| c.kind == Kind::Cafe)
         .map(|c| {
             let e = data.eff(Kind::Cafe, c.bought);
-            (c.centre(data.base(Kind::Cafe).tile), e.range, e, c.id)
+            (c.centre(data.base(Kind::Cafe).tile), e.range, e)
         })
         .collect();
     for i in 0..cats.len() {
@@ -1243,21 +1288,15 @@ pub fn refresh_cats(data: &Data, cats: &mut [Cat]) {
         let mut e = data.eff(k, bought);
         if k != Kind::Cafe {
             let (at, n) = (cats[i].at, data.base(k).tile as f32);
-            let (mut spd, mut money, mut jar) = (0.0f32, 1.0f32, 0);
-            let (mut camo, mut clip, mut purr, mut party, mut near) = (false, false, false, false, false);
-            for (vc, vr, v, id) in &cafes {
+            let (mut spd, mut dmg, mut purr, mut near) = (0.0f32, 0, false, false);
+            for (vc, vr, v) in &cafes {
                 if !touches(*vc, *vr, at, n) {
                     continue;
                 }
                 near = true;
                 spd = spd.max(v.give_speed);
-                if v.money > money {
-                    (money, jar) = (v.money, *id);
-                }
-                camo |= v.camo;
-                clip |= v.has(cats::CLIPPERS);
+                dmg = dmg.max(v.give_damage);
                 purr |= v.has(cats::PURR_TRAINING);
-                party |= v.has(cats::PARTY);
             }
             if near {
                 e.range += CAFE_RANGE;
@@ -1265,14 +1304,8 @@ pub fn refresh_cats(data: &Data, cats: &mut [Cat]) {
             if e.aps > 0.0 {
                 e.aps *= 1.0 + spd;
             }
-            e.money = money;
-            cats[i].tip_jar = jar;
-            e.camo |= camo;
-            if clip {
-                e.sp |= cats::CLIPPERS;
-            }
-            if party {
-                e.sp |= cats::PARTY;
+            if e.damage > 0 {
+                e.damage += dmg;
             }
             if purr && matches!(e.dmg, Dmg::Physical | Dmg::Magical) {
                 e.dmg = Dmg::Purrfect;
@@ -1286,7 +1319,7 @@ pub fn refresh_cats(data: &Data, cats: &mut [Cat]) {
 mod tests {
     use super::*;
 
-    fn spot(g: &Game, k: Kind) -> GridPos {
+    pub fn spot(g: &Game, k: Kind) -> GridPos {
         // the free tile with the most track in reach
         let e = g.data.eff(k, [0; 3]);
         let r = g.reach(k, &e);
@@ -1417,7 +1450,7 @@ mod tests {
         let dart = g.place(Kind::Dart, spot(&g, Kind::Dart)).unwrap();
         g.bloons.push(Bloon::new(bloons::FISH, 10.0, false, None));
         let ci = g.cats.iter().position(|c| c.id == dart).unwrap();
-        g.payer = (ci, 1.0);
+        g.payer = ci;
         let hp = g.bloons[0].hp;
         g.hit(0, 1, Dmg::Physical);
         assert_eq!(hp - g.bloons[0].hp, 1);
@@ -1668,7 +1701,7 @@ mod live_tests {
         g.place(Kind::Dart, (0..g.map.height).flat_map(|y| (0..g.map.width).map(move |x| GridPos::new(x, y))).find(|&p| g.can_place(Kind::Dart, p)).unwrap()).unwrap();
         g.bloons = vec![Bloon::new(bloons::WHITE, 5.0, false, None), Bloon::new(0, 4.9, false, None)];
         let pos: Vec<(f32, f32)> = g.bloons.iter().map(|b| g.pos(b.d)).collect();
-        g.payer = (0, 1.0);
+        g.payer = 0;
         g.volley(&e, &pos, 0, 1, 1.0);
         assert!(g.bloons.iter().all(|b| b.alive));
         g.volley(&e, &pos, 0, 2, 1.0);
@@ -1719,8 +1752,133 @@ mod live_tests {
         for t in 1..=4 {
             let (all, made) = play(t);
             assert_eq!(all - plain, made, "tier {t}");
-            assert!(made >= cats::INCOME_1 as u64 + if t >= 3 { 1 } else { 0 });
+            // Tier 4's interest: a tenth of the millions it hasn't spent.
+            assert!(made >= cats::INCOME_1 as u64 + [0, 0, 1, 900_000][t as usize - 1]);
         }
+    }
+
+    /// A Cat Cafe with these upgrades beside the track, and a spot (in cells along it) in the middle of its circle and one far outside.
+    fn cafe_by_the_track(b: [u8; 3]) -> (Game, f32, f32) {
+        let mut g = Game::default();
+        g.money = 1_000_000;
+        g.place(Kind::Cafe, super::tests::spot(&g, Kind::Cafe)).unwrap();
+        g.cats[0].bought = b;
+        g.refresh();
+        let c = g.cats[0].centre(1);
+        let far = |d: f32| { let p = g.pos(d); (p.0 - c.0).hypot(p.1 - c.1) };
+        let ds: Vec<f32> = (10..(g.len as usize - 10) * 4).map(|i| i as f32 / 4.0).collect();
+        let near = ds.iter().copied().min_by(|a, b| far(*a).total_cmp(&far(*b))).unwrap();
+        let out = ds.iter().copied().max_by(|a, b| far(*a).total_cmp(&far(*b))).unwrap();
+        (g, near, out)
+    }
+
+    /// Path 2 (the owner's design): in the circle a bloon's ability stops working, and it is back once the bloon is out.
+    #[test]
+    fn cafe_switches_off_what_bloons_can_do() {
+        // Lightning: normal speed inside, 2.3 times that outside.
+        let (mut g, near, out) = cafe_by_the_track([0, 3, 0]);
+        let moved = |g: &mut Game, d: f32| {
+            let mut b = Bloon::new(0, d, true, Some(2));
+            b.lightning = true;
+            g.bloons = vec![b];
+            g.tick();
+            let was = g.bloons[0].d;
+            g.tick();
+            (g.bloons[0].d - was) / DT / bloons::speed(0)
+        };
+        assert!((moved(&mut g, near) - 1.0).abs() < 0.02);
+        // Regrow and Camo: nothing grows back, and a cat that can't see Camo can hit it.
+        let e = g.data.eff(Kind::Dart, [0; 3]);
+        assert!(g.can_attack(&e, &g.bloons[0]));
+        let t = g.bloons[0].regrow_t;
+        g.tick();
+        assert_eq!(g.bloons[0].regrow_t, t);
+        assert!((moved(&mut g, out) - LIGHTNING).abs() < 0.02);
+        assert!(!g.can_attack(&e, &g.bloons[0]));
+        assert!(g.bloons[0].regrow_t > 0.0);
+    }
+
+    #[test]
+    fn can_opener_takes_the_casing_off_inside_only() {
+        let (mut g, near, out) = cafe_by_the_track([0, 4, 0]);
+        let fish = bloons::FISH;
+        let put = |g: &mut Game, d: f32| {
+            let mut b = Bloon::new(fish, d, false, None);
+            b.fortified = true;
+            b.armour = rounds::fortified(fish);
+            g.bloons = vec![b];
+            g.tick();
+        };
+        let own = bloons::hits(fish);
+        // Inside, the hits go straight to the blimp, and the casing is still there when it leaves.
+        put(&mut g, near);
+        g.hit(0, own - 1, Dmg::Purrfect);
+        assert_eq!((g.bloons[0].t, g.bloons[0].hp, g.bloons[0].armour), (fish, 1, 230));
+        g.bloons[0].d = out;
+        g.tick();
+        g.hit(0, 230, Dmg::Purrfect);
+        assert_eq!((g.bloons[0].t, g.bloons[0].hp, g.bloons[0].armour), (fish, 1, 0));
+        // Inside, its own hits are all it takes.
+        put(&mut g, near);
+        g.hit(0, own, Dmg::Purrfect);
+        assert_ne!(g.bloons[0].t, fish);
+        // Outside, that only takes the casing off.
+        put(&mut g, out);
+        g.hit(0, own, Dmg::Purrfect);
+        assert_eq!((g.bloons[0].t, g.bloons[0].hp, g.bloons[0].armour), (fish, own, 0));
+    }
+
+    /// Moneymaker counts the layers popped in its circle, whoever pops them, and only those.
+    #[test]
+    fn moneymaker_pays_inside_only() {
+        for (inside, pay) in [(true, 2), (false, 1)] {
+            let (mut g, near, out) = cafe_by_the_track([0, 0, 3]);
+            g.bloons = vec![Bloon::new(1, if inside { near } else { out }, false, None)];
+            g.tick();
+            let before = g.money;
+            g.hit(0, 2, Dmg::Purrfect);
+            assert_eq!(g.money - before, 2 * pay);
+        }
+    }
+
+    /// 10% interest, once, however many Cafes have S&Purr 500, and with no limit (the owner's answers).
+    #[test]
+    fn interest_is_a_tenth_and_only_once() {
+        for n in [1, 2] {
+            let mut g = Game::default();
+            g.money = 5_000_000;
+            for _ in 0..n {
+                g.place(Kind::Cafe, super::tests::spot(&g, Kind::Cafe)).unwrap();
+            }
+            g.cats.iter_mut().for_each(|c| c.bought = [0, 0, 4]);
+            g.refresh();
+            g.money = 2_000_000;
+            g.start_round();
+            g.spawns.clear();
+            g.step();
+            assert!(!g.live);
+            let bank = 2_000_000 + round_bonus(1) + n * cats::INCOME_1 as u64;
+            assert_eq!(g.money, bank + bank / 10);
+        }
+    }
+
+    /// Path 1: speed, Black and White from tier 3, and 1 more damage at tier 4, but never for cats that do none.
+    #[test]
+    fn happy_hour_adds_damage() {
+        let (mut g, _, _) = cafe_by_the_track([3, 0, 0]);
+        let c = g.cats[0].at;
+        let mut next = |g: &mut Game, k| {
+            let at = (0..g.map.height).flat_map(|y| (0..g.map.width).map(move |x| GridPos::new(x, y))).find(|&p| touches((c.x as f32 + 0.5, c.y as f32 + 0.5), 2.0, p, 1.0) && g.can_place(k, p)).unwrap();
+            g.place(k, at).unwrap()
+        };
+        next(&mut g, Kind::Mage);
+        next(&mut g, Kind::Ice);
+        let (mage, ice) = (g.data.eff(Kind::Mage, [0; 3]), g.data.eff(Kind::Ice, [0; 3]));
+        assert_eq!((g.cats[1].eff.damage, g.cats[1].eff.dmg), (mage.damage, Dmg::Purrfect));
+        g.cats[0].bought = [4, 0, 0];
+        g.refresh();
+        assert_eq!((g.cats[1].eff.damage, g.cats[2].eff.damage), (mage.damage + 1, ice.damage));
+        assert!((g.cats[1].eff.aps / mage.aps - 1.4).abs() < 0.01);
     }
 
     /// "Close" is gone: an older save's Close becomes First, and its Strong stays Strong.

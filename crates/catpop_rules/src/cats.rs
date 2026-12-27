@@ -183,7 +183,7 @@ impl Data {
             freeze_s: b.freeze_s,
             blast: b.blast,
             slow: b.slow,
-            money: 1.0,
+            give_damage: 0,
             discount: 0.0,
             give_speed: 0.0,
             income: 0,
@@ -220,17 +220,22 @@ pub fn can_buy(bought: [u8; 3], path: u8) -> bool {
 // Specials built in by slot (everything else comes from the sheet's columns).
 /// Stall cats that can also freeze or glue Fish Blimps (Ice Cat's Mahapadma, Glue Cat's Size Queen).
 pub const STICKY_BIG: u64 = 1 << 0;
-/// Cat Cafe: bloons in range stop regrowing (Pest Control).
-pub const CLIPPERS: u64 = 1 << 1;
-/// Cat Cafe: cats in range deal Purr-fect damage (Secret Menu).
+/// Cat Cafe path 2 (his design, 27 Dec): while a bloon is in the Cafe's circle its ability stops working, and it comes back when the bloon leaves.
+/// Regrow (Pest Control), Camo (Camo Menu), Lightning (Decaf) and Fortified (Can Opener).
+pub const NO_REGROW: u64 = 1 << 4;
+pub const NO_CAMO: u64 = 1 << 5;
+pub const NO_LIGHTNING: u64 = 1 << 6;
+pub const NO_FORTIFIED: u64 = 1 << 7;
+/// Cat Cafe path 3: every layer popped in its circle pays $1 more (Moneymaker).
+pub const MONEYMAKER: u64 = 1 << 8;
+/// Cat Cafe path 3: 10% interest after every round on the money not spent, with no limit; one Cafe pays it (S&Purr 500).
+pub const INTEREST: u64 = 1 << 9;
+/// Cat Cafe: cats in range pop Black and White too (Barista Cat).
 pub const PURR_TRAINING: u64 = 1 << 2;
-/// Cat Cafe: every 20 s, cats in range attack faster for 5 s (Double Espresso).
-/// Cat Cafe path 3: money paid after every round by tier 1 and tier 4.
 /// Glue slows bloons by 75% at most.
 pub const GLUE_MAX_SLOW: f32 = 0.75;
+/// Cat Cafe path 3: money paid after every round (Loyalty Card).
 pub const INCOME_1: u32 = 23;
-pub const INCOME_4: u32 = 2300;
-pub const PARTY: u64 = 1 << 3;
 
 /// Special abilities built in by slot (cat, path, tier); the sheet's Effect text says what they do.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -295,8 +300,8 @@ pub struct Eff {
     pub blast: f32,
     /// Share of speed a stall takes away.
     pub slow: f32,
-    /// Cat Cafe: money multiplier for pops by cats in its range.
-    pub money: f32,
+    /// Cat Cafe: damage added to every cat in its range that does damage (Happy Hour).
+    pub give_damage: u32,
     /// Cat Cafe: share taken off cats bought or upgraded in its range.
     pub discount: f32,
     /// Cat Cafe: speed added (as a share) to every cat in its range.
@@ -332,16 +337,24 @@ impl Eff {
             // Early quality of life: these fix the one colour each cat can't pop (Lasagna Belly, Jasmine Tea, Heavy Bombs, Choc-Chip, Phoenix Fire).
             (Kind::Dart, 1, 2) | (Kind::Mage, 3, 2) | (Kind::Cannon, 1, 2) | (Kind::Sniper, 1, 1) | (Kind::Ninja, 3, 1) => self.dmg = Dmg::Purrfect,
             (Kind::Cafe, 1, 2) => self.give_speed += 0.10,
-            (Kind::Cafe, 1, 3) => self.give_speed += 0.10,
-            (Kind::Cafe, 1, 4) => self.give_speed += 0.20,
-            (Kind::Cafe, 2, 1) => self.sp |= CLIPPERS,
-            (Kind::Cafe, 2, 3) => self.sp |= PURR_TRAINING,
-            (Kind::Cafe, 2, 4) => self.sp |= PARTY,
-            // Path 3 is money: a fixed income, a discount, $1 more a layer, a bigger fixed income.
+            (Kind::Cafe, 1, 3) => {
+                self.give_speed += 0.10;
+                self.sp |= PURR_TRAINING;
+            }
+            (Kind::Cafe, 1, 4) => {
+                self.give_speed += 0.20;
+                self.give_damage = 1;
+            }
+            // Path 2 switches off what makes a bloon special, inside the circle.
+            (Kind::Cafe, 2, 1) => self.sp |= NO_REGROW,
+            (Kind::Cafe, 2, 2) => self.sp |= NO_CAMO,
+            (Kind::Cafe, 2, 3) => self.sp |= NO_LIGHTNING,
+            (Kind::Cafe, 2, 4) => self.sp |= NO_FORTIFIED,
+            // Path 3 is money: a fixed income, a discount, $1 more a layer popped in the circle, interest.
             (Kind::Cafe, 3, 1) => self.income += INCOME_1,
             (Kind::Cafe, 3, 2) => self.discount = 0.10,
-            (Kind::Cafe, 3, 3) => self.money = 2.0,
-            (Kind::Cafe, 3, 4) => self.income += INCOME_4,
+            (Kind::Cafe, 3, 3) => self.sp |= MONEYMAKER,
+            (Kind::Cafe, 3, 4) => self.sp |= INTEREST,
             _ => {}
         }
         // The other specials.
@@ -441,7 +454,8 @@ mod tests {
                 let mut last = 0;
                 for tier in 1..=4 {
                     let p = d.up(k, path, tier).unwrap().cost as u32;
-                    assert!(ok(p) && p > last, "{k:?} {path}-{tier} {p}");
+                    // Loyalty Card is $125, his own price (27 Dec); nothing takes 10% off a Cat Cafe upgrade, so it needn't fit.
+                    assert!((ok(p) || (k, path, tier) == (Kind::Cafe, 3, 1)) && p > last, "{k:?} {path}-{tier} {p}");
                     last = p;
                 }
             }
