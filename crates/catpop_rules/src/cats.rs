@@ -225,11 +225,11 @@ pub const CLIPPERS: u64 = 1 << 1;
 /// Cat Cafe: cats in range deal Purr-fect damage (Secret Menu).
 pub const PURR_TRAINING: u64 = 1 << 2;
 /// Cat Cafe: every 20 s, cats in range attack faster for 5 s (Double Espresso).
-/// Cat Cafe path 3: money paid after every round by tier 1 and tier 4.
+/// Cat Cafe path 3: money paid after every round by tier 1 and tier 3 (his swap, 27 Dec: tier 4 is the $1 more a layer).
 /// Glue slows bloons by 75% at most.
 pub const GLUE_MAX_SLOW: f32 = 0.75;
 pub const INCOME_1: u32 = 23;
-pub const INCOME_4: u32 = 2300;
+pub const INCOME_3: u32 = 2300;
 pub const PARTY: u64 = 1 << 3;
 
 /// Special abilities built in by slot (cat, path, tier); the sheet's Effect text says what they do.
@@ -337,11 +337,11 @@ impl Eff {
             (Kind::Cafe, 2, 1) => self.sp |= CLIPPERS,
             (Kind::Cafe, 2, 3) => self.sp |= PURR_TRAINING,
             (Kind::Cafe, 2, 4) => self.sp |= PARTY,
-            // Path 3 is money: a fixed income, a discount, $1 more a layer, a bigger fixed income.
+            // Path 3 is money: a fixed income, a discount, a bigger fixed income, $1 more a layer.
             (Kind::Cafe, 3, 1) => self.income += INCOME_1,
             (Kind::Cafe, 3, 2) => self.discount = 0.10,
-            (Kind::Cafe, 3, 3) => self.money = 2.0,
-            (Kind::Cafe, 3, 4) => self.income += INCOME_4,
+            (Kind::Cafe, 3, 3) => self.income += INCOME_3,
+            (Kind::Cafe, 3, 4) => self.money = 2.0,
             _ => {}
         }
         // The other specials.
@@ -441,7 +441,8 @@ mod tests {
                 let mut last = 0;
                 for tier in 1..=4 {
                     let p = d.up(k, path, tier).unwrap().cost as u32;
-                    assert!(ok(p) && p > last, "{k:?} {path}-{tier} {p}");
+                    // Loyalty Card is $125, his own price (27 Dec); nothing takes 10% off a Cat Cafe upgrade, so it needn't fit.
+                    assert!((ok(p) || (k, path, tier) == (Kind::Cafe, 3, 1)) && p > last, "{k:?} {path}-{tier} {p}");
                     last = p;
                 }
             }

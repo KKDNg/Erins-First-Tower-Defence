@@ -111,9 +111,9 @@ fn build(h: &mut Game, spots: &[(f32, catpop_core::GridPos)], cafes: &[(f32, cat
     }
 }
 
-/// Puts the money that is left into Cat Cafes that pay after every round: Franchises first, then Loyalty Cards.
+/// Puts the money that is left into Cat Cafes that pay after every round: Tip Jars first, then Loyalty Cards.
 fn earn(h: &mut Game, cafes: &[(f32, catpop_core::GridPos)]) {
-    for (cost, tiers) in [(62250u64, 4), (1250, 1)] {
+    for (cost, tiers) in [(11625u64, 3), (875, 1)] {
         for s in cafes.iter().rev() {
             if h.money < cost {
                 break;
@@ -195,7 +195,7 @@ fn main() {
                 (g, team) = (f.1, Some(f.2));
                 if [20, 40, 48, 61, 74, 100].contains(&(g.round + 1)) {
                     let (cats, coffee): (Vec<_>, Vec<_>) = g.cats.iter().partition(|c| c.kind != Kind::Cafe);
-                    println!("  round {}: lives {} | worth {} | {} cats, {} Cafes ({} Franchises) | {:?}", g.round + 1, g.lives, g.money + g.cats.iter().map(|c| c.spent as u64).sum::<u64>(), cats.len(), coffee.len(), coffee.iter().filter(|c| c.bought[2] == 4).count(), f.2);
+                    println!("  round {}: lives {} | worth {} | {} cats, {} Cafes ({} with a Tip Jar) | {:?}", g.round + 1, g.lives, g.money + g.cats.iter().map(|c| c.spent as u64).sum::<u64>(), cats.len(), coffee.len(), coffee.iter().filter(|c| c.bought[2] >= 3).count(), f.2);
                 }
                 g.play_round();
                 continue;

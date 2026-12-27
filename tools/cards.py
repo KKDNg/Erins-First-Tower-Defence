@@ -37,10 +37,10 @@ def stats(k, b, spent):
         if b[1] >= 2: give.append("Camo")
         if b[1] >= 3: give.append("Pops Black And White")
         m = []
-        inc = (23 if b[2] >= 1 else 0) + (2300 if b[2] >= 4 else 0)
+        inc = (23 if b[2] >= 1 else 0) + (2300 if b[2] >= 3 else 0)
         if inc: m.append(f"{inc} A Round")
         if b[2] >= 2: m.append("10% Off")
-        if b[2] >= 3: m.append("+1 A Layer")
+        if b[2] >= 4: m.append("+1 A Layer")
         return [f"Range {rtxt}  |  Total {spent}", "Gives: " + (", ".join((give + m)[:3]) or "More Range" if b != [0, 0, 0] else "Gives: Nothing Yet"[7:]), ", ".join((give + m)[3:]) or " "]
     l2 = f"Speed {n(aps)}  |  Range {rtxt}  |  Camo {'Yes' if camo else 'No'}"
     l1 = f"Damage {n(dmg)}  |  Blimp Bonus {n(blimp)}  |  Pierce {n(pierce)}"

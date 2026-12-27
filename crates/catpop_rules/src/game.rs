@@ -85,7 +85,7 @@ pub struct Cat {
     pub dealt: u64,
     /// Cat Cafe: the money it made in the round just played (income and tips), shown above it.
     pub made: u64,
-    /// Tips this cat earned this round, and the Cat Cafe (its id) whose Tip Jar they came from.
+    /// Tips this cat earned this round, and the Cat Cafe (its id) whose Franchise they came from.
     tips: u64,
     tip_jar: u32,
     pub eff: Eff,
@@ -490,7 +490,7 @@ impl Game {
             self.money += round_bonus(number);
             // Cat Cafe income (path 3, tiers 1 and 4).
             self.money += self.cats.iter().map(|c| c.eff.income as u64).sum::<u64>();
-            // What each Cat Cafe made, for the screen: its income and the tips from its Tip Jar.
+            // What each Cat Cafe made, for the screen: its income and the tips from its Franchise.
             let tips: Vec<(u32, u64)> = self.cats.iter().filter(|c| c.tips > 0).map(|c| (c.tip_jar, c.tips)).collect();
             for c in self.cats.iter_mut().filter(|c| c.kind == Kind::Cafe) {
                 c.made = c.eff.income as u64 + tips.iter().filter(|t| t.0 == c.id).map(|t| t.1).sum::<u64>();

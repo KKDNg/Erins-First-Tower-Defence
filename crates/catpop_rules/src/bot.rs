@@ -301,7 +301,7 @@ impl Bot {
         let left = (g.rounds.len() - g.round) as f32;
         let cash = g.last.as_ref().map_or(0.0, |r| r.cash as f32);
         let all: f32 = g.cats.iter().map(|c| c.earned as f32).sum::<f32>().max(1.0);
-        // What Tip Jar would add: a round's pay for the cats in the circle that have none yet.
+        // What Franchise would add: a round's pay for the cats in the circle that have none yet.
         let tips = |at: GridPos, r: f32| {
             let c = (at.x as f32 + 0.5, at.y as f32 + 0.5);
             cash * g.cats.iter().filter(|o| o.kind != Kind::Cafe && o.eff.money < 1.5 && crate::game::touches(c, r, o.at, g.tile(o.kind) as f32)).map(|o| o.earned as f32).sum::<f32>() / all
@@ -321,8 +321,8 @@ impl Bot {
                 cost += g.data.up(Kind::Cafe, 3, b[2]).unwrap().cost;
                 gain += match b[2] {
                     1 => cats::INCOME_1 as f32,
-                    3 => tips(at, r),
-                    4 => cats::INCOME_4 as f32,
+                    3 => cats::INCOME_3 as f32,
+                    4 => tips(at, r),
                     _ => 0.0,
                 };
                 let back = cost as f32 / gain.max(0.01);
