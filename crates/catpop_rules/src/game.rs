@@ -515,7 +515,7 @@ impl Game {
             }
             // S&Purr 500: interest on everything in the bank by now. Only one Cafe pays it.
             if let Some(c) = self.cats.iter_mut().find(|c| c.eff.has(cats::INTEREST)) {
-                let interest = self.money / 10;
+                let interest = self.money * cats::INTEREST_PER_1000 / 1000;   // whole dollars, rounded down
                 self.money += interest;
                 c.made += interest;
             }
@@ -1752,8 +1752,8 @@ mod live_tests {
         for t in 1..=4 {
             let (all, made) = play(t);
             assert_eq!(all - plain, made, "tier {t}");
-            // Tier 4's interest: a tenth of the millions it hasn't spent.
-            assert!(made >= cats::INCOME_1 as u64 + [0, 0, 1, 900_000][t as usize - 1]);
+            // Tier 4's interest: 6.7% of the millions it hasn't spent.
+            assert!(made >= cats::INCOME_1 as u64 + [0, 0, 1, 600_000][t as usize - 1]);
         }
     }
 
@@ -1841,9 +1841,9 @@ mod live_tests {
         }
     }
 
-    /// 10% interest, once, however many Cafes have S&Purr 500, and with no limit (the owner's answers).
+    /// 6.7% interest, rounded down, once, however many Cafes have S&Purr 500, and with no limit (the owner's answers).
     #[test]
-    fn interest_is_a_tenth_and_only_once() {
+    fn interest_is_rounded_down_and_paid_once() {
         for n in [1, 2] {
             let mut g = Game::default();
             g.money = 5_000_000;
@@ -1858,7 +1858,7 @@ mod live_tests {
             g.step();
             assert!(!g.live);
             let bank = 2_000_000 + round_bonus(1) + n * cats::INCOME_1 as u64;
-            assert_eq!(g.money, bank + bank / 10);
+            assert_eq!(g.money, bank + (bank as f64 * 0.067).floor() as u64);
         }
     }
 

@@ -228,8 +228,10 @@ pub const NO_LIGHTNING: u64 = 1 << 6;
 pub const NO_FORTIFIED: u64 = 1 << 7;
 /// Cat Cafe path 3: every layer popped in its circle pays $1 more (Moneymaker).
 pub const MONEYMAKER: u64 = 1 << 8;
-/// Cat Cafe path 3: 10% interest after every round on the money not spent, with no limit; one Cafe pays it (S&Purr 500).
+/// Cat Cafe path 3: 6.7% interest after every round on the money not spent, rounded down, with no limit (his answers, 28 Dec; it was 10%); one Cafe pays it (S&Purr 500).
 pub const INTEREST: u64 = 1 << 9;
+/// What it pays on every $1000.
+pub const INTEREST_PER_1000: u64 = 67;
 /// Cat Cafe: cats in range pop Black and White too (Barista Cat).
 pub const PURR_TRAINING: u64 = 1 << 2;
 /// Glue slows bloons by 75% at most.
