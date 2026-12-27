@@ -1256,7 +1256,7 @@ impl Game {
                 b.hp -= take;
                 left -= take;
                 self.cats[ci].dealt += take as u64;
-                // $1 a layer (a Rainbow has twenty). A Fish Blimp's shell pays
+                // $1 a layer (a Rainbow has 23). A Fish Blimp's shell pays
                 // only when it pops, and a fortified shell pays no extra
                 // (both are settled at the pop).
                 if !bloons::is_fish(b.t) && !b.fortified && b.t <= b.lowest {
@@ -1399,7 +1399,7 @@ mod tests {
         g.place(Kind::Sniper, GridPos::new(0, 0)).unwrap();
         g.bloons.push(Bloon::new(bloons::RAINBOW, 10.0, false, None));
         g.hit(0, 1000, Dmg::Purrfect);
-        assert_eq!((g.bloons[0].t, g.cats[0].dealt), (bloons::WHITE, 20));
+        assert_eq!((g.bloons[0].t, g.cats[0].dealt), (bloons::WHITE, 23));
     }
 
     #[test]
@@ -1583,7 +1583,7 @@ mod tests {
         g.rounds = vec![one("Fortified Red")];
         assert_eq!(g.play_round().lives_lost, 24);
         // Popped: a fortified Rainbow still pays $1 a layer, a Red Fish Blimp's shell only $1.
-        for (name, cash) in [("Fortified Rainbow", 64), ("Red Fish Blimp", 641)] {
+        for (name, cash) in [("Fortified Rainbow", 67), ("Red Fish Blimp", 671)] {
             let mut g = Game::default();
             g.money = 1_000_000;
             g.rounds = vec![one(name)];
@@ -1684,7 +1684,7 @@ mod live_tests {
     fn placing_shows_the_reach_a_cafe_gives() {
         let mut g = Game::default();
         g.money = 1_000_000;
-        g.place(Kind::Cafe, GridPos::new(9, 8)).unwrap();
+        g.place(Kind::Cafe, GridPos::new(10, 8)).unwrap();
         let mut helped = 0;
         for k in [Kind::Dart, Kind::Mage, Kind::Super] {
             for y in 0..g.map.height {
@@ -1784,7 +1784,7 @@ mod live_tests {
         let play = |tiers: u8| {
             let mut g = Game::default();
             g.money = 10_000_000;
-            let c = GridPos::new(9, 8);
+            let c = GridPos::new(10, 8);
             let id = g.place(Kind::Cafe, c).unwrap();
             let near = (0..g.map.height).flat_map(|y| (0..g.map.width).map(move |x| GridPos::new(x, y)))
                 .find(|&p| g.can_place(Kind::Mage, p) && (p.x - c.x).abs() + (p.y - c.y).abs() == 1).unwrap();

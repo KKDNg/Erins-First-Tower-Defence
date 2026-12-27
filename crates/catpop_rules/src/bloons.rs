@@ -134,13 +134,13 @@ mod tests {
     use super::*;
     #[test]
     fn matches_the_bloons_tab() {
-        for (t, rbe) in [(0, 1), (6, 7), (BLACK, 8), (WHITE, 8), (RAINBOW, 64), (FISH, 870), (FISH + 1, 1100),
-            (BLACK_FISH, 2480), (WHITE_FISH, 2480), (N - 1, 16110)] {
+        for (t, rbe) in [(0, 1), (6, 7), (BLACK, 8), (WHITE, 8), (RAINBOW, 67), (FISH, 900), (FISH + 1, 1130),
+            (BLACK_FISH, 2510), (WHITE_FISH, 2510), (N - 1, 16380)] {
             assert_eq!(layers(t), rbe, "{}", NAMES[t]);
         }
-        assert_eq!(cash(FISH), 641);
+        assert_eq!(cash(FISH), 671);
         assert_eq!(grows_into(VIOLET), None);
         assert!((speed(N - 1) - 0.25).abs() < 1e-5);
-        assert!((speed(0) - 2.0).abs() < 1e-5);
+        assert!((speed(0) - 2.25).abs() < 1e-5);
     }
 }

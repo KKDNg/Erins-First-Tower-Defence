@@ -59,7 +59,7 @@ async def main(out):
     F = lambda s, b=False: ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans%s.ttf" % ("-Bold" if b else ""), s)
     async with async_playwright() as p:
         br = await p.chromium.launch(args=["--no-sandbox"])
-        pg = await br.new_page(viewport={"width": 33 * 26, "height": 20 * 26}, device_scale_factor=2)
+        pg = await br.new_page(viewport={"width": 37 * 26, "height": 20 * 26}, device_scale_factor=2)
         errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
         await pg.goto(f"http://127.0.0.1:{port}/"); await pg.wait_for_function("window.EFTD")
         for k in range(10):
@@ -79,7 +79,7 @@ async def main(out):
                   EFTD.set({selected:id,roundCard:false,pending:0}); const f=G.cat_card(id), a=new Float32Array(mem.buffer,G.floats_ptr(),f); return [id,ok,a[12]]; }""", [k, b])
                 assert r[0] and r[1], (k, b, r)
                 await pg.wait_for_timeout(60)
-                im = await ruler.grab(pg, (16, 3, 30, 20))
+                im = await ruler.grab(pg, (20, 3, 34, 20))
                 x, y = gap + (i % 4) * (cw + gap), 90 + (i // 4) * (ch + cap + head + gap)
                 size = 28
                 while d.textlength(title, font=F(size, True)) > cw: size -= 1

@@ -29,15 +29,16 @@ canvas{display:block}
 // built from crates/catpop_web on top of crates/catpop_rules); this page only
 // draws and forwards taps.
 //
-// The screen is a grid of 33 columns x 20 rows of square cells:
+// The screen is a grid of 37 columns x 20 rows, nearly square cells on Erin's phone (his choice, 28 Dec; the home screen keeps 33 columns, like game 1's):
 //   rows 1-2              the bar: Round, Upcoming and money; under them the number, the bloons and lives
-//   rows 3-19, cols 1-29  the map (29 x 17)
-//   row 20, cols 1-29     the comment strip
-//   rows 3-20, cols 30-33  the panel: ten cats, then Play + Settings (each button 2 wide, 3 tall)
+//   rows 3-19, cols 1-33  the map (33 x 17)
+//   row 20, cols 1-33     the comment strip
+//   rows 3-20, cols 34-37  the panel: ten cats, then Play + Settings (each button 2 wide, 3 tall)
 "use strict";
 const VERSION = "dev";
 const BTN = 2, BTN_H = 3, PER_ROW = 2;   // the panel's buttons (Play, Settings, the cats) are BTN x BTN_H cells, this many side by side
-const MAP_C = 29, MAP_R = 17, MAP_ROW = 2, ROWS = MAP_ROW + MAP_R + 1, PANEL = MAP_C, PANEL_W = BTN * PER_ROW, COLS = PANEL + PANEL_W;
+const MAP_C = 33, MAP_R = 17, MAP_ROW = 2, ROWS = MAP_ROW + MAP_R + 1, PANEL = MAP_C, PANEL_W = BTN * PER_ROW, COLS = PANEL + PANEL_W, MENU_COLS = 33;
+let SPAN = COLS, mapC = MAP_C;   // the columns on the screen now, and those of the map being shown (an old Best Run's is 29 wide)
 // The first rows (0-based) of money (lives under it), of the cats, and of Play and Settings under them, which are as tall as the cats' buttons if there's room (17 map rows or more)
 const MONEY_ROW = 0, SHOP_ROW = MONEY_ROW + 2, PLAY_ROW = SHOP_ROW + Math.ceil(10 / PER_ROW) * BTN_H, PLAY_H = Math.min(BTN_H, ROWS - PLAY_ROW);
 const FONT = `"Atkinson Hyperlegible Next", system-ui, sans-serif`;
@@ -99,16 +100,19 @@ function savePrefs() { store(PREFS_KEY, JSON.stringify(prefs)); }
 // ---- layout ----
 const MAX_STRETCH = 1.4;   // the game stretches to fill the screen, up to this much; past it, the edges stay green
 let SX = 1, SY = 1, fitFor = "";   // how far the picture is stretched across and down (the home screen fills the screen by itself)
+const fitNow = () => card === "setup" ? "setup" + mapC : screen;
 function resize() {
-  const dpr = window.devicePixelRatio || 1; fitFor = screen;
+  const dpr = window.devicePixelRatio || 1; fitFor = fitNow();
+  // a Best Run's View is only the map with one row above it for its words, so it is as big as it can be and nothing hides a cat
+  const view = card === "setup", rows = view ? MAP_R + 1 : ROWS, fill = view || screen === "game"; SPAN = view ? mapC : screen === "menu" ? MENU_COLS : COLS;
   // Always landscape: on a phone held upright the picture is drawn turned a quarter, so she just turns the phone.
   turned = innerHeight > innerWidth && matchMedia("(pointer: coarse)").matches;
   const w = turned ? innerHeight : innerWidth, h = turned ? innerWidth : innerHeight;
   const safe = getComputedStyle(document.getElementById("safe")), from = parseFloat(turned ? safe.paddingTop : safe.paddingLeft) || 0, to = parseFloat(turned ? safe.paddingBottom : safe.paddingRight) || 0;   // the camera's strip
-  const room = w - from - to; SAFE = from; U = Math.min(room / COLS, h / ROWS);
-  SX = screen === "game" ? Math.min(MAX_STRETCH, room / (U * COLS)) : 1; SY = screen === "game" ? Math.min(MAX_STRETCH, h / (U * ROWS)) : 1;
+  const room = w - from - to; SAFE = from; U = Math.min(room / SPAN, h / rows);
+  SX = fill ? Math.min(MAX_STRETCH, room / (U * SPAN)) : 1; SY = fill ? Math.min(MAX_STRETCH, h / (U * rows)) : 1;
   DPR = dpr < 2 ? dpr * Math.max(SX, SY) : dpr; W = w / SX; H = h / SY;   // the page draws unstretched, and the browser stretches the finished canvas: stretching each picture made busy rounds choppy
-  OX = (from + room / 2) / SX - U * COLS / 2; OY = (H - U * ROWS) / 2;
+  OX = (from + room / 2) / SX - U * SPAN / 2; OY = (H - U * rows) / 2 - (view ? U * (MAP_ROW - 1) : 0);
   const cw = Math.round((turned ? H : W) * DPR), ch = Math.round((turned ? W : H) * DPR);
   if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
   cv.style.width = innerWidth + "px"; cv.style.height = innerHeight + "px";
@@ -124,7 +128,7 @@ async function setFull(on) {
     if (window.screen.orientation && window.screen.orientation.lock) await window.screen.orientation.lock("landscape");
   } catch (e) {}
 }
-const midC = w => Math.floor(((screen === "menu" ? COLS : MAP_C) - w) / 2);   // the first column of a card w wide, in the middle of the map (of the screen on the home page)
+const midC = w => Math.floor(((screen === "menu" ? MENU_COLS : MAP_C) - w) / 2);   // the first column of a card w wide, in the middle of the map (of the screen on the home page)
 const gx = c => OX + c * U, gy = r => OY + r * U;
 const mx = x => gx(x), my = y => gy(y + MAP_ROW);   // map cells (fractional) to screen
 const cell = (c, r, w = 1, h = 1) => [gx(c), gy(r), w * U, h * U];
@@ -971,18 +975,42 @@ function fishBar(x, y, l, t, shell, fortified, way = 0) {   // a hurt Fish Blimp
 
 // ---- the map ----
 let route = [], cellKinds = [], decor = [];
-function loadMap() {
-  route = Array.from(floats(G.route()));
-  cellKinds = Array.from(floats(G.cells()));
+// The map until 28 Dec, for the View of a Best Run played on it (`map` 2 is the one after it).
+const OLD_MAP = `
+.....S.....................E.
+.v<<<<.>>>>>v.>>>>>v.>v....^.
+.v.....^....v.^....v.^v....^.
+.v.....^....v.^....v.^>v...^.
+.v.....^....v.^....v.^.v...^.
+.v.....^....v.^....v.^.v...^.
+.>>>v..^....v.^<..v<.^.>v..^.
+....v..^....v..^..v..^..v..^.
+....v..^....v..^..v..^..v..^.
+.v<<<..^..v<<..^..v..^..>v.^.
+.v.....^..v....^..v..^...v.^.
+.v.....^..v....^..v..^...v.^.
+.v.....^..>v..>^..>v.^...>v^.
+.v.....^...>v.^....v.^....v^.
+.>>>>v.^....v.^....v.^....>^.
+.....>>^....>>^....>>^.......
+.............................`.trim().split("\n");
+function trace(rows) {   // a drawn map as the rules give it: the middle of every path cell in turn, and which cells are path
+  let y = 0, x = rows[0].indexOf("S"); const route = [], way = {">": [1, 0], "<": [-1, 0], v: [0, 1], "^": [0, -1], S: [0, 1]};
+  for (;;) { route.push(x + 0.5, y + 0.5); const w = way[rows[y][x]]; if (!w) break; x += w[0]; y += w[1]; }
+  return [route, rows.flatMap(r => [...r].map(c => c === "." ? 0 : 1))];
+}
+function showMap(old) { mapC = old ? OLD_MAP[0].length : MAP_C; loadMap(old); }
+function loadMap(old) {
+  [route, cellKinds] = old ? trace(OLD_MAP) : [Array.from(floats(G.route())), Array.from(floats(G.cells()))];
   decor = []; let seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let y = 0; y < MAP_R; y++) for (let x = 0; x < MAP_C; x++) if (cellKinds[y * MAP_C + x] !== 1 && rnd() < 0.08) decor.push([x + rnd() * 0.6 + 0.2, y + rnd() * 0.6 + 0.2, Math.floor(rnd() * 3)]);
+  for (let y = 0; y < MAP_R; y++) for (let x = 0; x < mapC; x++) if (cellKinds[y * mapC + x] !== 1 && rnd() < 0.08) decor.push([x + rnd() * 0.6 + 0.2, y + rnd() * 0.6 + 0.2, Math.floor(rnd() * 3)]);
 }
-function putMap() { ctx.drawImage(stamp(`map${placing >= 0}|${W}|${H}|${OX}|${OY}`, W, H, drawMap), 0, 0, Math.ceil(W * DPR) / DPR, Math.ceil(H * DPR) / DPR); }
+function putMap() { ctx.drawImage(stamp(`map${mapC}${placing >= 0}|${W}|${H}|${OX}|${OY}`, W, H, drawMap), 0, 0, Math.ceil(W * DPR) / DPR, Math.ceil(H * DPR) / DPR); }
 function drawMap() {
-  ctx.fillStyle = MINT; ctx.fillRect(...cell(0, MAP_ROW, MAP_C, MAP_R));
+  ctx.fillStyle = MINT; ctx.fillRect(...cell(0, MAP_ROW, mapC, MAP_R));
   ctx.fillStyle = "#B6F3D7";
-  for (let y = 0; y < MAP_R; y++) for (let x = y % 2; x < MAP_C; x += 2) ctx.fillRect(mx(x), my(y), U + 0.5, U + 0.5);
+  for (let y = 0; y < MAP_R; y++) for (let x = y % 2; x < mapC; x += 2) ctx.fillRect(mx(x), my(y), U + 0.5, U + 0.5);
   const s = U / 20;
   for (const [x, y, k] of decor) {
     const cx = mx(x), cy = my(y);
@@ -994,7 +1022,7 @@ function drawMap() {
   for (let i = 0; i < route.length; i += 2) pts.push([mx(route[i]), my(route[i + 1])]);
   const L = route.length;   // carry the track off the edge the way it was heading
   pts.push([mx(2 * route[L - 2] - route[L - 4]), my(2 * route[L - 1] - route[L - 3])]);
-  ctx.save(); ctx.beginPath(); ctx.rect(...cell(0, MAP_ROW, MAP_C, MAP_R)); ctx.clip();
+  ctx.save(); ctx.beginPath(); ctx.rect(...cell(0, MAP_ROW, mapC, MAP_R)); ctx.clip();
   // each path keeps inside its own cells, so two that touch have a clear line between them
   for (const [col, lw] of [[SAGE, 1.13], [PINK, 0.87], ["#FDD2E4", 0.42]]) {
     ctx.beginPath(); ctx.moveTo(...pts[0]); for (const p of pts.slice(1)) ctx.lineTo(...p);
@@ -1619,7 +1647,7 @@ function drawBar() {
   const n = Math.min(curRound(), G.total_rounds());
   // row 1: Round centred in cells 1-4, Upcoming in 6-28; row 2: the number, then the bloons, left to right from cell 6
   txt("Round", gx(2), gy(0.5), U * 0.55, MUTED, "center", true);
-  txt("Upcoming", gx(16.5), gy(0.5), U * 0.55, MUTED, "center", true);
+  txt("Upcoming", gx((MAP_C + 4) / 2), gy(0.5), U * 0.55, MUTED, "center", true);
   txt(`${String(n).padStart(3, "0")}/${G.total_rounds()}`, gx(2), gy(1.5), U * 0.7, INK, "center", true, U * 3.8, true);
   // each bloon: one cell for its picture, one for its count, then an empty one; eight kinds end in cell 28.
   // With 9 kinds or more (no round has that many) the empty part narrows evenly, so the whole list always shows.
@@ -2029,9 +2057,9 @@ function homeIcon(x, y, r) { poly([[x - r, y], [x, y - r], [x + r, y]], "#fff");
 // the setup a Best Run had at the start of its last round, on the map
 function drawSetup() {
   for (const c of setupView.cats) { const n = tileOf(c.k); drawCat(mx(c.x + n / 2), my(c.y + n / 2) - U * 0.15, U * n / 44, c.k, c.tiers); }
-  // one row: a coin and the money it had then (his request, 27 Dec), then what this is; the two sit in the middle together
-  const r = cell(midC(27), MAP_ROW, 27, 1), y = r[1] + r[3] / 2, words = `Setup At The Start Of Round ${setupView.round}. Tap Anywhere To Close.`, cash = String(setupView.money);
-  rbox(...r, 8, "rgba(44,44,42,0.85)", null);
+  // the row above the map: a coin and the money it had then (his request, 27 Dec), then what this is; the two sit in the middle together
+  const r = cell(0, MAP_ROW - 1, mapC, 1), y = r[1] + r[3] / 2, words = `Setup At The Start Of Round ${setupView.round}. Tap Anywhere To Close.`, cash = String(setupView.money);
+  rbox(...r, 0, "#2C2C2A", null);
   ctx.font = `700 ${U * 0.6}px ${MONO}`; const cw = Math.min(U * 6, ctx.measureText(cash).width);
   ctx.font = `700 ${U * 0.6}px ${FONT}`; const ww = ctx.measureText(words).width, x = r[0] + (r[2] - cw - ww - U * 2) / 2;
   ell(x + U * 0.32, y, U * 0.32, U * 0.32, "#F5C342", "#B8860B", 1.2); txt("$", x + U * 0.32, y, U * 0.4, "#8A6000", "center", true);
@@ -2074,7 +2102,7 @@ function drawMenu() {
     const w = (MENU_W - 2 - 0.4 * (line.length - 1)) / line.length, b = [r[0] + U + i * (w + 0.4) * U, at(9 + 2 * j) + U * 0.12, w * U, U * 1.76], main = j === 0;
     rbox(...b, 9, main ? GREEN : "#FFFFFF", main ? null : EDGE, 1.5); txt(label, b[0] + b[2] / 2, b[1] + b[3] / 2, U * 0.8, main ? "#fff" : INK, "center", true); hit(b, action);
   }));
-  txt(`Version ${VERSION}`, gx(COLS - 0.3), gy(ROWS - 0.5), U * 0.45, INK, "right", false, 0, true);
+  txt(`Version ${VERSION}`, gx(SPAN - 0.3), gy(ROWS - 0.5), U * 0.45, INK, "right", false, 0, true);
   const gb = [SAFE + U * 0.4, gy(0) + U * 0.12, U * 6.2, U * 1.76];   // back to choosing between games 1 and 2, across rows 1-2
   rbox(...gb, 9, "#FFFFFF", EDGE, 1.5); txt("‹ Choose Game", gb[0] + gb[2] / 2, gb[1] + gb[3] / 2, U * 0.65, INK, "center", true); hit(gb, "games");
 }
@@ -2082,10 +2110,10 @@ function drawMenu() {
 // ---- the layout grid: every cell, numbered ----
 function drawGrid() {
   ctx.strokeStyle = "rgba(255,0,128,0.35)"; ctx.lineWidth = 1; ctx.beginPath();
-  for (let c = 0; c <= COLS; c++) { ctx.moveTo(gx(c), gy(0)); ctx.lineTo(gx(c), gy(ROWS)); }
-  for (let r = 0; r <= ROWS; r++) { ctx.moveTo(gx(0), gy(r)); ctx.lineTo(gx(COLS), gy(r)); }
+  for (let c = 0; c <= SPAN; c++) { ctx.moveTo(gx(c), gy(0)); ctx.lineTo(gx(c), gy(ROWS)); }
+  for (let r = 0; r <= ROWS; r++) { ctx.moveTo(gx(0), gy(r)); ctx.lineTo(gx(SPAN), gy(r)); }
   ctx.stroke();
-  for (let c = 0; c < COLS; c++) txt(String(c + 1), gx(c + 0.5), gy(0.18), U * 0.28, "#C2185B", "center", true);
+  for (let c = 0; c < SPAN; c++) txt(String(c + 1), gx(c + 0.5), gy(0.18), U * 0.28, "#C2185B", "center", true);
   for (let r = 1; r < ROWS; r++) txt(String(r + 1), gx(0.15), gy(r + 0.18), U * 0.28, "#C2185B", "left", true);
 }
 
@@ -2104,12 +2132,13 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 function draw(dt) {
-  if (screen !== fitFor) resize();
+  if (card !== "setup" && mapC !== MAP_C) showMap(false);   // the old map is only ever for a View
+  if (fitNow() !== fitFor) resize();
   if (turned) ctx.setTransform(0, DPR, -DPR, 0, H * DPR, 0); else ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = SAGE; ctx.fillRect(0, 0, W, H);
   hits = [];
   putMap();
-  if (screen === "menu" && card === "setup") drawSetup();   // a Best Run's cats, on the map
+  if (card === "setup") drawSetup();   // a Best Run's cats, on the map it was played on
   else if (screen === "menu") {
     drawMenu();
     if (card) { hits = []; ctx.fillStyle = "rgba(44,44,42,0.35)"; ctx.fillRect(0, 0, W, H); }
@@ -2117,7 +2146,7 @@ function draw(dt) {
     else if (card === "best") { hits = []; drawBest(); }
   } else {
     const cats = catList();
-    if (card === "setup") drawSetup(); else drawCats(cats);
+    drawCats(cats);
     const sel = cats.find(c => c.id === selected);
     if (sel) { const n = tileOf(sel.k); rangeCircle(mx(sel.x + n / 2), my(sel.y + n / 2), sel.reach);
       if (pending > 0) { const p = floats(G.preview(selected, pending)); for (let i = 9; i < p.length; i += 2) { const c = cats.find(c => c.id === p[i]), m = tileOf(c.k); reachRing(mx(c.x + m / 2), my(c.y + m / 2), c.reach, p[i + 1]); } } }
@@ -2130,8 +2159,7 @@ function draw(dt) {
     drawMade(cats);
     drawPlacing();
     drawBar(); drawStrip(); drawPanel();
-    if (card === "setup") { hits = []; }
-    else if (card === "settings") { hits = hits.filter(h => h[4] === "settings"); drawSettings(); }
+    if (card === "settings") { hits = hits.filter(h => h[4] === "settings"); drawSettings(); }
     else if (card === "bank") { hits = []; drawBank(); }
     else if (card === "over") { hits = []; drawBest(); }
     else {
@@ -2158,7 +2186,7 @@ function roundEnded() {
     store(SAVE_KEY, null);
     let row = -1, run = null;
     if (cleared >= 1) {
-      run = {round: cleared, lives: G.lives(), money: G.money() + G.all_saved(), setup: roundStartSave};   // the savings are hers too
+      run = {round: cleared, lives: G.lives(), money: G.money() + G.all_saved(), setup: roundStartSave, map: 2};   // the savings are hers too
       const best = readBest(); best.push(run);
       best.sort((a, b) => b.round - a.round || b.lives - a.lives || b.money - a.money);
       row = best.indexOf(run); if (row >= BEST_MAX) row = BEST_MAX;
@@ -2208,7 +2236,7 @@ function act(a, arg) {
     case "new": autoFull(); startGame(null); return;
     case "best": card = "best"; return;
     case "close": card = null; return;
-    case "view": setupView = {...parseSetup(arg.setup), back: card}; card = "setup"; return;
+    case "view": setupView = {...parseSetup(arg.setup), back: card}; card = "setup"; showMap(!arg.map); return;
     case "shop":
       selected = 0; preview = null;
       placing = placing === arg ? -1 : arg; roundCard = false; return;
@@ -2255,7 +2283,7 @@ function tapMap(x, y) {
 }
 const letGo = () => { placing = -1; preview = null; hover = null; selected = 0; pending = 0; };   // put the cat down, and close any cat's card
 function onTap(px, py) {
-  if (card === "setup") { card = setupView.back || null; setupView = null; return; }
+  if (card === "setup") { card = setupView.back || null; setupView = null; showMap(false); return; }
   const cx = Math.floor((px - OX) / U), cy = Math.floor((py - OY) / U) - MAP_ROW, onMap = cx >= 0 && cx < MAP_C && cy >= 0 && cy < MAP_R;
   if (screen === "game" && !card && placing >= 0 && !onMap) { letGo(); return; }   // holding a cat, a tap anywhere off the map (buttons included) only puts it back
   for (let i = hits.length - 1; i >= 0; i--) {

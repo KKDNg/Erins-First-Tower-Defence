@@ -4,7 +4,7 @@
 import asyncio, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import ruler, shots
 from playwright.async_api import async_playwright
-TEAM = "for(const [k,x,y,t] of [[0,9,5,[2,0,1]],[2,8,11,[2,1,0]],[7,3,11,[1,0,0]],[4,1,1,[1,2,0]],[6,3,6,[0,1,0]]]){let b=null;for(let j=0;j<17;j++)for(let i=0;i<29;i++)if(G.can_place(k,i,j)){const d=(i-x)**2+(j-y)**2;if(!b||d<b[0])b=[d,i,j]}const id=G.place(k,b[1],b[2]);t.forEach((n,p)=>{for(let q=0;q<n;q++)G.upgrade(id,p+1)})}"
+TEAM = "for(const [k,x,y,t] of [[0,9,5,[2,0,1]],[2,8,11,[2,1,0]],[7,3,11,[1,0,0]],[4,1,1,[1,2,0]],[6,3,6,[0,1,0]]]){let b=null;for(let j=0;j<17;j++)for(let i=0;i<33;i++)if(G.can_place(k,i,j)){const d=(i-x)**2+(j-y)**2;if(!b||d<b[0])b=[d,i,j]}const id=G.place(k,b[1],b[2]);t.forEach((n,p)=>{for(let q=0;q<n;q++)G.upgrade(id,p+1)})}"
 async def main():
     port = shots.serve(); os.makedirs("/tmp/send", exist_ok=True)
     async with async_playwright() as p:

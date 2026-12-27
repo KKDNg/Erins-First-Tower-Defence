@@ -49,7 +49,7 @@ async def main():
             for k, size in ((0, "2 x 2"), (2, "1 x 1")):   # Dart Cat takes 2 x 2 cells, the others one
                 open_ = await pg.evaluate("k => { const v = []; for (let y = 0; y < MAP_R; y++) for (let x = 0; x < MAP_C; x++) if (G.can_place(k, x, y) === 1) v.push([x, y]); return v; }", k)
                 miss = [q for q in open_ if not await finger(k, *q)]; check(f"a finger can reach all {len(open_)} open {size} spots", open_ and not miss)
-            for k, *q in ((0, *(await pg.evaluate("(() => { for (let x = 0; x < MAP_C; x++) if (G.can_place(0, x, 15) === 1) return [x, 15]; })()"))), (0, 23, 0), (2, 0, 0), (2, 28, 0), (2, 14, 16), (2, 28, 16), (2, 0, 16)):
+            for k, *q in ((0, *(await pg.evaluate("(() => { for (let x = 0; x < MAP_C; x++) if (G.can_place(0, x, 15) === 1) return [x, 15]; })()"))), (0, 27, 0), (2, 0, 0), (2, 28, 0), (2, 14, 16), (2, 28, 16), (2, 0, 16)):
                 await start(); cash = (await st())["money"]; await drop(k, *q); s = await st(); check(f"{'Dart' if k == 0 else 'Tack'} dropped on column {q[0] + 1}, row {q[1] + 3}: bought there", s["cats"] == [[k, *q]] and s["money"] < cash and s["placing"] == -1 and not s["drag"] and not s["selected"])
             await start(); await down(await btn("shop", 1)); await pic("1-pressed"); await move([(a + b) / 2 for a, b in zip(await btn("shop", 1), await btn("play"))], steps=8); s = await st()
             check("over the shop it is held, with no spot", s["placing"] == 1 and s["drag"] and not s["spot"]); await pic("2-over-shop"); await up(); s = await st(); check("let go over the shop: put back", s["placing"] == -1 and s["n"] == 0 and not await pg.evaluate("G.in_round()"))
