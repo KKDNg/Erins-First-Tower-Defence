@@ -1720,10 +1720,10 @@ function cog(x, y, r) {
 // Columns and rows as seen on the screen (the owner's layout, 28 Dec):
 //   on the right it is from the middle of column 17 to 33, on the left from the middle of column 1 to 17 (16 columns less than these)
 //   rows 3-4    the cat, centred in columns 18-19; its name and damage type from 22; the cross in 33; row 5 is empty
-//   row 6       what it works on: Black in 22 with its tick in 23, White in 24 and 25, Camo in 26 and 27
+//   row 6       what it works on: Camo in 22 with its tick in 23, Black in 25 and 26, White in 28 and 29
 //   rows 7-11   five stats from column 18, circles in 22-29, one a row; Target (6-8) and under it Sell (9-11) in 30-33
 //   rows 12-20  three upgrades, 3 rows each: name and price, what it does, the joke
-const CARD_W = 17, CARD_H = 18, CARD_TEXT = 0.55;   // CARD_TEXT is the size of both description lines on every card, in cells
+const CARD_W = 17, CARD_H = 18, CARD_TEXT = 0.55, STAT_TEXT = 0.6;   // in cells: CARD_TEXT is both description lines on every card; STAT_TEXT the stat names, so "Blimp Bonus" ends in the middle of column 21 (his request, 28 Dec)
 function splitDesc(d) { const i = d.search(/[.!?]\s(?!.*[.!?]\s)/); return i < 0 ? [d, ""] : [d.slice(0, i + 1), d.slice(i + 2)]; }   // what the upgrade does, and the joke (always the last sentence)
 const boxes = new Map();
 function catBox(k, tiers) {   // the middle and size of a cat's picture as it is drawn (hats, bombs and all, but not its shadow), at scale 1 from the cat's own centre
@@ -1753,17 +1753,17 @@ function drawCatCard() {   // only for a cat on the map; placing shows no card
   const xb = R(CARD_W - 1, 0, 1, 1), xm = X(CARD_W - 0.5), ym = Y(0.5), xa = U * 0.17;   // a little cross closes the card, as a tap outside it does (his request, 25 Dec); its tap area is 2 x 2 cells, as nothing else there can be tapped
   rbox(xb[0] + U * 0.1, xb[1] + U * 0.1, U * 0.8, U * 0.8, 5, "#FFFFFF", EDGE, 1.5); line(xm - xa, ym - xa, xm + xa, ym + xa, INK, U * 0.1); line(xm + xa, ym - xa, xm - xa, ym + xa, INK, U * 0.1);
   hit(R(CARD_W - 2, 0, 2, 2), "shut");
-  txt("Works On", X(1), Y(3.5), U * 0.57, INK, "left", true);
-  // what it can pop and see: Black, White and Camo, each a bloon in one cell and a tick or cross in the next; a Cat Cafe shows what it lets the cats near it do
-  [[7, f[16], after && after[7]], [8, f[17], after && after[8]], [0, f[7], after && after[5]]].forEach(([t, ok, will], i) => {
-    const x = X(6.5 + i * 2), camo = i === 2; if (!after) will = ok;
-    drawBloon(X(5.5 + i * 2), Y(3.42), U * 0.32, camo ? 3 : t, camo, false, false, false, 1); tick(x, Y(3.5), U * 0.32, will > 0); if (will !== ok) glows.push([[x - U * 0.32, Y(3.5) - U * 0.32, U * 0.64, U * 0.64], U * 0.32]);
+  txt("Works On", X(1), Y(3.5), U * STAT_TEXT, INK, "left", true);
+  // what it can see and pop: Camo, Black and White, each a bloon in one cell and a tick or cross in the next, then an empty one; a Cat Cafe shows what it lets the cats near it do
+  [[0, f[7], after && after[5]], [7, f[16], after && after[7]], [8, f[17], after && after[8]]].forEach(([t, ok, will], i) => {
+    const x = X(6.5 + i * 3), camo = i === 0; if (!after) will = ok;
+    drawBloon(X(5.5 + i * 3), Y(3.42), U * 0.32, camo ? 3 : t, camo, false, false, false, 1); tick(x, Y(3.5), U * 0.32, will > 0); if (will !== ok) glows.push([[x - U * 0.32, Y(3.5) - U * 0.32, U * 0.64, U * 0.64], U * 0.32]);
   });
   // stats: a name, then circles, one in each cell
   const circ = Array.from(f.slice(2, 8));
   STATS.forEach(([name, count, per], i) => {
     const y = Y(4.5 + i), have = circ[i] / per, will = after ? after[i] / per : have;
-    txt(name, X(1), y, U * 0.57, INK, "left", true);
+    txt(name, X(1), y, U * STAT_TEXT, INK, "left", true);
     for (let j = 0; j < count; j++) { const x = X(5.5 + j), z = U * 0.36, q = v => Math.max(0, Math.min(1, v - j)); statCircle(x, y, z, have - j, will - j, DARK[k]); if (q(have) !== q(will)) glows.push([[x - z, y - z, 2 * z, 2 * z], z]); }
   });
   // Target and Sell, one above the other beside the stats; Cat Cafe has nothing to target
@@ -1922,7 +1922,7 @@ function dragEnd(e) {
 // In the style of game 1's: from the middle of column 5 to the middle of column 25, and from the middle of row 4 to the middle of row 17, so half a row stays empty inside its top and bottom edges (his request, 25 Dec). Its 12 rows are 5-16. A new bloon: row 1 "Round", 2-3 the number, 4 the heading, 5 the name, 6 Speed, 7 HP, 8 Lives Lost, 9 Pops Into, 10 empty, 11-12 what is special about it.
 // A new property has no stats: 4 the heading, 5 the property, 6-9 a big picture of it on a bloon, 10 empty, 11-12 what it does.
 const NEW_W = 20, NEW_H = 12, SPEED_CIRCLE = 1;   // a Speed circle is 1 cell a second, so a quarter is 0.25; five are a Rainbow's 5
-const NEW_NOTE = ["The classic: slow, simple, one pop.", "A red bloon wearing an orange coat.", "Zippy! Spread your cats along the track.", "Even faster, and full of yellows.", "Speedy. An Ice Cat can stop it cold.",
+const NEW_NOTE = ["The classic: simple, round, one pop.", "A red bloon wearing an orange coat.", "Zippy! Spread your cats along the track.", "Even faster, and full of yellows.", "Speedy. An Ice Cat can stop it cold.",
   "Faster than blue, slower than violet.", "The fastest of the bright colours.", "Magic can't pop it.", "Physical attacks can't pop it.", "One of every colour hiding inside!",
   "A giant balloon fish, packed with rainbows.", "A little slower, with a red one inside.", "Slower again, and full of orange.", "No hurry at all, and full of yellow.", "Calm, slow, and full of green.", "Drifts along, and full of blue.", "Barely moving, and full of indigo.",
   "Magic can't pop it.", "Physical attacks can't pop it.", "The slowest of all, with one of every fish inside!"];
