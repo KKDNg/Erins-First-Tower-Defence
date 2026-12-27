@@ -405,7 +405,7 @@ mod tests {
         let s = d.eff(Kind::Sniper, [4, 0, 0]);
         assert_eq!((s.damage, s.blimp), (31, 8));
         let sup = d.eff(Kind::Super, [0, 2, 4]);
-        assert_eq!(sup.range, 6.5);
+        assert_eq!(sup.range, 7.5);
         assert_eq!(d.eff(Kind::Tack, [0, 0, 4]).projectiles, 32);
         assert!(d.eff(Kind::Ice, [4, 0, 0]).has(STICKY_BIG));
         assert!(d.eff(Kind::Glue, [0, 0, 3]).has(STICKY_BIG));
@@ -463,7 +463,7 @@ mod tests {
     }
 
     /// The cards hold eight circles of 4 points, and some cat fills each of them exactly (the owner's rule, 28 Dec).
-    /// Range is a circle a cell: 7.5 is the most, as all 8 are Sniper Cookie's, and a Cat Cafe adds 1, so a cat's own is at most 6.5.
+    /// Range is a circle a cell: 7.5 is the most, as all 8 are Sniper Cookie's, without counting a Cat Cafe's help, which the circles never show.
     #[test]
     fn every_build_keeps_to_the_stat_limits() {
         let d = Data::load();
@@ -478,7 +478,7 @@ mod tests {
                 top = (top.0.max(e.damage), top.1.max(e.blimp), top.2.max(e.pierce), top.3.max(e.aps), top.4.max(range));
             }
         }
-        assert_eq!(top, (32, 32, 32, 32.0, 7.5 - crate::game::CAFE_RANGE));
+        assert_eq!(top, (32, 32, 32, 32.0, 7.5));
     }
 
     #[test]

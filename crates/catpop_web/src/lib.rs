@@ -58,10 +58,12 @@ fn dmg_index(d: Dmg) -> f32 {
 // ---- Stats for the cards ----
 
 /// (damage, blimp bonus, pierce, speed, range, camo) as plain points: the page draws
-/// one circle for every two. The Sniper reaches the whole map, shown as the top range, 8.
-fn stat_points(g: &Game, k: Kind, e: &catpop_rules::cats::Eff) -> [f32; 6] {
+/// one circle for every four (Range: one a cell). The Sniper reaches the whole map, shown as the top range, 8.
+fn stat_points(g: &Game, k: Kind, bought: [u8; 3], helped: &catpop_rules::cats::Eff) -> [f32; 6] {
+    // The circles show the cat's own stats: a Cat Cafe's help is never coloured in (the owner's rule, 28 Dec).
+    let e = &g.data.eff(k, bought);
     let range = if k == Kind::Sniper { 8.0 } else { g.reach(k, e) };
-    let camo = if e.camo { 1.0 } else { 0.0 };
+    let camo = if helped.camo { 1.0 } else { 0.0 };
     if k == Kind::Cafe {
         return [0.0, 0.0, 0.0, 0.0, range, camo];
     }
@@ -362,7 +364,7 @@ pub extern "C" fn cafe_money() -> u32 {
 pub extern "C" fn cat_card(id: i32) -> u32 {
     let v = with(|g| {
         let Some(c) = g.cats.iter().find(|c| c.id == id as u32) else { return vec![] };
-        let circ = stat_points(g, c.kind, &c.eff);
+        let circ = stat_points(g, c.kind, c.bought, &c.eff);
         let d = if c.kind == Kind::Cafe { 4.0 } else { dmg_index(c.eff.dmg) };
         let mut v = vec![c.kind.i() as f32, d];
         v.extend(circ);
@@ -395,7 +397,7 @@ pub extern "C" fn preview(id: i32, path: i32) -> u32 {
         }
         game::refresh_cats(&g.data, &mut cats);
         let after = cats.iter().find(|x| x.id == c.id).unwrap();
-        let mut v = stat_points(g, c.kind, &after.eff).to_vec();
+        let mut v = stat_points(g, c.kind, b, &after.eff).to_vec();
         v.push(if c.kind == Kind::Cafe { 4.0 } else { dmg_index(after.eff.dmg) });
         v.extend(pops_bw(c.kind, &after.eff));
         // every cat whose reach would change, this one or one it helps: id, new reach
