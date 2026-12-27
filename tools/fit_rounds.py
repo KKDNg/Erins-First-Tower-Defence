@@ -24,7 +24,7 @@ FLOOR, LONGEST = 0.3, 6.0   # seconds between two Fish Blimps, at the least and 
 is_fish = lambda b: b.endswith("Fish Blimp")
 def one(b):
     n = " ".join(w for w in b.split() if w not in ("Camo", "Regrow", "Lightning", "Fortified"))
-    return V[n] + (22 * HP[n] if "Fortified" in b else 0)
+    return V[n] + (23 if "Fortified" in b else 0)
 def rbe(b, n): p = b.split("/"); return sum(one(p[i % len(p)]) for i in range(n))
 
 def fit(n, g, old_hp):

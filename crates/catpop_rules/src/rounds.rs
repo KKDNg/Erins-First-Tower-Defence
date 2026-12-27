@@ -13,13 +13,13 @@ pub struct Item {
     pub fortified: bool,
 }
 
-/// A fortified bloon's own shell takes this many times more hits.
+/// A fortified bloon's own shell takes this many more hits (his number, 27 Dec; it was 23 times as many).
 pub const FORTIFIED: u32 = 23;
 
 impl Item {
     /// Hits its own shell takes.
     pub fn hits(&self) -> u32 {
-        bloons::hits(self.tier) * if self.fortified { FORTIFIED } else { 1 }
+        bloons::hits(self.tier) + if self.fortified { FORTIFIED } else { 0 }
     }
     /// Red Bloon Equivalent: what it costs in lives.
     pub fn rbe(&self) -> u32 {
