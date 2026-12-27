@@ -43,16 +43,16 @@ Cannon|1|3|1|0|0|0|0|0.5|0|0|0|0|2000|Huge Bombs
 Cannon|1|4|0|0|1|0|0.5|0.5|0|0|0|0|3000|Shockwave Bombs
 Cannon|2|1|0|0|0|1|0|0|0|0|0|0|450|Short Fuse
 Cannon|2|2|0|0|0|1|0.5|0|0|0|0|0|600|Fish Missiles
-Cannon|2|3|0|5|0|0|0|0|0|0|0|0|800|Blimp Mauler
-Cannon|2|4|0|5|0|0|0.5|0|0|0|0|0|1000|Blimp Buster
+Cannon|2|3|0|8|0|0|0|0|0|0|0|0|1250|Blimp Mauler
+Cannon|2|4|0|24|0|0|0.5|0|0|0|0|0|6000|Blimp Buster
 Cannon|3|1|0|0|0|0|0.5|0|0|0|1|0|150|Long Toss
 Cannon|3|2|0|0|3|0|0|0|0|0|0|0|450|Frag Bombs
 Cannon|3|3|0|0|2|0|0|0.5|0|0|0|0|600|Cluster Bombs
 Cannon|3|4|0|0|3|0|0|0|0|0|0|0|800|Cluster Of Clusters
 Sniper|1|1|2|0|0|0|0|0|0|0|0|0|1250|Choc-Chip
 Sniper|1|2|3|0|0|0|0|0|0|0|0|0|1750|Double Choc
-Sniper|1|3|5|4|0|0|0|0|0|0|0|0|2000|Burnt To A Crisp
-Sniper|1|4|7|16|0|0|0|0|0|0|0|0|11000|Decim
+Sniper|1|3|8|2|0|0|0|0|0|0|0|0|2000|Burnt To A Crisp
+Sniper|1|4|16|6|0|0|0|0|0|0|0|0|11000|Decim
 Sniper|2|1|1|0|0|0|0|0|0|0|1|0|600|Fortune Cookie
 Sniper|2|2|0|0|1|0|0|0|0|0|0|0|1250|Crumb Shot
 Sniper|2|3|0|0|2|0|0|0|0|0|0|0|2000|Smart Cookie
@@ -80,7 +80,7 @@ Glue|1|4|2|0|0|0|0|0|0|0|0|0|1250|Money Shot
 Glue|2|1|0|0|5|0|0|0|0|0|0|0|200|Fluffy Handcuffs
 Glue|2|2|0|0|5|0|0|0|0|0|0|0|350|Tied Up
 Glue|2|3|0|0|10|0|0|0|0|0|0|0|500|Double Team
-Glue|2|4|0|0|0|1|0|0|0|0|0|0|650|Harder, Faster
+Glue|2|4|0|0|12|1|0|0|0|0|0|0|1000|Harder, Faster
 Glue|3|1|0|0|0|0|0|0|0.5|0|0|0|200|Sticky
 Glue|3|2|0|0|0|0|0|0|0|0.25|0|0|350|Safe Word
 Glue|3|3|0|0|0|0|0|0|0.5|0|0|0|2750|Size Queen
@@ -113,11 +113,11 @@ Super|1|1|0|0|2|0|0|0|0|0|0|0|650|Heat Vision
 Super|1|2|0|2|1|0|0|0|0|0|0|0|2750|Plasma Vision
 Super|1|3|1|2|0|0|0|0|0|0|0|0|6000|Yellow Sun
 Super|1|4|1|6|2|0|0|0|0|0|0|0|8000|Solar Flare
-Super|2|1|0|0|0|2|0.5|0|0|0|0|0|1750|Up, Up And Away
-Super|2|2|0|0|0|3|0.5|0|0|0|0|0|2500|Faster Than A Bullet
+Super|2|1|0|0|0|2|1|0|0|0|0|0|2000|Up, Up And Away
+Super|2|2|0|0|0|3|1|0|0|0|0|0|2750|Faster Than A Bullet
 Super|2|3|0|0|0|4|0|0|0|0|0|1|9250|Brainiac's Arm
-Super|2|4|0|0|0|5|0|0|0|0|0|1|10000|Doomsday
+Super|2|4|0|0|0|17|0|0|0|0|0|0|17500|Doomsday
 Super|3|1|0|0|2|0|0|0|0|0|0|0|2500|Super Breath
-Super|3|2|0|0|3|0|0.5|0|0|0|1|0|2750|X-Ray Vision
+Super|3|2|0|0|3|0|1|0|0|0|1|0|3250|X-Ray Vision
 Super|3|3|0|0|4|0|0|0|0|0|0|1|8500|Black Suit
 Super|3|4|0|0|5|0|0|0|0|0|0|1|9000|Champion Of Krypton

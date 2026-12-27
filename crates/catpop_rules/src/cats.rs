@@ -403,9 +403,9 @@ mod tests {
         let e = d.eff(Kind::Dart, [2, 0, 2]);
         assert_eq!((e.damage, e.pierce, e.blimp, e.range, e.camo), (1, 2, 0, 3.0, true));
         let s = d.eff(Kind::Sniper, [4, 0, 0]);
-        assert_eq!((s.damage, s.blimp), (19, 20));
+        assert_eq!((s.damage, s.blimp), (31, 8));
         let sup = d.eff(Kind::Super, [0, 2, 4]);
-        assert_eq!(sup.range, 5.0);
+        assert_eq!(sup.range, 6.5);
         assert_eq!(d.eff(Kind::Tack, [0, 0, 4]).projectiles, 32);
         assert!(d.eff(Kind::Ice, [4, 0, 0]).has(STICKY_BIG));
         assert!(d.eff(Kind::Glue, [0, 0, 3]).has(STICKY_BIG));
@@ -462,20 +462,23 @@ mod tests {
         }
     }
 
-    /// The cards hold 20 points of a stat, and no cat reaches further than 5 cells (Sniper Cookie sees the whole map).
+    /// The cards hold eight circles of 4 points, and some cat fills each of them exactly (the owner's rule, 28 Dec).
+    /// Range is a circle a cell: 7.5 is the most, as all 8 are Sniper Cookie's, and a Cat Cafe adds 1, so a cat's own is at most 6.5.
     #[test]
     fn every_build_keeps_to_the_stat_limits() {
         let d = Data::load();
+        let mut top = (0, 0, 0, 0.0f32, 0.0f32);
         for k in Kind::ALL {
             for b in (0..125u32).map(|n| [(n % 5) as u8, (n / 5 % 5) as u8, (n / 25) as u8]) {
                 if b.iter().filter(|&&t| t > SIDE_TIER).count() > 1 {
                     continue;
                 }
                 let e = d.eff(k, b);
-                assert!(e.damage <= 20 && e.blimp <= 20 && e.pierce <= 20 && e.aps <= 20.0, "{k:?} {b:?}: {e:?}");
-                assert!(k == Kind::Sniper || e.range <= 5.0, "{k:?} {b:?}: range {}", e.range);
+                let range = if k == Kind::Sniper { 0.0 } else { e.range };
+                top = (top.0.max(e.damage), top.1.max(e.blimp), top.2.max(e.pierce), top.3.max(e.aps), top.4.max(range));
             }
         }
+        assert_eq!(top, (32, 32, 32, 32.0, 7.5 - crate::game::CAFE_RANGE));
     }
 
     #[test]
