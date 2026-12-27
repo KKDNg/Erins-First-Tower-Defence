@@ -200,7 +200,7 @@ impl Lab {
 }
 
 /// What money that isn't needed earns in Cat Cafes after a round: Franchises, then Loyalty Cards, 150 Cafes at most.
-fn earns(mut m: u64) -> u64 { let f = (m / 62250).min(60); m -= f * 62250; f * 2323 + (m / 1250).min(90) * 23 }
+fn earns(mut m: u64) -> u64 { let f = (m / 49900).min(60); m -= f * 49900; f * 2323 + (m / 1150).min(90) * 23 }
 
 fn step(p: f64) -> u32 { let p = p.max(50.0); if p < 1000.0 { ((p / 50.0).round() * 50.0) as u32 } else { ((p / 250.0).round() * 250.0) as u32 } }
 

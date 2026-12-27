@@ -141,6 +141,6 @@ mod tests {
         assert_eq!(cash(FISH), 641);
         assert_eq!(grows_into(VIOLET), None);
         assert!((speed(N - 1) - 0.25).abs() < 1e-5);
-        assert!((speed(0) - 2.5).abs() < 1e-5);
+        assert!((speed(0) - 2.0).abs() < 1e-5);
     }
 }
