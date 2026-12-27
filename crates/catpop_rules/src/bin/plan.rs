@@ -1,5 +1,6 @@
-//! One kind of cat plus Cat Cafes, searched as widely as time allows (his request, 25 Dec: "try every possible team").
-//!   plan Dart            plays the 100 rounds and says where lives go
+//! One kind of cat, searched as widely as time allows (his request, 25 Dec: "try every possible team"). No Cat Cafes (his request, 27 Dec).
+//!   plan Dart            plays the 100 rounds with that cat alone and says where lives go
+//!   plan Dart cafe       lets it build Cat Cafes too, as the tests did before 27 Dec
 //!   plan Dart limit      with endless money: which rounds can't be held because the map is full
 //!   plan Dart p=100,250,...  with these twelve upgrade prices;  climb=3000 searches longer;  show lists the teams
 //!   plan Dart x=1.2      with its upgrade prices times 1.2 (on the price steps), before changing them for real
@@ -13,7 +14,7 @@ type B = [u8; 3];
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Shape { nc: usize, cb: B, a: B, b: B, mix: u8, m: usize, target: u8 }
 
-struct Lab { g: Game, k: Kind, cells: Vec<GridPos>, spots: Vec<GridPos>, seen: Vec<Vec<f32>>, evals: u64, rng: std::cell::Cell<u64> }
+struct Lab { g: Game, k: Kind, cells: Vec<GridPos>, spots: Vec<GridPos>, seen: Vec<Vec<f32>>, evals: u64, cafe: bool, rng: std::cell::Cell<u64> }
 #[derive(Clone)]
 struct Team { cats: Vec<Cat>, cost: u64 }
 /// Lives lost, hits left on what got through, money popped.
@@ -34,7 +35,7 @@ impl Lab {
             let c = (s.x as f32 + h, s.y as f32 + h);
             if k == Kind::Sniper { 1.0 } else { g.pts.iter().filter(|p| (p.0 - c.0).hypot(p.1 - c.1) <= r as f32 / 2.0).count() as f32 }
         }).collect()).collect();
-        Lab { g, k, cells, spots, seen, evals: 0, rng: std::cell::Cell::new(88172645463325252) }
+        Lab { g, k, cells, spots, seen, evals: 0, cafe: false, rng: std::cell::Cell::new(88172645463325252) }
     }
     fn rnd(&self, n: usize) -> usize { let mut x = self.rng.get(); x ^= x << 13; x ^= x >> 7; x ^= x << 17; self.rng.set(x); (x % n as u64) as usize }
     /// What a cat with this build costs; `off`: under a Cat Cafe with Bulk Buying.
@@ -150,16 +151,17 @@ impl Lab {
         macro_rules! go { ($s:expr) => {{ let s: Shape = $s; let t = self.build(s, money); let cap = all.iter().map(|x| x.0).min().unwrap_or(i64::MAX / 4).max(3_000_000); let r = self.eval(round, &t.cats, cap); all.push((r.score(), s)); }} }
         for a in Self::builds() {
             for (nc, cb) in [(0, none), (1, [4, 2, 0]), (4, [4, 2, 0]), (4, [2, 4, 0])] {
+                if nc > 0 && !self.cafe { continue; }
                 go!(Shape { nc, cb, a, b: a, mix: 0, m: 30, target: 0 });
             }
         }
         all.sort_by_key(|x| x.0);
         let mut top: Vec<B> = vec![]; for x in &all { if !top.contains(&x.1.a) { top.push(x.1.a); } } top.truncate(10);
-        for &a in top.iter().take(5) {
+        if self.cafe { for &a in top.iter().take(5) {
             for nc in [1, 2, 3, 5, 7, 10, 14, 20] { for cb in CAFE_BUILDS { for m in [12, 40, 90] {
                 go!(Shape { nc, cb, a, b: a, mix: 0, m, target: 0 });
             } } }
-        }
+        } }
         all.sort_by_key(|x| x.0);
         let mut conf: Vec<Shape> = vec![]; for x in &all { if !conf.iter().any(|c| (c.nc, c.cb, c.m) == (x.1.nc, x.1.cb, x.1.m)) { conf.push(x.1); } } conf.truncate(3);
         for c in conf { for &a in &top { for &b in &top { if a != b { for mix in [1, 2, 3] { if mix == 1 && a > b { continue; } go!(Shape { a, b, mix, ..c }); } } } } }
@@ -181,7 +183,7 @@ impl Lab {
                     2 => { let l = if t[i].kind == Kind::Cafe { self.cells.len() } else { self.spots.len() }; let j = self.rnd(l); let (k, p) = if t[i].kind == Kind::Cafe { (Kind::Cafe, self.cells[j]) } else { (self.k, self.spots[j]) }; if !(0..t.len()).any(|q| q != i && self.overlap((k, p), (t[q].kind, t[q].at))) { t[i].at = p; } }
                     3 if t[i].kind != Kind::Cafe => { t[i].target = self.rnd(3) as u8; }
                     4 => { t.swap_remove(i); }
-                    _ => { let cafe = self.rnd(6) == 0; let (k, p, b) = if cafe { (Kind::Cafe, self.cells[self.rnd(self.cells.len())], CAFE_BUILDS[self.rnd(4)]) } else { (self.k, self.spots[self.rnd(self.spots.len())], top[self.rnd(top.len())]) };
+                    _ => { let cafe = self.cafe && self.rnd(6) == 0; let (k, p, b) = if cafe { (Kind::Cafe, self.cells[self.rnd(self.cells.len())], CAFE_BUILDS[self.rnd(4)]) } else { (self.k, self.spots[self.rnd(self.spots.len())], top[self.rnd(top.len())]) };
                         if !t.iter().any(|c| self.overlap((k, p), (c.kind, c.at))) { t.push(self.cat(0, k, p, b, 0)); } }
                 }
             }
@@ -208,6 +210,7 @@ fn main() {
     let num = |key: &str, d: f64| args.iter().find_map(|a| a.strip_prefix(key)).map_or(d, |v| v.parse().unwrap());
     let climb = num("climb=", 600.0) as usize;
     let mut l = Lab::new(k);
+    l.cafe = args.iter().any(|a| a == "cafe");
     let x = num("x=", 1.0);
     if x != 1.0 {
         for p in 1..=3u8 { let mut last = 0; for t in 1..=4u8 { let u = l.g.data.up_mut(k, p, t).unwrap(); let mut v = step(u.cost as f64 * x).max([100, 250, 350, 500][t as usize - 1]); if v <= last { v = step(last as f64 + if last < 1000 { 50.0 } else { 250.0 }); } u.cost = v as _; last = v; } }
@@ -260,7 +263,7 @@ fn main() {
         if res.lives > 0 { worst.push((r + 1, res.lives)); println!("  round {} worth {w}: loses {} lives, hits left {} | {note}", r + 1, res.lives, res.hp); }
         lives -= res.lives;
         if lives <= 0 { println!("LOST {} | worth {w} | {} tries, {deeps} wide searches", r + 1, l.evals); return; }
-        w += res.cash + round_bonus(r as u32 + 1) + earns(w - cost.min(w));
+        w += res.cash + round_bonus(r as u32 + 1) + if l.cafe { earns(w - cost.min(w)) } else { 0 };
     }
     println!("WON | lives {lives} | lost {worst:?} | worth {w} | {} tries, {deeps} wide searches", l.evals);
 }

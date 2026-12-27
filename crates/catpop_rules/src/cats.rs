@@ -406,10 +406,10 @@ mod tests {
             assert_ne!(d.eff(k, [0; 3]).dmg, Dmg::Purrfect);
             assert_eq!(d.eff(k, b).dmg, Dmg::Purrfect, "{k:?}");
         }
-        // Only low-cost cats can see Camo, and Super Cat's X-Ray Vision (the owner's rule).
+        // Only low-cost cats can see Camo, and Super Cat's X-Ray Vision and Ninja Cat's Sharingan Gaze (the owner's rule).
         for k in Kind::ALL {
             let sees = d.eff(k, [2, 2, 2]).camo && k != Kind::Cafe;
-            assert_eq!(sees, matches!(k, Kind::Dart | Kind::Mage | Kind::Tack | Kind::Cannon | Kind::Sniper | Kind::Super), "{k:?}");
+            assert_eq!(sees, matches!(k, Kind::Dart | Kind::Mage | Kind::Tack | Kind::Cannon | Kind::Sniper | Kind::Ninja | Kind::Super), "{k:?}");
             assert!(!d.eff(k, [0; 3]).camo);
         }
         assert_eq!(d.eff(Kind::Tack, [2, 2, 2]).dmg, Dmg::Physical);
