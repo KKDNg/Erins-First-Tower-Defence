@@ -427,11 +427,11 @@ mod tests {
         assert!(d.eff(Kind::Ice, [0, 3, 0]).x.cold_aura);
     }
 
-    /// The owner's rule: multiples of 50 up to 1000 and of 250 from there, so 10% off is a whole number. Shop prices rise from cat to cat, and tiers rise along each path.
+    /// Multiples of 10, so 10% off is a whole number. (The owner's steps of 50 and 250 gave way to his own prices in the sheet, 27 Dec.) Shop prices rise from cat to cat, and tiers rise along each path.
     #[test]
     fn prices_keep_to_the_steps() {
         let d = Data::load();
-        let ok = |p: u32| p > 0 && p % if p < 1000 { 50 } else { 250 } == 0;
+        let ok = |p: u32| p > 0 && p % 10 == 0;
         let mut shop = 0;
         for k in Kind::ALL {
             let base = d.base(k).cost as u32;
