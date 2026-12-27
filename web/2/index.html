@@ -53,7 +53,7 @@ const DARK  = ["#854F0B", "#534AB7", "#5F5E5A", "#4A2A12", "#7A4A1E", "#8A6A3E",
 const INNER = ["#FAC775", "#EEEDFE", "#F1EFE8", "#D9A066", "#F2C98A", "#FFF3E0", "#FFFDF3", "#B5D4F4", "#888780", "#FBEFE0"];
 const DMG_NAMES = ["Physical", "Magical", "Stall", "Purr-fect", "Support"];
 // Card stats: name, how many circles, points per circle, card row, label column, first circle's column.
-const STATS = [["Damage", 5, 4], ["Blimp Bonus", 5, 4], ["Pierce", 5, 4], ["Speed", 5, 4], ["Range", 3, 2], ["Camo", 1, 1]];   // name, circles, points for each circle; one row each on the card. A quarter is 1 point (half a cell for Range)
+const STATS = [["Damage", 7, 4], ["Blimp Bonus", 7, 4], ["Pierce", 7, 4], ["Speed", 7, 4], ["Range", 7, 1]];   // name, circles, points for each circle; one row each on the card. A quarter is 1 point (half a cell for Range)
 const TIER_COL = ["#E24B4A", "#EF9F27", "#F5C342", "#639922", "#378ADD", "#3C3489", "#8E4FC9", "#2C2C2A", "#F1EFE8"];
 const RAINBOW = 9, FISH = 10;
 const SPEEDS = [1, 2, 4, 8, 16, 32, 64];
@@ -1716,13 +1716,14 @@ function cog(x, y, r) {
   poly(p, "#fff"); ell(x, y, r * 0.35, r * 0.35, TEAL);
 }
 
-// ---- the cat card (14 wide, 17 tall: the whole height of the map, on the other half of the map from its cat, so no cat is ever under its own card). Everything starts one column in, and every line of text is in the middle of its row ----
-// Columns and rows as seen on the screen (the owner's layout):
-//   on the right it is from the middle of column 16 to 29, on the left from the middle of column 1 to 14 (15 columns less than these)
-//   rows 3-4    the cat, centred in columns 17-18; its name and damage type from 21; the cross in 29; Black in 26 with its tick in 27, White in 28 and 29
-//   rows 5-10   six stats from column 17, circles in 21-25, one a row; Target and under it Sell in 26-29, 3 rows each
-//   rows 11-19  three upgrades, 3 rows each: name and price, what it does, the joke
-const CARD_W = 14, CARD_H = 17, CARD_TEXT = 0.55;   // CARD_TEXT is the size of both description lines on every card, in cells
+// ---- the cat card (16 wide, 18 tall: the whole height of the map and the line under it, on the other half of the map from its cat, so no cat is ever under its own card). Everything starts one column in, and every line of text is in the middle of its row ----
+// Columns and rows as seen on the screen (the owner's layout, 28 Dec):
+//   on the right it is from the middle of column 18 to 33, on the left from the middle of column 1 to 16 (17 columns less than these)
+//   rows 3-4    the cat, centred in columns 19-20; its name and damage type from 23; the cross in 33
+//   row 5       what it works on: Black in 23 with its tick in 24, White in 25 and 26, Camo in 27 and 28
+//   rows 6-10   five stats from column 19, circles in 23-29, one a row; row 11 is empty; Target (6-8) and under it Sell (9-11) in 30-33
+//   rows 12-20  three upgrades, 3 rows each: name and price, what it does, the joke
+const CARD_W = 16, CARD_H = 18, CARD_TEXT = 0.55;   // CARD_TEXT is the size of both description lines on every card, in cells
 function splitDesc(d) { const i = d.search(/[.!?]\s(?!.*[.!?]\s)/); return i < 0 ? [d, ""] : [d.slice(0, i + 1), d.slice(i + 2)]; }   // what the upgrade does, and the joke (always the last sentence)
 const boxes = new Map();
 function catBox(k, tiers) {   // the middle and size of a cat's picture as it is drawn (hats, bombs and all, but not its shadow), at scale 1 from the cat's own centre
@@ -1749,44 +1750,46 @@ function drawCatCard() {   // only for a cat on the map; placing shows no card
   txt(kindName(k), X(5), Y(0.5), U * 0.85, INK, "left", true);
   const type = after ? after[6] : f[1]; txt(DMG_NAMES[type], X(5), Y(1.5), U * 0.6, type !== f[1] ? GREEN : MUTED, "left", true);
   if (type !== f[1]) glows.push([[X(4.8), Y(1.08), ctx.measureText(DMG_NAMES[type]).width + U * 0.4, U * 0.84], U * 0.2]);
-  const xb = R(13, 0, 1, 1), xm = X(13.5), ym = Y(0.5), xa = U * 0.17;   // a little cross closes the card, as a tap outside it does (his request, 25 Dec); its tap area is 2 x 2 cells, as nothing else there can be tapped
+  const xb = R(CARD_W - 1, 0, 1, 1), xm = X(CARD_W - 0.5), ym = Y(0.5), xa = U * 0.17;   // a little cross closes the card, as a tap outside it does (his request, 25 Dec); its tap area is 2 x 2 cells, as nothing else there can be tapped
   rbox(xb[0] + U * 0.1, xb[1] + U * 0.1, U * 0.8, U * 0.8, 5, "#FFFFFF", EDGE, 1.5); line(xm - xa, ym - xa, xm + xa, ym + xa, INK, U * 0.1); line(xm + xa, ym - xa, xm - xa, ym + xa, INK, U * 0.1);
-  hit(R(12, 0, 2, 2), "shut");
-  if (!cafe) [[7, f[16]], [8, f[17]]].forEach(([t, ok], i) => {   // Black and White: the bloon in one cell, a tick or cross in the next, above Target
-    const will = after ? after[7 + i] : ok, x = X(11.5 + i * 2);
-    drawBloon(X(10.5 + i * 2), Y(1.42), U * 0.32, t, false, false, false, false, 1); tick(x, Y(1.5), U * 0.32, will > 0); if (will !== ok) glows.push([[x - U * 0.32, Y(1.5) - U * 0.32, U * 0.64, U * 0.64], U * 0.32]);
+  hit(R(CARD_W - 2, 0, 2, 2), "shut");
+  txt("Works On", X(1), Y(2.5), U * 0.57, INK, "left", true);
+  // what it can pop and see: Black, White and Camo, each a bloon in one cell and a tick or cross in the next; a Cat Cafe shows what it lets the cats near it do
+  [[7, f[16], after && after[7]], [8, f[17], after && after[8]], [0, f[7], after && after[5]]].forEach(([t, ok, will], i) => {
+    const x = X(6.5 + i * 2), camo = i === 2; if (!after) will = ok;
+    drawBloon(X(5.5 + i * 2), Y(2.42), U * 0.32, camo ? 3 : t, camo, false, false, false, 1); tick(x, Y(2.5), U * 0.32, will > 0); if (will !== ok) glows.push([[x - U * 0.32, Y(2.5) - U * 0.32, U * 0.64, U * 0.64], U * 0.32]);
   });
   // stats: a name, then circles, one in each cell
   const circ = Array.from(f.slice(2, 8));
   STATS.forEach(([name, count, per], i) => {
-    const y = Y(2.5 + i), have = circ[i] / per, will = after ? after[i] / per : have;
+    const y = Y(3.5 + i), have = circ[i] / per, will = after ? after[i] / per : have;
     txt(name, X(1), y, U * 0.57, INK, "left", true);
     for (let j = 0; j < count; j++) { const x = X(5.5 + j), z = U * 0.36, q = v => Math.max(0, Math.min(1, v - j)); statCircle(x, y, z, have - j, will - j, DARK[k]); if (q(have) !== q(will)) glows.push([[x - z, y - z, 2 * z, 2 * z], z]); }
   });
   // Target and Sell, one above the other beside the stats; Cat Cafe has nothing to target
   if (!cafe) {   // one button: each tap moves on to the next choice, and the dots show which one it is
-    const tr = R(10, 2, 4, 3); rbox(tr[0] + 5, tr[1] + 2, tr[2] - 10, tr[3] - 4, 6, "#FFFFFF", EDGE, 1.5);
-    txt("Target", X(12), Y(2.5), U * 0.6, MUTED, "center", true); txt(text(G.target_name(target)), X(12), Y(3.5), U * 0.8, INK, "center", true);
-    for (let i = 0; i < TARGETS; i++) ell(X(12 + (i - (TARGETS - 1) / 2) * 0.5), Y(4.5), U * 0.11, U * 0.11, i === target ? INK : "rgba(44,44,42,0.2)");
+    const tr = R(12, 3, 4, 3); rbox(tr[0] + 5, tr[1] + 2, tr[2] - 10, tr[3] - 4, 6, "#FFFFFF", EDGE, 1.5);
+    txt("Target", X(14), Y(3.5), U * 0.6, MUTED, "center", true); txt(text(G.target_name(target)), X(14), Y(4.5), U * 0.8, INK, "center", true);
+    for (let i = 0; i < TARGETS; i++) ell(X(14 + (i - (TARGETS - 1) / 2) * 0.5), Y(5.5), U * 0.11, U * 0.11, i === target ? INK : "rgba(44,44,42,0.2)");
     hit(tr, "target", 1);
   }
   if (cafe && tiers[2] >= 4) {   // S&Purr 500: what is saved, in Target's place; a tap opens the savings (his request, 28 Dec)
-    const b = R(10, 2, 4, 3); rbox(b[0] + 5, b[1] + 2, b[2] - 10, b[3] - 4, 6, "#FFFFFF", GREEN, 2);
-    txt("Savings", X(12), Y(2.5), U * 0.6, GREEN, "center", true); txt(String(G.saved(selected)), X(12), Y(4), U * 0.9, INK, "center", true, U * 3.4);
+    const b = R(12, 3, 4, 3); rbox(b[0] + 5, b[1] + 2, b[2] - 10, b[3] - 4, 6, "#FFFFFF", GREEN, 2);
+    txt("Savings", X(14), Y(3.5), U * 0.6, GREEN, "center", true); txt(String(G.saved(selected)), X(14), Y(5), U * 0.9, INK, "center", true, U * 3.4);
     hit(b, "bank");
   }
-  const sl = R(10, 5, 4, 3), sure = pending === -1;
+  const sl = R(12, 6, 4, 3), sure = pending === -1;
   rbox(sl[0] + 5, sl[1] + 2, sl[2] - 10, sl[3] - 4, 6, sure ? `rgba(226,75,74,${0.7 + 0.3 * pulse()})` : PINK, sure ? RED : ROSE, 1.5); let hot = sure ? [[sl[0] + 5, sl[1] + 2, sl[2] - 10, sl[3] - 4], 6, HOT_RED] : null;
-  txt(sure ? "Tap Again" : "Sell", X(12), Y(5.5), U * 0.6, sure ? "#fff" : ROSE, "center", true); txt(String(sell), X(12), Y(7), U * 1.15, sure ? "#fff" : ROSE, "center", true);   // the value is centred in rows 9-10, as big as fits five digits (a full Cat Cafe sells for about 32000)
+  txt(sure ? "Tap Again" : "Sell", X(14), Y(6.5), U * 0.6, sure ? "#fff" : ROSE, "center", true); txt(String(sell), X(14), Y(8), U * 1.15, sure ? "#fff" : ROSE, "center", true);   // the value is centred in rows 10-11, as big as fits five digits (a full Cat Cafe sells for about 32000)
   hit(sl, "sell");
   // three upgrades, three rows each
   for (let p = 1; p <= 3; p++) {
-    const top = 8 + (p - 1) * 3, r = R(0.5, top, CARD_W - 0.5, 3), have = tiers[p - 1], price = f[12 + p], maxed = have >= 4, blocked = price < 0 && !maxed, off = maxed || blocked;
+    const top = 9 + (p - 1) * 3, r = R(0.5, top, CARD_W - 0.5, 3), have = tiers[p - 1], price = f[12 + p], maxed = have >= 4, blocked = price < 0 && !maxed, off = maxed || blocked;
     const afford = price >= 0 && G.money() >= price, isPend = pending === p, show = maxed ? 4 : have + 1, [does, joke] = splitDesc(text(G.up_desc(k, p, show)));
     rbox(r[0] + 2.5, r[1] + 2, r[2] - 7.5, r[3] - 4, 6, isPend ? `rgba(252,176,210,${0.3 + 0.7 * pulse()})` : "#FFFFFF", isPend ? null : EDGE, 1); if (isPend) hot = [[r[0] + 2.5, r[1] + 2, r[2] - 7.5, r[3] - 4], 6];
     for (let t = 0; t < 4; t++) rbox(X(0.7), Y(top + 0.42 + t * 0.56), U * 0.17, U * 0.48, 1.5, t < have ? GREEN : "rgba(44,44,42,0.15)", null);
     txt(text(G.up_name(k, p, show)), X(1), Y(top + 0.5), U * 0.68, off ? MUTED : INK, "left", true);
-    txt(maxed ? "Maxed" : blocked ? "Locked" : String(price), X(13.5), Y(top + 0.5), U * 0.68, off ? MUTED : afford ? INK : RED, "right", true, 0, true);
+    txt(maxed ? "Maxed" : blocked ? "Locked" : String(price), X(CARD_W - 0.5), Y(top + 0.5), U * 0.68, off ? MUTED : afford ? INK : RED, "right", true, 0, true);
     txt(does, X(1), Y(top + 1.5), U * CARD_TEXT, off ? MUTED : INK, "left"); txt(joke, X(1), Y(top + 2.5), U * CARD_TEXT, MUTED, "left");   // never shrunk: tools/check_text.py checks that every line fits
     if (!off) hit(r, "up", p);
   }

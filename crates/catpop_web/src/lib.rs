@@ -58,9 +58,9 @@ fn dmg_index(d: Dmg) -> f32 {
 // ---- Stats for the cards ----
 
 /// (damage, blimp bonus, pierce, speed, range, camo) as plain points: the page draws
-/// one circle for every two. The Sniper reaches the whole map, shown as the top range, 6.
+/// one circle for every two. The Sniper reaches the whole map, shown as the top range, 7.
 fn stat_points(g: &Game, k: Kind, e: &catpop_rules::cats::Eff) -> [f32; 6] {
-    let range = if k == Kind::Sniper { 6.0 } else { g.reach(k, e) };
+    let range = if k == Kind::Sniper { 7.0 } else { g.reach(k, e) };
     let camo = if e.camo { 1.0 } else { 0.0 };
     if k == Kind::Cafe {
         return [0.0, 0.0, 0.0, 0.0, range, camo];
@@ -71,7 +71,7 @@ fn stat_points(g: &Game, k: Kind, e: &catpop_rules::cats::Eff) -> [f32; 6] {
 /// Whether these stats pop Black and White bloons (1 or 0 each).
 fn pops_bw(k: Kind, e: &catpop_rules::cats::Eff) -> [f32; 2] {
     if k == Kind::Cafe {
-        return [0.0, 0.0];
+        return [if e.has(catpop_rules::cats::PURR_TRAINING) { 1.0 } else { 0.0 }; 2];   // what it lets the cats near it pop
     }
     [bloons::BLACK, bloons::WHITE].map(|t| if bloons::immune(t, e.dmg) { 0.0 } else { 1.0 })
 }

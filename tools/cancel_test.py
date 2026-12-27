@@ -17,7 +17,7 @@ async def main():
         def check(name, ok): print("ok " if ok else "BAD", name)
         spot = await at("for(let y=3;y<14;y++)for(let x=1;x<12;x++)if(EFTD.G.can_place(2,x,y))return onScreen(EFTD.mx(x+.5),EFTD.my(y+.5))")
         off = {"the same cat": await btn("shop", 2), "another cat": await btn("shop", 4), "Play": await btn("play"), "Settings": await btn("settings"),
-               "the top bar": await at("return onScreen(EFTD.gx(10),EFTD.gy(1))"), "the comment": await at("return onScreen(EFTD.gx(10),EFTD.gy(19.5))"), "the money": await at("return onScreen(EFTD.gx(31),EFTD.gy(.5))")}
+               "the top bar": await at("return onScreen(EFTD.gx(10),EFTD.gy(1))"), "the comment": await at("return onScreen(EFTD.gx(10),EFTD.gy(19.5))"), "the money": await at("return onScreen(EFTD.gx(35),EFTD.gy(.5))")}
         for name, xy in off.items():
             for pre in (0, 1):
                 await click(await btn("shop", 2)); held = (await st())["placing"] == 2
@@ -36,7 +36,7 @@ async def main():
         hidden = await pg.evaluate("""() => { const G = EFTD.G; let n = 0; for (let k = 0; k < 10; k++) for (let x = 0; x < 33; x++) { const z = tileOf(k), l = cardLeft({x, k}) + 0.5, r = l + CARD_W - 0.5; if (x + z <= 29 && x < r && x + z > l) n++; } return n; }"""); check("no cat is ever under its own card", hidden == 0)
         for x, side in ((3, "right"), (22, "left")):
             await pg.evaluate("x => { const G = EFTD.G; let b; for (let j = 0; j < 17; j++) for (let i = 0; i < 33; i++) if (G.can_place(1, i, j)) { const d = Math.abs(i - x) + Math.abs(j - 8); if (!b || d < b[0]) b = [d, i, j]; } EFTD.set({selected: G.place(1, b[1], b[2]), pending: 0}); }", x); await pg.wait_for_timeout(150)
-            left = await pg.evaluate("Math.round((EFTD.hits().find(h => h[4] === 'card')[0] - EFTD.gx(0)) / EFTD.U() * 2) / 2"); check(f"a cat near column {x + 1} has its card on the {side}", left == (15.5 if side == "right" else 0.5))
+            left = await pg.evaluate("Math.round((EFTD.hits().find(h => h[4] === 'card')[0] - EFTD.gx(0)) / EFTD.U() * 2) / 2"); check(f"a cat near column {x + 1} has its card on the {side}", left == (17.5 if side == "right" else 0.5))
             names = []
             for _ in range(4): names.append(await pg.evaluate("text(G.target_name(floats(G.cat_card(selected))[11]))")); await click(await btn("target"))
             check("Target goes First, Last, Strong, First", names == ["First", "Last", "Strong", "First"]); await click(await btn("shut"))
