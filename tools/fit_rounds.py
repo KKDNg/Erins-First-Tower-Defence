@@ -2,7 +2,7 @@
 26 Dec, after their shells went from 500 hits to 230). It never takes a bloon away or brings in a new kind, so every
 comment still fits its round. More Fish Blimps come first, each colour keeping its share of the round's RBE; what is
 left over is Rainbows, then a few small bloons.
-Usage: python3 tools/fit_rounds.py [show] [was=500]   (edits data/v2/rounds.csv, or only shows the plan; writes /tmp/fit.json)
+Usage: python3 tools/fit_rounds.py [show] [was=500] [rounds=61,74]   (edits data/v2/rounds.csv, or only shows the plan; writes /tmp/fit.json)
 "was" is the shell HP the rounds were last fitted for, which sets each colour's share. The RBE column is TARGET in
 sheet_rounds.py: change it there too when the sheet's changes."""
 import itertools, json, sys
@@ -24,7 +24,7 @@ FLOOR, LONGEST = 0.3, 6.0   # seconds between two Fish Blimps, at the least and 
 is_fish = lambda b: b.endswith("Fish Blimp")
 def one(b):
     n = " ".join(w for w in b.split() if w not in ("Camo", "Regrow", "Lightning", "Fortified"))
-    return V[n] + (23 if "Fortified" in b else 0)
+    return V[n] + ((230 if is_fish(b) else 23) if "Fortified" in b else 0)
 def rbe(b, n): p = b.split("/"); return sum(one(p[i % len(p)]) for i in range(n))
 
 def fit(n, g, old_hp):
@@ -34,7 +34,7 @@ def fit(n, g, old_hp):
     free = [i for i, x in enumerate(g) if is_fish(x[0]) and not stays(x)]
     rest = now([0 if i in free else k for i, k in enumerate(c)])
     # each colour's share of the RBE with the old shells
-    shells = lambda b: 23 if "Fortified" in b else 1
+    shells = lambda b: 2 if "Fortified" in b else 1
     was = lambda b: one(b) + (old_hp - HP["Red Fish Blimp"]) * (depth(b) + shells(b) - 1)
     # small bloons that can fill the last few: a plain group, or a mix whose bloons are all worth the same (Black/White)
     worth = lambda b: {one(p) for p in b.split("/")}
@@ -70,9 +70,10 @@ def main():
     for i, l in enumerate(L):
         f = l.split(",")
         if f[0].isdigit(): R.setdefault(int(f[0]), []).append([f[2], int(f[3]), float(f[4]), float(f[5]), float(f[6]), i])
+    only = [int(x) for a in sys.argv if a.startswith("rounds=") for x in a[7:].split(",")]   # rounds=61,74: only these
     out = []
     for n, g in R.items():
-        if not any(is_fish(x[0]) for x in g): continue
+        if not any(is_fish(x[0]) for x in g) or only and n not in only: continue
         before = sum(rbe(x[0], x[1]) for x in g); new, after = fit(n, g, old); rows = []
         gaps = [x[2] for x in g if is_fish(x[0]) and x[1] > 1] or [1.5]
         for x, k in zip(g, new):

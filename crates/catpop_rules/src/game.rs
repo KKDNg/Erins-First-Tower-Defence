@@ -36,7 +36,7 @@ pub struct Bloon {
     pub camo: bool,
     pub regrow_to: Option<usize>,
     pub lightning: bool,
-    /// Its own shell takes 23 more hits; what pops out of it is normal.
+    /// Its own shell takes more hits (`rounds::fortified`); what pops out of it is normal.
     pub fortified: bool,
     regrow_t: f32,
     /// Lowest tier it has been: layers above it grew back and pay nothing.
@@ -550,7 +550,7 @@ impl Game {
     pub fn bloon_view(&self) -> impl Iterator<Item = (usize, f32, f32, bool, bool, bool, bool, f32, bool, bool, u8)> + '_ {
         self.bloons.iter().map(|b| {
             let (x, y) = self.pos(b.d);
-            let full = bloons::hits(b.t).max(1) as f32 + if b.fortified { rounds::FORTIFIED as f32 } else { 0.0 };
+            let full = bloons::hits(b.t).max(1) as f32 + if b.fortified { rounds::fortified(b.t) as f32 } else { 0.0 };
             (b.t, x, y, b.camo, b.regrow_to.is_some(), b.frozen > 0.0, b.glue_t > 0.0, b.hp as f32 / full, b.lightning, b.fortified, self.heading(b.d))
         })
     }
@@ -609,7 +609,7 @@ impl Game {
             if b.d >= len {
                 let mut n = bloons::lives(b.t) as i64;
                 if b.fortified {
-                    n += rounds::FORTIFIED as i64;
+                    n += rounds::fortified(b.t) as i64;
                 }
                 lost += n;
                 if let Some(v) = leaks {

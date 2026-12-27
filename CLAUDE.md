@@ -23,7 +23,7 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 - Moving pictures of every attack and look: `python3 tools/attacks.py /tmp/attacks Dart Mage` (GIFs, half speed).
 - How smooth a packed late round is: `python3 tools/busy.py` (frames a second, normal and slowed down). Things that repeat are drawn once with `stamp` in web/2/index.html.
 - Fish Blimps are fish-shaped party balloons with a knot and string (the owner's wish: they must read as balloons, not fish): four pictures each (`drawFish`; ways 0 right, 1 down, 2 left, 3 up, from `heading` in the rules), each kind 7% bigger than the last (`fishL`). Art sheet: `python3 tools/fish.py`.
-- Fortified adds 23 HP to a bloon's or blimp's own shell (his request, 27 Dec; it was 23 times): `FORTIFIED` in rounds.rs, and `fishBar` in web/2/index.html.
+- Fortified adds 23 HP to a bloon's own shell and 230 to a Fish Blimp's, which doubles it (his answers, 27 Dec; it was 23 times): `fortified` in rounds.rs, and `fishBar` in web/2/index.html.
 - Fortified is a riveted steel casing around everything but the top, where the bloon's colours still show (his design, 25 Dec; `casing`). A Regrow Fish Blimp has a small pink heart. Pictures: `python3 tools/fortified.py`.
 - A busy round at 1X, 2X, 4X and 8X (pictures and a film): `python3 tools/midround.py`.
 - A cat attacking in real rounds: `python3 tools/ingame.py Mage` (8 pictures in one, in /tmp/send).
