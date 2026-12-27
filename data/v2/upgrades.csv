@@ -2,17 +2,17 @@
 # Specials are built into the rules by slot (cat, path, tier), so names can change.
 cat|path|tier|damage|blimp|pierce|speed|range|blast|stall|slow|camo|projectiles|cost|name
 Dart|1|1|0|0|1|0|0|0|0|0|0|0|50|Chonky Paws
-Dart|1|2|0|0|0|0|0|0|0|0|0|0|150|Lasagna Belly
-Dart|1|3|2|0|0|0|0|0|0|0|0|0|300|Spiky Hairball
-Dart|1|4|2|0|1|0|0|0|0|0|0|0|400|Juggernaut Hairball
+Dart|1|2|0|0|0|0|0|0|0|0|0|0|100|Lasagna Belly
+Dart|1|3|2|0|0|0|0|0|0|0|0|0|250|Spiky Hairball
+Dart|1|4|2|0|1|0|0|0|0|0|0|0|300|Juggernaut Hairball
 Dart|2|1|0|0|0|1|0|0|0|0|0|0|50|One Brain Cell
-Dart|2|2|0|0|0|1|0|0|0|0|0|0|150|Zoomies
-Dart|2|3|0|0|0|0|0|0|0|0|0|2|200|Triple Darts
-Dart|2|4|0|0|0|0|0|0|0|0|0|2|300|Dart Storm
+Dart|2|2|0|0|0|1|0|0|0|0|0|0|100|Zoomies
+Dart|2|3|0|0|0|0|0|0|0|0|0|2|150|Triple Darts
+Dart|2|4|0|0|0|0|0|0|0|0|0|2|250|Dart Storm
 Dart|3|1|0|0|0|0|0.5|0|0|0|0|0|50|Window Perch
-Dart|3|2|0|0|0|0|0.5|0|0|0|1|0|150|Vacant Stare
-Dart|3|3|0|2|0|0|0.5|0|0|0|0|0|200|Crossbow Cat
-Dart|3|4|0|4|0|0|0|0|0|0|0|0|300|Main Character
+Dart|3|2|0|0|0|0|0.5|0|0|0|1|0|100|Vacant Stare
+Dart|3|3|0|2|0|0|0.5|0|0|0|0|0|150|Crossbow Cat
+Dart|3|4|0|4|0|0|0|0|0|0|0|0|250|Main Character
 Mage|1|1|0|0|0|1|0|0|0|0|0|0|150|Flowing Stance
 Mage|1|2|0|0|0|0|0|0|0.5|0.25|0|0|400|Swamp Mist
 Mage|1|3|0|0|2|0|0|0|0|0|0|0|500|Water Whip
