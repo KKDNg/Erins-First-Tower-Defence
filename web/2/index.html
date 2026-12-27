@@ -1708,7 +1708,7 @@ const cardLeft = c => c.x + tileOf(c.k) / 2 <= MAP_C / 2 ? MAP_C - CARD_W : 0;
 function drawCatCard() {   // only for a cat on the map; placing shows no card
   if (!selected) return;
   const f = floats(G.cat_card(selected)); if (!f.length) { selected = 0; return; }
-  const c = catList().find(c => c.id === selected), k = f[0], c0 = cardLeft(c), r0 = MAP_ROW, sell = f[12], target = f[11];
+  const c = catList().find(c => c.id === selected), k = f[0], c0 = cardLeft(c), r0 = MAP_ROW, sell = f[12] + G.saved(selected), target = f[11];
   const R = (c, r, w, h) => cell(c0 + c, r0 + r, w, h), X = c => gx(c0 + c), Y = r => gy(r0 + r), tiers = Array.from(f.slice(8, 11)), cafe = k === CAFE;
   const all = R(0.5, 0, CARD_W - 0.5, CARD_H);   // its left edge is in the middle of a column
   rbox(all[0], all[1] + 2, all[2] - 2, all[3] - 4, 8, PAPER, EDGE, 1.5);
@@ -1742,6 +1742,11 @@ function drawCatCard() {   // only for a cat on the map; placing shows no card
     for (let i = 0; i < TARGETS; i++) ell(X(12 + (i - (TARGETS - 1) / 2) * 0.5), Y(4.5), U * 0.11, U * 0.11, i === target ? INK : "rgba(44,44,42,0.2)");
     hit(tr, "target", 1);
   }
+  if (cafe && tiers[2] >= 4) {   // S&Purr 500: what is saved, in Target's place; a tap opens the savings (his request, 28 Dec)
+    const b = R(10, 2, 4, 3); rbox(b[0] + 5, b[1] + 2, b[2] - 10, b[3] - 4, 6, "#FFFFFF", GREEN, 2);
+    txt("Savings", X(12), Y(2.5), U * 0.6, GREEN, "center", true); txt(String(G.saved(selected)), X(12), Y(4), U * 0.9, INK, "center", true, U * 3.4);
+    hit(b, "bank");
+  }
   const sl = R(10, 5, 4, 3), sure = pending === -1;
   rbox(sl[0] + 5, sl[1] + 2, sl[2] - 10, sl[3] - 4, 6, sure ? `rgba(226,75,74,${0.7 + 0.3 * pulse()})` : PINK, sure ? RED : ROSE, 1.5); let hot = sure ? [[sl[0] + 5, sl[1] + 2, sl[2] - 10, sl[3] - 4], 6, HOT_RED] : null;
   txt(sure ? "Tap Again" : "Sell", X(12), Y(5.5), U * 0.6, sure ? "#fff" : ROSE, "center", true); txt(String(sell), X(12), Y(7), U * 1.15, sure ? "#fff" : ROSE, "center", true);   // the value is centred in rows 9-10, as big as fits five digits (a full Cat Cafe sells for about 32000)
@@ -1759,6 +1764,35 @@ function drawCatCard() {   // only for a cat on the map; placing shows no card
   }
   for (const [b, round] of glows) glow(b, round, HOT_GREEN, 0.45);
   if (hot) glow(...hot);   // waiting for the second tap
+}
+// ---- S&Purr 500's savings (his design, 28 Dec): type a number, then put it in or take it out ----
+// From the middle of column 5 to the middle of 25, and from the middle of row 3 to the middle of 18. Rows: 4 the name, 5 what it does; left, 6-14 savings, money and what can still go in, a heading and two rows for the number each; right, 6-7 the number typed, 8-15 the keys; 16-17 the three buttons.
+const BANK_W = 19, BANK_ROW = 3; let amount = "";
+function drawBank() {
+  const left = midC(BANK_W), R = (c, r, w, h) => cell(left + c, BANK_ROW + r, w, h), X = c => gx(left + c), Y = r => gy(BANK_ROW + r);
+  const box = R(-0.5, -0.5, BANK_W + 1, 15); rbox(...box, 12, "rgba(247,255,251,0.98)", EDGE, 1.5); hit(box, "card");
+  txt("S&Purr 500", X(BANK_W / 2), Y(0.5), U * 0.95, INK, "center", true);
+  txt("Pays 6.7% interest on your savings after every round.", X(BANK_W / 2), Y(1.5), U * 0.55, MUTED, "center");
+  const xm = X(18.5), ym = Y(0.5), xa = U * 0.17; rbox(xm - U * 0.4, ym - U * 0.4, U * 0.8, U * 0.8, 5, "#FFFFFF", EDGE, 1.5);
+  line(xm - xa, ym - xa, xm + xa, ym + xa, INK, U * 0.1); line(xm + xa, ym - xa, xm - xa, ym + xa, INK, U * 0.1); hit(R(17, 0, 2, 2), "bankShut");
+  const n = Number(amount), most = G.can_deposit(selected), saved = G.saved(selected);
+  [["Savings", saved, GREEN], ["Your Money", G.money(), INK], ["Can Deposit This Round", G.deposit_left(selected), INK]].forEach(([s, v, col], i) => {
+    txt(s, X(0.5), Y(2.5 + i * 3), U * 0.55, MUTED, "left", true); txt(String(v), X(0.5), Y(4 + i * 3), U * 1.1, col, "left", true, U * 8.5, true);
+    if (i) line(X(0.5), Y(2 + i * 3), X(9), Y(2 + i * 3), EDGE, 1);
+  });
+  const f = R(10, 2, 8.5, 2); rbox(f[0], f[1] + 3, f[2], f[3] - 6, 8, "#FFFFFF", TEAL, 2);
+  txt(amount || "0", X(18.1), Y(3), U * 1.2, amount ? INK : MUTED, "right", true, U * 7.6, true);
+  [1, 2, 3, 4, 5, 6, 7, 8, 9, "back", 0, "max"].forEach((k, i) => {
+    const r = R(10 + (i % 3) * 8.5 / 3, 4 + Math.floor(i / 3) * 2, 8.5 / 3, 2), b = [r[0] + 3, r[1] + 3, r[2] - 6, r[3] - 6], x = r[0] + r[2] / 2, y = r[1] + r[3] / 2;
+    rbox(...b, 8, typeof k === "number" ? "#FFFFFF" : MINT, EDGE, 1.2);
+    if (k === "back") { const z = U * 0.42; poly([[x - z * 1.3, y], [x - z * 0.5, y - z * 0.8], [x + z * 1.2, y - z * 0.8], [x + z * 1.2, y + z * 0.8], [x - z * 0.5, y + z * 0.8]], INK); line(x - z * 0.05, y - z * 0.35, x + z * 0.65, y + z * 0.35, "#fff", U * 0.1); line(x + z * 0.65, y - z * 0.35, x - z * 0.05, y + z * 0.35, "#fff", U * 0.1); }
+    else txt(k === "max" ? "Max" : String(k), x, y, U * (k === "max" ? 0.7 : 0.95), INK, "center", true);
+    hit(r, "bankKey", k);
+  });
+  [["Deposit", GREEN, n > 0 && n <= most, "bankIn"], ["Withdraw", TEAL, n > 0 && n <= saved, "bankOut"], ["Withdraw All", TEAL, saved > 0, "bankAll"]].forEach(([s, col, ok, a], i) => {
+    const r = R(0.5 + i * 6, 12, 6, 2), b = [r[0] + (i ? 4 : 0), r[1] + 3, r[2] - (i ? 4 : 0) - (i < 2 ? 4 : 0), r[3] - 6];
+    ctx.globalAlpha = ok ? 1 : 0.4; rbox(...b, 8, col, null); txt(s, b[0] + b[2] / 2, r[1] + r[3] / 2, U * 0.75, "#fff", "center", true); ctx.globalAlpha = 1; hit(r, a);
+  });
 }
 // One stat circle: `have` of it filled in the cat's colour (to the nearest quarter), and
 // up to `will` in pulsing green while an upgrade is being previewed.
@@ -2005,9 +2039,9 @@ function drawSetup() {
   txt(words, x + cw + U * 2, y, U * 0.6, "#fff", "left", true);
 }
 function parseSetup(save) {
-  const f = save.split("|"); const cats = [];
-  for (const c of (f[4] || "").split(";").filter(Boolean)) { const v = c.split(":").map(Number); cats.push({k: v[0], x: v[1], y: v[2], tiers: [v[3], v[4], v[5]]}); }
-  return {cats, round: Number(f[1]) + 1, money: Number(f[2]) || 0};
+  const f = save.split("|"); const cats = []; let saved = 0;
+  for (const c of (f[4] || "").split(";").filter(Boolean)) { const v = c.split(":").map(Number); cats.push({k: v[0], x: v[1], y: v[2], tiers: [v[3], v[4], v[5]]}); saved += v[8] || 0; }
+  return {cats, round: Number(f[1]) + 1, money: (Number(f[2]) || 0) + saved};   // with any savings
 }
 
 // ---- the home screen ----
@@ -2098,6 +2132,7 @@ function draw(dt) {
     drawBar(); drawStrip(); drawPanel();
     if (card === "setup") { hits = []; }
     else if (card === "settings") { hits = hits.filter(h => h[4] === "settings"); drawSettings(); }
+    else if (card === "bank") { hits = []; drawBank(); }
     else if (card === "over") { hits = []; drawBest(); }
     else {
       if (!G.in_round() && roundCard && (!made.cats.length || now - made.t > MADE_MS) && placing < 0 && !selected) drawRoundCard();
@@ -2123,7 +2158,7 @@ function roundEnded() {
     store(SAVE_KEY, null);
     let row = -1, run = null;
     if (cleared >= 1) {
-      run = {round: cleared, lives: G.lives(), money: G.money(), setup: roundStartSave};
+      run = {round: cleared, lives: G.lives(), money: G.money() + G.all_saved(), setup: roundStartSave};   // the savings are hers too
       const best = readBest(); best.push(run);
       best.sort((a, b) => b.round - a.round || b.lives - a.lives || b.money - a.money);
       row = best.indexOf(run); if (row >= BEST_MAX) row = BEST_MAX;
@@ -2152,7 +2187,7 @@ function act(a, arg) {
   if (a !== "up" && a !== "sell") pending = 0;
   if (a !== "speed") pickSpeed = -1;
   if (a !== "restart") sureRestart = false;
-  if (selected && !["up", "sell", "target"].includes(a)) selected = 0;   // a tap anywhere outside the cat card closes it, buttons included
+  if (selected && !["up", "sell", "target"].includes(a) && !a.startsWith("bank")) selected = 0;   // a tap anywhere outside the cat card closes it, buttons included
   switch (a) {
     case "play":
       if (G.in_round()) { say("Change The Speed In Settings."); return; }
@@ -2181,6 +2216,18 @@ function act(a, arg) {
       if (pending !== arg) { pending = arg; return; }
       if (G.upgrade(selected, arg)) pending = 0; else say("Not Enough Money Yet.");
       return;
+    case "bank": card = "bank"; amount = ""; return;
+    case "bankShut": card = null; return;   // back to the Cafe's card
+    case "bankKey":
+      if (arg === "back") amount = amount.slice(0, -1); else if (arg === "max") amount = String(G.can_deposit(selected) || ""); else if (amount.length < 12) amount = String(Number(amount + arg) || "");
+      return;
+    case "bankIn":
+      if (G.deposit(selected, Number(amount))) amount = ""; else say(!Number(amount) ? "Type A Number First." : Number(amount) > G.money() ? "Not Enough Money Yet." : G.deposit_left(selected) ? `You Can Deposit ${G.deposit_left(selected)} More This Round.` : "This Cafe Is Full Until Next Round.");
+      return;
+    case "bankOut":
+      if (G.withdraw(selected, Number(amount))) amount = ""; else say(!Number(amount) ? "Type A Number First." : "You Don't Have That Much Saved.");
+      return;
+    case "bankAll": if (G.withdraw(selected, G.saved(selected))) amount = ""; else say("Nothing Saved Yet."); return;
     case "target": { const f = floats(G.cat_card(selected)); G.set_target(selected, f[11] + arg); return; }
     case "sell":
       if (pending !== -1) { pending = -1; return; }

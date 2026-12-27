@@ -90,6 +90,9 @@ pub struct Cat {
     pub dealt: u64,
     /// Cat Cafe: the money it made in the round just played (income and tips), shown above it.
     pub made: u64,
+    /// Cat Cafe: the savings in its S&Purr 500, interest included, and how much of this round's limit is used up.
+    pub saved: u64,
+    pub deposited: u64,
     /// Cat Cafe: what its Moneymaker earned this round.
     tips: u64,
     pub eff: Eff,
@@ -104,7 +107,12 @@ pub struct Cat {
 
 impl Cat {
     pub fn fresh(id: u32, kind: Kind, at: GridPos, eff: Eff, spent: u32) -> Cat {
-        Cat { id, kind, at, bought: [0; 3], spent, earned: 0, dealt: 0, made: 0, tips: 0, eff, target: 0, cd: 0.0, timer: 0.0, burst: 0, count: 0, spans: Spans::default() }
+        Cat { id, kind, at, bought: [0; 3], spent, earned: 0, dealt: 0, made: 0, saved: 0, deposited: 0, tips: 0, eff, target: 0, cd: 0.0, timer: 0.0, burst: 0, count: 0, spans: Spans::default() }
+    }
+
+    /// What selling it gives back: everything paid for it, and its savings.
+    pub fn worth(&self) -> u64 {
+        self.spent as u64 + self.saved
     }
 
     pub fn centre(&self, tile: i32) -> (f32, f32) {
@@ -402,9 +410,36 @@ impl Game {
 
     pub fn sell(&mut self, id: u32) -> bool {
         let Some(i) = self.cats.iter().position(|c| c.id == id) else { return false };
-        self.money += self.cats[i].spent as u64;
+        self.money += self.cats[i].worth();
         self.cats.remove(i);
         self.refresh();
+        true
+    }
+
+    fn saver(&self, id: u32) -> Option<usize> {
+        self.cats.iter().position(|c| c.id == id && c.eff.has(cats::INTEREST))
+    }
+
+    /// The most this Cafe can take right now: what is left of its limit for the round, or all the money there is.
+    pub fn can_deposit(&self, id: u32) -> u64 {
+        self.saver(id).map_or(0, |i| (cats::DEPOSIT_MAX - self.cats[i].deposited).min(self.money))
+    }
+
+    /// Put money into this Cafe's savings.
+    pub fn deposit(&mut self, id: u32, n: u64) -> bool {
+        let Some(i) = self.saver(id).filter(|_| n > 0 && n <= self.can_deposit(id)) else { return false };
+        self.money -= n;
+        self.cats[i].saved += n;
+        self.cats[i].deposited += n;
+        true
+    }
+
+    /// Take money out, as much as she likes. What went in this round can go back in, so a mistake costs nothing.
+    pub fn withdraw(&mut self, id: u32, n: u64) -> bool {
+        let Some(i) = self.saver(id).filter(|&i| n > 0 && n <= self.cats[i].saved) else { return false };
+        self.cats[i].saved -= n;
+        self.cats[i].deposited = self.cats[i].deposited.saturating_sub(n);
+        self.money += n;
         true
     }
 
@@ -513,13 +548,14 @@ impl Game {
                 self.money += c.eff.income as u64;
                 c.made = c.eff.income as u64 + c.tips;
             }
-            // S&Purr 500: interest on everything in the bank by now. Only one Cafe pays it.
-            if let Some(c) = self.cats.iter_mut().find(|c| c.eff.has(cats::INTEREST)) {
-                let interest = self.money * cats::INTEREST_PER_1000 / 1000;   // whole dollars, rounded down
-                self.money += interest;
+            // S&Purr 500: interest on each Cafe's own savings, added to them.
+            for c in self.cats.iter_mut().filter(|c| c.eff.has(cats::INTEREST)) {
+                let interest = c.saved * cats::INTEREST_PER_1000 / 1000;   // whole dollars, rounded down
+                c.saved += interest;
                 c.made += interest;
             }
         }
+        self.cats.iter_mut().for_each(|c| c.deposited = 0);
         self.puddles.clear();
         self.party_pops.clear();
         self.last = Some(RoundResult { lives_lost: lost, seconds: self.time, cash });
@@ -530,7 +566,11 @@ impl Game {
         let cats: Vec<String> = self
             .cats
             .iter()
-            .map(|c| format!("{}:{}:{}:{}:{}:{}:{}:{}", c.kind.i(), c.at.x, c.at.y, c.bought[0], c.bought[1], c.bought[2], target_to_save(c.target), c.spent))
+            .map(|c| {
+                // Savings only when there are any: saves without them look as they always did.
+                let bank = if c.saved > 0 { format!(":{}:{}", c.saved, c.deposited) } else { String::new() };
+                format!("{}:{}:{}:{}:{}:{}:{}:{}{bank}", c.kind.i(), c.at.x, c.at.y, c.bought[0], c.bought[1], c.bought[2], target_to_save(c.target), c.spent)
+            })
             .collect();
         format!("EFTD2|{}|{}|{}|{}", self.round, self.money, self.lives, cats.join(";"))
     }
@@ -547,20 +587,24 @@ impl Game {
         g.lives = f[3].parse().ok()?;
         for c in f[4].split(';').filter(|c| !c.is_empty()) {
             let v: Vec<i64> = c.split(':').map(|x| x.parse().ok()).collect::<Option<_>>()?;
-            if v.len() != 8 {
+            // A Cafe with savings has two more: what is saved, and this round's deposits.
+            if v.len() != 8 && v.len() != 10 {
                 return None;
             }
             let kind = *Kind::ALL.get(v[0] as usize)?;
             let bought = [v[3] as u8, v[4] as u8, v[5] as u8];
             let at = GridPos::new(v[1] as i32, v[2] as i32);
             if !g.can_place(kind, at) {
-                g.money += v[7] as u64;   // saved on an older map: its spot is path now, so refund it
+                g.money += (v[7] + v.get(8).unwrap_or(&0)) as u64;   // saved on an older map: its spot is path now, so refund it
                 continue;
             }
             let id = g.next_id;
             g.next_id += 1;
             let mut cat = Cat::fresh(id, kind, at, g.data.eff(kind, bought), v[7] as u32);
             cat.bought = bought;
+            if v.len() == 10 {
+                (cat.saved, cat.deposited) = (v[8] as u64, (v[9] as u64).min(cats::DEPOSIT_MAX));
+            }
             cat.target = target_from_save(v[6]);
             g.cats.push(cat);
         }
@@ -1752,8 +1796,7 @@ mod live_tests {
         for t in 1..=4 {
             let (all, made) = play(t);
             assert_eq!(all - plain, made, "tier {t}");
-            // Tier 4's interest: 6.7% of the millions it hasn't spent.
-            assert!(made >= cats::INCOME_1 as u64 + [0, 0, 1, 600_000][t as usize - 1]);
+            assert!(made >= cats::INCOME_1 as u64 + if t >= 3 { 1 } else { 0 });
         }
     }
 
@@ -1841,25 +1884,46 @@ mod live_tests {
         }
     }
 
-    /// 6.7% interest, rounded down, once, however many Cafes have S&Purr 500, and with no limit (the owner's answers).
+    /// S&Purr 500 (the owner's design, 28 Dec): each Cafe has its own savings: at most 2323 in a round, 6.7% interest rounded down, and as much out as she likes.
     #[test]
-    fn interest_is_rounded_down_and_paid_once() {
-        for n in [1, 2] {
-            let mut g = Game::default();
-            g.money = 5_000_000;
-            for _ in 0..n {
-                g.place(Kind::Cafe, super::tests::spot(&g, Kind::Cafe)).unwrap();
-            }
-            g.cats.iter_mut().for_each(|c| c.bought = [0, 0, 4]);
-            g.refresh();
-            g.money = 2_000_000;
-            g.start_round();
-            g.spawns.clear();
-            g.step();
-            assert!(!g.live);
-            let bank = 2_000_000 + round_bonus(1) + n * cats::INCOME_1 as u64;
-            assert_eq!(g.money, bank + (bank as f64 * 0.067).floor() as u64);
+    fn savings_accounts() {
+        let mut g = Game::default();
+        g.money = 5_000_000;
+        for _ in 0..3 {
+            g.place(Kind::Cafe, super::tests::spot(&g, Kind::Cafe)).unwrap();
         }
+        let ids: Vec<u32> = g.cats.iter().map(|c| c.id).collect();
+        let (a, b, plain) = (ids[0], ids[1], ids[2]);
+        assert!(!g.deposit(a, 1), "no savings without the upgrade");
+        g.cats[0].bought = [0, 0, 4];
+        g.cats[1].bought = [0, 0, 4];
+        g.refresh();
+        g.money = 10_000;
+        assert!(!g.deposit(plain, 1) && !g.deposit(a, 0) && !g.deposit(a, 2324));
+        assert!(g.deposit(a, 2000) && !g.deposit(a, 324) && g.deposit(a, 323) && !g.deposit(a, 1));
+        // The other Cafe has a limit and savings of its own.
+        assert!(g.deposit(b, 1000) && !g.withdraw(b, 1001));
+        assert_eq!((g.money, g.cats[0].saved, g.cats[1].saved), (6677, 2323, 1000));
+        // What went in this round can come out and go back in.
+        assert!(g.withdraw(a, 23) && !g.deposit(a, 24) && g.deposit(a, 23));
+        g.start_round();
+        g.spawns.clear();
+        g.step();
+        assert!(!g.live);
+        // 6.7% of 2323 is 155.6; the money in hand earns nothing.
+        assert_eq!((g.cats[0].saved, g.cats[1].saved, g.money), (2323 + 155, 1067, 6677 + round_bonus(1) + 2 * cats::INCOME_1 as u64));
+        assert_eq!((g.can_deposit(a), g.can_deposit(b)), (2323, 2323), "a new round, a new limit");
+        // They are in the save, and come back.
+        assert!(g.deposit(a, 100));
+        let h = Game::from_save(&g.save_text()).unwrap();
+        assert_eq!((h.cats[0].saved, h.cats[0].deposited, h.cats[1].saved, h.money, h.save_text()), (2578, 100, 1067, g.money, g.save_text()));
+        // Out, all of it; and selling a Cafe gives its savings back too.
+        let before = g.money;
+        assert!(!g.withdraw(a, 2579) && g.withdraw(a, 2578));
+        assert_eq!(g.money, before + 2578);
+        let spent = g.cats[1].spent as u64;
+        g.sell(b);
+        assert_eq!(g.money, before + 2578 + 1067 + spent);
     }
 
     /// Path 1: speed, Black and White from tier 3, and 1 more damage at tier 4, but never for cats that do none.

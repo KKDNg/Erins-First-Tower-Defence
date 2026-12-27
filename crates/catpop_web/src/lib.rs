@@ -165,6 +165,38 @@ pub extern "C" fn money() -> f64 {
     with(|g| g.money as f64)
 }
 
+/// All the savings on the map (S&Purr 500).
+#[unsafe(no_mangle)]
+pub extern "C" fn all_saved() -> f64 {
+    with(|g| g.cats.iter().map(|c| c.saved).sum::<u64>() as f64)
+}
+
+/// One Cafe's savings, the most that can go in right now, and what is left of its limit this round.
+#[unsafe(no_mangle)]
+pub extern "C" fn saved(id: i32) -> f64 {
+    with(|g| g.cats.iter().find(|c| c.id == id as u32).map_or(0, |c| c.saved) as f64)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn can_deposit(id: i32) -> f64 {
+    with(|g| g.can_deposit(id as u32) as f64)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn deposit_left(id: i32) -> f64 {
+    with(|g| (catpop_rules::cats::DEPOSIT_MAX - g.cats.iter().find(|c| c.id == id as u32).map_or(0, |c| c.deposited)) as f64)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn deposit(id: i32, n: f64) -> i32 {
+    with(|g| g.deposit(id as u32, n as u64)) as i32
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn withdraw(id: i32, n: f64) -> i32 {
+    with(|g| g.withdraw(id as u32, n as u64)) as i32
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn lives() -> f64 {
     with(|g| g.lives.max(0) as f64)
@@ -383,11 +415,11 @@ pub extern "C" fn upgrade(id: i32, path: i32) -> i32 {
     with(|g| g.upgrade(id as u32, path as u8)) as i32
 }
 
-/// Sell a cat for everything spent on it; the money it gave back.
+/// Sell a cat for everything spent on it, a Cafe's savings included; the money it gave back.
 #[unsafe(no_mangle)]
 pub extern "C" fn sell(id: i32) -> i32 {
     with(|g| {
-        let v = g.cats.iter().find(|c| c.id == id as u32).map_or(0, |c| c.spent as i32);
+        let v = g.cats.iter().find(|c| c.id == id as u32).map_or(0, |c| c.worth() as i32);
         if g.sell(id as u32) { v } else { 0 }
     })
 }

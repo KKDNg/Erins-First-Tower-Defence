@@ -43,7 +43,7 @@ def stats(k, b, spent):
         if inc: m.append(f"{inc} A Round")
         if b[2] >= 2: m.append("10% Off")
         if b[2] >= 3: m.append("+1 A Layer In Its Circle")
-        if b[2] >= 4: m.append("6.7% Interest")
+        if b[2] >= 4: m.append("6.7% On Savings")
         return [f"Range {rtxt}  |  Total {spent}", "Gives: " + (", ".join((give + m)[:3]) or "More Range" if b != [0, 0, 0] else "Gives: Nothing Yet"[7:]), ", ".join((give + m)[3:]) or " "]
     l2 = f"Speed {n(aps)}  |  Range {rtxt}  |  Camo {'Yes' if camo else 'No'}"
     l1 = f"Damage {n(dmg)}  |  Blimp Bonus {n(blimp)}  |  Pierce {n(pierce)}"

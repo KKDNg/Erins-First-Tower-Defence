@@ -36,6 +36,8 @@ S = [  # name, JS, seconds to wait
     ("Its Card: Fully Upgraded, The Rest Locked", PUT + start(20, 90000) + "EFTD.set({selected:put(0,8,8,[2,4,2]),roundCard:false})", .3),
     ("Its Card: Can't Afford Anything", PUT + start(20, 100) + "EFTD.set({selected:put(0,8,8),roundCard:false})", .3),
     ("A Cat Cafe's Card", PUT + start(20, 90000) + "EFTD.set({selected:put(5,8,8,[2,4,1]),roundCard:false})", .3),
+    ("A Cat Cafe With S&Purr 500", PUT + start(60, 90000) + "EFTD.set({selected:put(5,8,8,[2,1,4]),roundCard:false})", .3),
+    ("Its Savings", "EFTD.G.deposit(EFTD.state().selected,1000);EFTD.act('bank');for(const d of [1,3,2,3])EFTD.act('bankKey',d)", .3),
     ("A Round Being Played", PUT + start(40, 900000) + CROWD + "EFTD.act('play')", 5),
     ("The Same Round At 16X", "EFTD.act('speed',4);EFTD.act('speed',4)", .25),
     ("Settings During A Game", PUT + start(40, 90000) + "EFTD.act('settings')", .3),
