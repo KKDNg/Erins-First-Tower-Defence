@@ -1,8 +1,8 @@
 """Write prices from /tmp/curve.json into data/v2/cats.csv and upgrades.csv (same order as the sheet), except the ones the
 owner set by hand and that still fit (OWNER). Then run tools/stall_prices.py --write for Glue Cat and Ice Cat."""
 import json
-OWNER = {"Decim": 9000, "Bigger Terrace": 100, "Quick Service": 250, "Barista Cat": 350, "Happy Hour": 500, "Pest Control": 100, "Camo Menu": 250,
-         "Secret Menu": 350, "Double Espresso": 500, "Loyalty Card": 500, "Bulk Buying": 1000, "Tip Jar": 10000, "Franchise": 50000}
+OWNER = {"Decim": 9000, "Bigger Terrace": 100, "Quick Service": 500, "Barista Cat": 2000, "Happy Hour": 10000, "Pest Control": 100, "Camo Menu": 300,
+         "Decaf": 1000, "Can Opener": 3000, "Loyalty Card": 125, "Bulk Buying": 750, "Moneymaker": 10000, "S&Purr 500": 20000}
 d = json.load(open("/tmp/curve.json"))
 out = []; i = 0
 for l in open("data/v2/cats.csv").read().split("\n"):

@@ -32,15 +32,18 @@ def stats(k, b, spent):
         speed = (10 if b[0] >= 2 else 0) + (10 if b[0] >= 3 else 0) + (20 if b[0] >= 4 else 0)
         give = []
         if speed: give.append(f"Speed +{speed}%")
-        if b[1] >= 4: give.append("Speed x1.125")
+        if b[0] >= 3: give.append("Pops Black And White")
+        if b[0] >= 4: give.append("Damage +1")
         if b[1] >= 1: give.append("No Regrow")
-        if b[1] >= 2: give.append("Camo")
-        if b[1] >= 3: give.append("Pops Black And White")
+        if b[1] >= 2: give.append("No Camo")
+        if b[1] >= 3: give.append("No Lightning")
+        if b[1] >= 4: give.append("No Fortified")
         m = []
-        inc = (23 if b[2] >= 1 else 0) + (2300 if b[2] >= 3 else 0)
+        inc = 23 if b[2] >= 1 else 0
         if inc: m.append(f"{inc} A Round")
         if b[2] >= 2: m.append("10% Off")
-        if b[2] >= 4: m.append("+1 A Layer")
+        if b[2] >= 3: m.append("+1 A Layer In Its Circle")
+        if b[2] >= 4: m.append("10% Interest")
         return [f"Range {rtxt}  |  Total {spent}", "Gives: " + (", ".join((give + m)[:3]) or "More Range" if b != [0, 0, 0] else "Gives: Nothing Yet"[7:]), ", ".join((give + m)[3:]) or " "]
     l2 = f"Speed {n(aps)}  |  Range {rtxt}  |  Camo {'Yes' if camo else 'No'}"
     l1 = f"Damage {n(dmg)}  |  Blimp Bonus {n(blimp)}  |  Pierce {n(pierce)}"

@@ -111,9 +111,9 @@ fn build(h: &mut Game, spots: &[(f32, catpop_core::GridPos)], cafes: &[(f32, cat
     }
 }
 
-/// Puts the money that is left into Cat Cafes that pay after every round: Tip Jars first, then Loyalty Cards.
+/// Puts the money that is left into Cat Cafes that pay after every round: Loyalty Cards.
 fn earn(h: &mut Game, cafes: &[(f32, catpop_core::GridPos)]) {
-    for (cost, tiers) in [(11625u64, 3), (875, 1)] {
+    for (cost, tiers) in [(875u64, 1)] {
         for s in cafes.iter().rev() {
             if h.money < cost {
                 break;
@@ -159,7 +159,7 @@ fn main() {
                 (t.leaks, t.lives) = (Some(vec![]), i64::MAX / 2); // a round stops when the lives run out
                 t.play_round();
                 let l = t.leaks.unwrap();
-                (l.iter().map(|x| x.1).sum(), l.iter().max_by_key(|x| x.1).map_or(0, |x| x.0.hp as u32))
+                (l.iter().map(|x| x.1).sum(), l.iter().max_by_key(|x| x.1).map_or(0, |x| (x.0.hp + x.0.armour) as u32))
             };
             let allow = risk.min(g.lives - if g.round < 48 { 1600 } else { 700 }).max(0);
             let mut found: Option<((i64, u32), Game, Team)> = None;
@@ -195,7 +195,7 @@ fn main() {
                 (g, team) = (f.1, Some(f.2));
                 if [20, 40, 48, 61, 74, 100].contains(&(g.round + 1)) {
                     let (cats, coffee): (Vec<_>, Vec<_>) = g.cats.iter().partition(|c| c.kind != Kind::Cafe);
-                    println!("  round {}: lives {} | worth {} | {} cats, {} Cafes ({} with a Tip Jar) | {:?}", g.round + 1, g.lives, g.money + g.cats.iter().map(|c| c.spent as u64).sum::<u64>(), cats.len(), coffee.len(), coffee.iter().filter(|c| c.bought[2] >= 3).count(), f.2);
+                    println!("  round {}: lives {} | worth {} | {} cats, {} Cafes ({} with Moneymaker) | {:?}", g.round + 1, g.lives, g.money + g.cats.iter().map(|c| c.spent as u64).sum::<u64>(), cats.len(), coffee.len(), coffee.iter().filter(|c| c.bought[2] >= 3).count(), f.2);
                 }
                 g.play_round();
                 continue;
@@ -266,7 +266,7 @@ fn main() {
         let what: Vec<String> = v.iter().take(6).map(|(k, (c, n, can))| format!("{c}x {k} ({n} lives, {can}/{} cats could hurt it)", cats.len())).collect();
         // the toughest thing that got through, and how much of it was left
         if let Some((b, _)) = leaked.iter().max_by_key(|x| x.1) {
-            println!("  toughest: {} had {} hits left of {}", name(b), b.hp, bloons::hits(b.t) + if b.fortified { catpop_rules::rounds::fortified(b.t) } else { 0 });
+            println!("  toughest: {} had {} hits left of {}", name(b), b.hp + b.armour, bloons::hits(b.t) + if b.fortified { catpop_rules::rounds::fortified(b.t) } else { 0 });
         }
         println!("round {} lost {} left {} | money unspent {left} | cats {} | {}", g.round, r.lives_lost, g.lives, cats.len(), what.join("; "));
         if g.is_over() && again {
