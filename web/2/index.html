@@ -1918,7 +1918,7 @@ function dragEnd(e) {
 // ---- the round card (between rounds): only for a round with a new bloon or property ----
 // In the style of game 1's: from the middle of column 5 to the middle of column 25, and from the middle of row 4 to the middle of row 17, so half a row stays empty inside its top and bottom edges (his request, 25 Dec). Its 12 rows are 5-16. A new bloon: row 1 "Round", 2-3 the number, 4 the heading, 5 the name, 6 Speed, 7 HP, 8 Lives Lost, 9 Pops Into, 10 empty, 11-12 what is special about it.
 // A new property has no stats: 4 the heading, 5 the property, 6-9 a big picture of it on a bloon, 10 empty, 11-12 what it does.
-const NEW_W = 20, NEW_H = 12, SPEED_CIRCLE = 1.5;   // a Speed circle is 1.5 cells a second, filled exactly
+const NEW_W = 20, NEW_H = 12, SPEED_CIRCLE = 1;   // a Speed circle is 1 cell a second, so a quarter is 0.25; five are a Rainbow's 5
 const NEW_NOTE = ["The classic: slow, simple, one pop.", "A red bloon wearing an orange coat.", "Zippy! Spread your cats along the track.", "Even faster, and full of yellows.", "Speedy. An Ice Cat can stop it cold.",
   "Faster than blue, slower than violet.", "The fastest of the bright colours.", "Magic can't pop it.", "Physical attacks can't pop it.", "One of every colour hiding inside!",
   "A giant balloon fish, packed with rainbows.", "A little slower, with a red one inside.", "Slower again, and full of orange.", "No hurry at all, and full of yellow.", "Calm, slow, and full of green.", "Drifts along, and full of blue.", "Barely moving, and full of indigo.",

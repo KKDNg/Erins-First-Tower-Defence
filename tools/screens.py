@@ -78,7 +78,7 @@ async def main(out):
         new = await pg.evaluate("Array.from({length:100},(_,i)=>i+1).filter(n=>text(G.new_bloon(n)))")
         for n in new:
             await pg.evaluate(f"localStorage.clear();EFTD.startGame('EFTD2|{n - 1}|2323|2323|')"); await pg.wait_for_timeout(120)
-            await snap(f"Round {n}", (5, 4, 26, 18))   # the card: middle of column 5 to middle of 25, middle of row 4 to middle of 17
+            await snap(f"Round {n}", (7, 4, 28, 18))   # the card: middle of column 7 to middle of 27, middle of row 4 to middle of 17
         print(len(pics), "round cards"); sheet(pics, 4, f"{out}/New Bloon Cards.png"); pics.clear()
         for n in (36, 55):
             await pg.evaluate(f"localStorage.clear();EFTD.startGame('EFTD2|{n - 1}|9000|2323|')"); await pg.wait_for_timeout(200); await snap(f"Round {n}")
