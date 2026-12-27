@@ -53,7 +53,7 @@ const DARK  = ["#854F0B", "#534AB7", "#5F5E5A", "#4A2A12", "#7A4A1E", "#8A6A3E",
 const INNER = ["#FAC775", "#EEEDFE", "#F1EFE8", "#D9A066", "#F2C98A", "#FFF3E0", "#FFFDF3", "#B5D4F4", "#888780", "#FBEFE0"];
 const DMG_NAMES = ["Physical", "Magical", "Stall", "Purr-fect", "Support"];
 // Card stats: name, how many circles, points per circle, card row, label column, first circle's column.
-const STATS = [["Damage", 7, 4], ["Blimp Bonus", 7, 4], ["Pierce", 7, 4], ["Speed", 7, 4], ["Range", 7, 1]];   // name, circles, points for each circle; one row each on the card. A quarter is 1 point (half a cell for Range)
+const STATS = [["Damage", 8, 4], ["Blimp Bonus", 8, 4], ["Pierce", 8, 4], ["Speed", 8, 4], ["Range", 8, 1]];   // name, circles, points for each circle; one row each on the card. A quarter is 1 point (half a cell for Range)
 const TIER_COL = ["#E24B4A", "#EF9F27", "#F5C342", "#639922", "#378ADD", "#3C3489", "#8E4FC9", "#2C2C2A", "#F1EFE8"];
 const RAINBOW = 9, FISH = 10;
 const SPEEDS = [1, 2, 4, 8, 16, 32, 64];
@@ -1721,7 +1721,7 @@ function cog(x, y, r) {
 //   on the right it is from the middle of column 17 to 33, on the left from the middle of column 1 to 17 (16 columns less than these)
 //   rows 3-4    the cat, centred in columns 18-19; its name and damage type from 22; the cross in 33; row 5 is empty
 //   row 6       what it works on: Black in 22 with its tick in 23, White in 24 and 25, Camo in 26 and 27
-//   rows 7-11   five stats from column 18, circles in 22-28, one a row; Target (6-8) and under it Sell (9-11) in 29-33
+//   rows 7-11   five stats from column 18, circles in 22-29, one a row; Target (6-8) and under it Sell (9-11) in 30-33
 //   rows 12-20  three upgrades, 3 rows each: name and price, what it does, the joke
 const CARD_W = 17, CARD_H = 18, CARD_TEXT = 0.55;   // CARD_TEXT is the size of both description lines on every card, in cells
 function splitDesc(d) { const i = d.search(/[.!?]\s(?!.*[.!?]\s)/); return i < 0 ? [d, ""] : [d.slice(0, i + 1), d.slice(i + 2)]; }   // what the upgrade does, and the joke (always the last sentence)
@@ -1768,19 +1768,19 @@ function drawCatCard() {   // only for a cat on the map; placing shows no card
   });
   // Target and Sell, one above the other beside the stats; Cat Cafe has nothing to target
   if (!cafe) {   // one button: each tap moves on to the next choice, and the dots show which one it is
-    const tr = R(12, 3, 5, 3); rbox(tr[0] + 5, tr[1] + 2, tr[2] - 10, tr[3] - 4, 6, "#FFFFFF", EDGE, 1.5);
-    txt("Target", X(14.5), Y(3.5), U * 0.6, MUTED, "center", true); txt(text(G.target_name(target)), X(14.5), Y(4.5), U * 0.8, INK, "center", true);
-    for (let i = 0; i < TARGETS; i++) ell(X(14.5 + (i - (TARGETS - 1) / 2) * 0.5), Y(5.5), U * 0.11, U * 0.11, i === target ? INK : "rgba(44,44,42,0.2)");
+    const tr = R(13, 3, 4, 3); rbox(tr[0] + 5, tr[1] + 2, tr[2] - 10, tr[3] - 4, 6, "#FFFFFF", EDGE, 1.5);
+    txt("Target", X(15), Y(3.5), U * 0.6, MUTED, "center", true); txt(text(G.target_name(target)), X(15), Y(4.5), U * 0.8, INK, "center", true);
+    for (let i = 0; i < TARGETS; i++) ell(X(15 + i - (TARGETS - 1) / 2), Y(5.5), U * 0.11, U * 0.11, i === target ? INK : "rgba(44,44,42,0.2)");
     hit(tr, "target", 1);
   }
   if (cafe && tiers[2] >= 4) {   // S&Purr 500: what is saved, in Target's place; a tap opens the savings (his request, 28 Dec)
-    const b = R(12, 3, 5, 3); rbox(b[0] + 5, b[1] + 2, b[2] - 10, b[3] - 4, 6, "#FFFFFF", GREEN, 2);
-    txt("Savings", X(14.5), Y(3.5), U * 0.6, GREEN, "center", true); txt(String(G.saved(selected)), X(14.5), Y(5), U * 0.9, INK, "center", true, U * 4.4);
+    const b = R(13, 3, 4, 3); rbox(b[0] + 5, b[1] + 2, b[2] - 10, b[3] - 4, 6, "#FFFFFF", GREEN, 2);
+    txt("Savings", X(15), Y(3.5), U * 0.6, GREEN, "center", true); txt(String(G.saved(selected)), X(15), Y(5), U * 0.9, INK, "center", true, U * 3.4);
     hit(b, "bank");
   }
-  const sl = R(12, 6, 5, 3), sure = pending === -1;
+  const sl = R(13, 6, 4, 3), sure = pending === -1;
   rbox(sl[0] + 5, sl[1] + 2, sl[2] - 10, sl[3] - 4, 6, sure ? `rgba(226,75,74,${0.7 + 0.3 * pulse()})` : PINK, sure ? RED : ROSE, 1.5); let hot = sure ? [[sl[0] + 5, sl[1] + 2, sl[2] - 10, sl[3] - 4], 6, HOT_RED] : null;
-  txt(sure ? "Tap Again" : "Sell", X(14.5), Y(6.5), U * 0.6, sure ? "#fff" : ROSE, "center", true); txt(String(sell), X(14.5), Y(8), U * 1.15, sure ? "#fff" : ROSE, "center", true);   // the value is centred in rows 10-11, as big as fits five digits (a full Cat Cafe sells for about 32000)
+  txt(sure ? "Tap Again" : "Sell", X(15), Y(6.5), U * 0.6, sure ? "#fff" : ROSE, "center", true); txt(String(sell), X(15), Y(8), U * 1.15, sure ? "#fff" : ROSE, "center", true);   // the value is centred in rows 10-11, as big as fits five digits (a full Cat Cafe sells for about 32000)
   hit(sl, "sell");
   // three upgrades, three rows each
   for (let p = 1; p <= 3; p++) {

@@ -58,9 +58,9 @@ fn dmg_index(d: Dmg) -> f32 {
 // ---- Stats for the cards ----
 
 /// (damage, blimp bonus, pierce, speed, range, camo) as plain points: the page draws
-/// one circle for every two. The Sniper reaches the whole map, shown as the top range, 7.
+/// one circle for every two. The Sniper reaches the whole map, shown as the top range, 8.
 fn stat_points(g: &Game, k: Kind, e: &catpop_rules::cats::Eff) -> [f32; 6] {
-    let range = if k == Kind::Sniper { 7.0 } else { g.reach(k, e) };
+    let range = if k == Kind::Sniper { 8.0 } else { g.reach(k, e) };
     let camo = if e.camo { 1.0 } else { 0.0 };
     if k == Kind::Cafe {
         return [0.0, 0.0, 0.0, 0.0, range, camo];
