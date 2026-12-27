@@ -131,6 +131,7 @@ mod tests {
     }
 
     /// The counts after "Upcoming" have room for two digits (the owner's rule, 28 Dec).
+    /// Round 39 is black and yellow all the way (his answer), so the bar shows its rest after the first 99 of each.
     #[test]
     fn no_count_passes_99() {
         for r in load() {
@@ -145,7 +146,7 @@ mod tests {
                 }
             }
             for (it, k) in n {
-                assert!(k <= 99, "round {}: {k} of {it:?}", r.number);
+                assert!(k <= 99 || r.number == 39, "round {}: {k} of {it:?}", r.number);
             }
         }
     }

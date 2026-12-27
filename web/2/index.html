@@ -1638,7 +1638,9 @@ function playRound(n) {
 function upcomingList(n) {
   const f = floats(G.upcoming(n)), m = new Map();
   for (let i = 0; i < f.length; i += 6) { const key = [f[i], f[i + 1], f[i + 2], f[i + 4], f[i + 5]].join("|"); m.set(key, (m.get(key) || 0) + f[i + 3]); }
-  return [...m].map(([k, c]) => { const [t, camo, regrow, lightning, fortified] = k.split("|").map(Number); return {t, camo, regrow, lightning, fortified, c}; });
+  // at most 99 in one place: what is over comes after all the others, as in round 39, black and yellow all the way (his answer, 28 Dec)
+  const all = []; for (let left = [...m]; left.length; left = left.filter(x => x[1] > 99).map(([k, c]) => [k, c - 99])) all.push(...left);
+  return all.map(([k, c]) => { const [t, camo, regrow, lightning, fortified] = k.split("|").map(Number); return {t, camo, regrow, lightning, fortified, c: Math.min(c, 99)}; });
 }
 function curRound() { return G.rounds_played() + (G.lives() > 0 ? 1 : 0); }   // the round being played, or the next one (rounds count when they finish)
 function drawBar() {
@@ -1655,7 +1657,7 @@ function drawBar() {
   list.forEach((b, i) => {
     const x = 5 + i * (2 + gap);
     drawBloon(gx(x + (b.t >= FISH ? 0.53 : 0.5)), gy(1.44), U * (b.t >= FISH ? 0.27 / fishL(b.t) : 0.24), b.t, b.camo, b.regrow, false, false, 1, b.lightning, b.fortified);
-    txt(`×${b.c}`, gx(x + 1.5), gy(1.5), U * 0.55, INK, "center", true, U * 1.05, true);   // at most ×99 in every round (his rule, 28 Dec)
+    txt(`×${b.c}`, gx(x + 1.5), gy(1.5), U * 0.55, INK, "center", true, U * 1.05, true);   // at most ×99 (his rule, 28 Dec)
   });
 }
 
