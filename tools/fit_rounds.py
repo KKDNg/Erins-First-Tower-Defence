@@ -2,6 +2,7 @@
 26 Dec, after their shells went from 500 hits to 230). It never takes a bloon away or brings in a new kind, so every
 comment still fits its round. More Fish Blimps come first, each colour keeping its share of the round's RBE; what is
 left over is Rainbows, then a few small bloons.
+Since 28 Dec no round has more than 99 of one kind (his rule; a test checks it), so it must not be run on every round again.
 Usage: python3 tools/fit_rounds.py [show] [was=500] [rounds=61,74]   (edits data/v2/rounds.csv, or only shows the plan; writes /tmp/fit.json)
 "was" is the shell HP the rounds were last fitted for, which sets each colour's share. The RBE column is TARGET in
 sheet_rounds.py: change it there too when the sheet's changes."""

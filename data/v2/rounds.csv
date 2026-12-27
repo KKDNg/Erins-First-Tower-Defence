@@ -79,25 +79,29 @@ round,group,bloon,count,gap_s,turn_s,delay_s
 34,1,Green,40,0.20,0.20,0.0
 34,2,Blue,47,0.20,0.20,3.6
 34,3,Indigo/Violet,59,0.12,0.29,3.6
-35,1,Black,126,0.22,0.22,0.0
-35,2,Violet,1,0.00,0.00,3.4
+35,1,Black,99,0.22,0.22,0.0
+35,2,Violet,31,0.20,0.20,1.7
+35,3,Indigo,1,0.00,0.00,1.7
 36,1,Violet,43,0.17,0.17,0.0
 36,2,Black,57,0.16,0.16,2.1
 36,3,Yellow,1,0.00,0.00,2.1
-37,1,Blue/Indigo/Violet,60,0.11,0.33,0.0
-37,2,Black,105,0.16,0.16,7.6
-37,3,Orange,1,0.00,0.00,7.6
+37,1,Blue/Indigo/Violet,68,0.11,0.33,0.0
+37,2,Black,99,0.17,0.17,7.6
+37,3,Yellow,1,0.00,0.00,7.6
 38,1,Violet,50,0.09,0.09,0.0
 38,2,Black,58,0.09,0.09,4.9
 38,3,Black/Violet,45,0.06,0.14,4.9
 38,4,Blue,1,0.00,0.00,4.9
-39,1,Black/Yellow,98,0.05,0.12,0.0
-39,2,Black/Yellow,98,0.05,0.12,3.8
-39,3,Black/Yellow,98,0.05,0.12,3.8
-39,4,Yellow,1,0.00,0.00,3.8
+39,1,Black/Yellow,94,0.05,0.12,0.0
+39,2,Violet,39,0.10,0.10,3.0
+39,3,Black/Yellow,94,0.05,0.12,3.0
+39,4,Violet,39,0.10,0.10,3.0
+39,5,Black,5,0.10,0.10,3.0
 40,1,White,77,0.11,0.11,0.0
-41,1,Black,102,0.16,0.16,0.0
-41,2,White,153,0.13,0.13,9.2
+41,1,Black,99,0.16,0.16,0.0
+41,2,White,99,0.13,0.13,4.5
+41,3,Violet,65,0.13,0.13,4.0
+41,4,Red,1,0.00,0.00,1.0
 42,1,Black/White,45,0.06,0.14,0.0
 42,2,Violet,22,0.13,0.13,2.0
 42,3,Yellow,1,0.00,0.00,2.0
@@ -136,17 +140,19 @@ round,group,bloon,count,gap_s,turn_s,delay_s
 51,3,White,6,0.15,0.15,1.6
 51,4,Yellow,7,0.30,0.30,1.6
 52,1,Red Fish Blimp,2,3.90,3.90,0.0
-52,2,Rainbow,65,0.09,0.09,2.4
-52,3,Black/White,252,0.04,0.04,2.4
-52,4,Orange,6,0.18,0.18,2.4
+52,2,Rainbow,67,0.09,0.09,2.4
+52,3,Black/White,198,0.05,0.05,2.4
+52,4,Violet,7,0.15,0.15,1.2
+52,5,Orange,3,0.18,0.18,1.2
 53,1,Red Fish Blimp,2,6.00,6.00,0.0
 53,2,Rainbow,52,0.19,0.19,5.8
 53,3,White,11,0.06,0.06,5.8
 53,4,Green,3,0.15,0.15,5.8
 54,1,Lightning Red,12,1.20,1.20,0.0
-54,2,Rainbow,174,0.13,0.13,3.0
-54,3,White,6,0.08,0.08,3.0
-54,4,Green,2,0.30,0.30,3.0
+54,2,Rainbow,99,0.16,0.16,3.0
+54,3,Red Fish Blimp,5,1.50,1.50,2.0
+54,4,White,7,0.08,0.08,2.0
+54,5,Blue,1,0.00,0.00,2.0
 55,1,Rainbow,32,0.23,0.23,0.0
 55,2,Orange Fish Blimp,7,2.03,2.03,0.7
 55,3,Rainbow,36,0.18,0.18,0.7
@@ -244,9 +250,10 @@ round,group,bloon,count,gap_s,turn_s,delay_s
 73,5,White,8,0.04,0.04,2.7
 73,6,Violet,3,0.30,0.30,2.7
 74,1,Fortified Yellow Fish Blimp,11,0.60,0.60,0.0
-74,2,Green Fish Blimp,8,0.86,0.86,4.0
-74,3,Rainbow,184,0.09,0.09,4.0
-74,4,White,13,0.06,0.06,4.0
+74,2,Green Fish Blimp,11,0.60,0.60,4.0
+74,3,Rainbow,97,0.17,0.17,4.0
+74,4,White,5,0.18,0.18,4.0
+74,5,Blue,1,0.00,0.00,4.0
 75,1,Indigo Fish Blimp,16,0.53,0.53,0.0
 75,2,Blue Fish Blimp,5,1.23,1.23,0.5
 75,3,Green Fish Blimp,9,0.62,0.62,0.5
@@ -256,8 +263,9 @@ round,group,bloon,count,gap_s,turn_s,delay_s
 76,1,Green Fish Blimp,2,1.90,1.90,0.0
 76,2,Yellow Fish Blimp,2,1.70,1.70,0.5
 76,3,Red Fish Blimp,2,1.20,1.20,0.5
-76,4,Rainbow,106,0.04,0.04,0.5
-76,5,Orange,24,0.09,0.09,0.5
+76,4,Rainbow,99,0.04,0.04,0.5
+76,5,Orange,8,0.30,0.30,0.5
+76,6,Yellow,1,0.00,0.00,0.5
 77,1,Lightning Blue Fish Blimp,12,1.18,1.18,0.0
 77,2,Indigo Fish Blimp,9,1.49,1.49,4.1
 77,3,Green Fish Blimp,7,1.68,1.68,4.1
@@ -292,9 +300,9 @@ round,group,bloon,count,gap_s,turn_s,delay_s
 82,1,Violet Fish Blimp,26,0.33,0.33,0.0
 82,2,Indigo Fish Blimp,16,0.41,0.41,2.5
 82,3,Blue Fish Blimp,12,0.45,0.45,2.5
-82,4,Rainbow,124,0.08,0.08,2.5
-82,5,White,12,0.04,0.04,2.5
-82,6,Green,1,0.00,0.00,2.5
+82,4,Rainbow,95,0.10,0.10,2.5
+82,5,White,6,0.09,0.09,2.5
+82,6,Yellow,1,0.00,0.00,2.5
 83,1,Regrow Violet Fish Blimp,9,1.14,1.14,0.0
 83,2,Indigo Fish Blimp,9,1.07,1.07,6.0
 83,3,Green Fish Blimp,10,0.94,0.94,6.0
@@ -307,10 +315,10 @@ round,group,bloon,count,gap_s,turn_s,delay_s
 84,4,Rainbow,56,0.06,0.06,1.2
 84,5,Green,22,0.11,0.11,1.2
 85,1,Black Fish Blimp,17,0.30,0.30,0.0
-85,2,Violet Fish Blimp,9,0.35,0.35,0.5
-85,3,Rainbow,127,0.06,0.06,0.5
+85,2,Violet Fish Blimp,10,0.31,0.31,0.5
+85,3,Rainbow,76,0.10,0.10,0.5
 85,4,White,6,0.04,0.04,0.5
-85,5,Yellow,11,0.12,0.12,0.5
+85,5,Yellow,3,0.60,0.60,0.5
 86,1,Black Fish Blimp,12,0.57,0.57,0.0
 86,2,Violet Fish Blimp,10,0.56,0.56,0.8
 86,3,Indigo Fish Blimp,4,0.99,0.99,0.8
@@ -318,17 +326,17 @@ round,group,bloon,count,gap_s,turn_s,delay_s
 86,5,White,15,0.04,0.04,0.8
 86,6,Orange,2,0.30,0.30,0.8
 87,1,Fortified Black Fish Blimp,4,0.50,0.50,0.0
-87,2,Violet Fish Blimp,26,0.30,0.30,0.7
-87,3,Indigo Fish Blimp,27,0.30,0.30,0.7
-87,4,Rainbow,327,0.06,0.06,0.7
-87,5,White,12,0.04,0.04,0.7
-87,6,Orange,7,0.10,0.10,0.7
+87,2,Violet Fish Blimp,29,0.30,0.30,0.7
+87,3,Indigo Fish Blimp,30,0.30,0.30,0.7
+87,4,Rainbow,94,0.21,0.21,0.7
+87,5,White,4,0.15,0.15,0.7
+87,6,Orange,4,0.20,0.20,0.7
 88,1,Black Fish Blimp,16,0.60,0.60,0.0
 88,2,Violet Fish Blimp,25,0.30,0.30,1.5
 88,3,Blue Fish Blimp,24,0.30,0.30,1.5
-88,4,Rainbow,114,0.08,0.08,1.5
-88,5,White,8,0.04,0.04,1.5
-88,6,Indigo,5,0.22,0.22,1.5
+88,4,Rainbow,80,0.11,0.11,1.5
+88,5,White,7,0.05,0.05,1.5
+88,6,Indigo,4,0.29,0.29,1.5
 89,1,Black Fish Blimp,26,0.31,0.31,0.0
 89,2,Violet Fish Blimp,20,0.32,0.32,1.0
 89,3,Indigo Fish Blimp,16,0.32,0.32,1.0
@@ -352,11 +360,11 @@ round,group,bloon,count,gap_s,turn_s,delay_s
 92,5,Rainbow,58,0.04,0.04,2.0
 92,6,White,7,0.04,0.04,2.0
 92,7,Indigo,5,0.15,0.15,2.0
-93,1,White Fish Blimp,22,0.31,0.31,0.0
-93,2,Black Fish Blimp,17,0.30,0.30,2.5
-93,3,Violet Fish Blimp,13,0.30,0.30,2.5
-93,4,Rainbow,293,0.06,0.06,2.5
-93,5,Yellow,10,0.27,0.27,2.5
+93,1,White Fish Blimp,23,0.30,0.30,0.0
+93,2,Black Fish Blimp,18,0.30,0.30,2.5
+93,3,Violet Fish Blimp,16,0.30,0.30,2.5
+93,4,Rainbow,80,0.22,0.22,2.5
+93,5,Yellow,1,0.00,0.00,2.5
 94,1,White Fish Blimp,45,0.33,0.33,0.0
 94,2,Black Fish Blimp,45,0.33,0.33,0.6
 94,3,Violet Fish Blimp,40,0.34,0.34,0.6
@@ -372,14 +380,15 @@ round,group,bloon,count,gap_s,turn_s,delay_s
 96,1,Rainbow Fish Blimp,25,0.50,0.50,0.0
 96,2,White Fish Blimp,31,0.34,0.34,1.6
 96,3,Black Fish Blimp,24,0.31,0.31,1.6
-96,4,Rainbow,162,0.16,0.16,1.6
-96,5,White,9,0.04,0.04,1.6
-97,1,Violet Fish Blimp,29,0.32,0.32,0.0
-97,2,White Fish Blimp,17,0.30,0.30,0.6
-97,3,Black Fish Blimp,17,0.30,0.30,0.6
-97,4,Rainbow,176,0.07,0.07,0.6
-97,5,White,8,0.13,0.13,0.6
-97,6,Blue,13,0.15,0.15,0.6
+96,4,Rainbow,30,0.89,0.89,1.6
+96,5,White,3,0.16,0.16,1.6
+96,6,Indigo,1,0.00,0.00,1.6
+97,1,Violet Fish Blimp,28,0.33,0.33,0.0
+97,2,White Fish Blimp,18,0.30,0.30,0.6
+97,3,Black Fish Blimp,18,0.30,0.30,0.6
+97,4,Rainbow,99,0.13,0.13,0.6
+97,5,White,15,0.07,0.07,0.6
+97,6,Blue,2,1.50,1.50,0.6
 98,1,Rainbow Fish Blimp,40,0.31,0.31,0.0
 98,2,White Fish Blimp,19,0.57,0.57,2.5
 98,3,Black Fish Blimp,20,0.54,0.54,2.5
@@ -396,6 +405,6 @@ round,group,bloon,count,gap_s,turn_s,delay_s
 99,7,Red,1,0.00,0.00,0.5
 100,1,Camo Regrow Lightning Fortified Rainbow Fish Blimp,1,0.00,0.00,0.0
 100,2,Rainbow Fish Blimp,8,0.48,0.48,0.5
-100,3,Rainbow,145,0.05,0.05,0.5
-100,4,White,6,0.06,0.06,0.5
-100,5,Orange,6,0.06,0.06,0.5
+100,3,Rainbow,99,0.07,0.07,0.5
+100,4,White,34,0.04,0.04,0.5
+100,5,Blue,1,0.00,0.00,0.5

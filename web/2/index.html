@@ -1655,7 +1655,7 @@ function drawBar() {
   list.forEach((b, i) => {
     const x = 5 + i * (2 + gap);
     drawBloon(gx(x + (b.t >= FISH ? 0.53 : 0.5)), gy(1.44), U * (b.t >= FISH ? 0.27 / fishL(b.t) : 0.24), b.t, b.camo, b.regrow, false, false, 1, b.lightning, b.fortified);
-    txt(`×${b.c}`, gx(x + 1.5), gy(1.5), U * 0.47, INK, "center", true, U * 0.96, true);
+    txt(`×${b.c}`, gx(x + 1.5), gy(1.5), U * 0.55, INK, "center", true, U * 1.05, true);   // at most ×99 in every round (his rule, 28 Dec)
   });
 }
 
