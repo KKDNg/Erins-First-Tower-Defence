@@ -1801,7 +1801,7 @@ function drawCatCard() {   // only for a cat on the map; placing shows no card
 const BANK_W = 19, BANK_ROW = 3; let amount = "";
 function drawBank() {
   const left = midC(BANK_W), R = (c, r, w, h) => cell(left + c, BANK_ROW + r, w, h), X = c => gx(left + c), Y = r => gy(BANK_ROW + r);
-  const box = R(-0.5, -0.5, BANK_W + 1, 15); rbox(...box, 12, "rgba(247,255,251,0.98)", EDGE, 1.5); hit(box, "card");
+  const box = R(-0.5, -0.5, BANK_W + 1, 15); rbox(...box, 12, "#F7FFFB", EDGE, 1.5); hit(box, "card");
   txt("S&Purr 500", X(BANK_W / 2), Y(0.5), U * 0.95, INK, "center", true);
   txt("Pays 6.7% interest on your savings after every round.", X(BANK_W / 2), Y(1.5), U * 0.55, MUTED, "center");
   const xm = X(18.5), ym = Y(0.5), xa = U * 0.17; rbox(xm - U * 0.4, ym - U * 0.4, U * 0.8, U * 0.8, 5, "#FFFFFF", EDGE, 1.5);
@@ -1929,9 +1929,10 @@ const NEW_NOTE = ["The classic: slow, simple, one pop.", "A red bloon wearing an
 function drawRoundCard() {
   const n = curRound(); if (n > G.total_rounds()) return;
   const nb = text(G.new_bloon(n)); if (!nb) return;
+  if (selected) hit(cell(0, MAP_ROW, MAP_C, CARD_H), "round");
   const left = (MAP_C - NEW_W) / 2, top = MAP_ROW + Math.floor((MAP_R - NEW_H) / 2), r = cell(left, top - 0.5, NEW_W, NEW_H + 1), X = c => gx(left + c), Y = n => gy(top + n - 0.5), mid = X(NEW_W / 2);
   const all = upcomingList(n).find(b => PROPS.every(p => b[p.toLowerCase()])), b = all || newBloonOf(n, nb), props = PROPS.filter(p => b[p.toLowerCase()]), note = text(G.round_note(n));
-  rbox(r[0], r[1], r[2], r[3], 12, "rgba(255,255,255,0.97)", GREEN, 2.5);
+  rbox(r[0], r[1], r[2], r[3], 12, "#FFFFFF", GREEN, 2.5);
   txt("Round", mid, Y(1), U * 0.75, MUTED, "center", true);
   txt(`${String(n).padStart(3, "0")} / ${G.total_rounds()}`, mid, Y(2.5), U * 1.4, INK, "center", true);
   line(X(1), gy(top + 3), X(NEW_W - 1), gy(top + 3), EDGE, 1);
@@ -1985,7 +1986,7 @@ function soundIcon(x, y, r, on) {   // a loudspeaker: with waves when it's on, c
 function fullIcon(x, y, r) { for (const u of [-1, 1]) for (const v of [-1, 1]) { const q = (a, b) => [x + u * a * r, y + v * b * r]; ctx.beginPath(); ctx.moveTo(...q(0.35, 0.8)); ctx.lineTo(...q(0.95, 0.8)); ctx.lineTo(...q(0.95, 0.25)); ctx.strokeStyle = INK; ctx.lineWidth = r * 0.22; ctx.lineCap = ctx.lineJoin = "round"; ctx.stroke(); } }   // four corners
 function drawSettings() {
   const inGame = screen === "game", n = canFull() ? 3 : 2, tall = 2 + 2 * n + (inGame ? 3 : 0), left = midC(17), top = MAP_ROW + Math.floor((MAP_R - tall) / 2), r = cell(left, top, 17, tall), all = cell(left - 0.5, top - 0.5, 18, tall + 1);
-  rbox(...all, 12, "rgba(247,255,251,0.98)", EDGE, 1.5);
+  rbox(...all, 12, "#F7FFFB", EDGE, 1.5);
   hit(all, "card");
   { const x = r[0] + r[2] / 2, y = r[1] + U; ctx.save(); ctx.translate(x, y); const p = []; for (let i = 0; i < 16; i++) { const a = Math.PI * 2 * i / 16, q = U * (i % 2 ? 0.6 : 0.8); p.push([Math.cos(a) * q, Math.sin(a) * q]); } poly(p, TEAL); ell(0, 0, U * 0.28, U * 0.28, "#F7FFFB"); ctx.restore(); }
   const row = (i, icon, value, action) => {
@@ -2026,7 +2027,7 @@ const BEST_W = 17, BEST_ROW = 3, BEST_COLS = [1.5, 4.5, 8.5, 11.5, 14.5];
 function drawBest() {
   const fromGame = card === "over", left = midC(BEST_W), at = c => gx(left + c), row = n => gy(BEST_ROW + n + 0.5), mid = at(BEST_W / 2);
   const r = cell(left - 0.5, BEST_ROW + 0.5, BEST_W + 1, fromGame ? 13 : 12);
-  rbox(...r, 12, "rgba(247,255,251,0.98)", EDGE, 1.5);
+  rbox(...r, 12, "#F7FFFB", EDGE, 1.5);
   hit(r, "card");
   txt(fromGame && !over.won ? "Game Over" : "Best Runs", mid, row(fromGame ? 1 : 1.5), U * 1.0, INK, "center", true);
   // his words: proud of all 100 rounds or a new personal best (first on the list), and "You're cute." for any other game
@@ -2097,7 +2098,7 @@ function drawMenu() {
   if (save) lines.push([[`Continue (Round ${Number(save.split("|")[1]) + 1})`, "continue"]], [["New Game", "new"]], [["Best Runs", "best"], ["Settings", "settings"]]);
   else lines.push([["New Game", "new"]], [["Best Runs", "best"]], [["Settings", "settings"]]);
   const left = midC(MENU_W), top = Math.floor((ROWS - MENU_H) / 2), r = cell(left, top, MENU_W, MENU_H), all = cell(left - 0.5, top - 0.5, MENU_W + 1, MENU_H + 1), mid = r[0] + r[2] / 2, at = n => gy(top + n);
-  rbox(all[0], all[1] + U * 0.15, all[2], all[3], 14, "rgba(0,0,0,0.12)", null); rbox(...all, 14, "rgba(255,255,255,0.97)", EDGE, 1.5);
+  rbox(all[0], all[1] + U * 0.15, all[2], all[3], 14, "rgba(0,0,0,0.12)", null); rbox(...all, 14, "#FFFFFF", EDGE, 1.5);
   txt("Erin's First Tower Defence", mid, at(0.5), U * 0.7, MUTED, "center", true);   // both games share the name; this one is 2 (his answer, 25 Dec)
   txt("2", mid, at(2), U * 2.1, INK, "center", true);
   MENU_CATS.forEach((row, j) => row.forEach((k, i) => restingCat(mid + (i - 2) * U * 2.7, at(4.5 + j * 3) + Math.sin(now / 333 + i * 1.3 + j) * U * 0.08, U * 2.3 / 44, k, [0, 0, 0])));
@@ -2162,12 +2163,13 @@ function draw(dt) {
     drawMade(cats);
     drawPlacing();
     drawBar(); drawStrip(); drawPanel();
-    if (card === "settings") { hits = hits.filter(h => h[4] === "settings"); drawSettings(); }
+    if (card === "settings") { drawCatCard(); hits = hits.filter(h => h[4] === "settings"); drawSettings(); }
     else if (card === "bank") { hits = []; drawBank(); }
     else if (card === "over") { hits = []; drawBest(); }
     else {
-      if (!G.in_round() && roundCard && (!made.cats.length || now - made.t > MADE_MS) && placing < 0 && !selected) drawRoundCard();
-      drawCatCard(); drawCarried();
+      drawCatCard();
+      if (!G.in_round() && roundCard && (!made.cats.length || now - made.t > MADE_MS) && placing < 0) drawRoundCard();   // over a cat's card that stayed open through the round
+      drawCarried();
     }
     if (flash && now - flash.t < 1400) {
       const r = cell(midC(16), MAP_ROW + Math.floor((MAP_R - 2) / 2), 16, 2); ctx.globalAlpha = Math.min(1, (1400 - (now - flash.t)) / 300);
@@ -2218,7 +2220,6 @@ function act(a, arg) {
   if (a !== "up" && a !== "sell") pending = 0;
   if (a !== "speed") pickSpeed = -1;
   if (a !== "restart") sureRestart = false;
-  if (selected && !["up", "sell", "target"].includes(a) && !a.startsWith("bank")) selected = 0;   // a tap anywhere outside the cat card closes it, buttons included
   switch (a) {
     case "play":
       if (G.in_round()) { say("Change The Speed In Settings."); return; }
@@ -2226,6 +2227,8 @@ function act(a, arg) {
       const n = curRound();
       if (G.start_round()) { playRound(n); playing = true; roundCard = false; placing = -1; preview = null; acc = 0; }
       return;
+    case "shut": selected = 0; return;   // the cat card's cross
+    case "round": roundCard = false; return;   // the round card over a cat's card: the first tap only puts it away
     case "settings": card = card === "settings" ? null : "settings"; return;
     case "speed":
       if (arg !== speed && pickSpeed !== arg) { pickSpeed = arg; return; }
@@ -2233,7 +2236,7 @@ function act(a, arg) {
     case "sound": prefs.sound = !prefs.sound; savePrefs(); return;
     case "full": prefs.full = !isFull(); savePrefs(); setFull(prefs.full); return;
     case "restart": if (!sureRestart) { sureRestart = true; return; } sureRestart = false; startGame(null); return;
-    case "home": screen = "menu"; card = null; G.reset(); return;
+    case "home": screen = "menu"; card = null; selected = 0; G.reset(); return;
     case "games": location.href = "../index.html"; return;   // back to choosing between games 1 and 2
     case "continue": autoFull(); startGame(fetchStore(SAVE_KEY)); return;
     case "new": autoFull(); startGame(null); return;
@@ -2295,7 +2298,7 @@ function onTap(px, py) {
   }
   pickSpeed = -1; sureRestart = false; if (card) { if (card !== "over") card = null; return; }
   if (screen !== "game") return;
-  if (onMap) tapMap(cx, cy); else letGo();
+  if (onMap) tapMap(cx, cy);   // only a tap on the map closes a cat's card; Play, Settings, the top bar and the comment leave it open (his rule, 28 Dec)
 }
 const pointAt = e => turned ? [e.clientY / SX, H - e.clientX / SY] : [e.clientX / SX, e.clientY / SY];   // screen to picture
 const onScreen = (x, y) => turned ? [(H - y) * SY, x * SX] : [x * SX, y * SY];   // and back (for the tests)
