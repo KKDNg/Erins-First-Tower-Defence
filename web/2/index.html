@@ -1995,14 +1995,19 @@ function homeIcon(x, y, r) { poly([[x - r, y], [x, y - r], [x + r, y]], "#fff");
 // the setup a Best Run had at the start of its last round, on the map
 function drawSetup() {
   for (const c of setupView.cats) { const n = tileOf(c.k); drawCat(mx(c.x + n / 2), my(c.y + n / 2) - U * 0.15, U * n / 44, c.k, c.tiers); }
-  const r = cell(midC(20), MAP_ROW, 20, 1);
+  // one row: a coin and the money it had then (his request, 27 Dec), then what this is; the two sit in the middle together
+  const r = cell(midC(27), MAP_ROW, 27, 1), y = r[1] + r[3] / 2, words = `Setup At The Start Of Round ${setupView.round}. Tap Anywhere To Close.`, cash = String(setupView.money);
   rbox(...r, 8, "rgba(44,44,42,0.85)", null);
-  txt(`Setup At The Start Of Round ${setupView.round}. Tap Anywhere To Close.`, r[0] + r[2] / 2, r[1] + r[3] / 2, U * 0.6, "#fff", "center", true, r[2] - U);
+  ctx.font = `700 ${U * 0.6}px ${MONO}`; const cw = Math.min(U * 6, ctx.measureText(cash).width);
+  ctx.font = `700 ${U * 0.6}px ${FONT}`; const ww = ctx.measureText(words).width, x = r[0] + (r[2] - cw - ww - U * 2) / 2;
+  ell(x + U * 0.32, y, U * 0.32, U * 0.32, "#F5C342", "#B8860B", 1.2); txt("$", x + U * 0.32, y, U * 0.4, "#8A6000", "center", true);
+  txt(cash, x + U * 0.9, y, U * 0.6, "#fff", "left", true, U * 6, true);
+  txt(words, x + cw + U * 2, y, U * 0.6, "#fff", "left", true);
 }
 function parseSetup(save) {
   const f = save.split("|"); const cats = [];
   for (const c of (f[4] || "").split(";").filter(Boolean)) { const v = c.split(":").map(Number); cats.push({k: v[0], x: v[1], y: v[2], tiers: [v[3], v[4], v[5]]}); }
-  return {cats, round: Number(f[1]) + 1};
+  return {cats, round: Number(f[1]) + 1, money: Number(f[2]) || 0};
 }
 
 // ---- the home screen ----
