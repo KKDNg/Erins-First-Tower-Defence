@@ -1,0 +1,24 @@
+--- first
+chooser: 2 games, 2 pictures
+save from last time: none
+game 1: loaded
+game 2: loaded, version 9bc3ce5
+packed round: 60 cats, 22 frames a second, slowest 1 in 20 took 118 ms
+full screen: 874 x 402 of undefined x undefined
+end
+--- again
+chooser: 2 games, 2 pictures
+save from last time: kept
+game 1: loaded
+game 2: loaded, version 9bc3ce5
+packed round: 60 cats, 34 frames a second, slowest 1 in 20 took 44 ms
+full screen: 874 x 402 of undefined x undefined
+end
+--- wiped
+chooser: 2 games, 2 pictures
+save from last time: kept
+game 1: loaded
+game 2: loaded, version 9bc3ce5
+packed round: 60 cats, 20 frames a second, slowest 1 in 20 took 361 ms
+full screen: 874 x 402 of undefined x undefined
+end

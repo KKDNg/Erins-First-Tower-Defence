@@ -968,7 +968,7 @@ function fishBar(x, y, l, t, shell, fortified, way = 0) {   // a hurt Fish Blimp
   const bh = Math.max(8, l * 0.3), w = l * (way % 2 ? 0.8 : 1), by = y - l * (way === 1 ? 1.1 : way === 3 ? 0.9 : 0.95) - bh;
   ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillRect(x - w, by, w * 2, bh);
   ctx.fillStyle = RED; ctx.fillRect(x - w, by, w * 2 * shell, bh);
-  const n = Math.max(1, Math.round(shell * G.bloon_hits(t) * (fortified ? 23 : 1)));
+  const n = Math.max(1, Math.round(shell * (G.bloon_hits(t) + (fortified ? 230 : 0))));
   ctx.font = `700 ${Math.round(bh * 0.95)}px ${MONO}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.strokeText(String(n), x, by + bh / 2); ctx.fillStyle = "#fff"; ctx.fillText(String(n), x, by + bh / 2);
 }

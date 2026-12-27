@@ -266,7 +266,7 @@ fn main() {
         let what: Vec<String> = v.iter().take(6).map(|(k, (c, n, can))| format!("{c}x {k} ({n} lives, {can}/{} cats could hurt it)", cats.len())).collect();
         // the toughest thing that got through, and how much of it was left
         if let Some((b, _)) = leaked.iter().max_by_key(|x| x.1) {
-            println!("  toughest: {} had {} hits left of {}", name(b), b.hp, bloons::hits(b.t) * if b.fortified { catpop_rules::rounds::FORTIFIED } else { 1 });
+            println!("  toughest: {} had {} hits left of {}", name(b), b.hp, bloons::hits(b.t) + if b.fortified { catpop_rules::rounds::fortified(b.t) } else { 0 });
         }
         println!("round {} lost {} left {} | money unspent {left} | cats {} | {}", g.round, r.lives_lost, g.lives, cats.len(), what.join("; "));
         if g.is_over() && again {
