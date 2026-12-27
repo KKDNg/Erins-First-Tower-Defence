@@ -183,7 +183,6 @@ impl Data {
             freeze_s: b.freeze_s,
             blast: b.blast,
             slow: b.slow,
-            give_damage: 0,
             discount: 0.0,
             give_speed: 0.0,
             income: 0,
@@ -304,8 +303,6 @@ pub struct Eff {
     pub blast: f32,
     /// Share of speed a stall takes away.
     pub slow: f32,
-    /// Cat Cafe: damage added to every cat in its range that does damage (Happy Hour).
-    pub give_damage: u32,
     /// Cat Cafe: share taken off cats bought or upgraded in its range.
     pub discount: f32,
     /// Cat Cafe: speed added (as a share) to every cat in its range.
@@ -346,8 +343,7 @@ impl Eff {
                 self.sp |= PURR_TRAINING;
             }
             (Kind::Cafe, 1, 4) => {
-                self.give_speed += 0.20;
-                self.give_damage = 1;
+                self.give_speed += 0.30;
             }
             // Path 2 switches off what makes a bloon special, inside the circle.
             (Kind::Cafe, 2, 1) => self.sp |= NO_REGROW,

@@ -893,7 +893,7 @@ impl Game {
         if k == Kind::Cafe {
             return;
         }
-        let mut e = self.cats[ci].eff.clone();
+        let e = self.cats[ci].eff.clone();
         let c = self.cats[ci].centre(self.tile(k));
         let reach = if k == Kind::Sniper { 999.0 } else { self.reach(k, &e) };
         self.payer = ci;
@@ -945,15 +945,25 @@ impl Game {
         }
 
         let aps = attack_speed(&e);
-        let cat = &mut self.cats[ci];
-        cat.cd -= DT;
-        if cat.cd > 0.0 || aps <= 0.0 {
-            return;
+        self.cats[ci].cd -= DT;
+        // A cat with many Cat Cafes attacks more than once in a step (30 a second), so nothing limits its speed. The screen draws one attack a step.
+        let show = self.record;
+        while self.cats[ci].cd <= 0.0 && aps > 0.0 {
+            if !self.attack(ci, e.clone(), aps, pos, c, reach) {
+                self.cats[ci].cd = 0.0;
+                break;
+            }
+            self.record = false;
         }
+        self.record = show;
+    }
+
+    /// One attack; false if there is nothing to attack.
+    fn attack(&mut self, ci: usize, mut e: Eff, aps: f32, pos: &[(f32, f32)], c: (f32, f32), reach: f32) -> bool {
+        let k = self.cats[ci].kind;
         let ts = self.targets(ci, &e, pos, c, reach);
         if ts.is_empty() {
-            self.cats[ci].cd = 0.0;
-            return;
+            return false;
         }
         let cat = &mut self.cats[ci];
         cat.cd += 1.0 / aps;
@@ -1110,6 +1120,7 @@ impl Game {
                 }
             }
         }
+        true
     }
 
     /// The bloons a stall cat's attack reaches: every layer of a bloon counts towards the pierce (the
@@ -1317,7 +1328,7 @@ const ZONE: f32 = 32.0;
 pub const CAFE_RANGE: f32 = 1.0;
 
 /// Recompute every cat's stats, with the best Cat Cafe help in range.
-/// Two Cafes don't stack: each kind of help comes from the best one.
+/// Speed from every Cafe in range adds up, with no limit (the owner's design, 28 Dec): each gives a share of the cat's own speed. The rest is on or off, so it counts once.
 pub fn refresh_cats(data: &Data, cats: &mut [Cat]) {
     let cafes: Vec<((f32, f32), f32, Eff)> = cats
         .iter()
@@ -1332,14 +1343,13 @@ pub fn refresh_cats(data: &Data, cats: &mut [Cat]) {
         let mut e = data.eff(k, bought);
         if k != Kind::Cafe {
             let (at, n) = (cats[i].at, data.base(k).tile as f32);
-            let (mut spd, mut dmg, mut purr, mut near) = (0.0f32, 0, false, false);
+            let (mut spd, mut purr, mut near) = (0.0f32, false, false);
             for (vc, vr, v) in &cafes {
                 if !touches(*vc, *vr, at, n) {
                     continue;
                 }
                 near = true;
-                spd = spd.max(v.give_speed);
-                dmg = dmg.max(v.give_damage);
+                spd += v.give_speed;
                 purr |= v.has(cats::PURR_TRAINING);
             }
             if near {
@@ -1347,9 +1357,6 @@ pub fn refresh_cats(data: &Data, cats: &mut [Cat]) {
             }
             if e.aps > 0.0 {
                 e.aps *= 1.0 + spd;
-            }
-            if e.damage > 0 {
-                e.damage += dmg;
             }
             if purr && matches!(e.dmg, Dmg::Physical | Dmg::Magical) {
                 e.dmg = Dmg::Purrfect;
@@ -1926,23 +1933,37 @@ mod live_tests {
         assert_eq!(g.money, before + 2578 + 1067 + spent);
     }
 
-    /// Path 1: speed, Black and White from tier 3, and 1 more damage at tier 4, but never for cats that do none.
+    /// Path 1 (the owner's design, 28 Dec): each full Cafe adds half of the cat's own speed, with no limit; Black and White count once, and damage never changes.
     #[test]
-    fn happy_hour_adds_damage() {
-        let (mut g, _, _) = cafe_by_the_track([3, 0, 0]);
-        let c = g.cats[0].at;
-        let mut next = |g: &mut Game, k| {
-            let at = (0..g.map.height).flat_map(|y| (0..g.map.width).map(move |x| GridPos::new(x, y))).find(|&p| touches((c.x as f32 + 0.5, c.y as f32 + 0.5), 2.0, p, 1.0) && g.can_place(k, p)).unwrap();
-            g.place(k, at).unwrap()
-        };
-        next(&mut g, Kind::Mage);
-        next(&mut g, Kind::Ice);
-        let (mage, ice) = (g.data.eff(Kind::Mage, [0; 3]), g.data.eff(Kind::Ice, [0; 3]));
-        assert_eq!((g.cats[1].eff.damage, g.cats[1].eff.dmg), (mage.damage, Dmg::Purrfect));
-        g.cats[0].bought = [4, 0, 0];
+    fn cafe_speed_adds_up() {
+        let mut g = Game::default();
+        g.money = 5_000_000;
+        let c = super::tests::spot(&g, Kind::Super);
+        g.place(Kind::Super, c).unwrap();
+        g.cats[0].bought = [0, 4, 0];
         g.refresh();
-        assert_eq!((g.cats[1].eff.damage, g.cats[2].eff.damage), (mage.damage + 1, ice.damage));
-        assert!((g.cats[1].eff.aps / mage.aps - 1.4).abs() < 0.01);
+        let own = g.data.eff(Kind::Super, [0, 4, 0]);
+        for n in 1..=6 {
+            let at = (0..g.map.height).flat_map(|y| (0..g.map.width).map(move |x| GridPos::new(x, y)))
+                .find(|&p| touches((p.x as f32 + 0.5, p.y as f32 + 0.5), 2.0, c, 1.0) && g.can_place(Kind::Cafe, p)).unwrap();
+            let id = g.place(Kind::Cafe, at).unwrap();
+            g.cats.iter_mut().find(|c| c.id == id).unwrap().bought = [4, 0, 0];
+            g.refresh();
+            let e = &g.cats[0].eff;
+            assert!((e.aps / own.aps - (1.0 + 0.5 * n as f32)).abs() < 0.001, "{n} Cafes: {}", e.aps);
+            assert_eq!((e.damage, e.dmg, e.range), (own.damage, Dmg::Purrfect, own.range + CAFE_RANGE));
+        }
+        // It really attacks that often: 80 times a second, more than there are steps.
+        let c = g.cats[0].centre(1);
+        let d = (0..(g.len * 10.0) as usize).map(|i| i as f32 / 10.0).find(|&d| { let p = g.pos(d); (p.0 - c.0).hypot(p.1 - c.1) < 3.0 }).unwrap();
+        let pos = vec![g.pos(d)];
+        let was = g.cats[0].count;
+        for _ in 0..(1.0 / DT).round() as usize {
+            g.bloons = vec![Bloon::new(bloons::RAINBOW, d, false, None)];
+            g.act(0, &pos);
+        }
+        let n = (g.cats[0].count - was) as i64;
+        assert!((n - (own.aps * 4.0) as i64).abs() <= 3, "{n} attacks in a second");
     }
 
     /// "Close" is gone: an older save's Close becomes First, and its Strong stays Strong.

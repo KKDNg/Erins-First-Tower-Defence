@@ -29,11 +29,10 @@ def stats(k, b, spent):
     if c[0] == "Glue": slow = min(slow, .75)
     rtxt = "Whole Map" if rng > 60 else n(rng)
     if c[0] == "Cafe":
-        speed = (10 if b[0] >= 2 else 0) + (10 if b[0] >= 3 else 0) + (20 if b[0] >= 4 else 0)
+        speed = (10 if b[0] >= 2 else 0) + (10 if b[0] >= 3 else 0) + (30 if b[0] >= 4 else 0)
         give = []
         if speed: give.append(f"Speed +{speed}%")
         if b[0] >= 3: give.append("Pops Black And White")
-        if b[0] >= 4: give.append("Damage +1")
         if b[1] >= 1: give.append("No Regrow")
         if b[1] >= 2: give.append("No Camo")
         if b[1] >= 3: give.append("No Lightning")
