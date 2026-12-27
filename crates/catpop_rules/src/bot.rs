@@ -320,7 +320,7 @@ impl Bot {
                 n += 1;
                 cost += g.data.up(Kind::Cafe, 3, b[2]).unwrap().cost;
                 gain += match b[2] {
-                    1 if g.income() == 0 => cats::INCOME_1 as f32,
+                    1 => cats::INCOME_1 as f32,
                     3 => tips(at, r),   // tier 4 is interest, and this bot saves nothing
                     _ => 0.0,
                 };
@@ -337,7 +337,7 @@ impl Bot {
         // Money first, but only while the cats it has can look after themselves: then it buys the Cat Cafe
         // upgrade that pays back soonest, or saves up for it if ten rounds of income will do.
         while let Some((id, at, n, cost, _)) = self.money_plan(g) {
-            let income = g.last.as_ref().map_or(0, |r| r.cash) + g.income();
+            let income = g.last.as_ref().map_or(0, |r| r.cash) + g.cats.iter().map(|c| c.eff.income as u64).sum::<u64>();
             if g.money + 10 * income < cost as u64 || !Self::safe(g) {
                 break;
             }

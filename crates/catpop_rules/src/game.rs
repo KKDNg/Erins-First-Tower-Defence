@@ -354,11 +354,6 @@ impl Game {
             })
     }
 
-    /// What Loyalty Card pays after a round: once, however many Cafes have it.
-    pub fn income(&self) -> u64 {
-        self.cats.iter().map(|c| c.eff.income as u64).max().unwrap_or(0)
-    }
-
     /// Cat Café: the best Village discount reaching a tile.
     pub fn discount(&self, k: Kind, at: GridPos) -> f32 {
         let n = self.tile(k) as f32;
@@ -549,12 +544,9 @@ impl Game {
         if self.lives > 0 {
             self.money += round_bonus(number);
             // Cat Cafe income (path 3, tier 1), and what each one made, for the screen: income, Moneymaker and interest.
-            // Only one Cafe pays the income: nothing but speed adds up (his answer, 28 Dec).
-            let mut income = self.income();
             for c in self.cats.iter_mut().filter(|c| c.kind == Kind::Cafe) {
-                let pays = if c.eff.income > 0 { std::mem::take(&mut income) } else { 0 };
-                self.money += pays;
-                c.made = pays + c.tips;
+                self.money += c.eff.income as u64;
+                c.made = c.eff.income as u64 + c.tips;
             }
             // S&Purr 500: interest on each Cafe's own savings, added to them.
             for c in self.cats.iter_mut().filter(|c| c.eff.has(cats::INTEREST)) {
@@ -1926,7 +1918,7 @@ mod live_tests {
         g.step();
         assert!(!g.live);
         // 6.7% of 2323 is 155.6; the money in hand earns nothing.
-        assert_eq!((g.cats[0].saved, g.cats[1].saved, g.money), (2323 + 155, 1067, 6677 + round_bonus(1) + cats::INCOME_1 as u64));
+        assert_eq!((g.cats[0].saved, g.cats[1].saved, g.money), (2323 + 155, 1067, 6677 + round_bonus(1) + 2 * cats::INCOME_1 as u64));
         assert_eq!((g.can_deposit(a), g.can_deposit(b)), (2323, 2323), "a new round, a new limit");
         // They are in the save, and come back.
         assert!(g.deposit(a, 100));

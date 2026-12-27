@@ -115,8 +115,8 @@ fn build(h: &mut Game, spots: &[(f32, catpop_core::GridPos)], cafes: &[(f32, cat
 fn earn(h: &mut Game, cafes: &[(f32, catpop_core::GridPos)]) {
     for (cost, tiers) in [(875u64, 1)] {
         for s in cafes.iter().rev() {
-            if h.money < cost || h.income() > 0 {
-                break;   // only one Loyalty Card pays
+            if h.money < cost {
+                break;
             }
             if h.can_place(Kind::Cafe, s.1) {
                 if let Some(id) = h.place(Kind::Cafe, s.1) {

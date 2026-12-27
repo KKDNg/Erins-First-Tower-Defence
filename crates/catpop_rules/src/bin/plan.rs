@@ -134,7 +134,7 @@ impl Lab {
         }
         let l = g.leaks.take().unwrap();
         // what it earned, without the round's bonus (paid only when it holds)
-        let income: u64 = g.income();
+        let income: u64 = g.cats.iter().map(|c| c.eff.income as u64).sum();
         let cash = if g.lives > 0 { g.money - income } else { 0 };
         g.cats.clear();
         Res { lives: l.iter().map(|x| x.1).sum(), hp: l.iter().map(|x| (x.0.hp + x.0.armour) as i64).sum(), cash: cash + income }
@@ -199,8 +199,8 @@ impl Lab {
     }
 }
 
-/// What money that isn't needed earns in Cat Cafes after a round: one Loyalty Card, as only one pays.
-fn earns(m: u64) -> u64 { if m >= 875 { 23 } else { 0 } }
+/// What money that isn't needed earns in Cat Cafes after a round: Loyalty Cards, 150 Cafes at most.
+fn earns(m: u64) -> u64 { (m / 875).min(150) * 23 }
 
 fn step(p: f64) -> u32 { let p = p.max(50.0); if p < 1000.0 { ((p / 50.0).round() * 50.0) as u32 } else { ((p / 250.0).round() * 250.0) as u32 } }
 
