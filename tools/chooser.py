@@ -20,7 +20,7 @@ async def pics(b, base):
         "() => { const r = cv.getBoundingClientRect(), s = r.width / W, w = MW * mapScale * s, h = MH * mapScale * s, k = Math.min(w, h * 1.7) * 0.82; return [r.left + mapOX * s + (w - k) / 2, r.top + mapOY * s + (h - k / 1.7) / 2, k, k / 1.7]; }")
     await shot(2, "window.EFTD && EFTD.hits().length", """() => { EFTD.startGame('EFTD2|40|90000|2323|'); const G = EFTD.G;
         for (const [k, x, y] of [[0, 9, 5], [1, 13, 8], [2, 17, 6], [3, 11, 11], [4, 19, 10], [5, 15, 11], [6, 21, 6], [7, 8, 8], [8, 18, 3], [9, 14, 4]]) { let best = null;
-          for (let i = 0; i < 29; i++) for (let j = 0; j < 17; j++) if (G.can_place(k, i, j)) { const d = (i - x) ** 2 + (j - y) ** 2; if (!best || d < best[0]) best = [d, i, j]; } if (best) G.place(k, best[1], best[2]); }
+          for (let i = 0; i < 33; i++) for (let j = 0; j < 17; j++) if (G.can_place(k, i, j)) { const d = (i - x) ** 2 + (j - y) ** 2; if (!best || d < best[0]) best = [d, i, j]; } if (best) G.place(k, best[1], best[2]); }
         EFTD.act('play'); }""",
         "() => { const a = onScreen(EFTD.mx(4), EFTD.my(1.5)), c = onScreen(EFTD.mx(25), EFTD.my(15)); const w = c[0] - a[0]; return [a[0], a[1], w, Math.min(c[1] - a[1], w / 1.6)]; }")
 async def main():

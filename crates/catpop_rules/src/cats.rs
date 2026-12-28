@@ -183,7 +183,6 @@ impl Data {
             freeze_s: b.freeze_s,
             blast: b.blast,
             slow: b.slow,
-            give_damage: 0,
             discount: 0.0,
             give_speed: 0.0,
             income: 0,
@@ -228,12 +227,16 @@ pub const NO_LIGHTNING: u64 = 1 << 6;
 pub const NO_FORTIFIED: u64 = 1 << 7;
 /// Cat Cafe path 3: every layer popped in its circle pays $1 more (Moneymaker).
 pub const MONEYMAKER: u64 = 1 << 8;
-/// Cat Cafe path 3: 6.7% interest after every round on the money deposited, rounded down, with no limit on what it grows to (his answers, 28 Dec); every Cafe with it has savings of its own (S&Purr 500).
+/// Cat Cafe path 3: 6.7% interest after every round on the money deposited, rounded down, until the savings are full (his answers, 28 Dec); every Cafe with it has savings of its own (S&Purr 500).
 pub const INTEREST: u64 = 1 << 9;
 /// What it pays on every $1000.
 pub const INTEREST_PER_1000: u64 = 67;
 /// The most that can be deposited in one Cafe in one round; taking money out has no limit.
 pub const DEPOSIT_MAX: u64 = 2323;
+/// The most one Cafe's savings can hold: five digits, so they always fit their button. Full savings earn nothing more (the owner's rule, 28 Dec).
+pub const SAVINGS_MAX: u64 = 99_999;
+/// The most selling a cat gives back, for the same reason (the owner's rule, 28 Dec). Only a Cafe with a lot of savings can be worth more.
+pub const SELL_MAX: u64 = 99_999;
 /// Cat Cafe: cats in range pop Black and White too (Barista Cat).
 pub const PURR_TRAINING: u64 = 1 << 2;
 /// Glue slows bloons by 75% at most.
@@ -304,8 +307,6 @@ pub struct Eff {
     pub blast: f32,
     /// Share of speed a stall takes away.
     pub slow: f32,
-    /// Cat Cafe: damage added to every cat in its range that does damage (Happy Hour).
-    pub give_damage: u32,
     /// Cat Cafe: share taken off cats bought or upgraded in its range.
     pub discount: f32,
     /// Cat Cafe: speed added (as a share) to every cat in its range.
@@ -333,7 +334,7 @@ impl Eff {
         self.camo |= u.camo;
         // Slot specials. The Cat Cafe's buffs have no columns, so they live here.
         match (u.kind, u.path, u.tier) {
-            (Kind::Glue, 3, 3) | (Kind::Ice, 1, 4) => self.sp |= STICKY_BIG,
+            (Kind::Glue, 3, 3) | (Kind::Ice, 1, 3) => self.sp |= STICKY_BIG,
             // Hissy Fit and Ring Of Fire: fire hits as both Physical and Magical (the owner's rule).
             (Kind::Tack, 1, 3) => self.dmg = Dmg::Purrfect,
             // Plasma Vision: from here on Super Cat pops both Black and White (the owner's rule).
@@ -346,8 +347,7 @@ impl Eff {
                 self.sp |= PURR_TRAINING;
             }
             (Kind::Cafe, 1, 4) => {
-                self.give_speed += 0.20;
-                self.give_damage = 1;
+                self.give_speed += 0.30;
             }
             // Path 2 switches off what makes a bloon special, inside the circle.
             (Kind::Cafe, 2, 1) => self.sp |= NO_REGROW,
@@ -366,8 +366,7 @@ impl Eff {
         match (u.kind, u.path, u.tier) {
             (Kind::Dart, 3, 3) => x.crit_every = 10,
             (Kind::Dart, 3, 4) => x.crit_every = 5,
-            (Kind::Mage, 1, 3) => x.knock = 0.4,
-            (Kind::Mage, 1, 4) => x.strip_regrow = true,
+            (Kind::Mage, 1, 3) => (x.knock, x.strip_regrow) = (0.4, true),
             (Kind::Mage, 2, 4) => x.quake = true,
             (Kind::Tack, 1, 3) => { x.burn = true; x.fire_ring = true; }
             (Kind::Mage, 3, 3) | (Kind::Ninja, 3, 3) => x.burn = true,
@@ -378,12 +377,12 @@ impl Eff {
             (Kind::Glue, 1, 2) => x.acid = true,
             (Kind::Glue, 1, 4) => { x.puddle = true; }
             (Kind::Ninja, 2, 3) => x.decoy = true,
-            (Kind::Glue, 3, 4) => x.glue_party = true,
-            (Kind::Ice, 1, 1) => x.slow_thaw = true,
+            (Kind::Glue, 3, 3) => x.glue_party = true,
+            (Kind::Ice, 2, 3) => x.slow_thaw = true,
             (Kind::Ice, 1, 3) => x.strip_regrow = true,
             (Kind::Ice, 1, 4) => x.brittle = true,
-            (Kind::Ice, 2, 3) => x.cold_aura = true,
-            (Kind::Ice, 3, 2) => x.rethaw = true,
+            (Kind::Ice, 2, 2) => x.cold_aura = true,
+            (Kind::Ice, 2, 4) => x.rethaw = true,
             (Kind::Ninja, 1, 4) => x.crows = true,
             (Kind::Ninja, 2, 2) => x.strip_regrow = true,
             (Kind::Ninja, 2, 4) => x.vuln = true,
@@ -407,11 +406,11 @@ mod tests {
         let e = d.eff(Kind::Dart, [2, 0, 2]);
         assert_eq!((e.damage, e.pierce, e.blimp, e.range, e.camo), (1, 2, 0, 3.0, true));
         let s = d.eff(Kind::Sniper, [4, 0, 0]);
-        assert_eq!((s.damage, s.blimp), (19, 20));
+        assert_eq!((s.damage, s.blimp), (31, 8));
         let sup = d.eff(Kind::Super, [0, 2, 4]);
-        assert_eq!(sup.range, 5.0);
+        assert_eq!(sup.range, 7.5);
         assert_eq!(d.eff(Kind::Tack, [0, 0, 4]).projectiles, 32);
-        assert!(d.eff(Kind::Ice, [4, 0, 0]).has(STICKY_BIG));
+        assert!(d.eff(Kind::Ice, [3, 0, 0]).has(STICKY_BIG));
         assert!(d.eff(Kind::Glue, [0, 0, 3]).has(STICKY_BIG));
     }
 
@@ -440,8 +439,8 @@ mod tests {
         assert_eq!(d.eff(Kind::Mage, [0, 0, 4]).x.chain, 4);
         assert!(d.eff(Kind::Ninja, [0, 4, 0]).x.vuln);
         assert!(d.eff(Kind::Ninja, [0, 0, 4]).x.amaterasu);
-        assert!(d.eff(Kind::Ice, [0, 2, 0]).x.cold_aura == false);
-        assert!(d.eff(Kind::Ice, [0, 3, 0]).x.cold_aura);
+        assert!(!d.eff(Kind::Ice, [0, 1, 0]).x.cold_aura);
+        assert!(d.eff(Kind::Ice, [0, 2, 0]).x.cold_aura);
     }
 
     /// The owner's rule: multiples of 50 up to 1000 and of 250 from there, so 10% off is a whole number. Shop prices rise from cat to cat, and tiers rise along each path.
@@ -466,20 +465,23 @@ mod tests {
         }
     }
 
-    /// The cards hold 20 points of a stat, and no cat reaches further than 5 cells (Sniper Cookie sees the whole map).
+    /// The cards hold eight circles of 4 points, and some cat fills each of them exactly (the owner's rule, 28 Dec).
+    /// Range is a circle a cell: 7.5 is the most, as all 8 are Sniper Cookie's, without counting a Cat Cafe's help, which the circles never show.
     #[test]
     fn every_build_keeps_to_the_stat_limits() {
         let d = Data::load();
+        let mut top = (0, 0, 0, 0.0f32, 0.0f32);
         for k in Kind::ALL {
             for b in (0..125u32).map(|n| [(n % 5) as u8, (n / 5 % 5) as u8, (n / 25) as u8]) {
                 if b.iter().filter(|&&t| t > SIDE_TIER).count() > 1 {
                     continue;
                 }
                 let e = d.eff(k, b);
-                assert!(e.damage <= 20 && e.blimp <= 20 && e.pierce <= 20 && e.aps <= 20.0, "{k:?} {b:?}: {e:?}");
-                assert!(k == Kind::Sniper || e.range <= 5.0, "{k:?} {b:?}: range {}", e.range);
+                let range = if k == Kind::Sniper { 0.0 } else { e.range };
+                top = (top.0.max(e.damage), top.1.max(e.blimp), top.2.max(e.pierce), top.3.max(e.aps), top.4.max(range));
             }
         }
+        assert_eq!(top, (32, 32, 32, 32.0, 7.5));
     }
 
     #[test]

@@ -7,6 +7,9 @@ use crate::cats::{self, can_buy, Data, Eff, Kind};
 use crate::rounds::{self, Round};
 use catpop_core::{GridPos, Map};
 
+mod abilities;
+pub use abilities::{ability_reach, has_ability, Doing, ABILITY};
+
 /// The track from the sheet's Map tab.
 pub const TRACK: &str = include_str!("../../../data/v2/map.txt");
 
@@ -19,11 +22,7 @@ pub fn round_bonus(round: u32) -> u64 {
     101u64.saturating_sub(round as u64)
 }
 pub const START_LIVES: i64 = 2323;
-const THAW_GUARD_S: f32 = 0.5;
-/// Longer for Fish Blimps, whatever the cat, so no number of Ice Cats can hold one still for good.
-const BLIMP_THAW_GUARD_S: f32 = 2.0;
-/// A Fish Blimp stays frozen for this share of the time (the owner's rule).
-const BLIMP_FREEZE: f32 = 0.5;
+const THAW_GUARD_S: f32 = 0.23;
 const REGROW_S: f32 = 2.3;
 /// Lightning bloons move this many times faster.
 const LIGHTNING: f32 = 2.3;
@@ -63,6 +62,11 @@ pub struct Bloon {
     thaw_slow: bool,
     /// Frozen by Mahapadma: every hit does 1 more damage until it thaws.
     brittle: bool,
+    /// Caught by Full Moon Surge's wave: it doesn't walk until the wave is gone.
+    held: bool,
+    /// Amaterasu's ability: the cat whose black flames it burns in (0 for none), and the seconds to the next damage.
+    pub black_by: u32,
+    black_cd: f32,
 }
 
 impl Bloon {
@@ -72,6 +76,7 @@ impl Bloon {
             t, d, hp: bloons::hits(t), camo, regrow_to, regrow_t: 0.0, lowest: t,
             frozen: 0.0, guard: 0.0, glue: 0.0, glue_t: 0.0, perma_t: 0.0, stun: 0.0, zone: false, alive: true,
             burn_t: 0.0, burn_p: 1.0, burn_cd: 0.0, burn_by: 0, vuln: false, thaw_slow: false, brittle: false,
+            held: false, black_by: 0, black_cd: 0.0,
         }
     }
 }
@@ -98,6 +103,9 @@ pub struct Cat {
     pub eff: Eff,
     /// Index into TARGETS.
     pub target: u8,
+    /// Its ability: seconds until it is ready again (see `abilities`), and of Solar Flare's nap.
+    pub wait: f32,
+    pub nap: f32,
     cd: f32,
     timer: f32,
     burst: u32,
@@ -107,12 +115,12 @@ pub struct Cat {
 
 impl Cat {
     pub fn fresh(id: u32, kind: Kind, at: GridPos, eff: Eff, spent: u32) -> Cat {
-        Cat { id, kind, at, bought: [0; 3], spent, earned: 0, dealt: 0, made: 0, saved: 0, deposited: 0, tips: 0, eff, target: 0, cd: 0.0, timer: 0.0, burst: 0, count: 0, spans: Spans::default() }
+        Cat { id, kind, at, bought: [0; 3], spent, earned: 0, dealt: 0, made: 0, saved: 0, deposited: 0, tips: 0, eff, target: 0, wait: 0.0, nap: 0.0, cd: 0.0, timer: 0.0, burst: 0, count: 0, spans: Spans::default() }
     }
 
-    /// What selling it gives back: everything paid for it, and its savings.
+    /// What selling it gives back: everything paid for it, and its savings, up to 99999.
     pub fn worth(&self) -> u64 {
-        self.spent as u64 + self.saved
+        (self.spent as u64 + self.saved).min(cats::SELL_MAX)
     }
 
     pub fn centre(&self, tile: i32) -> (f32, f32) {
@@ -210,6 +218,8 @@ pub const FX_FREEZE: u8 = 3;
 pub const FX_GLUE: u8 = 4;
 /// A hit bounces off an immune bloon: `who` is the bloon's kind.
 pub const FX_TINK: u8 = 6;
+/// An ability landing: `who` is the cat's kind.
+pub const FX_ABILITY: u8 = 7;
 
 /// Targeting: which bloon in range a cat aims at.
 pub const TARGETS: [&str; 3] = ["First", "Last", "Strong"];
@@ -254,11 +264,14 @@ pub struct Game {
     payer: usize,
     /// What Cat Cafes do to bloons along the track, every 1/32 of a cell: (switched off, Moneymaker's id). Empty without such a Cafe.
     zones: std::sync::Arc<Vec<(u64, u32)>>,
-    /// Bloons that popped while glued (Aftercare): which one, while it is still the same step, and where.
+    /// Bloons that popped while glued (Weighted Blanket): which one, while it is still the same step, and where.
     party_pops: Vec<(Option<usize>, (f32, f32))>,
     /// Acid puddles on the track: (distance, seconds left, cat that made it).
     puddles: Vec<(f32, f32, u32)>,
     scratch: Scratch,
+    /// What the abilities have going this round, and the cooldowns that sold cats left behind.
+    pub doing: Doing,
+    owed: Vec<(Kind, f32)>,
     /// Fractions of a dollar from money multipliers, paid out as they add up.
     /// The round being played: bloons still to come, as (time, bloon), latest first.
     spawns: Vec<(f32, rounds::Item)>,
@@ -292,7 +305,7 @@ impl Game {
         let len = pts.len() as f32;
         Game {
             data, map, pts, len, rounds, round: 0, money: std::env::var("START").ok().and_then(|v| v.parse().ok()).unwrap_or(START_MONEY), lives: START_LIVES,
-            cats: vec![], bloons: vec![], born: vec![], next_id: 1, clock: 0.0, payer: 0, zones: Default::default(), party_pops: vec![], puddles: vec![], scratch: Scratch::default(),
+            cats: vec![], bloons: vec![], born: vec![], next_id: 1, clock: 0.0, payer: 0, zones: Default::default(), party_pops: vec![], puddles: vec![], scratch: Scratch::default(), doing: Doing::default(), owed: vec![],
             spawns: vec![], time: 0.0, live: false, start: (0, 0), last: None, record: false, fx: vec![], leaks: None,
         }
     }
@@ -402,8 +415,12 @@ impl Game {
         }
         self.money -= cost as u64;
         let c = self.cats.iter_mut().find(|c| c.id == id).unwrap();
+        let had = has_ability(c);
         c.bought[path as usize - 1] += 1;
         c.spent += cost;
+        if !had && has_ability(c) {
+            self.take_owed(id);
+        }
         self.refresh();
         true
     }
@@ -411,6 +428,7 @@ impl Game {
     pub fn sell(&mut self, id: u32) -> bool {
         let Some(i) = self.cats.iter().position(|c| c.id == id) else { return false };
         self.money += self.cats[i].worth();
+        self.owe(i);
         self.cats.remove(i);
         self.refresh();
         true
@@ -420,9 +438,14 @@ impl Game {
         self.cats.iter().position(|c| c.id == id && c.eff.has(cats::INTEREST))
     }
 
+    /// What this round's limit and the room left in the savings still allow, whatever money there is.
+    pub fn deposit_left(&self, id: u32) -> u64 {
+        self.saver(id).map_or(0, |i| (cats::DEPOSIT_MAX - self.cats[i].deposited).min(cats::SAVINGS_MAX.saturating_sub(self.cats[i].saved)))
+    }
+
     /// The most this Cafe can take right now: what is left of its limit for the round, or all the money there is.
     pub fn can_deposit(&self, id: u32) -> u64 {
-        self.saver(id).map_or(0, |i| (cats::DEPOSIT_MAX - self.cats[i].deposited).min(self.money))
+        self.deposit_left(id).min(self.money)
     }
 
     /// Put money into this Cafe's savings.
@@ -550,12 +573,13 @@ impl Game {
             }
             // S&Purr 500: interest on each Cafe's own savings, added to them.
             for c in self.cats.iter_mut().filter(|c| c.eff.has(cats::INTEREST)) {
-                let interest = c.saved * cats::INTEREST_PER_1000 / 1000;   // whole dollars, rounded down
+                let interest = (c.saved * cats::INTEREST_PER_1000 / 1000).min(cats::SAVINGS_MAX.saturating_sub(c.saved));   // whole dollars, rounded down, until it is full
                 c.saved += interest;
                 c.made += interest;
             }
         }
-        self.cats.iter_mut().for_each(|c| c.deposited = 0);
+        self.cats.iter_mut().for_each(|c| (c.deposited, c.nap) = (0, 0.0));
+        self.doing = Doing::default();
         self.puddles.clear();
         self.party_pops.clear();
         self.last = Some(RoundResult { lives_lost: lost, seconds: self.time, cash });
@@ -572,20 +596,34 @@ impl Game {
                 format!("{}:{}:{}:{}:{}:{}:{}:{}{bank}", c.kind.i(), c.at.x, c.at.y, c.bought[0], c.bought[1], c.bought[2], target_to_save(c.target), c.spent)
             })
             .collect();
-        format!("EFTD2|{}|{}|{}|{}", self.round, self.money, self.lives, cats.join(";"))
+        // What each cat has popped, in the same order, for the star of the game; nothing before the first pop.
+        let pops: Vec<String> = self.cats.iter().map(|c| c.dealt.to_string()).collect();
+        // Then the cooldowns of their abilities, only while one is running.
+        let waits = self.waits_text();
+        let pops = if !waits.is_empty() || self.cats.iter().any(|c| c.dealt > 0) { format!("|{}", pops.join(";")) } else { String::new() };
+        let pops = if waits.is_empty() { pops } else { format!("{pops}|{waits}") };
+        format!("EFTD2|{}|{}|{}|{}{pops}", self.round, self.money, self.lives, cats.join(";"))
+    }
+
+    /// The V.I.Purr (his idea, 28 Dec): the cat on the map that popped the most, every hit on a Fish Blimp counted; none before the first pop.
+    pub fn star(&self) -> Option<&Cat> {
+        self.cats.iter().filter(|c| c.dealt > 0).min_by_key(|c| std::cmp::Reverse(c.dealt))
     }
 
     /// Resume from `save_text`.
     pub fn from_save(text: &str) -> Option<Game> {
         let f: Vec<&str> = text.trim().split('|').collect();
-        if f.len() != 5 || f[0] != "EFTD2" {
+        if !(5..=7).contains(&f.len()) || f[0] != "EFTD2" {
             return None;
         }
         let mut g = Game::default();
         g.round = f[1].parse().ok()?;
         g.money = f[2].parse().ok()?;
         g.lives = f[3].parse().ok()?;
-        for c in f[4].split(';').filter(|c| !c.is_empty()) {
+        let pops: Vec<u64> = f.get(5).map_or(vec![], |p| p.split(';').map(|x| x.parse().unwrap_or(0)).collect());   // a save from before 28 Dec has none
+        let (waits, owed) = f.get(6).map_or(Default::default(), |w| Game::read_waits(w));
+        g.owed = owed;
+        for (n, c) in f[4].split(';').filter(|c| !c.is_empty()).enumerate() {
             let v: Vec<i64> = c.split(':').map(|x| x.parse().ok()).collect::<Option<_>>()?;
             // A Cafe with savings has two more: what is saved, and this round's deposits.
             if v.len() != 8 && v.len() != 10 {
@@ -606,6 +644,8 @@ impl Game {
                 (cat.saved, cat.deposited) = (v[8] as u64, (v[9] as u64).min(cats::DEPOSIT_MAX));
             }
             cat.target = target_from_save(v[6]);
+            cat.dealt = pops.get(n).copied().unwrap_or(0);
+            cat.wait = waits.get(n).copied().unwrap_or(0.0);
             g.cats.push(cat);
         }
         g.refresh();
@@ -633,10 +673,10 @@ impl Game {
             if b.frozen > 0.0 {
                 b.frozen -= DT;
                 if b.frozen <= 0.0 {
-                    b.guard = if bloons::is_fish(b.t) { BLIMP_THAW_GUARD_S } else { THAW_GUARD_S };
+                    b.guard = THAW_GUARD_S;
                     b.brittle = false;
                     if b.thaw_slow {
-                        b.perma_t = 3.0;
+                        b.perma_t = 2.3;
                     }
                 }
                 continue;
@@ -644,6 +684,9 @@ impl Game {
             b.guard = (b.guard - DT).max(0.0);
             if b.stun > 0.0 {
                 b.stun -= DT;
+                continue;
+            }
+            if b.held {
                 continue;
             }
             let mut v = bloons::speed(b.t);
@@ -696,10 +739,10 @@ impl Game {
             b.zone = false;
             (b.off, b.jar) = self.zones.get((b.d * ZONE) as usize).copied().unwrap_or_default();
         }
+        self.abilities();
         // Acid puddles set bloons crossing them burning.
         self.puddles.iter_mut().for_each(|p| p.1 -= DT);
         self.puddles.retain(|p| p.1 > 0.0);
-        self.scratch.sorted = false;
         if !self.puddles.is_empty() {
             self.sort_bloons();
             for &(d, _, by) in &self.puddles {
@@ -797,8 +840,6 @@ impl Game {
             return !bloons::immune(b.t, Dmg::Stall) || (e.has(cats::STICKY_BIG) && bloons::is_fish(b.t));
         }
         b.frozen <= 0.0 || matches!(e.dmg, Dmg::Magical | Dmg::Purrfect)
-            // Ice covers a bloon, but not a whole Fish Blimp.
-            || bloons::is_fish(b.t)
     }
 
     /// Bloons a cat's attack does something to.
@@ -893,7 +934,14 @@ impl Game {
         if k == Kind::Cafe {
             return;
         }
-        let mut e = self.cats[ci].eff.clone();
+        let e = self.cats[ci].eff.clone();
+        if self.cats[ci].nap > 0.0 {
+            self.cats[ci].nap -= DT;
+            if self.cats[ci].nap <= 0.0 {
+                self.flare(ci);
+            }
+            return;
+        }
         let c = self.cats[ci].centre(self.tile(k));
         let reach = if k == Kind::Sniper { 999.0 } else { self.reach(k, &e) };
         self.payer = ci;
@@ -901,7 +949,7 @@ impl Game {
         if e.x.cold_aura {
             for i in self.targets(ci, &e, pos, c, reach) {
                 let b = &mut self.bloons[i];
-                b.glue = b.glue.max(0.25);
+                b.glue = b.glue.max(0.23);
                 b.glue_t = b.glue_t.max(0.2);
             }
         }
@@ -945,15 +993,28 @@ impl Game {
         }
 
         let aps = attack_speed(&e);
-        let cat = &mut self.cats[ci];
-        cat.cd -= DT;
-        if cat.cd > 0.0 || aps <= 0.0 {
-            return;
+        self.cats[ci].cd -= if self.doing.panic > 0.0 { 2.0 * DT } else { DT };   // The V Word: every cat twice as fast
+        // A cat with many Cat Cafes attacks more than once in a step (30 a second), so nothing limits its speed. The screen draws one attack a step.
+        let show = self.record;
+        while self.cats[ci].cd <= 0.0 && aps > 0.0 {
+            if !self.attack(ci, e.clone(), aps, pos, c, reach) {
+                self.cats[ci].cd = 0.0;
+                break;
+            }
+            self.record = false;
         }
-        let ts = self.targets(ci, &e, pos, c, reach);
+        self.record = show;
+    }
+
+    /// One attack; false if there is nothing to attack.
+    fn attack(&mut self, ci: usize, mut e: Eff, aps: f32, pos: &[(f32, f32)], c: (f32, f32), reach: f32) -> bool {
+        let k = self.cats[ci].kind;
+        let mut ts = self.targets(ci, &e, pos, c, reach);
+        if k == Kind::Ice {
+            ts.retain(|&i| Self::can_freeze(&e, &self.bloons[i]));   // it waits for something it can freeze
+        }
         if ts.is_empty() {
-            self.cats[ci].cd = 0.0;
-            return;
+            return false;
         }
         let cat = &mut self.cats[ci];
         cat.cd += 1.0 / aps;
@@ -962,7 +1023,6 @@ impl Game {
         if e.x.crit_every > 0 && count % e.x.crit_every == 0 {
             e.damage *= 2;
         }
-        let mut ts = ts;
         match self.cats[ci].target {
             1 => ts.reverse(),
             2 => ts.sort_by(|&a, &b| self.bloons[b].t.cmp(&self.bloons[a].t).then(self.bloons[b].d.total_cmp(&self.bloons[a].d))),
@@ -1013,9 +1073,12 @@ impl Game {
             }
             Kind::Ice => {
                 for i in self.within_pierce(&ts, e.pierce.max(1)) {
-                    self.freeze(i, &e);
+                    // Hit first, freeze what is left: popping a frozen bloon would let it out again.
                     if e.damage > 0 {
                         self.hit(i, e.damage, Dmg::Purrfect);
+                    }
+                    if self.bloons[i].alive {
+                        self.freeze(i, &e);
                     }
                 }
             }
@@ -1110,6 +1173,7 @@ impl Game {
                 }
             }
         }
+        true
     }
 
     /// The bloons a stall cat's attack reaches: every layer of a bloon counts towards the pierce (the
@@ -1120,7 +1184,7 @@ impl Game {
             .copied()
             .take_while(|&i| {
                 let go = left > 0;
-                left = left.saturating_sub(bloons::layers(self.bloons[i].t));
+                left = left.saturating_sub(bloons::layer(self.bloons[i].t));
                 go
             })
             .collect()
@@ -1136,18 +1200,19 @@ impl Game {
         }
     }
 
+    /// A frozen bloon can't be frozen again until it has thawed and walked for THAW_GUARD_S, so no number of Ice Cats holds one for good
+    /// (his rules, 29 Dec). Only No Escape can. Fish Blimps need Grauhorn.
+    fn can_freeze(e: &Eff, b: &Bloon) -> bool {
+        (e.x.rethaw || (b.frozen <= 0.0 && b.guard <= 0.0)) && (!bloons::immune(b.t, Dmg::Stall) || (e.has(cats::STICKY_BIG) && bloons::is_fish(b.t)))
+    }
+
     fn freeze(&mut self, i: usize, e: &Eff) {
         let b = &mut self.bloons[i];
-        if bloons::is_fish(b.t) {
-            // Mahapadma can freeze Fish Blimps, but only once they have thawed and moved on a bit.
-            if !e.has(cats::STICKY_BIG) || b.frozen > 0.0 || b.guard > 0.0 {
-                return;
-            }
-        } else if (b.guard > 0.0 && !e.x.rethaw) || bloons::immune(b.t, Dmg::Stall) {
+        if !Self::can_freeze(e, b) {
             return;
         }
         b.brittle |= e.x.brittle;
-        b.frozen = b.frozen.max(e.freeze_s * if bloons::is_fish(b.t) { BLIMP_FREEZE } else { 1.0 });
+        b.frozen = b.frozen.max(e.freeze_s);
         b.thaw_slow = e.x.slow_thaw;
         if e.x.strip_regrow {
             b.regrow_to = None;
@@ -1227,6 +1292,12 @@ impl Game {
         if let Some(from) = knocked_from {
             self.pushed(i, from);
         }
+        self.damage(i, left, ty);
+    }
+
+    /// `left` damage to bloon `i`, with none of the cat's extras, credited to `payer`.
+    fn damage(&mut self, i: usize, mut left: u32, ty: Dmg) {
+        let ci = self.payer;
         while left > 0 {
             let b = &mut self.bloons[i];
             if !b.alive || bloons::immune(b.t, ty) {
@@ -1245,7 +1316,7 @@ impl Game {
                 b.hp -= take;
                 left -= take;
                 self.cats[ci].dealt += take as u64;
-                // $1 a layer (a Rainbow has twenty). A Fish Blimp's shell pays
+                // $1 a layer (a Rainbow has 23). A Fish Blimp's shell pays
                 // only when it pops, and a fortified shell pays no extra
                 // (both are settled at the pop).
                 if !bloons::is_fish(b.t) && !b.fortified && b.t <= b.lowest {
@@ -1288,11 +1359,15 @@ impl Game {
             }
             for (n, &k) in kids.iter().enumerate().skip(1) {
                 let mut nb = Bloon::new(k, (b.d - 0.2 * n as f32).max(0.0), b.camo, b.regrow_to);
-                nb.frozen = b.frozen;
-                nb.brittle = b.brittle;
+                nb.guard = if b.frozen > 0.0 { THAW_GUARD_S } else { b.guard };   // what was inside the ice comes out free (his rule, 29 Dec)
                 nb.lightning = b.lightning;
+                nb.held = b.held;
+                (nb.black_by, nb.black_cd) = (b.black_by, b.black_cd);
                 (nb.off, nb.jar) = (b.off, b.jar);
                 self.born.push(nb);
+            }
+            if b.frozen > 0.0 {
+                (b.frozen, b.brittle, b.guard) = (0.0, false, THAW_GUARD_S);
             }
             b.t = kids[0];
             b.fortified = false;
@@ -1317,7 +1392,7 @@ const ZONE: f32 = 32.0;
 pub const CAFE_RANGE: f32 = 1.0;
 
 /// Recompute every cat's stats, with the best Cat Cafe help in range.
-/// Two Cafes don't stack: each kind of help comes from the best one.
+/// Speed from every Cafe in range adds up, with no limit (the owner's design, 28 Dec): each gives a share of the cat's own speed. The rest is on or off, so it counts once.
 pub fn refresh_cats(data: &Data, cats: &mut [Cat]) {
     let cafes: Vec<((f32, f32), f32, Eff)> = cats
         .iter()
@@ -1332,14 +1407,13 @@ pub fn refresh_cats(data: &Data, cats: &mut [Cat]) {
         let mut e = data.eff(k, bought);
         if k != Kind::Cafe {
             let (at, n) = (cats[i].at, data.base(k).tile as f32);
-            let (mut spd, mut dmg, mut purr, mut near) = (0.0f32, 0, false, false);
+            let (mut spd, mut purr, mut near) = (0.0f32, false, false);
             for (vc, vr, v) in &cafes {
                 if !touches(*vc, *vr, at, n) {
                     continue;
                 }
                 near = true;
-                spd = spd.max(v.give_speed);
-                dmg = dmg.max(v.give_damage);
+                spd += v.give_speed;
                 purr |= v.has(cats::PURR_TRAINING);
             }
             if near {
@@ -1347,9 +1421,6 @@ pub fn refresh_cats(data: &Data, cats: &mut [Cat]) {
             }
             if e.aps > 0.0 {
                 e.aps *= 1.0 + spd;
-            }
-            if e.damage > 0 {
-                e.damage += dmg;
             }
             if purr && matches!(e.dmg, Dmg::Physical | Dmg::Magical) {
                 e.dmg = Dmg::Purrfect;
@@ -1392,7 +1463,7 @@ mod tests {
         g.place(Kind::Sniper, GridPos::new(0, 0)).unwrap();
         g.bloons.push(Bloon::new(bloons::RAINBOW, 10.0, false, None));
         g.hit(0, 1000, Dmg::Purrfect);
-        assert_eq!((g.bloons[0].t, g.cats[0].dealt), (bloons::WHITE, 20));
+        assert_eq!((g.bloons[0].t, g.cats[0].dealt), (bloons::WHITE, 23));
     }
 
     #[test]
@@ -1460,16 +1531,54 @@ mod tests {
     }
 
     #[test]
-    fn mahapadma_freezes_blimps_but_never_for_good() {
-        assert_eq!(blimp_past_ice([3, 0, 0], 1).1, 0.0, "only Tier 4 can");
-        for cats in [1, 4] {
-            for tiers in [[4, 0, 0], [4, 2, 2]] {
+    fn grauhorn_freezes_blimps_but_never_for_good() {
+        assert_eq!(blimp_past_ice([2, 0, 0], 1).1, 0.0, "only from Tier 3");
+        for cats in [1, 4, 12] {
+            for tiers in [[3, 0, 0], [4, 2, 0], [4, 0, 2]] {
                 let (moved, worst) = blimp_past_ice(tiers, cats);
-                assert!(worst > 0.8 && worst < 1.5, "{tiers:?} x{cats}: held for {worst}");
+                assert!((0.4..1.1).contains(&worst), "{tiers:?} x{cats}: held for {worst}");
                 println!("{tiers:?} x{cats}: moved {moved}, held {worst}");
                 assert!(moved > 2.0, "{tiers:?} x{cats}: moved {moved}");
             }
         }
+    }
+
+    #[test]
+    fn only_no_escape_can_freeze_for_good() {
+        let held = |tiers: [u8; 3], cats: usize| {
+            let mut g = Game::default();
+            g.money = 10_000_000;
+            for n in 0..cats {
+                let at = spot(&g, Kind::Ice);
+                let id = g.place(Kind::Ice, at).unwrap();
+                (1..=3u8).for_each(|p| (0..tiers[p as usize - 1]).for_each(|_| assert!(g.upgrade(id, p))));
+                g.cats[n].cd = (n as f32 * 0.618).fract();
+            }
+            let c = g.cats[0].centre(1);
+            let d = (0..(g.len * 10.0) as usize).map(|i| i as f32 / 10.0).find(|&d| { let p = g.pos(d); (p.0 - c.0).hypot(p.1 - c.1) < 1.4 }).unwrap();
+            g.bloons.push(Bloon::new(bloons::RAINBOW, d, false, None));
+            g.bloons[0].hp = 1_000_000;
+            for _ in 0..(120.0 / DT) as usize { g.tick(); }
+            !g.bloons.is_empty()
+        };
+        assert!(!held([0, 0, 0], 1) && !held([0, 3, 2], 12) && !held([2, 2, 4], 12) && !held([4, 2, 2], 12));
+        assert!(held([0, 4, 0], 1));
+    }
+
+    #[test]
+    fn what_was_inside_the_ice_comes_out_free() {
+        let mut g = Game::default();
+        g.money = 1_000_000;
+        g.place(Kind::Mage, spot(&g, Kind::Mage)).unwrap();
+        let ice = g.data.eff(Kind::Ice, [0, 0, 0]);
+        assert_eq!(ice.freeze_s, 0.5);
+        g.bloons.push(Bloon::new(bloons::RAINBOW, 10.0, false, None));
+        g.bloons[0].hp = 1;
+        g.freeze(0, &ice);
+        assert!(g.bloons[0].frozen == 0.5);
+        g.hit(0, 1, Dmg::Magical);
+        g.bloons.append(&mut g.born);
+        assert!(g.bloons.len() == 9 && g.bloons.iter().all(|b| b.frozen == 0.0 && b.guard == THAW_GUARD_S));
     }
 
     #[test]
@@ -1483,8 +1592,11 @@ mod tests {
         assert_eq!(caught(&mut g, 3, 8), 2); // Greens: four
         assert_eq!(caught(&mut g, 6, 8), 2); // Violets: seven, and one layer left catches another
         assert_eq!(caught(&mut g, 6, 7), 1);
-        assert_eq!(caught(&mut g, bloons::RAINBOW, 19), 1);
-        assert_eq!(caught(&mut g, bloons::FISH, 19), 1);
+        // Its place in the order, not its HP or what is inside: Black and White 8, Rainbow 9, Red Fish Blimp 10, Rainbow Fish Blimp 18.
+        assert_eq!([7, 8, bloons::RAINBOW, bloons::FISH, bloons::FISH + 9].map(bloons::layer), [8, 8, 9, 10, 18]);
+        assert_eq!(caught(&mut g, bloons::RAINBOW, 32), 4);
+        assert_eq!(caught(&mut g, bloons::FISH, 32), 4);
+        assert_eq!(caught(&mut g, bloons::FISH + 9, 32), 2);
     }
 
     #[test]
@@ -1501,7 +1613,7 @@ mod tests {
         let ice = g.data.eff(Kind::Ice, [4, 0, 0]);
         g.freeze(0, &ice);
         let dart_eff = g.cats[ci].eff.clone();
-        assert!(g.can_affect(&dart_eff, &g.bloons[0]), "darts still hit a frozen blimp");
+        assert!(!g.can_affect(&dart_eff, &g.bloons[0]), "a frozen blimp is like any frozen bloon: Magical and Purr-fect only");
         g.hit(0, 1, Dmg::Physical);
         assert_eq!(hp - g.bloons[0].hp, 3);
     }
@@ -1576,7 +1688,7 @@ mod tests {
         g.rounds = vec![one("Fortified Red")];
         assert_eq!(g.play_round().lives_lost, 24);
         // Popped: a fortified Rainbow still pays $1 a layer, a Red Fish Blimp's shell only $1.
-        for (name, cash) in [("Fortified Rainbow", 64), ("Red Fish Blimp", 641)] {
+        for (name, cash) in [("Fortified Rainbow", 67), ("Red Fish Blimp", 671)] {
             let mut g = Game::default();
             g.money = 1_000_000;
             g.rounds = vec![one(name)];
@@ -1677,7 +1789,7 @@ mod live_tests {
     fn placing_shows_the_reach_a_cafe_gives() {
         let mut g = Game::default();
         g.money = 1_000_000;
-        g.place(Kind::Cafe, GridPos::new(9, 8)).unwrap();
+        g.place(Kind::Cafe, GridPos::new(10, 8)).unwrap();
         let mut helped = 0;
         for k in [Kind::Dart, Kind::Mage, Kind::Super] {
             for y in 0..g.map.height {
@@ -1777,7 +1889,7 @@ mod live_tests {
         let play = |tiers: u8| {
             let mut g = Game::default();
             g.money = 10_000_000;
-            let c = GridPos::new(9, 8);
+            let c = GridPos::new(10, 8);
             let id = g.place(Kind::Cafe, c).unwrap();
             let near = (0..g.map.height).flat_map(|y| (0..g.map.width).map(move |x| GridPos::new(x, y)))
                 .find(|&p| g.can_place(Kind::Mage, p) && (p.x - c.x).abs() + (p.y - c.y).abs() == 1).unwrap();
@@ -1926,23 +2038,98 @@ mod live_tests {
         assert_eq!(g.money, before + 2578 + 1067 + spent);
     }
 
-    /// Path 1: speed, Black and White from tier 3, and 1 more damage at tier 4, but never for cats that do none.
+    /// The V.I.Purr is the cat that popped the most, the first one bought if two are level, and the counts are in the save.
     #[test]
-    fn happy_hour_adds_damage() {
-        let (mut g, _, _) = cafe_by_the_track([3, 0, 0]);
-        let c = g.cats[0].at;
-        let mut next = |g: &mut Game, k| {
-            let at = (0..g.map.height).flat_map(|y| (0..g.map.width).map(move |x| GridPos::new(x, y))).find(|&p| touches((c.x as f32 + 0.5, c.y as f32 + 0.5), 2.0, p, 1.0) && g.can_place(k, p)).unwrap();
-            g.place(k, at).unwrap()
-        };
-        next(&mut g, Kind::Mage);
-        next(&mut g, Kind::Ice);
-        let (mage, ice) = (g.data.eff(Kind::Mage, [0; 3]), g.data.eff(Kind::Ice, [0; 3]));
-        assert_eq!((g.cats[1].eff.damage, g.cats[1].eff.dmg), (mage.damage, Dmg::Purrfect));
-        g.cats[0].bought = [4, 0, 0];
+    fn the_star_of_the_game() {
+        let mut g = Game::default();
+        g.money = 5_000_000;
+        assert!(g.star().is_none());
+        for k in [Kind::Dart, Kind::Mage, Kind::Tack] {
+            g.place(k, super::tests::spot(&g, k)).unwrap();
+        }
+        assert!(g.star().is_none() && g.save_text().split('|').count() == 5);
+        (g.cats[1].dealt, g.cats[2].dealt) = (48213, 48213);
+        assert_eq!(g.star().unwrap().kind, Kind::Mage);
+        g.cats[2].dealt += 1;
+        let h = Game::from_save(&g.save_text()).unwrap();
+        assert_eq!((h.star().unwrap().kind, h.star().unwrap().dealt, h.save_text()), (Kind::Tack, 48214, g.save_text()));
+        let (id, old) = (g.cats[2].id, g.save_text().rsplit_once('|').unwrap().0.to_string());
+        g.sell(id);
+        assert_eq!(g.star().unwrap().kind, Kind::Mage, "a sold cat is out");
+        assert!(Game::from_save(&old).unwrap().star().is_none(), "an older save starts counting from nothing");
+    }
+
+    /// Savings stop at 99999 (the owner's rule, 28 Dec): interest and deposits only fill them up to it, and taking some out makes them earn again.
+    #[test]
+    fn savings_stop_at_five_digits() {
+        let mut g = Game::default();
+        g.money = 5_000_000;
+        g.place(Kind::Cafe, super::tests::spot(&g, Kind::Cafe)).unwrap();
+        g.cats[0].bought = [0, 0, 4];
         g.refresh();
-        assert_eq!((g.cats[1].eff.damage, g.cats[2].eff.damage), (mage.damage + 1, ice.damage));
-        assert!((g.cats[1].eff.aps / mage.aps - 1.4).abs() < 0.01);
+        let a = g.cats[0].id;
+        let end = |g: &mut Game| {
+            g.start_round();
+            g.spawns.clear();
+            g.step();
+        };
+        let mut rounds = 0;
+        while g.cats[0].saved < cats::SAVINGS_MAX {
+            assert!(g.deposit(a, g.can_deposit(a)));
+            end(&mut g);
+            rounds += 1;
+        }
+        assert_eq!((g.cats[0].saved, rounds), (99_999, 21));
+        assert!(g.can_deposit(a) == 0 && !g.deposit(a, 1));
+        end(&mut g);
+        assert_eq!(g.cats[0].saved, 99_999);
+        assert!(g.withdraw(a, 10) && !g.deposit(a, 11) && g.deposit(a, 4));
+        end(&mut g);
+        assert_eq!(g.cats[0].saved, 99_999);
+        assert!(g.withdraw(a, 50_000));
+        end(&mut g);
+        assert_eq!(g.cats[0].saved, 49_999 + 3_349);
+        // Selling stops there too, so what is over it is lost unless it is taken out first.
+        g.cats[0].spent = 35_025;
+        g.cats[0].saved = 99_999;
+        let (before, mut h) = (g.money, g.clone());
+        assert!(g.sell(a));
+        assert_eq!(g.money, before + 99_999);
+        assert!(h.withdraw(a, 99_999) && h.sell(a));
+        assert_eq!(h.money, before + 99_999 + 35_025);
+    }
+
+    /// Path 1 (the owner's design, 28 Dec): each full Cafe adds half of the cat's own speed, with no limit; Black and White count once, and damage never changes.
+    #[test]
+    fn cafe_speed_adds_up() {
+        let mut g = Game::default();
+        g.money = 5_000_000;
+        let c = super::tests::spot(&g, Kind::Super);
+        g.place(Kind::Super, c).unwrap();
+        g.cats[0].bought = [0, 4, 0];
+        g.refresh();
+        let own = g.data.eff(Kind::Super, [0, 4, 0]);
+        for n in 1..=6 {
+            let at = (0..g.map.height).flat_map(|y| (0..g.map.width).map(move |x| GridPos::new(x, y)))
+                .find(|&p| touches((p.x as f32 + 0.5, p.y as f32 + 0.5), 2.0, c, 1.0) && g.can_place(Kind::Cafe, p)).unwrap();
+            let id = g.place(Kind::Cafe, at).unwrap();
+            g.cats.iter_mut().find(|c| c.id == id).unwrap().bought = [4, 0, 0];
+            g.refresh();
+            let e = &g.cats[0].eff;
+            assert!((e.aps / own.aps - (1.0 + 0.5 * n as f32)).abs() < 0.001, "{n} Cafes: {}", e.aps);
+            assert_eq!((e.damage, e.dmg, e.range), (own.damage, Dmg::Purrfect, own.range + CAFE_RANGE));
+        }
+        // It really attacks that often: 80 times a second, more than there are steps.
+        let c = g.cats[0].centre(1);
+        let d = (0..(g.len * 10.0) as usize).map(|i| i as f32 / 10.0).find(|&d| { let p = g.pos(d); (p.0 - c.0).hypot(p.1 - c.1) < 3.0 }).unwrap();
+        let pos = vec![g.pos(d)];
+        let was = g.cats[0].count;
+        for _ in 0..(1.0 / DT).round() as usize {
+            g.bloons = vec![Bloon::new(bloons::RAINBOW, d, false, None)];
+            g.act(0, &pos);
+        }
+        let n = (g.cats[0].count - was) as i64;
+        assert!((n - (own.aps * 4.0) as i64).abs() <= 3, "{n} attacks in a second");
     }
 
     /// "Close" is gone: an older save's Close becomes First, and its Strong stays Strong.

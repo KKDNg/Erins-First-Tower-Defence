@@ -27,12 +27,19 @@ fn main() {
     if std::env::var("BOT_NO_CAFE").is_ok() {
         kinds.retain(|&k| k != Kind::Cafe);
     }
+    // PRICES=1.2 plays with every price, shop and upgrades, times 1.2, and stops at the first life lost: how dear can the game get? (28 Dec)
+    let times = std::env::var("PRICES").ok().and_then(|x| x.parse::<f64>().ok());
+    if let Some(x) = times {
+        g.data.base.iter_mut().for_each(|b| b.cost = (b.cost as f64 * x).round() as _);
+        g.data.ups.iter_mut().for_each(|u| u.cost = (u.cost as f64 * x).round() as _);
+    }
     let bot = Bot::new(&g, &kinds);
     println!("round  lost  lives  money cats  secs  scale  build");
     while !g.won() && !g.is_over() {
         bot.spend(&mut g);
         let res = g.play_round();
         line(&g, &res, "");
+        if times.is_some() && res.lives_lost > 0 { break; }
     }
     println!("{}", if g.won() { "WON" } else { "LOST" });
 }

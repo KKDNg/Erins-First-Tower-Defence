@@ -56,6 +56,11 @@ if (new URLSearchParams(location.search).get("grid") === "1") {
   document.querySelector("main").append(g);
 }
 addEventListener("contextmenu", e => e.preventDefault());
+// offline play: sw.js keeps the whole site on the phone. Only on the live site (the PC game and the iPhone app have their files inside), or with ?offline=1 to test it
+if ("serviceWorker" in navigator && (location.hostname.endsWith(".github.io") || new URLSearchParams(location.search).get("offline") === "1")) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});   // ask the phone not to clear it, or the saves
+}
 </script>
 </body>
 </html>

@@ -129,6 +129,27 @@ mod tests {
         let it = parse_bloons("Violet/Rainbow/Camo White").unwrap();
         assert_eq!(it.iter().map(|i| i.camo).collect::<Vec<_>>(), [false, false, true]);
     }
+
+    /// The counts after "Upcoming" have room for two digits (the owner's rule, 28 Dec).
+    /// Round 39 is black and yellow all the way (his answer), so the bar shows its rest after the first 99 of each.
+    #[test]
+    fn no_count_passes_99() {
+        for r in load() {
+            let mut n: Vec<(Item, u32)> = vec![];
+            for g in &r.groups {
+                for i in 0..g.count {
+                    let it = g.items[i as usize % g.items.len()].clone();
+                    match n.iter_mut().find(|x| x.0 == it) {
+                        Some(x) => x.1 += 1,
+                        None => n.push((it, 1)),
+                    }
+                }
+            }
+            for (it, k) in n {
+                assert!(k <= 99 || r.number == 39, "round {}: {k} of {it:?}", r.number);
+            }
+        }
+    }
 }
 
 /// Each round's new bloon or property (if any), its pre-round comment and

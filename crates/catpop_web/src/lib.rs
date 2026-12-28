@@ -58,10 +58,12 @@ fn dmg_index(d: Dmg) -> f32 {
 // ---- Stats for the cards ----
 
 /// (damage, blimp bonus, pierce, speed, range, camo) as plain points: the page draws
-/// one circle for every two. The Sniper reaches the whole map, shown as the top range, 6.
-fn stat_points(g: &Game, k: Kind, e: &catpop_rules::cats::Eff) -> [f32; 6] {
-    let range = if k == Kind::Sniper { 6.0 } else { g.reach(k, e) };
-    let camo = if e.camo { 1.0 } else { 0.0 };
+/// one circle for every four (Range: one a cell). The Sniper reaches the whole map, shown as the top range, 8.
+fn stat_points(g: &Game, k: Kind, bought: [u8; 3], helped: &catpop_rules::cats::Eff) -> [f32; 6] {
+    // The circles show the cat's own stats: a Cat Cafe's help is never coloured in (the owner's rule, 28 Dec).
+    let e = &g.data.eff(k, bought);
+    let range = if k == Kind::Sniper { 8.0 } else { g.reach(k, e) };
+    let camo = if helped.camo { 1.0 } else { 0.0 };
     if k == Kind::Cafe {
         return [0.0, 0.0, 0.0, 0.0, range, camo];
     }
@@ -71,7 +73,7 @@ fn stat_points(g: &Game, k: Kind, e: &catpop_rules::cats::Eff) -> [f32; 6] {
 /// Whether these stats pop Black and White bloons (1 or 0 each).
 fn pops_bw(k: Kind, e: &catpop_rules::cats::Eff) -> [f32; 2] {
     if k == Kind::Cafe {
-        return [0.0, 0.0];
+        return [if e.has(catpop_rules::cats::PURR_TRAINING) { 1.0 } else { 0.0 }; 2];   // what it lets the cats near it pop
     }
     [bloons::BLACK, bloons::WHITE].map(|t| if bloons::immune(t, e.dmg) { 0.0 } else { 1.0 })
 }
@@ -184,7 +186,7 @@ pub extern "C" fn can_deposit(id: i32) -> f64 {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn deposit_left(id: i32) -> f64 {
-    with(|g| (catpop_rules::cats::DEPOSIT_MAX - g.cats.iter().find(|c| c.id == id as u32).map_or(0, |c| c.deposited)) as f64)
+    with(|g| g.deposit_left(id as u32) as f64)
 }
 
 #[unsafe(no_mangle)]
@@ -348,6 +350,55 @@ pub extern "C" fn cats() -> u32 {
     put_floats(v)
 }
 
+/// The left panel: for each cat in the shop's order, how many have the ability, how many are ready, the shortest wait, the whole cooldown, its path.
+#[unsafe(no_mangle)]
+pub extern "C" fn abilities() -> u32 {
+    let v = with(|g| Kind::ALL.iter().flat_map(|&k| { let (n, ready, wait) = g.ability(k); let (path, full) = game::ABILITY[k.i()]; [n as f32, ready as f32, wait, full, path as f32] }).collect());
+    put_floats(v)
+}
+
+/// 1 if this cat's ability could be used right now.
+#[unsafe(no_mangle)]
+pub extern "C" fn can_use_ability(k: i32) -> i32 {
+    kind(k).is_some_and(|k| with(|g| g.can_use_ability(k))) as i32
+}
+
+/// Use this cat's ability. 1 if it worked.
+#[unsafe(no_mangle)]
+pub extern "C" fn use_ability(k: i32) -> i32 {
+    kind(k).is_some_and(|k| with(|g| g.use_ability(k))) as i32
+}
+
+/// What the abilities have going: seconds of panic, of stopped time and until the cookies shoot; then how many hairballs, walls, napping cats,
+/// waves, blankets and tunas, and where each is (x, y; for a wave or blanket x is its front; a tuna has a second pair, which way it flies).
+#[unsafe(no_mangle)]
+pub extern "C" fn doing() -> u32 {
+    let v = with(|g| {
+        let d = &g.doing;
+        let naps: Vec<_> = g.cats.iter().filter(|c| c.nap > 0.0).map(|c| c.centre(1)).collect();
+        let aim = d.aims.iter().copied().fold(0.0, f32::max);
+        let mut v = vec![d.panic, d.stop, aim, d.balls.len() as f32, d.walls.len() as f32, naps.len() as f32, d.waves.len() as f32, d.blankets.len() as f32, d.tunas.len() as f32];
+        let fronts = d.waves.iter().chain(&d.blankets).map(|&x| (x, 0.0));
+        d.balls.iter().map(|b| b.0).chain(d.walls.iter().map(|w| g.pts[w.0])).chain(naps).chain(fronts).chain(d.tunas.iter().flat_map(|t| [t.0, t.1])).for_each(|p| v.extend([p.0, p.1]));
+        v
+    });
+    put_floats(v)
+}
+
+/// The bloons burning in black flames: x, y, tier.
+#[unsafe(no_mangle)]
+pub extern "C" fn burning() -> u32 {
+    let v = with(|g| g.bloons.iter().filter(|b| b.black_by > 0).flat_map(|b| { let p = g.pos(b.d); [p.0, p.1, b.t as f32] }).collect());
+    put_floats(v)
+}
+
+/// The V.I.Purr: kind, x, y, tiers 1-3, pops; nothing if no cat has popped anything.
+#[unsafe(no_mangle)]
+pub extern "C" fn star() -> u32 {
+    let v = with(|g| g.star().map_or(vec![], |c| [c.kind.i() as i64, c.at.x as i64, c.at.y as i64, c.bought[0] as i64, c.bought[1] as i64, c.bought[2] as i64, c.dealt as i64].map(|v| v as f32).to_vec()));
+    put_floats(v)
+}
+
 /// What each Cat Cafe made in the round just played: id, money.
 #[unsafe(no_mangle)]
 pub extern "C" fn cafe_money() -> u32 {
@@ -362,7 +413,7 @@ pub extern "C" fn cafe_money() -> u32 {
 pub extern "C" fn cat_card(id: i32) -> u32 {
     let v = with(|g| {
         let Some(c) = g.cats.iter().find(|c| c.id == id as u32) else { return vec![] };
-        let circ = stat_points(g, c.kind, &c.eff);
+        let circ = stat_points(g, c.kind, c.bought, &c.eff);
         let d = if c.kind == Kind::Cafe { 4.0 } else { dmg_index(c.eff.dmg) };
         let mut v = vec![c.kind.i() as f32, d];
         v.extend(circ);
@@ -395,7 +446,7 @@ pub extern "C" fn preview(id: i32, path: i32) -> u32 {
         }
         game::refresh_cats(&g.data, &mut cats);
         let after = cats.iter().find(|x| x.id == c.id).unwrap();
-        let mut v = stat_points(g, c.kind, &after.eff).to_vec();
+        let mut v = stat_points(g, c.kind, b, &after.eff).to_vec();
         v.push(if c.kind == Kind::Cafe { 4.0 } else { dmg_index(after.eff.dmg) });
         v.extend(pops_bw(c.kind, &after.eff));
         // every cat whose reach would change, this one or one it helps: id, new reach

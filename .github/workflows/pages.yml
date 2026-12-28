@@ -42,7 +42,10 @@ jobs:
         run: |
           V="${GITHUB_SHA::7}"
           sed -i "s/const VERSION = \"dev\";/const VERSION = \"$V\";/" web/2/index.html
-          grep -n "const VERSION" web/2/index.html
+          sed -i "s/const VERSION = \"dev\";/const VERSION = \"$V\";/" web/sw.js
+          grep -n "const VERSION" web/2/index.html web/sw.js
+          # offline play: every file must be in sw.js's list
+          cd web; for f in $(find . -type f ! -name sw.js ! -name "*.txt" | cut -c3-); do grep -qF "\"$f\"" sw.js || { echo "::error::$f is not in web/sw.js"; exit 1; }; done
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web

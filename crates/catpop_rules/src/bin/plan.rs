@@ -3,6 +3,8 @@
 //!   plan Dart cafe       lets it build Cat Cafes too, as the tests did before 27 Dec
 //!   plan Dart limit      with endless money: which rounds can't be held because the map is full
 //!   plan Dart p=100,250,...  with these twelve upgrade prices;  climb=3000 searches longer;  show lists the teams
+//!   plan Dart save=100   also prints the game as it stands before round 100 (or the round it loses), as the page saves it (`SAVE ...`)
+//!   plan Dart all=1.3    with its shop price and its upgrade prices times 1.3 exactly, to find where it stops winning (28 Dec); shop=1.25 ups=2 scale the two apart
 //!   plan Dart x=1.2      with its upgrade prices times 1.2 (on the price steps), before changing them for real
 //! Selling gives everything back, so each round is a fresh question: which team for the money there is loses the fewest lives?
 //! For a round that no known team holds it tries every build, then Cat Cafes in many numbers, builds and places, every pair of the best
@@ -215,6 +217,13 @@ fn main() {
     if x != 1.0 {
         for p in 1..=3u8 { let mut last = 0; for t in 1..=4u8 { let u = l.g.data.up_mut(k, p, t).unwrap(); let mut v = step(u.cost as f64 * x).max([100, 250, 350, 500][t as usize - 1]); if v <= last { v = step(last as f64 + if last < 1000 { 50.0 } else { 250.0 }); } u.cost = v as _; last = v; } }
     }
+    let all = num("all=", 1.0);
+    let (shop, ups) = (num("shop=", all), num("ups=", all));
+    if shop != 1.0 || ups != 1.0 {
+        let base = &mut l.g.data.base[k.i()].cost;
+        *base = (*base as f64 * shop).round() as _;
+        for p in 1..=3u8 { for t in 1..=4u8 { let c = &mut l.g.data.up_mut(k, p, t).unwrap().cost; *c = (*c as f64 * ups).round() as _; } }
+    }
     // its twelve upgrade prices, path by path:  p=100,250,450,600,...
     if let Some(v) = args.iter().find_map(|a| a.strip_prefix("p=")) {
         for (i, c) in v.split(',').enumerate() { l.g.data.up_mut(k, i as u8 / 4 + 1, i as u8 % 4 + 1).unwrap().cost = c.parse().unwrap(); }
@@ -232,6 +241,15 @@ fn main() {
     let mut pool: Vec<Shape> = Lab::builds().into_iter().filter(|b| b.iter().sum::<u8>() < 3).map(|a| Shape { nc: 0, cb: [0; 3], a, b: a, mix: 0, m: 30, target: 0 }).collect();
     let (mut worst, mut deeps) = (vec![], 0);
     let show = args.iter().any(|a| a == "show");
+    let save_at = num("save=", 0.0) as usize;
+    let save = |l: &Lab, r: usize, cats: &[Cat], w: u64, lives: i64| {
+        let mut g = l.g.clone();
+        g.round = r;
+        g.lives = lives as _;
+        g.money = w - l.cost(cats);
+        g.cats = cats.iter().enumerate().map(|(i, c)| { let mut c = c.clone(); c.id = i as u32 + 1; c.spent = l.price(c.kind, c.bought, false) as u32; c }).collect();
+        println!("SAVE {} {}", r + 1, g.save_text());
+    };
     for r in 0..100usize {
         let mut done = None;
         'find: for i in (0..pool.len()).rev().take(40) {
@@ -246,6 +264,7 @@ fn main() {
                 if res.score() == 0 { done = Some((t.cost, res)); break; }
             }
             if show { let mut m = std::collections::BTreeMap::new(); let c = done.unwrap().0; for c in &l.build(pool[i], c).cats { *m.entry(format!("{}{}-{}-{}", if c.kind == Kind::Cafe { "Cafe " } else { "" }, c.bought[0], c.bought[1], c.bought[2])).or_insert(0) += 1; } println!("    round {} worth {w}, team {c}: {m:?}", r + 1); }
+            if r + 1 == save_at { let c = done.unwrap().0; save(&l, r, &l.build(pool[i], c).cats, w, lives as i64); }
             let s = pool.remove(i); pool.push(s);
             break 'find;
         }
@@ -255,6 +274,7 @@ fn main() {
                 deeps += 1;
                 let (all, t, res) = l.deep(r, w, 0, climb);
                 for x in all.iter().take(6).rev() { pool.push(x.1); }
+                if r + 1 == save_at || (save_at > 0 && res.lives >= lives as i64) { save(&l, r, &t.cats, w, lives as i64); }
                 if show { let mut m = std::collections::BTreeMap::new(); for c in &t.cats { *m.entry(format!("{}{}-{}-{}", if c.kind == Kind::Cafe { "Cafe " } else { "" }, c.bought[0], c.bought[1], c.bought[2])).or_insert(0) += 1; } println!("   *round {} worth {w}, team {}: {m:?}", r + 1, t.cost); }
                 let note = format!("{} cats {} Cafes | {:?}", t.cats.iter().filter(|c| c.kind != Kind::Cafe).count(), t.cats.iter().filter(|c| c.kind == Kind::Cafe).count(), all[0].1);
                 (t.cost, res, note)

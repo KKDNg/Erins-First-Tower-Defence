@@ -11,7 +11,7 @@ TEAM = "0:9:4:2:0:4:2:0;2:8:11:4:2:2:1:0;1:13:8:1:4:2:1:0;9:17:6:2:4:2:0:0;7:11:
 RUNS = [(88, 2101, 51234), (76, 0, 8120), (61, 0, 14093), (61, 0, 1587), (50, 0, 2412)]
 best = lambda runs: "localStorage.setItem('eftd-v2-best', JSON.stringify([" + ",".join(f"{{round:{r},lives:{l},money:{m},setup:'EFTD2|{r - 1}|{m}|{l}|'+TEAM}}" for r, l, m in runs) + "]));"
 start = lambda r, m, team="''": f"EFTD.startGame('EFTD2|{r}|{m}|2323|'+{team});"
-SPOT = "const spot=(k,x0,y0)=>{let b=null;for(let y=0;y<17;y++)for(let x=0;x<29;x++)if(EFTD.G.can_place(k,x,y)){const d=(x-x0)**2+(y-y0)**2;if(!b||d<b[0])b=[d,x,y]}return [b[1],b[2]]};"
+SPOT = "const spot=(k,x0,y0)=>{let b=null;for(let y=0;y<17;y++)for(let x=0;x<33;x++)if(EFTD.G.can_place(k,x,y)){const d=(x-x0)**2+(y-y0)**2;if(!b||d<b[0])b=[d,x,y]}return [b[1],b[2]]};"
 PUT = SPOT + "const put=(k,x,y,t=[0,0,0])=>{const s=spot(k,x,y),id=EFTD.G.place(k,...s);t.forEach((n,p)=>{for(let i=0;i<n;i++)EFTD.G.upgrade(id,p+1)});return id};"
 CROWD = "for(const [k,x,y,t] of [[0,9,5,[2,0,4]],[1,13,8,[4,2,0]],[2,8,11,[4,2,2]],[9,17,6,[2,4,2]],[7,11,11,[4,2,0]],[4,1,1,[2,4,2]],[8,21,9,[4,2,2]],[6,19,11,[2,4,0]],[3,25,8,[2,4,0]],[5,14,9,[0,2,4]]]) put(k,x,y,t);"
 CLEAR = "localStorage.clear();"
@@ -78,7 +78,7 @@ async def main(out):
         new = await pg.evaluate("Array.from({length:100},(_,i)=>i+1).filter(n=>text(G.new_bloon(n)))")
         for n in new:
             await pg.evaluate(f"localStorage.clear();EFTD.startGame('EFTD2|{n - 1}|2323|2323|')"); await pg.wait_for_timeout(120)
-            await snap(f"Round {n}", (5, 4, 26, 18))   # the card: middle of column 5 to middle of 25, middle of row 4 to middle of 17
+            await snap(f"Round {n}", (7, 4, 28, 18))   # the card: middle of column 7 to middle of 27, middle of row 4 to middle of 17
         print(len(pics), "round cards"); sheet(pics, 4, f"{out}/New Bloon Cards.png"); pics.clear()
         for n in (36, 55):
             await pg.evaluate(f"localStorage.clear();EFTD.startGame('EFTD2|{n - 1}|9000|2323|')"); await pg.wait_for_timeout(200); await snap(f"Round {n}")
