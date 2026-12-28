@@ -1191,7 +1191,7 @@ impl Game {
             .copied()
             .take_while(|&i| {
                 let go = left > 0;
-                left = left.saturating_sub(bloons::layers(self.bloons[i].t));
+                left = left.saturating_sub(bloons::layer(self.bloons[i].t));
                 go
             })
             .collect()
@@ -1558,8 +1558,11 @@ mod tests {
         assert_eq!(caught(&mut g, 3, 8), 2); // Greens: four
         assert_eq!(caught(&mut g, 6, 8), 2); // Violets: seven, and one layer left catches another
         assert_eq!(caught(&mut g, 6, 7), 1);
-        assert_eq!(caught(&mut g, bloons::RAINBOW, 19), 1);
-        assert_eq!(caught(&mut g, bloons::FISH, 19), 1);
+        // Its place in the order, not its HP or what is inside: Black and White 8, Rainbow 9, Red Fish Blimp 10, Rainbow Fish Blimp 18.
+        assert_eq!([7, 8, bloons::RAINBOW, bloons::FISH, bloons::FISH + 9].map(bloons::layer), [8, 8, 9, 10, 18]);
+        assert_eq!(caught(&mut g, bloons::RAINBOW, 32), 4);
+        assert_eq!(caught(&mut g, bloons::FISH, 32), 4);
+        assert_eq!(caught(&mut g, bloons::FISH + 9, 32), 2);
     }
 
     #[test]

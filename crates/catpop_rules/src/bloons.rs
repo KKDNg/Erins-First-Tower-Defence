@@ -92,7 +92,7 @@ pub fn lives(t: usize) -> u32 {
 }
 
 /// Total hits to clear it completely. Worked out once for each tier: a big Fish Blimp has thousands
-/// of bloons inside, and this is asked for on every stall and leak.
+/// of bloons inside, and this is asked for on every leak.
 pub fn layers(t: usize) -> u32 {
     static ALL: std::sync::OnceLock<[u32; N]> = std::sync::OnceLock::new();
     ALL.get_or_init(|| {
@@ -100,6 +100,19 @@ pub fn layers(t: usize) -> u32 {
         // Every bloon pops into lower tiers only, so these are ready when needed.
         for t in 0..N {
             all[t] = hits(t) + children(t).iter().map(|&c| all[c]).sum::<u32>();
+        }
+        all
+    })[t]
+}
+
+/// Which layer it is: Red 1, Orange 2 ... Violet 7, Black and White 8, Rainbow 9, Red Fish Blimp 10 and so on, one more than the highest
+/// bloon inside it. What it costs a stall cat's Pierce (his rule, 28 Dec): neither its HP nor how many bloons are inside counts.
+pub fn layer(t: usize) -> u32 {
+    static ALL: std::sync::OnceLock<[u32; N]> = std::sync::OnceLock::new();
+    ALL.get_or_init(|| {
+        let mut all = [0; N];
+        for t in 0..N {
+            all[t] = 1 + children(t).iter().map(|&c| all[c]).max().unwrap_or(0);
         }
         all
     })[t]
