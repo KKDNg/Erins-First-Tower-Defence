@@ -377,7 +377,7 @@ impl Eff {
             (Kind::Glue, 1, 2) => x.acid = true,
             (Kind::Glue, 1, 4) => { x.puddle = true; }
             (Kind::Ninja, 2, 3) => x.decoy = true,
-            (Kind::Glue, 3, 4) => x.glue_party = true,
+            (Kind::Glue, 3, 3) => x.glue_party = true,
             (Kind::Ice, 1, 1) => x.slow_thaw = true,
             (Kind::Ice, 1, 3) => x.strip_regrow = true,
             (Kind::Ice, 1, 4) => x.brittle = true,

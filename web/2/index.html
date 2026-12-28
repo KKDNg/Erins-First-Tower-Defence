@@ -1754,8 +1754,8 @@ function drawDoing(cats, bl) {
     for (let i = 0; i < walls; i++) { const [x, y] = P(balls + i); ctx.globalAlpha = 0.6; flames(0, x - U * 0.02, y + U * 0.22, 0.95); ctx.globalAlpha = 0.95; flames(1, x - U * 0.26, y + U * 0.5, 0.9); flames(2, x + U * 0.26, y + U * 0.5, 0.9); ctx.globalAlpha = 1; }
     const b = floats(G.burning()), done = new Set(); for (let i = 0; i < b.length; i += 3) { const k = `${Math.round(b[i] * 4)}|${Math.round(b[i + 1] * 4)}`; if (done.has(k)) continue; done.add(k); const x = mx(b[i]), y = my(b[i + 1]); if (b[i + 2] >= FISH) for (const [o, z] of [[-0.42, 0.5], [0.05, 0.62], [0.45, 0.48]]) flames(1 + Math.round(o * 2 + 1), x + o * U, y + U * 0.4, z); else flames(done.size % 3, x, y + U * 0.3, 0.5); }
   }
-  for (let i = 0; i < balls; i++) {   // Juggernaut Hairball, rolling back up the path
-    const [x, y] = P(i), r = U * 0.8, a = -now / 130; ell(x, y + r * 0.9, r * 0.9, r * 0.2, "rgba(0,0,0,0.18)"); ell(x, y, r, r, "#8A5A2C", INK, U * 0.07); ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+  for (let i = 0; i < balls; i++) {   // Juggernaut Hairball, rolling straight across the screen
+    const [x, y] = P(i), r = U * 2.5, a = (x - mx(0)) / r; ell(x, y + r * 0.9, r * 0.9, r * 0.2, "rgba(0,0,0,0.18)"); ell(x, y, r, r, "#8A5A2C", INK, U * 0.07); ctx.save(); ctx.translate(x, y); ctx.rotate(a);
     for (let j = 0; j < 9; j++) { const q = j * TAU / 9; line(Math.cos(q) * r * 0.9, Math.sin(q) * r * 0.9, Math.cos(q + 0.2) * r * 1.22, Math.sin(q + 0.2) * r * 1.22, "#5C3816", U * 0.08); } for (let j = 0; j < 5; j++) { ctx.beginPath(); ctx.arc(0, 0, r * (0.25 + j * 0.14), j * 1.3, j * 1.3 + 2.6); ctx.strokeStyle = "#5C3816"; ctx.lineWidth = U * 0.07; ctx.stroke(); }
     ctx.restore(); for (const o of [-0.28, 0.28]) ell(x + o * r, y - r * 0.12, r * 0.14, r * 0.14, INK); ctx.beginPath(); ctx.arc(x, y + r * 0.12, r * 0.28, 0.2, Math.PI - 0.2); ctx.strokeStyle = INK; ctx.lineWidth = U * 0.08; ctx.stroke();
   }

@@ -371,7 +371,7 @@ pub extern "C" fn doing() -> u32 {
         let d = &g.doing;
         let naps: Vec<_> = g.cats.iter().filter(|c| c.nap > 0.0).map(|c| c.centre(1)).collect();
         let mut v = vec![d.panic, d.stop, d.wave, d.balls.len() as f32, d.walls.len() as f32, naps.len() as f32];
-        d.balls.iter().map(|b| g.pos(b.0)).chain(d.walls.iter().map(|w| g.pts[w.0])).chain(naps).for_each(|p| v.extend([p.0, p.1]));
+        d.balls.iter().map(|b| b.0).chain(d.walls.iter().map(|w| g.pts[w.0])).chain(naps).for_each(|p| v.extend([p.0, p.1]));
         v
     });
     put_floats(v)

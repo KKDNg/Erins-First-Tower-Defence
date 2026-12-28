@@ -4,7 +4,7 @@ use super::*;
 
 /// The path whose tier 4 has the ability, and its cooldown in seconds, in the shop's order.
 pub const ABILITY: [(u8, f32); 10] = [
-    (1, 90.0),  // Juggernaut Hairball: rolls back along the whole path and flattens every ordinary bloon
+    (1, 45.0),  // Juggernaut Hairball: rolls straight across the map, from left to right, along the rows its cat is on, and flattens every ordinary bloon it touches
     (1, 120.0),  // Full Moon Surge: washes every bloon back along the path
     (3, 90.0),  // The V Word: every cat attacks twice as fast for a while
     (2, 45.0),  // Blimp Buster: takes three quarters off the strongest bloon
@@ -15,7 +15,9 @@ pub const ABILITY: [(u8, f32); 10] = [
     (3, 60.0),  // Amaterasu: a wall of black flames beside the cat for the rest of the round
     (1, 120.0),  // Solar Flare: naps, then pops every ordinary bloon and halves every Fish Blimp
 ];
-const HAIRBALL_S: f32 = 8.0;
+/// A hairball crosses the map in this many seconds; half its height, in cells.
+const HAIRBALL_S: f32 = 4.0;
+pub const HAIRBALL_R: f32 = 2.5;
 const SURGE: f32 = 10.0;
 const SURGE_S: f32 = 1.0;
 const PANIC_S: f32 = 10.0;
@@ -29,8 +31,8 @@ const NAP_S: f32 = 3.0;
 /// What the abilities are doing in the round being played.
 #[derive(Debug, Clone, Default)]
 pub struct Doing {
-    /// Hairballs on the path: how far along, and whose.
-    pub balls: Vec<(f32, u32)>,
+    /// Hairballs rolling across the map: where their middle is, and whose.
+    pub balls: Vec<((f32, f32), u32)>,
     /// How much further the wave still pushes, in cells.
     pub wave: f32,
     /// Seconds of panic left.
@@ -74,7 +76,7 @@ impl Game {
         self.payer = ci;
         let id = self.cats[ci].id;
         match k {
-            Kind::Dart => self.doing.balls.push((self.len, id)),
+            Kind::Dart => self.doing.balls.push(((-HAIRBALL_R, self.cats[ci].centre(2).1), id)),
             Kind::Mage => self.doing.wave = SURGE,
             Kind::Tack => self.doing.panic = PANIC_S,
             Kind::Cannon => {
@@ -205,19 +207,21 @@ impl Game {
             }
         }
         for n in 0..self.doing.balls.len() {
-            let (from, by) = self.doing.balls[n];
-            let to = from - self.len / HAIRBALL_S * DT;
-            self.doing.balls[n].0 = to;
+            let ((x, y), by) = self.doing.balls[n];
+            let x = x + (self.map.width as f32 + 2.0 * HAIRBALL_R) / HAIRBALL_S * DT;
+            self.doing.balls[n].0.0 = x;
             let Ok(c) = self.cats.binary_search_by_key(&by, |c| c.id) else { continue };
             self.payer = c;
             for i in 0..self.bloons.len() {
                 let b = &self.bloons[i];
-                if b.alive && !bloons::is_fish(b.t) && b.d >= to - 0.6 && b.d <= from + 0.6 {
+                let p = self.pos(b.d);
+                if b.alive && !bloons::is_fish(b.t) && (p.0 - x).hypot(p.1 - y) <= HAIRBALL_R + 0.3 {
                     self.flatten(i);
                 }
             }
         }
-        self.doing.balls.retain(|b| b.0 > 0.0);
+        let end = self.map.width as f32 + HAIRBALL_R;
+        self.doing.balls.retain(|b| b.0.0 < end);
         self.scratch.sorted = false;
     }
 
@@ -325,12 +329,17 @@ mod tests {
 
     #[test]
     fn hairball_flattens_ordinary_bloons_only() {
-        let mut g = play(Kind::Dart, &[("Rainbow", 100.0), ("Red", 30.0), ("Red Fish Blimp", 60.0)]);
+        // Standing still, one of each beside the cat's rows, and a Red far above or below them.
+        let mut g = play(Kind::Dart, &[]);
+        let y = g.cats[0].centre(2).1;
+        let at = |far: bool| (0..g.pts.len()).map(|i| i as f32 + 0.5).find(|&d| { let off = (g.pos(d).1 - y).abs(); if far { off > 4.0 } else { off < 1.5 } }).unwrap();
+        let (near, far) = (at(false), at(true));
+        g.bloons = [("Rainbow", near), ("Red", near), ("Red Fish Blimp", near), ("Red", far)].iter().map(|&(n, d)| { let mut b = Bloon::new(bloons::by_name(n).unwrap(), d, false, None); b.stop = 99.0; b }).collect();
         g.cats[0].eff.aps = 0.0;
         let cash = g.money;
         g.use_ability(Kind::Dart);
-        run(&mut g, 8.0);
-        assert!(g.bloons.len() == 1 && g.bloons[0].hp == 230 && g.doing.balls.is_empty());
+        run(&mut g, 4.1);
+        assert!(g.bloons.len() == 2 && g.bloons.iter().any(|b| b.hp == 230) && g.doing.balls.is_empty(), "{:?}", g.bloons);
         assert_eq!((g.money - cash, g.cats[0].dealt), (68, 68));
     }
 
