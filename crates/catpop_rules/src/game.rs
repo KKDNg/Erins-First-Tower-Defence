@@ -577,20 +577,29 @@ impl Game {
                 format!("{}:{}:{}:{}:{}:{}:{}:{}{bank}", c.kind.i(), c.at.x, c.at.y, c.bought[0], c.bought[1], c.bought[2], target_to_save(c.target), c.spent)
             })
             .collect();
-        format!("EFTD2|{}|{}|{}|{}", self.round, self.money, self.lives, cats.join(";"))
+        // What each cat has popped, in the same order, for the star of the game; nothing before the first pop.
+        let pops: Vec<String> = self.cats.iter().map(|c| c.dealt.to_string()).collect();
+        let pops = if self.cats.iter().any(|c| c.dealt > 0) { format!("|{}", pops.join(";")) } else { String::new() };
+        format!("EFTD2|{}|{}|{}|{}{pops}", self.round, self.money, self.lives, cats.join(";"))
+    }
+
+    /// The V.I.Purr (his idea, 28 Dec): the cat on the map that popped the most, every hit on a Fish Blimp counted; none before the first pop.
+    pub fn star(&self) -> Option<&Cat> {
+        self.cats.iter().filter(|c| c.dealt > 0).min_by_key(|c| std::cmp::Reverse(c.dealt))
     }
 
     /// Resume from `save_text`.
     pub fn from_save(text: &str) -> Option<Game> {
         let f: Vec<&str> = text.trim().split('|').collect();
-        if f.len() != 5 || f[0] != "EFTD2" {
+        if !(5..=6).contains(&f.len()) || f[0] != "EFTD2" {
             return None;
         }
         let mut g = Game::default();
         g.round = f[1].parse().ok()?;
         g.money = f[2].parse().ok()?;
         g.lives = f[3].parse().ok()?;
-        for c in f[4].split(';').filter(|c| !c.is_empty()) {
+        let pops: Vec<u64> = f.get(5).map_or(vec![], |p| p.split(';').map(|x| x.parse().unwrap_or(0)).collect());   // a save from before 28 Dec has none
+        for (n, c) in f[4].split(';').filter(|c| !c.is_empty()).enumerate() {
             let v: Vec<i64> = c.split(':').map(|x| x.parse().ok()).collect::<Option<_>>()?;
             // A Cafe with savings has two more: what is saved, and this round's deposits.
             if v.len() != 8 && v.len() != 10 {
@@ -611,6 +620,7 @@ impl Game {
                 (cat.saved, cat.deposited) = (v[8] as u64, (v[9] as u64).min(cats::DEPOSIT_MAX));
             }
             cat.target = target_from_save(v[6]);
+            cat.dealt = pops.get(n).copied().unwrap_or(0);
             g.cats.push(cat);
         }
         g.refresh();
@@ -1936,6 +1946,27 @@ mod live_tests {
         let spent = g.cats[1].spent as u64;
         g.sell(b);
         assert_eq!(g.money, before + 2578 + 1067 + spent);
+    }
+
+    /// The V.I.Purr is the cat that popped the most, the first one bought if two are level, and the counts are in the save.
+    #[test]
+    fn the_star_of_the_game() {
+        let mut g = Game::default();
+        g.money = 5_000_000;
+        assert!(g.star().is_none());
+        for k in [Kind::Dart, Kind::Mage, Kind::Tack] {
+            g.place(k, super::tests::spot(&g, k)).unwrap();
+        }
+        assert!(g.star().is_none() && g.save_text().split('|').count() == 5);
+        (g.cats[1].dealt, g.cats[2].dealt) = (48213, 48213);
+        assert_eq!(g.star().unwrap().kind, Kind::Mage);
+        g.cats[2].dealt += 1;
+        let h = Game::from_save(&g.save_text()).unwrap();
+        assert_eq!((h.star().unwrap().kind, h.star().unwrap().dealt, h.save_text()), (Kind::Tack, 48214, g.save_text()));
+        let (id, old) = (g.cats[2].id, g.save_text().rsplit_once('|').unwrap().0.to_string());
+        g.sell(id);
+        assert_eq!(g.star().unwrap().kind, Kind::Mage, "a sold cat is out");
+        assert!(Game::from_save(&old).unwrap().star().is_none(), "an older save starts counting from nothing");
     }
 
     /// Savings stop at 99999 (the owner's rule, 28 Dec): interest and deposits only fill them up to it, and taking some out makes them earn again.

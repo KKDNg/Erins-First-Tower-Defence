@@ -2029,7 +2029,7 @@ function drawSettings() {
 const BEST_W = 17, BEST_ROW = 3, BEST_COLS = [1.5, 4.5, 8.5, 11.5, 14.5];
 function drawBest() {
   const fromGame = card === "over", left = midC(BEST_W), at = c => gx(left + c), row = n => gy(BEST_ROW + n + 0.5), mid = at(BEST_W / 2);
-  const r = cell(left - 0.5, BEST_ROW + 0.5, BEST_W + 1, fromGame ? 13 : 12);
+  const vip = fromGame && over.star, r = cell(left - 0.5, BEST_ROW + 0.5, BEST_W + 1, vip ? 15 : fromGame ? 13 : 12);
   rbox(...r, 12, "#F7FFFB", EDGE, 1.5);
   hit(r, "card");
   txt(fromGame && !over.won ? "Game Over" : "Best Runs", mid, row(fromGame ? 1 : 1.5), U * 1.0, INK, "center", true);
@@ -2057,13 +2057,22 @@ function drawBest() {
     hit(line1, "view", b);   // the whole row opens it: the button alone is small on a phone
   });
   if (last) glow(last, 6);   // the game that just ended
+  if (vip) {   // rows 17-18: the cat that popped the most
+    line(at(0.5), gy(BEST_ROW + 13), at(BEST_W - 0.5), gy(BEST_ROW + 13), EDGE, 1);
+    const [bx, by, bw, bh] = catBox(vip.k, vip.tiers), z = U * 1.8 / Math.max(bw, bh); drawCat(at(2) - bx * z, gy(BEST_ROW + 14) - by * z, z, vip.k, vip.tiers); goldStar(at(3.05), gy(BEST_ROW + 13.4), U * 0.42);
+    txt(`V.I.Purr: ${kindName(vip.k)}`, at(4), row(13), U * 0.62, INK, "left", true); txt(`${vip.pops} Pop${vip.pops === 1 ? "" : "s"}. ${VIP_JOKES[vip.k]}`, at(4), row(14), U * 0.55, MUTED, "left");
+  }
 }
+const goldStar = (x, y, r) => { star(x, y, r, "#B8860B"); star(x, y, r * 0.76, "#F5C342"); };
+// the V.I.Purr's own words (28 Dec), in the shop's order; a Cat Cafe pops nothing
+const VIP_JOKES = ["Thought it was a game of fetch.", "Would like it in writing.", "Still in a mood about it.", "Says sorry about the noise.", "Crumbs of evidence were found.", "", "Stuck with it to the end.", "Very cool about the whole thing.", "Nobody saw a thing.", "Now going back to bed."];
 function restartIcon(x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0.6, Math.PI * 1.8); ctx.strokeStyle = "#fff"; ctx.lineWidth = r * 0.35; ctx.stroke(); poly([[x + r * 0.95, y - r * 1.2], [x + r * 1.15, y - r * 0.1], [x + r * 0.1, y - r * 0.45]], "#fff"); }
 function homeIcon(x, y, r) { poly([[x - r, y], [x, y - r], [x + r, y]], "#fff"); ctx.fillStyle = "#fff"; ctx.fillRect(x - r * 0.7, y, r * 1.4, r * 0.9); }
 
 // the setup a Best Run had at the start of its last round, on the map
 function drawSetup() {
   for (const c of setupView.cats) { const n = tileOf(c.k); drawCat(mx(c.x + n / 2), my(c.y + n / 2) - U * 0.15, U * n / 44, c.k, c.tiers); }
+  if (setupView.star) { const c = setupView.cats.find(c => c.x === setupView.star[0] && c.y === setupView.star[1]); if (c) goldStar(mx(c.x + tileOf(c.k) / 2), Math.max(my(0) + U * 0.36, my(c.y) - U * 0.42), U * 0.36); }   // the V.I.Purr of that game
   // the row above the map: a coin and the money it had then (his request, 27 Dec), then what this is; the two sit in the middle together
   const r = cell(0, MAP_ROW - 1, mapC, 1), y = r[1] + r[3] / 2, words = `Setup At The Start Of Round ${setupView.round}. Tap Anywhere To Close.`, cash = String(setupView.money);
   rbox(...r, 0, "#2C2C2A", null);
@@ -2191,15 +2200,15 @@ function roundEnded() {
   if (G.lives() <= 0 || won) {
     const cleared = won ? G.rounds_played() : G.rounds_played() - 1;
     store(SAVE_KEY, null);
-    let row = -1, run = null;
+    let row = -1, run = null; const f = floats(G.star()), star = f.length ? {k: f[0], x: f[1], y: f[2], tiers: [f[3], f[4], f[5]], pops: f[6]} : null;
     if (cleared >= 1) {
-      run = {round: cleared, lives: G.lives(), money: G.money() + G.all_saved(), setup: roundStartSave, map: 2};   // the savings are hers too
+      run = {round: cleared, lives: G.lives(), money: G.money() + G.all_saved(), setup: roundStartSave, map: 2, star: star && [star.x, star.y]};   // the savings are hers too
       const best = readBest(); best.push(run);
       best.sort((a, b) => b.round - a.round || b.lives - a.lives || b.money - a.money);
       row = best.indexOf(run); if (row >= BEST_MAX) row = BEST_MAX;
       store(BEST_KEY, JSON.stringify(best.slice(0, BEST_MAX)));
     }
-    over = {won, row, run}; card = "over"; selected = 0; placing = -1; preview = null;
+    over = {won, row, run, star}; card = "over"; selected = 0; placing = -1; preview = null;
     return;
   }
   const m = floats(G.cafe_money()); made = {t: now, cats: []}; for (let i = 0; i < m.length; i += 2) made.cats.push([m[i], m[i + 1]]);
@@ -2243,7 +2252,7 @@ function act(a, arg) {
     case "new": autoFull(); startGame(null); return;
     case "best": card = "best"; return;
     case "close": card = null; return;
-    case "view": setupView = {...parseSetup(arg.setup), back: card}; card = "setup"; showMap(!arg.map); return;
+    case "view": setupView = {...parseSetup(arg.setup), star: arg.star, back: card}; card = "setup"; showMap(!arg.map); return;
     case "shop":
       selected = 0; preview = null;
       placing = placing === arg ? -1 : arg; roundCard = false; return;

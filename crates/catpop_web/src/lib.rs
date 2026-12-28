@@ -350,6 +350,13 @@ pub extern "C" fn cats() -> u32 {
     put_floats(v)
 }
 
+/// The V.I.Purr: kind, x, y, tiers 1-3, pops; nothing if no cat has popped anything.
+#[unsafe(no_mangle)]
+pub extern "C" fn star() -> u32 {
+    let v = with(|g| g.star().map_or(vec![], |c| [c.kind.i() as i64, c.at.x as i64, c.at.y as i64, c.bought[0] as i64, c.bought[1] as i64, c.bought[2] as i64, c.dealt as i64].map(|v| v as f32).to_vec()));
+    put_floats(v)
+}
+
 /// What each Cat Cafe made in the round just played: id, money.
 #[unsafe(no_mangle)]
 pub extern "C" fn cafe_money() -> u32 {
