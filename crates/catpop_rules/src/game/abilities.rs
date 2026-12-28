@@ -29,7 +29,7 @@ const NINE: i64 = 9;
 const STOP_S: f32 = 5.0;
 const STOP_BLIMP_S: f32 = 2.5;
 /// Amaterasu: a burning bloon, and everything inside it, takes 1 damage this often until it is gone (his number).
-const BLACK_S: f32 = 2.3;
+const BLACK_S: f32 = 1.0;
 const NAP_S: f32 = 3.0;
 
 /// What the abilities are doing in the round being played.
@@ -460,11 +460,11 @@ mod tests {
         g.cats[0].eff.x.amaterasu = false;
         g.use_ability(Kind::Ninja);
         assert_eq!(g.doing.walls, [(9, g.cats[0].id)]);
-        run(&mut g, 24.0);
-        // The White and the seven layers inside it are gone, one every 2.3 s; the blimp has lost ten.
+        run(&mut g, 10.8);
+        // The White and the seven layers inside it are gone, one every second; the blimp has lost ten.
         assert_eq!((g.bloons.len(), g.bloons[0].hp), (1, 220));
         g.doing.walls.push((g.bloons[0].d as usize + 1, 99));
-        run(&mut g, 2.3);
+        run(&mut g, 1.0);
         assert_eq!(g.bloons[0].hp, 219, "a second wall does nothing to it");
         g.bloons.clear();
         g.step();
