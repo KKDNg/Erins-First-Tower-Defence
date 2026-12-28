@@ -100,11 +100,10 @@ function savePrefs() { store(PREFS_KEY, JSON.stringify(prefs)); }
 // ---- layout ----
 const MAX_STRETCH = 1.4;   // the game stretches to fill the screen, up to this much; past it, the edges stay green
 let SX = 1, SY = 1, fitFor = "";   // how far the picture is stretched across and down (the home screen fills the screen by itself)
-const fitNow = () => card === "setup" ? "setup" + mapC : screen;
+const fitNow = () => card === "setup" ? "game" : screen;   // a Best Run's View looks just like the game (his request, 28 Dec)
 function resize() {
   const dpr = window.devicePixelRatio || 1; fitFor = fitNow();
-  // a Best Run's View is only the map with one row above it for its words, so it is as big as it can be and nothing hides a cat
-  const view = card === "setup", rows = view ? MAP_R + 1 : ROWS, fill = view || screen === "game"; SPAN = view ? mapC : screen === "menu" ? MENU_COLS : COLS;
+  const rows = ROWS, fill = fitFor === "game"; SPAN = fill ? COLS : MENU_COLS;
   // Always landscape: on a phone held upright the picture is drawn turned a quarter, so she just turns the phone.
   turned = innerHeight > innerWidth && matchMedia("(pointer: coarse)").matches;
   const w = turned ? innerHeight : innerWidth, h = turned ? innerWidth : innerHeight;
@@ -112,7 +111,7 @@ function resize() {
   const room = w - from - to; SAFE = from; U = Math.min(room / SPAN, h / rows);
   SX = fill ? Math.min(MAX_STRETCH, room / (U * SPAN)) : 1; SY = fill ? Math.min(MAX_STRETCH, h / (U * rows)) : 1;
   DPR = dpr < 2 ? dpr * Math.max(SX, SY) : dpr; W = w / SX; H = h / SY;   // the page draws unstretched, and the browser stretches the finished canvas: stretching each picture made busy rounds choppy
-  OX = (from + room / 2) / SX - U * SPAN / 2; OY = (H - U * rows) / 2 - (view ? U * (MAP_ROW - 1) : 0);
+  OX = (from + room / 2) / SX - U * SPAN / 2; OY = (H - U * rows) / 2;
   const cw = Math.round((turned ? H : W) * DPR), ch = Math.round((turned ? W : H) * DPR);
   if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
   cv.style.width = innerWidth + "px"; cv.style.height = innerHeight + "px";
@@ -130,7 +129,8 @@ async function setFull(on) {
 }
 const midC = w => Math.floor(((screen === "menu" ? MENU_COLS : MAP_C) - w) / 2);   // the first column of a card w wide, in the middle of the map (of the screen on the home page)
 const gx = c => OX + c * U, gy = r => OY + r * U;
-const mx = x => gx(x), my = y => gy(y + MAP_ROW);   // map cells (fractional) to screen
+const mapX = () => (MAP_C - mapC) / 2;   // the old map is four columns narrower, so it sits in the middle
+const mx = x => gx(x + mapX()), my = y => gy(y + MAP_ROW);   // map cells (fractional) to screen
 const cell = (c, r, w = 1, h = 1) => [gx(c), gy(r), w * U, h * U];
 
 // ---- drawing helpers ----
@@ -1008,7 +1008,7 @@ function loadMap(old) {
 }
 function putMap() { ctx.drawImage(stamp(`map${mapC}${placing >= 0}|${W}|${H}|${OX}|${OY}`, W, H, drawMap), 0, 0, Math.ceil(W * DPR) / DPR, Math.ceil(H * DPR) / DPR); }
 function drawMap() {
-  ctx.fillStyle = MINT; ctx.fillRect(...cell(0, MAP_ROW, mapC, MAP_R));
+  ctx.fillStyle = MINT; ctx.fillRect(...cell(mapX(), MAP_ROW, mapC, MAP_R));
   ctx.fillStyle = "#B6F3D7";
   for (let y = 0; y < MAP_R; y++) for (let x = y % 2; x < mapC; x += 2) ctx.fillRect(mx(x), my(y), U + 0.5, U + 0.5);
   const s = U / 20;
@@ -1022,7 +1022,7 @@ function drawMap() {
   for (let i = 0; i < route.length; i += 2) pts.push([mx(route[i]), my(route[i + 1])]);
   const L = route.length;   // carry the track off the edge the way it was heading
   pts.push([mx(2 * route[L - 2] - route[L - 4]), my(2 * route[L - 1] - route[L - 3])]);
-  ctx.save(); ctx.beginPath(); ctx.rect(...cell(0, MAP_ROW, mapC, MAP_R)); ctx.clip();
+  ctx.save(); ctx.beginPath(); ctx.rect(...cell(mapX(), MAP_ROW, mapC, MAP_R)); ctx.clip();
   // each path keeps inside its own cells, so two that touch have a clear line between them
   for (const [col, lw] of [[SAGE, 1.13], [PINK, 0.87], ["#FDD2E4", 0.42]]) {
     ctx.beginPath(); ctx.moveTo(...pts[0]); for (const p of pts.slice(1)) ctx.lineTo(...p);
@@ -1646,7 +1646,7 @@ function curRound() { return G.rounds_played() + (G.lives() > 0 ? 1 : 0); }   //
 function drawBar() {
   rbox(...cell(0, 0, MAP_C, 2), 0, PAPER, null);
   line(gx(0), gy(2), gx(MAP_C), gy(2), EDGE, 1);
-  const n = Math.min(curRound(), G.total_rounds());
+  const n = setupView ? setupView.round : Math.min(curRound(), G.total_rounds());
   // row 1: Round centred in cells 1-4, Upcoming in 6-28; row 2: the number, then the bloons, left to right from cell 6
   txt("Round", gx(2), gy(0.5), U * 0.55, MUTED, "center", true);
   txt("Upcoming", gx((MAP_C + 4) / 2), gy(0.5), U * 0.55, MUTED, "center", true);
@@ -1665,6 +1665,7 @@ function drawBar() {
 function drawStrip() {
   rbox(...cell(0, ROWS - 1, MAP_C, 1), 0, PAPER, null);
   line(gx(0), gy(ROWS - 1), gx(MAP_C), gy(ROWS - 1), EDGE, 1);
+  if (setupView) { txt(`Setup At The Start Of Round ${setupView.round}. Tap Anywhere To Close.`, gx(1), gy(ROWS - 0.5), U * 0.55, INK, "left", true, U * (MAP_C - 2)); return; }   // in place of the round's comment (his request, 28 Dec)
   if (placing >= 0) {   // no card while placing: this line says what to do
     const spot = placeSpot(), open = spot && G.can_place(placing, ...spot) === 1, cost = open ? G.place_cost(placing, ...spot) : G.kind_cost(placing), poor = G.money() < cost;   // cheaper beside some Cat Cafes
     txt(`${kindName(placing)}: ${poor ? "Not Enough Money Yet." : drag && drag.out ? (open ? "Let Go To Buy." : spot ? "Drag It To An Open Spot." : "Drag It To The Map.") : preview ? "Tap The Pink Square Again To Buy." : "Tap The Map To Choose A Spot."}`, gx(1), gy(ROWS - 0.5), U * 0.55, poor ? RED : INK, "left", true, U * (MAP_C - 2));
@@ -1680,11 +1681,11 @@ function drawPanel() {
   line(gx(PANEL), gy(0), gx(PANEL), gy(ROWS), EDGE, 1);
   // money and lives: icons in the last column, numbers right-aligned beside them
   ell(gx(COLS - 0.5), gy(MONEY_ROW + 0.5), U * 0.32, U * 0.32, "#F5C342", "#B8860B", 1.2); txt("$", gx(COLS - 0.5), gy(MONEY_ROW + 0.5), U * 0.4, "#8A6000", "center", true);
-  txt(String(G.money()), gx(COLS - 1.05), gy(MONEY_ROW + 0.5), U * 0.7, INK, "right", true, U * (PANEL_W - 1.2), true);
+  txt(String(setupView ? setupView.money : G.money()), gx(COLS - 1.05), gy(MONEY_ROW + 0.5), U * 0.7, INK, "right", true, U * (PANEL_W - 1.2), true);
   poly(heartPts(gx(COLS - 0.5), gy(MONEY_ROW + 1.5), U * 0.3), RED);
-  txt(String(G.lives()), gx(COLS - 1.05), gy(MONEY_ROW + 1.5), U * 0.7, INK, "right", true, U * (PANEL_W - 1.2), true);
+  txt(String(setupView ? setupView.lives : G.lives()), gx(COLS - 1.05), gy(MONEY_ROW + 1.5), U * 0.7, INK, "right", true, U * (PANEL_W - 1.2), true);
   // Play and Settings (the same size as the cats' buttons)
-  const inR = G.in_round();
+  const inR = !setupView && G.in_round();
   const pr = cell(PANEL, PLAY_ROW, BTN, PLAY_H);
   rbox(pr[0] + 3, pr[1] + 3, pr[2] - 6, pr[3] - 6, 8, inR ? PINK : GREEN, null);
   const pcx = pr[0] + pr[2] / 2, pcy = pr[1] + pr[3] / 2;
@@ -1701,7 +1702,7 @@ function drawPanel() {
   cog(sr[0] + sr[2] / 2, sr[1] + sr[3] / 2, U * (PLAY_H < 3 ? 0.58 : 0.66));
   hit(sr, "settings");
   // ten cats, each with its price underneath
-  const money = G.money();
+  const money = setupView ? setupView.money : G.money();
   for (let k = 0; k < 10; k++) {
     const r = cell(PANEL + (k % PER_ROW) * BTN, SHOP_ROW + Math.floor(k / PER_ROW) * BTN_H, BTN, BTN_H), cost = G.kind_cost(k), afford = money >= cost;
     const on = placing === k;
@@ -2069,23 +2070,16 @@ const VIP_JOKES = ["Thought it was a game of fetch.", "Would like it in writing.
 function restartIcon(x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0.6, Math.PI * 1.8); ctx.strokeStyle = "#fff"; ctx.lineWidth = r * 0.35; ctx.stroke(); poly([[x + r * 0.95, y - r * 1.2], [x + r * 1.15, y - r * 0.1], [x + r * 0.1, y - r * 0.45]], "#fff"); }
 function homeIcon(x, y, r) { poly([[x - r, y], [x, y - r], [x + r, y]], "#fff"); ctx.fillStyle = "#fff"; ctx.fillRect(x - r * 0.7, y, r * 1.4, r * 0.9); }
 
-// the setup a Best Run had at the start of its last round, on the map
+// the setup a Best Run had at the start of its last round: the whole game screen as it was then (his request, 28 Dec)
 function drawSetup() {
   for (const c of setupView.cats) { const n = tileOf(c.k); drawCat(mx(c.x + n / 2), my(c.y + n / 2) - U * 0.15, U * n / 44, c.k, c.tiers); }
   if (setupView.star) { const c = setupView.cats.find(c => c.x === setupView.star[0] && c.y === setupView.star[1]); if (c) goldStar(mx(c.x + tileOf(c.k) / 2), Math.max(my(0) + U * 0.36, my(c.y) - U * 0.42), U * 0.36); }   // the V.I.Purr of that game
-  // the row above the map: a coin and the money it had then (his request, 27 Dec), then what this is; the two sit in the middle together
-  const r = cell(0, MAP_ROW - 1, mapC, 1), y = r[1] + r[3] / 2, words = `Setup At The Start Of Round ${setupView.round}. Tap Anywhere To Close.`, cash = String(setupView.money);
-  rbox(...r, 0, "#2C2C2A", null);
-  ctx.font = `700 ${U * 0.6}px ${MONO}`; const cw = Math.min(U * 6, ctx.measureText(cash).width);
-  ctx.font = `700 ${U * 0.6}px ${FONT}`; const ww = ctx.measureText(words).width, x = r[0] + (r[2] - cw - ww - U * 2) / 2;
-  ell(x + U * 0.32, y, U * 0.32, U * 0.32, "#F5C342", "#B8860B", 1.2); txt("$", x + U * 0.32, y, U * 0.4, "#8A6000", "center", true);
-  txt(cash, x + U * 0.9, y, U * 0.6, "#fff", "left", true, U * 6, true);
-  txt(words, x + cw + U * 2, y, U * 0.6, "#fff", "left", true);
+  drawBar(); drawStrip(); drawPanel(); hits = [];   // the round, its bloons, the money (savings included) and lives as they were; only the comment is replaced
 }
 function parseSetup(save) {
   const f = save.split("|"); const cats = []; let saved = 0;
   for (const c of (f[4] || "").split(";").filter(Boolean)) { const v = c.split(":").map(Number); cats.push({k: v[0], x: v[1], y: v[2], tiers: [v[3], v[4], v[5]]}); saved += v[8] || 0; }
-  return {cats, round: Number(f[1]) + 1, money: (Number(f[2]) || 0) + saved};   // with any savings
+  return {cats, round: Number(f[1]) + 1, lives: Number(f[3]) || 0, money: (Number(f[2]) || 0) + saved};   // with any savings
 }
 
 // ---- the home screen ----
