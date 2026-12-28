@@ -1739,7 +1739,7 @@ const cardLeft = c => c.x + tileOf(c.k) / 2 <= MAP_C / 2 ? MAP_C - CARD_W : 0;
 function drawCatCard() {   // only for a cat on the map; placing shows no card
   if (!selected) return;
   const f = floats(G.cat_card(selected)); if (!f.length) { selected = 0; return; }
-  const c = catList().find(c => c.id === selected), k = f[0], c0 = cardLeft(c), r0 = MAP_ROW, sell = f[12] + G.saved(selected), target = f[11];
+  const c = catList().find(c => c.id === selected), k = f[0], c0 = cardLeft(c), r0 = MAP_ROW, sell = Math.min(99999, f[12] + G.saved(selected)), target = f[11];
   const R = (c, r, w, h) => cell(c0 + c, r0 + r, w, h), X = c => gx(c0 + c), Y = r => gy(r0 + r), tiers = Array.from(f.slice(8, 11)), cafe = k === CAFE;
   const all = R(0.5, 0, CARD_W - 0.5, CARD_H);   // its left edge is in the middle of a column
   rbox(all[0], all[1] + 2, all[2] - 2, all[3] - 4, 8, PAPER, EDGE, 1.5);
@@ -1783,7 +1783,7 @@ function drawCatCard() {   // only for a cat on the map; placing shows no card
   }
   const sl = R(13, 6, 4, 3), sure = pending === -1;
   rbox(sl[0] + 5, sl[1] + 2, sl[2] - 10, sl[3] - 4, 6, sure ? `rgba(226,75,74,${0.7 + 0.3 * pulse()})` : PINK, sure ? RED : ROSE, 1.5); let hot = sure ? [[sl[0] + 5, sl[1] + 2, sl[2] - 10, sl[3] - 4], 6, HOT_RED] : null;
-  txt(sure ? "Tap Again" : "Sell", X(15), Y(6.5), U * 0.6, sure ? "#fff" : ROSE, "center", true); txt(String(sell), X(15), Y(8), U * 1.15, sure ? "#fff" : ROSE, "center", true, U * 3.55);   // the value is centred in rows 10-11, as big as fits five digits; six, with a lot of savings, get smaller to stay inside
+  txt(sure ? "Tap Again" : "Sell", X(15), Y(6.5), U * 0.6, sure ? "#fff" : ROSE, "center", true); txt(String(sell), X(15), Y(8), U * 1.15, sure ? "#fff" : ROSE, "center", true, U * 3.55);   // the value is centred in rows 10-11, as big as fits five digits, the most it can be
   hit(sl, "sell");
   // three upgrades, three rows each
   for (let p = 1; p <= 3; p++) {

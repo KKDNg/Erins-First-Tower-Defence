@@ -110,9 +110,9 @@ impl Cat {
         Cat { id, kind, at, bought: [0; 3], spent, earned: 0, dealt: 0, made: 0, saved: 0, deposited: 0, tips: 0, eff, target: 0, cd: 0.0, timer: 0.0, burst: 0, count: 0, spans: Spans::default() }
     }
 
-    /// What selling it gives back: everything paid for it, and its savings.
+    /// What selling it gives back: everything paid for it, and its savings, up to 99999.
     pub fn worth(&self) -> u64 {
-        self.spent as u64 + self.saved
+        (self.spent as u64 + self.saved).min(cats::SELL_MAX)
     }
 
     pub fn centre(&self, tile: i32) -> (f32, f32) {
@@ -1968,6 +1968,14 @@ mod live_tests {
         assert!(g.withdraw(a, 50_000));
         end(&mut g);
         assert_eq!(g.cats[0].saved, 49_999 + 3_349);
+        // Selling stops there too, so what is over it is lost unless it is taken out first.
+        g.cats[0].spent = 35_025;
+        g.cats[0].saved = 99_999;
+        let (before, mut h) = (g.money, g.clone());
+        assert!(g.sell(a));
+        assert_eq!(g.money, before + 99_999);
+        assert!(h.withdraw(a, 99_999) && h.sell(a));
+        assert_eq!(h.money, before + 99_999 + 35_025);
     }
 
     /// Path 1 (the owner's design, 28 Dec): each full Cafe adds half of the cat's own speed, with no limit; Black and White count once, and damage never changes.

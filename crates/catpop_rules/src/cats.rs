@@ -235,6 +235,8 @@ pub const INTEREST_PER_1000: u64 = 67;
 pub const DEPOSIT_MAX: u64 = 2323;
 /// The most one Cafe's savings can hold: five digits, so they always fit their button. Full savings earn nothing more (the owner's rule, 28 Dec).
 pub const SAVINGS_MAX: u64 = 99_999;
+/// The most selling a cat gives back, for the same reason (the owner's rule, 28 Dec). Only a Cafe with a lot of savings can be worth more.
+pub const SELL_MAX: u64 = 99_999;
 /// Cat Cafe: cats in range pop Black and White too (Barista Cat).
 pub const PURR_TRAINING: u64 = 1 << 2;
 /// Glue slows bloons by 75% at most.
