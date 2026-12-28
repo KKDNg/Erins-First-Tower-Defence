@@ -1721,7 +1721,7 @@ function cog(x, y, r) {
 // ---- the cat card (17 wide, 18 tall: the whole height of the map and the line under it, on the other half of the map from its cat, so at most half of a cat in the middle is under its own card). Everything starts one column in, and every line of text is in the middle of its row ----
 // Columns and rows as seen on the screen (the owner's layout, 28 Dec):
 //   on the right it is from the middle of column 17 to 33, on the left from the middle of column 1 to 17 (16 columns less than these)
-//   rows 3-4    the cat, centred in columns 18-19; its name and damage type from 22; the cross in 33; row 5 is empty
+//   rows 3-5    the cat in a frame like the shop's, columns 18-19; its name and damage type from 22, half a row lower than rows 3 and 4; the cross in 32-33, rows 3-4 (his request, 28 Dec)
 //   row 6       what it works on: Camo in 22 with its tick in 23, Black in 25 and 26, White in 28 and 29
 //   rows 7-11   five stats from column 18, circles in 22-29, one a row; Target (6-8) and under it Sell (9-11) in 30-33
 //   rows 12-20  three upgrades, 3 rows each: name and price, what it does, the joke
@@ -1748,12 +1748,13 @@ function drawCatCard() {   // only for a cat on the map; placing shows no card
   let after = null; const glows = [];
   if (pending > 0) { const p = floats(G.preview(selected, pending)); if (p.length) after = Array.from(p); }
   // the cat, its name, its damage type and what it can pop
-  const [bx, by, bw, bh] = catBox(k, tiers), cs = Math.min(U * 1.6 / 44, U * 1.9 / Math.max(bw, bh)); drawCat(X(2) - bx * cs, Y(1) - by * cs, cs, k, tiers);   // in the exact middle of its 2 x 2 cells
-  txt(kindName(k), X(5), Y(0.5), U * 0.85, INK, "left", true);
-  const type = after ? after[6] : f[1]; txt(DMG_NAMES[type], X(5), Y(1.5), U * 0.6, type !== f[1] ? GREEN : MUTED, "left", true);
-  if (type !== f[1]) glows.push([[X(4.8), Y(1.08), ctx.measureText(DMG_NAMES[type]).width + U * 0.4, U * 0.84], U * 0.2]);
-  const xb = R(CARD_W - 1, 0, 1, 1), xm = X(CARD_W - 0.5), ym = Y(0.5), xa = U * 0.17;   // a little cross closes the card, as a tap outside it does (his request, 25 Dec); its tap area is 2 x 2 cells, as nothing else there can be tapped
-  rbox(xb[0] + U * 0.1, xb[1] + U * 0.1, U * 0.8, U * 0.8, 5, "#FFFFFF", EDGE, 1.5); line(xm - xa, ym - xa, xm + xa, ym + xa, INK, U * 0.1); line(xm + xa, ym - xa, xm - xa, ym + xa, INK, U * 0.1);
+  const pb = R(1, 0, 2, 3), pad = U * 0.1; rbox(pb[0] + pad, pb[1] + 2 * pad, pb[2] - 2 * pad, pb[3] - 4 * pad, 6, "#FFFFFF", EDGE, 1.5);
+  const [bx, by, bw, bh] = catBox(k, tiers), cs = Math.min((pb[2] - 3 * pad) / bw, (pb[3] - 6 * pad) / bh); drawCat(X(2) - bx * cs, Y(1.5) - by * cs, cs, k, tiers);   // as big as fits, in the exact middle of its 2 x 3 cells
+  txt(kindName(k), X(5), Y(1), U * 0.85, INK, "left", true);
+  const type = after ? after[6] : f[1]; txt(DMG_NAMES[type], X(5), Y(2), U * 0.6, type !== f[1] ? GREEN : MUTED, "left", true);
+  if (type !== f[1]) glows.push([[X(4.8), Y(1.58), ctx.measureText(DMG_NAMES[type]).width + U * 0.4, U * 0.84], U * 0.2]);
+  const xb = R(CARD_W - 2, 0, 2, 2), xm = X(CARD_W - 1), ym = Y(1), xa = U * 0.42;   // a cross closes the card, as a tap on the map does (his request, 25 Dec); it fills its 2 x 2 cells (28 Dec)
+  rbox(xb[0] + 2 * pad, xb[1] + 2 * pad, xb[2] - 4 * pad, xb[3] - 4 * pad, 6, "#FFFFFF", EDGE, 1.5); line(xm - xa, ym - xa, xm + xa, ym + xa, INK, U * 0.2); line(xm + xa, ym - xa, xm - xa, ym + xa, INK, U * 0.2);
   hit(R(CARD_W - 2, 0, 2, 2), "shut");
   txt("Works On", X(1), Y(3.5), U * STAT_TEXT, INK, "left", true);
   // what it can see and pop: Camo, Black and White, each a bloon in one cell and a tick or cross in the next, then an empty one; a Cat Cafe shows what it lets the cats near it do
