@@ -334,7 +334,7 @@ impl Eff {
         self.camo |= u.camo;
         // Slot specials. The Cat Cafe's buffs have no columns, so they live here.
         match (u.kind, u.path, u.tier) {
-            (Kind::Glue, 3, 3) | (Kind::Ice, 1, 4) => self.sp |= STICKY_BIG,
+            (Kind::Glue, 3, 3) | (Kind::Ice, 1, 3) => self.sp |= STICKY_BIG,
             // Hissy Fit and Ring Of Fire: fire hits as both Physical and Magical (the owner's rule).
             (Kind::Tack, 1, 3) => self.dmg = Dmg::Purrfect,
             // Plasma Vision: from here on Super Cat pops both Black and White (the owner's rule).
@@ -378,11 +378,11 @@ impl Eff {
             (Kind::Glue, 1, 4) => { x.puddle = true; }
             (Kind::Ninja, 2, 3) => x.decoy = true,
             (Kind::Glue, 3, 3) => x.glue_party = true,
-            (Kind::Ice, 1, 1) => x.slow_thaw = true,
+            (Kind::Ice, 2, 3) => x.slow_thaw = true,
             (Kind::Ice, 1, 3) => x.strip_regrow = true,
             (Kind::Ice, 1, 4) => x.brittle = true,
-            (Kind::Ice, 2, 3) => x.cold_aura = true,
-            (Kind::Ice, 3, 2) => x.rethaw = true,
+            (Kind::Ice, 2, 2) => x.cold_aura = true,
+            (Kind::Ice, 2, 4) => x.rethaw = true,
             (Kind::Ninja, 1, 4) => x.crows = true,
             (Kind::Ninja, 2, 2) => x.strip_regrow = true,
             (Kind::Ninja, 2, 4) => x.vuln = true,
@@ -410,7 +410,7 @@ mod tests {
         let sup = d.eff(Kind::Super, [0, 2, 4]);
         assert_eq!(sup.range, 7.5);
         assert_eq!(d.eff(Kind::Tack, [0, 0, 4]).projectiles, 32);
-        assert!(d.eff(Kind::Ice, [4, 0, 0]).has(STICKY_BIG));
+        assert!(d.eff(Kind::Ice, [3, 0, 0]).has(STICKY_BIG));
         assert!(d.eff(Kind::Glue, [0, 0, 3]).has(STICKY_BIG));
     }
 
@@ -439,8 +439,8 @@ mod tests {
         assert_eq!(d.eff(Kind::Mage, [0, 0, 4]).x.chain, 4);
         assert!(d.eff(Kind::Ninja, [0, 4, 0]).x.vuln);
         assert!(d.eff(Kind::Ninja, [0, 0, 4]).x.amaterasu);
-        assert!(d.eff(Kind::Ice, [0, 2, 0]).x.cold_aura == false);
-        assert!(d.eff(Kind::Ice, [0, 3, 0]).x.cold_aura);
+        assert!(!d.eff(Kind::Ice, [0, 1, 0]).x.cold_aura);
+        assert!(d.eff(Kind::Ice, [0, 2, 0]).x.cold_aura);
     }
 
     /// The owner's rule: multiples of 50 up to 1000 and of 250 from there, so 10% off is a whole number. Shop prices rise from cat to cat, and tiers rise along each path.

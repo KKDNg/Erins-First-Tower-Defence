@@ -616,7 +616,7 @@ function lookFront(cx, cy, s, k, tiers) {
     }
   }
   if (k === ICE) {
-    if (path === 2) {   // Cold Aura: mist round the paws; Love At First Sight: a snow globe with somebody special in it
+    if (path === 2) {   // Demon's Extract: mist round the paws; No Escape: a snow globe with somebody special in it
       for (let i = 0; i < 7; i++) { const a = now / 1400 + i * Math.PI * 2 / 7; ell(...P(Math.cos(a) * 18, 17 + Math.sin(a) * 3), (6 + i % 3) * s, 2.8 * s, `rgba(214,238,252,${0.55 + 0.2 * Math.sin(a)})`); }
       if (tier >= 4) {
         ell(...P(0, -4), 26 * s, 24.5 * s, "rgba(190,228,250,0.24)", "#5C9CCB", 1.6 * s); ctx.beginPath(); ctx.ellipse(cx, cy - 4 * s, 22.5 * s, 21 * s, 0, Math.PI * 1.08, Math.PI * 1.36); ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = 2.2 * s; ctx.stroke();
@@ -1319,11 +1319,11 @@ function iceCircle(X, Y, d, [p, tier], t) {   // Ice Cat's range just before an 
   if (p === 1) {   // Grauhorn: the ground freezes over and cracks, with a jagged edge
     const edge = []; for (let i = 0; i < 44; i++) edge.push(at(i * TAU / 44, i % 2 ? 0.9 + (i * 7 % 5) * 0.012 : 1)); ctx.lineJoin = "round"; poly(edge, "rgba(200,232,250,0.45)", "#2F6FA8", U * 0.07);
     for (let i = 0; i < 9; i++) { const b = i * TAU / 9 + 0.3; let q = at(b, 0.46); for (let j = 1; j <= 3; j++) { const n = at(b + ((i + j) % 2 ? 0.13 : -0.1), 0.46 + j * 0.15); line(...q, ...n, "#FFFFFF", U * (0.085 - j * 0.015)); if (j === 2) line(...n, ...at(b + (i % 2 ? 0.34 : -0.32), 0.86), "#FFFFFF", U * 0.035); q = n; } }
-  } else if (p === 2 && tier < 4) {   // Cold Aura: a soft wreath of mist, swirling, with no hard line
+  } else if (p === 2 && tier < 4) {   // Demon's Extract: a soft wreath of mist, swirling, with no hard line
     ell(X, Y, d, d, "rgba(228,242,252,0.28)"); ctx.lineCap = "round";
     for (let i = 0; i < 26; i++) { const b = i * TAU / 26 + t * 2.4; ctx.globalAlpha = A * 0.6; ell(...at(b, 0.95 + (i % 2 ? 0.035 : -0.035)), U * (0.2 + (i % 3) * 0.04), U * (0.16 + (i % 3) * 0.03), i % 3 ? "#F4FAFE" : "#CFE6F7"); }
     ctx.globalAlpha = A * 0.9; for (let i = 0; i < 5; i++) { const b = i * TAU / 5 + t * 5; ctx.beginPath(); for (let j = 0; j <= 8; j++) { const q = at(b + j * 0.09, 0.98 - j * 0.028); j ? ctx.lineTo(...q) : ctx.moveTo(...q); } ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = U * 0.06; ctx.stroke(); }
-  } else if (p === 2) {   // Love At First Sight: a ring of hearts and snowflakes
+  } else if (p === 2) {   // No Escape: a ring of hearts and snowflakes
     ell(X, Y, d, d, "rgba(255,205,224,0.3)", "rgba(255,255,255,0.9)", U * 0.05); const n = 20; for (let i = 0; i < n; i++) { const b = i * TAU / n + t * 0.9, q = at(b, 1); if (i % 2) snowflake(...q, U * 0.13, "#FFFFFF", 1.7); else poly(heartPts(...q, U * 0.17), "#F0609A", "#8E1F4A", 0.9); }
   } else if (tier < 4) {   // Weissschnabel: three slashes race round the edge, thin at the tail and sharp at the tip
     ell(X, Y, d, d, "rgba(190,226,250,0.16)"); for (let i = 0; i < 3; i++) { const b = i * TAU / 3 + t * 9, out = [], back = []; for (let j = 0; j <= 14; j++) { const w = j < 12 ? j / 12 : (14 - j) / 2, c = b + j * 0.115; out.push(at(c, 1)); back.unshift(at(c, 1 - 0.11 * w)); } poly([...out, ...back], "#EAF6FD", "#2F6FA8", U * 0.04); }

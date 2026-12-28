@@ -11,7 +11,7 @@ pub const ABILITY: [(u8, f32); 10] = [
     (3, 45.0),  // Accept All Cookies: every Sniper Cookie shoots every bloon once
     (1, 90.0),  // Nine Lives: nine lives for each cat on the map
     (3, 30.0),  // Weighted Blanket: sweeps the map from right to left, and what it passes loses its special powers for good
-    (1, 120.0),  // Mahapadma: time stops
+    (1, 120.0),  // Mahapadma: freezes everything on the map, Fish Blimps too, for a second
     (3, 30.0),  // Amaterasu: a wall of black flames beside the cat for the rest of the round
     (1, 120.0),  // Solar Flare: naps, then pops every ordinary bloon and halves every Fish Blimp
 ];
@@ -26,8 +26,7 @@ const TUNA: f32 = 14.0;
 pub const AIM_S: f32 = 0.9;
 const PANIC_S: f32 = 10.0;
 const NINE: i64 = 9;
-const STOP_S: f32 = 5.0;
-const STOP_BLIMP_S: f32 = 2.5;
+const STOP_S: f32 = 1.0;
 /// Amaterasu: a burning bloon, and everything inside it, takes 1 damage this often until it is gone (his number).
 const BLACK_S: f32 = 1.0;
 const NAP_S: f32 = 3.0;
@@ -110,7 +109,7 @@ impl Game {
             Kind::Ice => {
                 self.doing.stop = STOP_S;
                 for b in &mut self.bloons {
-                    b.stop = b.stop.max(if bloons::is_fish(b.t) { STOP_BLIMP_S } else { STOP_S });
+                    (b.frozen, b.brittle) = (b.frozen.max(STOP_S), true);
                 }
             }
             Kind::Ninja => {
@@ -401,7 +400,7 @@ mod tests {
         // Standing still all along the path, so in every row of the map.
         let mut g = play(Kind::Dart, &[]);
         let n = g.len as usize;
-        g.bloons = (0..n).map(|i| { let mut b = Bloon::new(if i == 40 { bloons::by_name("Red Fish Blimp").unwrap() } else { 0 }, i as f32 + 0.5, false, None); b.stop = 99.0; b }).collect();
+        g.bloons = (0..n).map(|i| { let mut b = Bloon::new(if i == 40 { bloons::by_name("Red Fish Blimp").unwrap() } else { 0 }, i as f32 + 0.5, false, None); b.frozen = 99.0; b }).collect();
         g.cats[0].eff.aps = 0.0;
         let cash = g.money;
         g.use_ability(Kind::Dart);
@@ -445,12 +444,11 @@ mod tests {
         let mut g = play(Kind::Ice, &[("Red Fish Blimp", 60.0), ("Black", 70.0)]);
         g.cats[0].eff.aps = 0.0;
         g.use_ability(Kind::Ice);
-        run(&mut g, 2.4);
-        assert_eq!((g.bloons[0].d, g.bloons[1].d), (60.0, 70.0));
-        run(&mut g, 2.5);
-        assert!(g.bloons[0].d > 64.0 && g.bloons[1].d == 70.0);
+        run(&mut g, 0.95);
+        assert_eq!((g.bloons[0].d, g.bloons[1].d), (60.0, 70.0), "everything stands still for a second, Fish Blimps too");
         run(&mut g, 1.0);
-        assert!(g.bloons[1].d > 72.0);
+        assert!(g.bloons[0].d > 61.5);
+        assert!(g.bloons[1].d > 73.0);
     }
 
     #[test]

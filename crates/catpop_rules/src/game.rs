@@ -22,11 +22,7 @@ pub fn round_bonus(round: u32) -> u64 {
     101u64.saturating_sub(round as u64)
 }
 pub const START_LIVES: i64 = 2323;
-const THAW_GUARD_S: f32 = 0.5;
-/// Longer for Fish Blimps, whatever the cat, so no number of Ice Cats can hold one still for good.
-const BLIMP_THAW_GUARD_S: f32 = 2.0;
-/// A Fish Blimp stays frozen for this share of the time (the owner's rule).
-const BLIMP_FREEZE: f32 = 0.5;
+const THAW_GUARD_S: f32 = 0.23;
 const REGROW_S: f32 = 2.3;
 /// Lightning bloons move this many times faster.
 const LIGHTNING: f32 = 2.3;
@@ -66,8 +62,6 @@ pub struct Bloon {
     thaw_slow: bool,
     /// Frozen by Mahapadma: every hit does 1 more damage until it thaws.
     brittle: bool,
-    /// Mahapadma's ability: seconds time stands still for it. Unlike ice, that keeps no cat from popping it.
-    pub stop: f32,
     /// Caught by Full Moon Surge's wave: it doesn't walk until the wave is gone.
     held: bool,
     /// Amaterasu's ability: the cat whose black flames it burns in (0 for none), and the seconds to the next damage.
@@ -82,7 +76,7 @@ impl Bloon {
             t, d, hp: bloons::hits(t), camo, regrow_to, regrow_t: 0.0, lowest: t,
             frozen: 0.0, guard: 0.0, glue: 0.0, glue_t: 0.0, perma_t: 0.0, stun: 0.0, zone: false, alive: true,
             burn_t: 0.0, burn_p: 1.0, burn_cd: 0.0, burn_by: 0, vuln: false, thaw_slow: false, brittle: false,
-            stop: 0.0, held: false, black_by: 0, black_cd: 0.0,
+            held: false, black_by: 0, black_cd: 0.0,
         }
     }
 }
@@ -668,7 +662,7 @@ impl Game {
             let on = |s: u64| b.off & s == 0;
             let cased = b.fortified && on(cats::NO_FORTIFIED);
             let (left, full) = if cased { (b.hp + b.armour, bloons::hits(b.t) + rounds::fortified(b.t)) } else { (b.hp, bloons::hits(b.t)) };
-            (b.t, x, y, b.camo && on(cats::NO_CAMO), b.regrow_to.is_some() && on(cats::NO_REGROW), b.frozen > 0.0 || b.stop > 0.0, b.glue_t > 0.0, left as f32 / full.max(1) as f32, b.lightning && on(cats::NO_LIGHTNING), cased, self.heading(b.d))
+            (b.t, x, y, b.camo && on(cats::NO_CAMO), b.regrow_to.is_some() && on(cats::NO_REGROW), b.frozen > 0.0, b.glue_t > 0.0, left as f32 / full.max(1) as f32, b.lightning && on(cats::NO_LIGHTNING), cased, self.heading(b.d))
         })
     }
 
@@ -676,17 +670,13 @@ impl Game {
         self.clock += DT;
         // Move, thaw and regrow.
         for b in &mut self.bloons {
-            if b.stop > 0.0 {
-                b.stop -= DT;
-                continue;
-            }
             if b.frozen > 0.0 {
                 b.frozen -= DT;
                 if b.frozen <= 0.0 {
-                    b.guard = if bloons::is_fish(b.t) { BLIMP_THAW_GUARD_S } else { THAW_GUARD_S };
+                    b.guard = THAW_GUARD_S;
                     b.brittle = false;
                     if b.thaw_slow {
-                        b.perma_t = 3.0;
+                        b.perma_t = 2.3;
                     }
                 }
                 continue;
@@ -850,8 +840,6 @@ impl Game {
             return !bloons::immune(b.t, Dmg::Stall) || (e.has(cats::STICKY_BIG) && bloons::is_fish(b.t));
         }
         b.frozen <= 0.0 || matches!(e.dmg, Dmg::Magical | Dmg::Purrfect)
-            // Ice covers a bloon, but not a whole Fish Blimp.
-            || bloons::is_fish(b.t)
     }
 
     /// Bloons a cat's attack does something to.
@@ -961,7 +949,7 @@ impl Game {
         if e.x.cold_aura {
             for i in self.targets(ci, &e, pos, c, reach) {
                 let b = &mut self.bloons[i];
-                b.glue = b.glue.max(0.25);
+                b.glue = b.glue.max(0.23);
                 b.glue_t = b.glue_t.max(0.2);
             }
         }
@@ -1021,7 +1009,10 @@ impl Game {
     /// One attack; false if there is nothing to attack.
     fn attack(&mut self, ci: usize, mut e: Eff, aps: f32, pos: &[(f32, f32)], c: (f32, f32), reach: f32) -> bool {
         let k = self.cats[ci].kind;
-        let ts = self.targets(ci, &e, pos, c, reach);
+        let mut ts = self.targets(ci, &e, pos, c, reach);
+        if k == Kind::Ice {
+            ts.retain(|&i| Self::can_freeze(&e, &self.bloons[i]));   // it waits for something it can freeze
+        }
         if ts.is_empty() {
             return false;
         }
@@ -1032,7 +1023,6 @@ impl Game {
         if e.x.crit_every > 0 && count % e.x.crit_every == 0 {
             e.damage *= 2;
         }
-        let mut ts = ts;
         match self.cats[ci].target {
             1 => ts.reverse(),
             2 => ts.sort_by(|&a, &b| self.bloons[b].t.cmp(&self.bloons[a].t).then(self.bloons[b].d.total_cmp(&self.bloons[a].d))),
@@ -1083,9 +1073,12 @@ impl Game {
             }
             Kind::Ice => {
                 for i in self.within_pierce(&ts, e.pierce.max(1)) {
-                    self.freeze(i, &e);
+                    // Hit first, freeze what is left: popping a frozen bloon would let it out again.
                     if e.damage > 0 {
                         self.hit(i, e.damage, Dmg::Purrfect);
+                    }
+                    if self.bloons[i].alive {
+                        self.freeze(i, &e);
                     }
                 }
             }
@@ -1207,18 +1200,19 @@ impl Game {
         }
     }
 
+    /// A frozen bloon can't be frozen again until it has thawed and walked for THAW_GUARD_S, so no number of Ice Cats holds one for good
+    /// (his rules, 29 Dec). Only No Escape can. Fish Blimps need Grauhorn.
+    fn can_freeze(e: &Eff, b: &Bloon) -> bool {
+        (e.x.rethaw || (b.frozen <= 0.0 && b.guard <= 0.0)) && (!bloons::immune(b.t, Dmg::Stall) || (e.has(cats::STICKY_BIG) && bloons::is_fish(b.t)))
+    }
+
     fn freeze(&mut self, i: usize, e: &Eff) {
         let b = &mut self.bloons[i];
-        if bloons::is_fish(b.t) {
-            // Mahapadma can freeze Fish Blimps, but only once they have thawed and moved on a bit.
-            if !e.has(cats::STICKY_BIG) || b.frozen > 0.0 || b.guard > 0.0 {
-                return;
-            }
-        } else if (b.guard > 0.0 && !e.x.rethaw) || bloons::immune(b.t, Dmg::Stall) {
+        if !Self::can_freeze(e, b) {
             return;
         }
         b.brittle |= e.x.brittle;
-        b.frozen = b.frozen.max(e.freeze_s * if bloons::is_fish(b.t) { BLIMP_FREEZE } else { 1.0 });
+        b.frozen = b.frozen.max(e.freeze_s);
         b.thaw_slow = e.x.slow_thaw;
         if e.x.strip_regrow {
             b.regrow_to = None;
@@ -1365,13 +1359,15 @@ impl Game {
             }
             for (n, &k) in kids.iter().enumerate().skip(1) {
                 let mut nb = Bloon::new(k, (b.d - 0.2 * n as f32).max(0.0), b.camo, b.regrow_to);
-                nb.frozen = b.frozen;
-                nb.brittle = b.brittle;
+                nb.guard = if b.frozen > 0.0 { THAW_GUARD_S } else { b.guard };   // what was inside the ice comes out free (his rule, 29 Dec)
                 nb.lightning = b.lightning;
-                (nb.stop, nb.held) = (b.stop, b.held);
+                nb.held = b.held;
                 (nb.black_by, nb.black_cd) = (b.black_by, b.black_cd);
                 (nb.off, nb.jar) = (b.off, b.jar);
                 self.born.push(nb);
+            }
+            if b.frozen > 0.0 {
+                (b.frozen, b.brittle, b.guard) = (0.0, false, THAW_GUARD_S);
             }
             b.t = kids[0];
             b.fortified = false;
@@ -1535,16 +1531,54 @@ mod tests {
     }
 
     #[test]
-    fn mahapadma_freezes_blimps_but_never_for_good() {
-        assert_eq!(blimp_past_ice([3, 0, 0], 1).1, 0.0, "only Tier 4 can");
-        for cats in [1, 4] {
-            for tiers in [[4, 0, 0], [4, 2, 2]] {
+    fn grauhorn_freezes_blimps_but_never_for_good() {
+        assert_eq!(blimp_past_ice([2, 0, 0], 1).1, 0.0, "only from Tier 3");
+        for cats in [1, 4, 12] {
+            for tiers in [[3, 0, 0], [4, 2, 0], [4, 0, 2]] {
                 let (moved, worst) = blimp_past_ice(tiers, cats);
-                assert!(worst > 0.8 && worst < 1.5, "{tiers:?} x{cats}: held for {worst}");
+                assert!((0.4..1.1).contains(&worst), "{tiers:?} x{cats}: held for {worst}");
                 println!("{tiers:?} x{cats}: moved {moved}, held {worst}");
                 assert!(moved > 2.0, "{tiers:?} x{cats}: moved {moved}");
             }
         }
+    }
+
+    #[test]
+    fn only_no_escape_can_freeze_for_good() {
+        let held = |tiers: [u8; 3], cats: usize| {
+            let mut g = Game::default();
+            g.money = 10_000_000;
+            for n in 0..cats {
+                let at = spot(&g, Kind::Ice);
+                let id = g.place(Kind::Ice, at).unwrap();
+                (1..=3u8).for_each(|p| (0..tiers[p as usize - 1]).for_each(|_| assert!(g.upgrade(id, p))));
+                g.cats[n].cd = (n as f32 * 0.618).fract();
+            }
+            let c = g.cats[0].centre(1);
+            let d = (0..(g.len * 10.0) as usize).map(|i| i as f32 / 10.0).find(|&d| { let p = g.pos(d); (p.0 - c.0).hypot(p.1 - c.1) < 1.4 }).unwrap();
+            g.bloons.push(Bloon::new(bloons::RAINBOW, d, false, None));
+            g.bloons[0].hp = 1_000_000;
+            for _ in 0..(120.0 / DT) as usize { g.tick(); }
+            !g.bloons.is_empty()
+        };
+        assert!(!held([0, 0, 0], 1) && !held([0, 3, 2], 12) && !held([2, 2, 4], 12) && !held([4, 2, 2], 12));
+        assert!(held([0, 4, 0], 1));
+    }
+
+    #[test]
+    fn what_was_inside_the_ice_comes_out_free() {
+        let mut g = Game::default();
+        g.money = 1_000_000;
+        g.place(Kind::Mage, spot(&g, Kind::Mage)).unwrap();
+        let ice = g.data.eff(Kind::Ice, [0, 0, 0]);
+        assert_eq!(ice.freeze_s, 0.5);
+        g.bloons.push(Bloon::new(bloons::RAINBOW, 10.0, false, None));
+        g.bloons[0].hp = 1;
+        g.freeze(0, &ice);
+        assert!(g.bloons[0].frozen == 0.5);
+        g.hit(0, 1, Dmg::Magical);
+        g.bloons.append(&mut g.born);
+        assert!(g.bloons.len() == 9 && g.bloons.iter().all(|b| b.frozen == 0.0 && b.guard == THAW_GUARD_S));
     }
 
     #[test]
@@ -1579,7 +1613,7 @@ mod tests {
         let ice = g.data.eff(Kind::Ice, [4, 0, 0]);
         g.freeze(0, &ice);
         let dart_eff = g.cats[ci].eff.clone();
-        assert!(g.can_affect(&dart_eff, &g.bloons[0]), "darts still hit a frozen blimp");
+        assert!(!g.can_affect(&dart_eff, &g.bloons[0]), "a frozen blimp is like any frozen bloon: Magical and Purr-fect only");
         g.hit(0, 1, Dmg::Physical);
         assert_eq!(hp - g.bloons[0].hp, 3);
     }
