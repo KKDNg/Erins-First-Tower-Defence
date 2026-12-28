@@ -350,6 +350,40 @@ pub extern "C" fn cats() -> u32 {
     put_floats(v)
 }
 
+/// The left panel: for each cat in the shop's order, how many have the ability, how many are ready, the shortest wait, the whole cooldown, its path.
+#[unsafe(no_mangle)]
+pub extern "C" fn abilities() -> u32 {
+    let v = with(|g| Kind::ALL.iter().flat_map(|&k| { let (n, ready, wait) = g.ability(k); let (path, full) = game::ABILITY[k.i()]; [n as f32, ready as f32, wait, full, path as f32] }).collect());
+    put_floats(v)
+}
+
+/// Use this cat's ability. 1 if it worked.
+#[unsafe(no_mangle)]
+pub extern "C" fn use_ability(k: i32) -> i32 {
+    kind(k).is_some_and(|k| with(|g| g.use_ability(k))) as i32
+}
+
+/// What the abilities have going: seconds of panic, of stopped time, cells the wave still pushes; then how many hairballs, walls and
+/// napping cats, and where each is (x, y).
+#[unsafe(no_mangle)]
+pub extern "C" fn doing() -> u32 {
+    let v = with(|g| {
+        let d = &g.doing;
+        let naps: Vec<_> = g.cats.iter().filter(|c| c.nap > 0.0).map(|c| c.centre(1)).collect();
+        let mut v = vec![d.panic, d.stop, d.wave, d.balls.len() as f32, d.walls.len() as f32, naps.len() as f32];
+        d.balls.iter().map(|b| g.pos(b.0)).chain(d.walls.iter().map(|w| g.pts[w.0])).chain(naps).for_each(|p| v.extend([p.0, p.1]));
+        v
+    });
+    put_floats(v)
+}
+
+/// The bloons burning in black flames: x, y, tier.
+#[unsafe(no_mangle)]
+pub extern "C" fn burning() -> u32 {
+    let v = with(|g| g.bloons.iter().filter(|b| b.black_by > 0).flat_map(|b| { let p = g.pos(b.d); [p.0, p.1, b.t as f32] }).collect());
+    put_floats(v)
+}
+
 /// The V.I.Purr: kind, x, y, tiers 1-3, pops; nothing if no cat has popped anything.
 #[unsafe(no_mangle)]
 pub extern "C" fn star() -> u32 {

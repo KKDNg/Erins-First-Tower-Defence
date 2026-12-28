@@ -7,6 +7,9 @@ use crate::cats::{self, can_buy, Data, Eff, Kind};
 use crate::rounds::{self, Round};
 use catpop_core::{GridPos, Map};
 
+mod abilities;
+pub use abilities::{has_ability, Doing, ABILITY};
+
 /// The track from the sheet's Map tab.
 pub const TRACK: &str = include_str!("../../../data/v2/map.txt");
 
@@ -63,6 +66,11 @@ pub struct Bloon {
     thaw_slow: bool,
     /// Frozen by Mahapadma: every hit does 1 more damage until it thaws.
     brittle: bool,
+    /// Mahapadma's ability: seconds time stands still for it. Unlike ice, that keeps no cat from popping it.
+    pub stop: f32,
+    /// Amaterasu's ability: the cat whose black flames it burns in (0 for none), and the seconds to the next damage.
+    pub black_by: u32,
+    black_cd: f32,
 }
 
 impl Bloon {
@@ -72,6 +80,7 @@ impl Bloon {
             t, d, hp: bloons::hits(t), camo, regrow_to, regrow_t: 0.0, lowest: t,
             frozen: 0.0, guard: 0.0, glue: 0.0, glue_t: 0.0, perma_t: 0.0, stun: 0.0, zone: false, alive: true,
             burn_t: 0.0, burn_p: 1.0, burn_cd: 0.0, burn_by: 0, vuln: false, thaw_slow: false, brittle: false,
+            stop: 0.0, black_by: 0, black_cd: 0.0,
         }
     }
 }
@@ -98,6 +107,9 @@ pub struct Cat {
     pub eff: Eff,
     /// Index into TARGETS.
     pub target: u8,
+    /// Its ability: seconds until it is ready again (see `abilities`), and of Solar Flare's nap.
+    pub wait: f32,
+    pub nap: f32,
     cd: f32,
     timer: f32,
     burst: u32,
@@ -107,7 +119,7 @@ pub struct Cat {
 
 impl Cat {
     pub fn fresh(id: u32, kind: Kind, at: GridPos, eff: Eff, spent: u32) -> Cat {
-        Cat { id, kind, at, bought: [0; 3], spent, earned: 0, dealt: 0, made: 0, saved: 0, deposited: 0, tips: 0, eff, target: 0, cd: 0.0, timer: 0.0, burst: 0, count: 0, spans: Spans::default() }
+        Cat { id, kind, at, bought: [0; 3], spent, earned: 0, dealt: 0, made: 0, saved: 0, deposited: 0, tips: 0, eff, target: 0, wait: 0.0, nap: 0.0, cd: 0.0, timer: 0.0, burst: 0, count: 0, spans: Spans::default() }
     }
 
     /// What selling it gives back: everything paid for it, and its savings, up to 99999.
@@ -210,6 +222,8 @@ pub const FX_FREEZE: u8 = 3;
 pub const FX_GLUE: u8 = 4;
 /// A hit bounces off an immune bloon: `who` is the bloon's kind.
 pub const FX_TINK: u8 = 6;
+/// An ability landing: `who` is the cat's kind.
+pub const FX_ABILITY: u8 = 7;
 
 /// Targeting: which bloon in range a cat aims at.
 pub const TARGETS: [&str; 3] = ["First", "Last", "Strong"];
@@ -254,11 +268,14 @@ pub struct Game {
     payer: usize,
     /// What Cat Cafes do to bloons along the track, every 1/32 of a cell: (switched off, Moneymaker's id). Empty without such a Cafe.
     zones: std::sync::Arc<Vec<(u64, u32)>>,
-    /// Bloons that popped while glued (Aftercare): which one, while it is still the same step, and where.
+    /// Bloons that popped while glued (Weighted Blanket): which one, while it is still the same step, and where.
     party_pops: Vec<(Option<usize>, (f32, f32))>,
     /// Acid puddles on the track: (distance, seconds left, cat that made it).
     puddles: Vec<(f32, f32, u32)>,
     scratch: Scratch,
+    /// What the abilities have going this round, and the cooldowns that sold cats left behind.
+    pub doing: Doing,
+    owed: Vec<(Kind, f32)>,
     /// Fractions of a dollar from money multipliers, paid out as they add up.
     /// The round being played: bloons still to come, as (time, bloon), latest first.
     spawns: Vec<(f32, rounds::Item)>,
@@ -292,7 +309,7 @@ impl Game {
         let len = pts.len() as f32;
         Game {
             data, map, pts, len, rounds, round: 0, money: std::env::var("START").ok().and_then(|v| v.parse().ok()).unwrap_or(START_MONEY), lives: START_LIVES,
-            cats: vec![], bloons: vec![], born: vec![], next_id: 1, clock: 0.0, payer: 0, zones: Default::default(), party_pops: vec![], puddles: vec![], scratch: Scratch::default(),
+            cats: vec![], bloons: vec![], born: vec![], next_id: 1, clock: 0.0, payer: 0, zones: Default::default(), party_pops: vec![], puddles: vec![], scratch: Scratch::default(), doing: Doing::default(), owed: vec![],
             spawns: vec![], time: 0.0, live: false, start: (0, 0), last: None, record: false, fx: vec![], leaks: None,
         }
     }
@@ -402,8 +419,12 @@ impl Game {
         }
         self.money -= cost as u64;
         let c = self.cats.iter_mut().find(|c| c.id == id).unwrap();
+        let had = has_ability(c);
         c.bought[path as usize - 1] += 1;
         c.spent += cost;
+        if !had && has_ability(c) {
+            self.take_owed(id);
+        }
         self.refresh();
         true
     }
@@ -411,6 +432,7 @@ impl Game {
     pub fn sell(&mut self, id: u32) -> bool {
         let Some(i) = self.cats.iter().position(|c| c.id == id) else { return false };
         self.money += self.cats[i].worth();
+        self.owe(i);
         self.cats.remove(i);
         self.refresh();
         true
@@ -560,7 +582,8 @@ impl Game {
                 c.made += interest;
             }
         }
-        self.cats.iter_mut().for_each(|c| c.deposited = 0);
+        self.cats.iter_mut().for_each(|c| (c.deposited, c.nap) = (0, 0.0));
+        self.doing = Doing::default();
         self.puddles.clear();
         self.party_pops.clear();
         self.last = Some(RoundResult { lives_lost: lost, seconds: self.time, cash });
@@ -579,7 +602,10 @@ impl Game {
             .collect();
         // What each cat has popped, in the same order, for the star of the game; nothing before the first pop.
         let pops: Vec<String> = self.cats.iter().map(|c| c.dealt.to_string()).collect();
-        let pops = if self.cats.iter().any(|c| c.dealt > 0) { format!("|{}", pops.join(";")) } else { String::new() };
+        // Then the cooldowns of their abilities, only while one is running.
+        let waits = self.waits_text();
+        let pops = if !waits.is_empty() || self.cats.iter().any(|c| c.dealt > 0) { format!("|{}", pops.join(";")) } else { String::new() };
+        let pops = if waits.is_empty() { pops } else { format!("{pops}|{waits}") };
         format!("EFTD2|{}|{}|{}|{}{pops}", self.round, self.money, self.lives, cats.join(";"))
     }
 
@@ -591,7 +617,7 @@ impl Game {
     /// Resume from `save_text`.
     pub fn from_save(text: &str) -> Option<Game> {
         let f: Vec<&str> = text.trim().split('|').collect();
-        if !(5..=6).contains(&f.len()) || f[0] != "EFTD2" {
+        if !(5..=7).contains(&f.len()) || f[0] != "EFTD2" {
             return None;
         }
         let mut g = Game::default();
@@ -599,6 +625,8 @@ impl Game {
         g.money = f[2].parse().ok()?;
         g.lives = f[3].parse().ok()?;
         let pops: Vec<u64> = f.get(5).map_or(vec![], |p| p.split(';').map(|x| x.parse().unwrap_or(0)).collect());   // a save from before 28 Dec has none
+        let (waits, owed) = f.get(6).map_or(Default::default(), |w| Game::read_waits(w));
+        g.owed = owed;
         for (n, c) in f[4].split(';').filter(|c| !c.is_empty()).enumerate() {
             let v: Vec<i64> = c.split(':').map(|x| x.parse().ok()).collect::<Option<_>>()?;
             // A Cafe with savings has two more: what is saved, and this round's deposits.
@@ -621,6 +649,7 @@ impl Game {
             }
             cat.target = target_from_save(v[6]);
             cat.dealt = pops.get(n).copied().unwrap_or(0);
+            cat.wait = waits.get(n).copied().unwrap_or(0.0);
             g.cats.push(cat);
         }
         g.refresh();
@@ -637,7 +666,7 @@ impl Game {
             let on = |s: u64| b.off & s == 0;
             let cased = b.fortified && on(cats::NO_FORTIFIED);
             let (left, full) = if cased { (b.hp + b.armour, bloons::hits(b.t) + rounds::fortified(b.t)) } else { (b.hp, bloons::hits(b.t)) };
-            (b.t, x, y, b.camo && on(cats::NO_CAMO), b.regrow_to.is_some() && on(cats::NO_REGROW), b.frozen > 0.0, b.glue_t > 0.0, left as f32 / full.max(1) as f32, b.lightning && on(cats::NO_LIGHTNING), cased, self.heading(b.d))
+            (b.t, x, y, b.camo && on(cats::NO_CAMO), b.regrow_to.is_some() && on(cats::NO_REGROW), b.frozen > 0.0 || b.stop > 0.0, b.glue_t > 0.0, left as f32 / full.max(1) as f32, b.lightning && on(cats::NO_LIGHTNING), cased, self.heading(b.d))
         })
     }
 
@@ -645,6 +674,10 @@ impl Game {
         self.clock += DT;
         // Move, thaw and regrow.
         for b in &mut self.bloons {
+            if b.stop > 0.0 {
+                b.stop -= DT;
+                continue;
+            }
             if b.frozen > 0.0 {
                 b.frozen -= DT;
                 if b.frozen <= 0.0 {
@@ -711,10 +744,10 @@ impl Game {
             b.zone = false;
             (b.off, b.jar) = self.zones.get((b.d * ZONE) as usize).copied().unwrap_or_default();
         }
+        self.abilities();
         // Acid puddles set bloons crossing them burning.
         self.puddles.iter_mut().for_each(|p| p.1 -= DT);
         self.puddles.retain(|p| p.1 > 0.0);
-        self.scratch.sorted = false;
         if !self.puddles.is_empty() {
             self.sort_bloons();
             for &(d, _, by) in &self.puddles {
@@ -909,6 +942,13 @@ impl Game {
             return;
         }
         let e = self.cats[ci].eff.clone();
+        if self.cats[ci].nap > 0.0 {
+            self.cats[ci].nap -= DT;
+            if self.cats[ci].nap <= 0.0 {
+                self.flare(ci);
+            }
+            return;
+        }
         let c = self.cats[ci].centre(self.tile(k));
         let reach = if k == Kind::Sniper { 999.0 } else { self.reach(k, &e) };
         self.payer = ci;
@@ -960,7 +1000,7 @@ impl Game {
         }
 
         let aps = attack_speed(&e);
-        self.cats[ci].cd -= DT;
+        self.cats[ci].cd -= if self.doing.panic > 0.0 { 2.0 * DT } else { DT };   // The V Word: every cat twice as fast
         // A cat with many Cat Cafes attacks more than once in a step (30 a second), so nothing limits its speed. The screen draws one attack a step.
         let show = self.record;
         while self.cats[ci].cd <= 0.0 && aps > 0.0 {
@@ -1253,6 +1293,12 @@ impl Game {
         if let Some(from) = knocked_from {
             self.pushed(i, from);
         }
+        self.damage(i, left, ty);
+    }
+
+    /// `left` damage to bloon `i`, with none of the cat's extras, credited to `payer`.
+    fn damage(&mut self, i: usize, mut left: u32, ty: Dmg) {
+        let ci = self.payer;
         while left > 0 {
             let b = &mut self.bloons[i];
             if !b.alive || bloons::immune(b.t, ty) {
@@ -1317,6 +1363,8 @@ impl Game {
                 nb.frozen = b.frozen;
                 nb.brittle = b.brittle;
                 nb.lightning = b.lightning;
+                nb.stop = b.stop;
+                (nb.black_by, nb.black_cd) = (b.black_by, b.black_cd);
                 (nb.off, nb.jar) = (b.off, b.jar);
                 self.born.push(nb);
             }

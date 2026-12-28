@@ -366,8 +366,7 @@ impl Eff {
         match (u.kind, u.path, u.tier) {
             (Kind::Dart, 3, 3) => x.crit_every = 10,
             (Kind::Dart, 3, 4) => x.crit_every = 5,
-            (Kind::Mage, 1, 3) => x.knock = 0.4,
-            (Kind::Mage, 1, 4) => x.strip_regrow = true,
+            (Kind::Mage, 1, 3) => (x.knock, x.strip_regrow) = (0.4, true),
             (Kind::Mage, 2, 4) => x.quake = true,
             (Kind::Tack, 1, 3) => { x.burn = true; x.fire_ring = true; }
             (Kind::Mage, 3, 3) | (Kind::Ninja, 3, 3) => x.burn = true,

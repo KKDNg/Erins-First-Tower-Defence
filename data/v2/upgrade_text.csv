@@ -1,8 +1,8 @@
 # Upgrade descriptions from the "Upgrades" tab (Description column), in the same row order as upgrades.csv.
 +1 Pierce: Each dart pops more bloons. Extra-thick paws, very satisfying thud.
 Can pop White and Frozen bloons too. Ate the whole tray of lasagna.
-+2 Damage: Pops more layers per hit. A hairball, spiked on purpose.
-+2 Damage, +1 Pierce. A hairball so big the cat needs a lie down.
++3 Damage, +1 Pierce. A hairball, spiked on purpose.
++1 Damage, Ability: Flattens every ordinary bloon. A hairball so big the cat needs a lie down.
 +1 Speed: Throws more often. Orange cats share one brain cell, and it's his turn.
 +1 Speed: Throws more often. Runs laps at three in the morning.
 Throws more darts at once. Held the brain cell long enough to count to three.
@@ -13,8 +13,8 @@ Throws even more darts at once. Counted to five, a new record for an orange cat.
 +4 Blimp Bonus: More shots hit double now. Remembers that he is the main character.
 +1 Speed: Attacks more often. Push and pull, like the moon and the tides.
 Hits slow bloons for a moment. Learned in a swamp, and still a bit damp.
-+2 Pierce: Hits push bloons back a little. A wet towel flick, taught by a grumpy old master.
-+1 Blimp Bonus, +1 Pierce: Hits remove Regrow. The moon is full, so nobody mention the puppets.
++3 Pierce: Hits push back and remove Regrow. A wet towel flick, taught by a grumpy old master.
++1 Blimp Bonus, Ability: Washes every bloon back. The moon is full, so nobody mention the puppets.
 +1 Pierce: Each attack hits more bloons. Waits and listens before striking, and also naps.
 Can see Camo bloons. Sees with the paws, so hiding never works.
 +1 Damage, +3 Blimp Bonus. The boulder feels conflicted about being thrown.
@@ -33,8 +33,8 @@ Can pop Black bloons too. Shared a hot cup with a wise old uncle.
 +4 Blimp Bonus: Extra damage to Fish Blimps. Jumped so high that the spikes came down later.
 +3 Pierce: Each tack pops more bloons. Heard a scary noise, and it was his own tail.
 +4 Pierce: Each tack pops more bloons. The vacuum came out of the cupboard.
-+5 Pierce: Shoots more tacks at once. Every hair is standing up, and so is the cat.
-+5 Pierce: Shoots even more tacks at once. Heard somebody say the word vet.
++8 Pierce: Shoots more tacks at once. Every hair is standing up, and so is the cat.
++2 Pierce, Ability: Every cat attacks twice as fast. Somebody said it out loud.
 +1 Pierce, +0.5 Blast. Bombs made with extra gravy.
 +1 Pierce: Can pop Black bloons too. So heavy the cat needs a nap after every throw.
 +1 Damage, +0.5 Blast: Pushes bloons back a little. A bomb the size of a loaf of bread.
@@ -42,7 +42,7 @@ Can pop Black bloons too. Shared a hot cup with a wise old uncle.
 +1 Speed: Shoots more often. Impatient, and lights the fuse too early.
 +1 Speed, +0.5 Range. Swapped the bombs for missiles shaped like fish.
 +8 Blimp Bonus: Extra damage to Fish Blimps. Has a personal problem with big floaty things.
-+24 Blimp Bonus, +0.5 Range. The blimps know, the blimps always know.
++24 Blimp Bonus, +0.5 Range, Ability: Drops a tuna. The blimps know, the blimps always know.
 +0.5 Range: Can see Camo bloons. Does warm-up stretches before every throw.
 +3 Pierce: Each bomb hits more bloons. Bombs now come with sharp confetti.
 +2 Pierce, +0.5 Blast. Little bombs pop out, like a very bad surprise.
@@ -58,11 +58,11 @@ Can pop Black bloons too. Shared a hot cup with a wise old uncle.
 +1 Speed: Shoots more often. Had a cookie for starters, and for mains.
 +1 Speed: Shoots more often. Covered in sprinkles, and counted every single one.
 +1 Speed: Shoots more often. The lid came off, and nobody stops at one.
-+2 Speed: Shoots more often. Clicked yes without reading it.
++2 Speed, Ability: All cookies shoot every bloon. Clicked yes without reading it.
 +1 Range: Reaches further, so it helps more cats. More tables outside!
 Cats in range attack 10% faster. Snacks come quicker too.
 Another 10% faster, and cats pop Black and White. Latte art helps.
-Another 30% faster, and more Cafes add up. It also gets very loud.
+Another 30% faster, Ability: Nine lives for each cat. On the house.
 Regrow bloons can't grow back inside its circle. Also works on hair.
 Every cat can see Camo bloons inside its circle. Carrots for everyone.
 Lightning bloons slow to normal inside its circle. They never noticed the swap.
@@ -82,11 +82,11 @@ Glue lasts longer. The glue gets everywhere, and that was the plan.
 Glue lasts longer. Sticky paws, sticky floor, no regrets.
 Glue slows bloons even more. The safe word is meow.
 Can glue Fish Blimps. Glue lasts longer. The bigger and floatier they are, the better.
-Glue lasts longer. Popped glued bloons stun others. Blankets, snacks and cuddles.
+Glued pops stun others, Ability: Takes powers away. Everybody has anxiety, so breathe in, breathe out.
 Freezes longer. Thawed bloons stay slow a while. Drank the whole jar, and it was meant to be a sip.
 +0.5 Range: Reaches further. One look, and even the far ones surrender.
 +1 Damage: Hits remove Regrow. A giant horn of ice, and the weak don't get a turn.
-+1 Damage, +2 Blimp Bonus: Freezes blimps too. Freezes time itself, just to win an argument.
++1 Damage, +2 Blimp Bonus, Ability: Stops time. Freezes blimps too, just to win an argument.
 +2 Pierce: Freezes more layers. Lasts longer. Everybody freeze, and that was an order.
 +3 Pierce: Freezes more layers at once. An army made of ice that never asks for snacks.
 +3 Pierce, +0.5 Range: Slows all in range. The room goes cold, and so does the tea.
@@ -106,11 +106,11 @@ Hits stop bloons briefly. A crow pushes them back. That was never him, little bl
 +1 Pierce: Can pop White and Frozen bloons too. Lots of little fireballs, nice and toasty.
 Some attacks explode for double damage. Go on, give him a hug and see what happens.
 +2 Blimp Bonus: Burns bloons for a while. A recipe every Uchiha learns before breakfast.
-+8 Blimp Bonus, +1 Pierce: Burns the biggest one. Black flames for seven days, so bring snacks.
++8 Blimp Bonus, +1 Pierce, Ability: Black flame wall. It never goes out, so bring snacks.
 +2 Pierce: Each laser hits more bloons. Mostly used for warming up leftovers.
 +2 Blimp Bonus, +1 Pierce: Pops Black and White. One hard stare, and the sofa is on fire.
-+1 Damage, +2 Blimp Bonus. Charges up in a sunny window, like every other cat.
-+1 Damage, +6 Blimp Bonus, +2 Pierce. Had a nap right next to the sun.
++1 Damage, +2 Blimp Bonus, +2 Pierce. Charges up in a sunny window, like every other cat.
++1 Damage, +6 Blimp Bonus, Ability: A big blast. Needs a nap right next to the sun first.
 +2 Speed, +1 Range. Is it a bird, is it a plane, no, it's lunchtime.
 +3 Speed, +1 Range. Also faster than the sound of a tin being opened.
 +4 Speed: Shoots more bloons at once. Borrowed it from a villain, and not giving it back.
