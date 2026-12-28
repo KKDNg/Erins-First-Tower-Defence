@@ -357,6 +357,12 @@ pub extern "C" fn abilities() -> u32 {
     put_floats(v)
 }
 
+/// 1 if this cat's ability could be used right now.
+#[unsafe(no_mangle)]
+pub extern "C" fn can_use_ability(k: i32) -> i32 {
+    kind(k).is_some_and(|k| with(|g| g.can_use_ability(k))) as i32
+}
+
 /// Use this cat's ability. 1 if it worked.
 #[unsafe(no_mangle)]
 pub extern "C" fn use_ability(k: i32) -> i32 {

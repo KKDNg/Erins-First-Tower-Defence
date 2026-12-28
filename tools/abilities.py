@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Moving pictures of the ten abilities, used in real rounds, with the layout grid on (his request, 28 Dec).
     python3 tools/abilities.py [OUT_DIR] [KINDS]     one GIF each, at the game's true 1X speed (default /tmp/send/abilities, all: 0,1,...,9)
-A pink ring marks the tap on the button. The page's clock is stepped by hand, so the film is smooth however slow this machine is."""
+Pink rings mark the two taps on the button (the first makes it glow). The page's clock is stepped by hand, so the film is smooth however slow this machine is."""
 import asyncio, os, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import ruler, shots
 from PIL import ImageDraw
@@ -21,12 +21,13 @@ async def main(out, kinds):
             await pg.add_init_script(CLOCK); await pg.goto(f"http://127.0.0.1:{port}/"); await pg.wait_for_function("window.EFTD", polling=100); await pg.evaluate("document.fonts.ready.then(() => step(5))")
             await pg.evaluate("([s, n]) => { localStorage.clear(); EFTD.startGame(s); EFTD.set({roundCard: false, speed: 0}); step(2); EFTD.act('play'); step(n); }", [f"EFTD2|{rnd - 1}|60120|2323|{TEAM}", int(wait * 60)])
             x, y = await pg.evaluate("k => { const h = EFTD.hits().find(h => h[4] === 'ability' && h[5] === k); return onScreen(h[0] + h[2] / 2, h[1] + h[3] / 2); }", k)
-            gif = os.path.join(out, name + ".gif"); ff = None; before = FPS
+            gif = os.path.join(out, name + ".gif"); ff = None; before, first = FPS * 2, FPS   # the frames of the second and the first tap
             for f in range(before + int(secs * FPS)):
-                if f == before: await pg.mouse.click(x, y)
+                if f in (first, before): await pg.mouse.click(x, y)
                 await pg.evaluate("step(4)"); im = await ruler.grab(pg)
-                if before - 7 <= f < before + 4:
-                    m = im.height - round(427 * 1.25); r = 30 - 1.6 * min(before - f, 7) if f < before else 34 + 4 * (f - before); d = ImageDraw.Draw(im); cx, cy = x * 1.25 + m, y * 1.25 + m
+                n = first if f < first + 2 else before
+                if n - 7 <= f < n + 2:
+                    m = im.height - round(427 * 1.25); r = 30 - 1.6 * min(n - f, 7) if f < n else 34 + 4 * (f - n); d = ImageDraw.Draw(im); cx, cy = x * 1.25 + m, y * 1.25 + m
                     d.ellipse((cx - r, cy - r, cx + r, cy + r), outline="#D81B78", width=5)
                 if ff is None: ff = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{im.width}x{im.height}", "-r", str(FPS), "-i", "-", "-vf", "split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle", "-loop", "0", gif], stdin=subprocess.PIPE)
                 ff.stdin.write(im.tobytes())

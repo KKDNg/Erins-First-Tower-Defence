@@ -72,6 +72,7 @@ let roundCard = true;            // the round card between rounds
 let placing = -1, preview = null; // shop cat being placed; [x, y] of the pink preview
 let selected = 0;                // placed cat whose card is open
 let pending = 0;                 // upgrade path tapped once (two taps to buy)
+let armed = -1;                  // the cat whose ability was tapped once (two taps to use, his rule, 28 Dec)
 let speed = 0;                   // index into SPEEDS: chosen in Settings and remembered
 let prefs = {sound: true};
 let showGrid = false;   // the layout grid: a developer view, only with ?grid=1 in the address
@@ -1726,10 +1727,10 @@ const iconPic = (k, x, y, z, grey) => putStamp(stamp(`ability${k}${grey}|${z.toF
 let readyGlow = [];
 function drawAbilities() {
   rbox(...cell(-LEFT, 0, LEFT, ROWS), 0, PAPER2, null); line(gx(0), gy(0), gx(0), gy(ROWS), EDGE, 1); readyGlow = [];
-  const live = !setupView && G.in_round();
+  const live = !setupView && G.in_round(); if (armed >= 0 && !(live && G.can_use_ability(armed))) armed = -1;   // the round ended, or there is nothing to hit any more
   abilityList().forEach((q, k) => {
     const r = cell(-LEFT, k * 2, LEFT, 2), p = U * 0.09, b = [r[0] + p, r[1] + p, r[2] - 2 * p, r[3] - 2 * p], cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2, z = U * 1.62 / 44;
-    if (q.ready) readyGlow.push([b, live]);
+    if (q.ready) readyGlow.push([b, live, k]);
     rbox(...b, 6, q.n ? "#FFFFFF" : "rgba(255,255,255,0.5)", q.ready ? GREEN : q.n ? EDGE : "rgba(130,145,110,0.5)", q.ready ? 2 : 1); iconPic(k, cx, cy, z, q.n ? "" : "grey");
     if (q.n && !q.ready) {   // cooling down: the dark part shrinks like a clock, with the seconds on it
       const part = Math.min(1, q.wait / q.full), s = String(Math.ceil(q.wait)); ctx.save(); ctx.beginPath(); ctx.roundRect(...b, 6); ctx.clip(); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, U * 2, -Math.PI / 2, -Math.PI / 2 - Math.PI * 2 * part, true); ctx.closePath(); ctx.fillStyle = "rgba(44,44,42,0.6)"; ctx.fill(); ctx.restore();
@@ -1739,7 +1740,7 @@ function drawAbilities() {
     hit(r, "ability", k);
   });
 }
-function drawReady() { cookieBanner(); for (const [b, live] of readyGlow) if (live) glow(b, 6, HOT_GREEN, 0.4); }   // only during a round, when a tap would do something
+function drawReady() { cookieBanner(); let wait = null; for (const [b, live, k] of readyGlow) if (live && k === armed) wait = b; else if (live) glow(b, 6, HOT_GREEN, 0.4); if (wait) glow(wait, 6, HOT, 0.8); }   // only during a round, when a tap would do something
 // ---- what the abilities look like on the map ----
 const flames = (k, x, y, z) => putStamp(stamp(`black${k}|${z.toFixed(2)}`, U * 1.5 * z, U * 1.7 * z, () => {
   const s = U / 44 * z, sway = Math.sin(now / 170 + k * 2.1) * 3; ctx.translate(U * 0.75 * z, U * 1.6 * z); ctx.scale(s, s * (1 + 0.12 * Math.sin(now / 120 + k * 1.3)));
@@ -1839,6 +1840,7 @@ function drawStrip() {
     txt(`${kindName(placing)}: ${poor ? "Not Enough Money Yet." : drag && drag.out ? (open ? "Let Go To Buy." : spot ? "Drag It To An Open Spot." : "Drag It To The Map.") : preview ? "Tap The Pink Square Again To Buy." : "Tap The Map To Choose A Spot."}`, gx(1), gy(ROWS - 0.5), U * 0.55, poor ? RED : INK, "left", true, U * (MAP_C - 2));
     return;
   }
+  if (armed >= 0) { txt(`${text(G.up_name(armed, abilityList()[armed].path, 4))}: Tap Again To Use It.`, gx(1), gy(ROWS - 0.5), U * 0.55, INK, "left", true); return; }
   const n = Math.min(curRound(), G.total_rounds());
   txt(text(G.comment(n)), gx(1), gy(ROWS - 0.5), U * 0.55, INK, "left", false, U * (MAP_C - 1.4));
 }
@@ -2380,7 +2382,7 @@ function startGame(save) {
   made = {t: 0, cats: []};
   G.reset();
   if (save) { const n = sendText(save); if (!G.load_save(n)) G.reset(); }
-  screen = "game"; card = null; roundCard = true; playing = false; placing = -1; preview = null; selected = 0; pending = 0; fx = []; shows = []; tide = 0; attacks.clear(); over = null;
+  screen = "game"; card = null; roundCard = true; playing = false; placing = -1; preview = null; selected = 0; pending = 0; armed = -1; fx = []; shows = []; tide = 0; attacks.clear(); over = null;
   if (!save) store(SAVE_KEY, null);
 }
 
@@ -2391,6 +2393,7 @@ function act(a, arg) {
   if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
   if (audio && audio.state !== "running" && audio.resume) audio.resume().catch(() => {});   // phones pause it when the game is out of sight
   if (a !== "up" && a !== "sell") pending = 0;
+  if (a !== "ability") armed = -1;
   if (a !== "speed") pickSpeed = -1;
   if (a !== "restart") sureRestart = false;
   switch (a) {
@@ -2401,12 +2404,14 @@ function act(a, arg) {
       if (G.start_round()) { playRound(n); playing = true; roundCard = false; placing = -1; preview = null; acc = 0; }
       return;
     case "ability": {
+      const sure = armed === arg; armed = -1;
       const q = abilityList()[arg];
       if (!q.n) say(`${kindName(arg)}: Path ${q.path}, Tier 4.`);
       else if (!G.in_round()) say("Abilities Only Work During A Round.");
       else if (!q.ready) say(`Ready In ${Math.ceil(q.wait)} Second${Math.ceil(q.wait) === 1 ? "" : "s"}.`);
-      else if (!G.use_ability(arg)) say(arg === NINJA ? "It Has To Be Right Beside The Path." : "No Fish Blimp To Hit Yet.");
-      else if (arg !== SUPER && arg !== SNIPER) shows.push({k: arg, t: now});
+      else if (!G.can_use_ability(arg)) say(arg === NINJA ? "It Has To Be Right Beside The Path." : "No Fish Blimp To Hit Yet.");
+      else if (!sure) armed = arg;   // the first tap only makes it glow
+      else if (G.use_ability(arg) && arg !== SUPER && arg !== SNIPER) shows.push({k: arg, t: now});
       return;
     }
     case "shut": selected = 0; return;   // the cat card's cross
@@ -2465,17 +2470,17 @@ function tapMap(x, y) {
     return;
   }
   const id = G.cat_at(x, y);
-  selected = id && id !== selected ? id : 0; pending = 0;
+  selected = id && id !== selected ? id : 0; pending = 0; armed = -1;
   roundCard = false;
 }
-const letGo = () => { placing = -1; preview = null; hover = null; selected = 0; pending = 0; };   // put the cat down, and close any cat's card
+const letGo = () => { placing = -1; preview = null; hover = null; selected = 0; pending = 0; armed = -1; };   // put the cat down, and close any cat's card
 function onTap(px, py) {
   if (card === "setup") { card = setupView.back || null; setupView = null; showMap(false); return; }
   const cx = Math.floor((px - OX) / U), cy = Math.floor((py - OY) / U) - MAP_ROW, onMap = cx >= 0 && cx < MAP_C && cy >= 0 && cy < MAP_R;
   if (screen === "game" && !card && placing >= 0 && !onMap) { letGo(); return; }   // holding a cat, a tap anywhere off the map (buttons included) only puts it back
   for (let i = hits.length - 1; i >= 0; i--) {
     const [x, y, w, h, a, arg] = hits[i];
-    if (px >= x && py >= y && px <= x + w && py <= y + h) { if (a !== "card") act(a, arg); else { pickSpeed = -1; sureRestart = false; if (screen === "game" && !card) pending = 0; } return; }
+    if (px >= x && py >= y && px <= x + w && py <= y + h) { if (a !== "card") act(a, arg); else { pickSpeed = -1; sureRestart = false; armed = -1; if (screen === "game" && !card) pending = 0; } return; }
   }
   pickSpeed = -1; sureRestart = false; if (card) { if (card !== "over") card = null; return; }
   if (screen !== "game") return;
@@ -2516,7 +2521,7 @@ for (const e of ["fullscreenchange", "webkitfullscreenchange"]) document.addEven
   try { await Promise.race([document.fonts.load(`700 16px "Atkinson Hyperlegible Next"`), new Promise(r => setTimeout(r, 1500))]); await document.fonts.load(`700 16px "Atkinson Hyperlegible Mono"`); } catch (e) {}
   document.getElementById("msg").remove();
   resize(); loadMap();
-  window.EFTD = {G, act, onTap, startGame, state: () => ({screen, card, placing, preview, selected, pending, roundCard}), set: o => { for (const k in o) eval(`${k} = o[k]`); }, hits: () => hits, made: () => made, gx, gy, mx, my, U: () => U};
+  window.EFTD = {G, act, onTap, startGame, state: () => ({screen, card, placing, preview, selected, pending, armed, roundCard}), set: o => { for (const k in o) eval(`${k} = o[k]`); }, hits: () => hits, made: () => made, gx, gy, mx, my, U: () => U};
   requestAnimationFrame(frame);
 })();
 </script>

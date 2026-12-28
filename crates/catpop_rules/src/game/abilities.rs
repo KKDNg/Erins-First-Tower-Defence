@@ -76,6 +76,11 @@ impl Game {
         (mine().count(), mine().filter(|c| c.wait <= 0.0).count(), if wait.is_finite() { wait } else { 0.0 })
     }
 
+    /// Whether a tap would do something right now.
+    pub fn can_use_ability(&self, k: Kind) -> bool {
+        self.live && self.next_up(k).is_some()
+    }
+
     /// Use one. Only during a round; false if none is ready.
     pub fn use_ability(&mut self, k: Kind) -> bool {
         if !self.live {
@@ -468,7 +473,8 @@ mod tests {
             run(&mut g, 4.0);
             assert_eq!((0..3).map(|i| g.bloons[i].hp).collect::<Vec<_>>(), (0..3).map(|i| if i == hit { 230 - 173 } else { 230 }).collect::<Vec<_>>());
         }
-        assert!(!play(Kind::Cannon, &[("Red", 99.0)]).use_ability(Kind::Cannon), "no Fish Blimp, no tuna");
+        let mut g = play(Kind::Cannon, &[("Red", 99.0)]);
+        assert!(!g.can_use_ability(Kind::Cannon) && !g.use_ability(Kind::Cannon), "no Fish Blimp, no tuna");
         let mut g = play(Kind::Super, &[("Rainbow", 60.0), ("Red Fish Blimp", 50.0)]);
         g.use_ability(Kind::Super);
         run(&mut g, 2.9);
