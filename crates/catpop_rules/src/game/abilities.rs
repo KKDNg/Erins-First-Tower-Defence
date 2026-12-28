@@ -4,22 +4,26 @@ use super::*;
 
 /// The path whose tier 4 has the ability, and its cooldown in seconds, in the shop's order.
 pub const ABILITY: [(u8, f32); 10] = [
-    (1, 45.0),  // Juggernaut Hairball: rolls straight across the map, from left to right, along the rows its cat is on, and flattens every ordinary bloon it touches
-    (1, 120.0),  // Full Moon Surge: washes every bloon back along the path
+    (1, 90.0),  // Juggernaut Hairball: as tall as the map, rolls across it from right to left and flattens every ordinary bloon
+    (1, 120.0),  // Full Moon Surge: a wave crosses the map from right to left; bloons it reaches ride it where left is backwards, and stand still where it isn't, until it is gone
     (3, 90.0),  // The V Word: every cat attacks twice as fast for a while
-    (2, 45.0),  // Blimp Buster: takes three quarters off the strongest bloon
+    (2, 45.0),  // Blimp Buster: the cat launches a tuna at the first, last or strongest Fish Blimp (its Target) and takes three quarters off it
     (3, 45.0),  // Accept All Cookies: every Sniper Cookie shoots every bloon once
     (1, 120.0),  // Nine Lives: nine lives for each cat on the map
-    (3, 60.0),  // Weighted Blanket: every bloon loses its special powers for good
+    (3, 60.0),  // Weighted Blanket: sweeps the map from right to left, and what it passes loses its special powers for good
     (1, 60.0),  // Mahapadma: time stops
     (3, 60.0),  // Amaterasu: a wall of black flames beside the cat for the rest of the round
     (1, 120.0),  // Solar Flare: naps, then pops every ordinary bloon and halves every Fish Blimp
 ];
-/// A hairball crosses the map in this many seconds; half its height, in cells.
+/// A hairball crosses the map in this many seconds. It is as tall as the map.
 const HAIRBALL_S: f32 = 4.0;
-pub const HAIRBALL_R: f32 = 2.5;
-const SURGE: f32 = 10.0;
-const SURGE_S: f32 = 1.0;
+/// Seconds the wave and the blanket take from the right edge to the left.
+const SURGE_S: f32 = 4.0;
+const BLANKET_S: f32 = 3.0;
+/// The tuna's speed, in cells a second.
+const TUNA: f32 = 14.0;
+/// Accept All Cookies: seconds of aiming before every cookie shoots.
+pub const AIM_S: f32 = 0.9;
 const PANIC_S: f32 = 10.0;
 const NINE: i64 = 9;
 const STOP_S: f32 = 5.0;
@@ -33,8 +37,13 @@ const NAP_S: f32 = 3.0;
 pub struct Doing {
     /// Hairballs rolling across the map: where their middle is, and whose.
     pub balls: Vec<((f32, f32), u32)>,
-    /// How much further the wave still pushes, in cells.
-    pub wave: f32,
+    /// Waves and blankets on their way from right to left: where the front is.
+    pub waves: Vec<f32>,
+    pub blankets: Vec<f32>,
+    /// Tunas in the air: where, which way, and whose.
+    pub tunas: Vec<((f32, f32), (f32, f32), u32)>,
+    /// Seconds until the cookies shoot, one for each tap.
+    pub aims: Vec<f32>,
     /// Seconds of panic left.
     pub panic: f32,
     /// Seconds time still stands still.
@@ -56,7 +65,7 @@ impl Game {
     /// The cat the next tap would use: one that is ready, and for a Ninja Cat one beside a piece of path that isn't burning yet.
     fn next_up(&self, k: Kind) -> Option<usize> {
         self.cats.iter().position(|c| {
-            c.kind == k && has_ability(c) && c.wait <= 0.0 && (k != Kind::Ninja || self.beside(c.at).is_some_and(|w| self.doing.walls.iter().all(|x| x.0 != w)))
+            c.kind == k && has_ability(c) && c.wait <= 0.0 && (k != Kind::Cannon || self.bloons.iter().any(|b| bloons::is_fish(b.t))) && (k != Kind::Ninja || self.beside(c.at).is_some_and(|w| self.doing.walls.iter().all(|x| x.0 != w)))
         })
     }
 
@@ -76,42 +85,23 @@ impl Game {
         self.payer = ci;
         let id = self.cats[ci].id;
         match k {
-            Kind::Dart => self.doing.balls.push(((-HAIRBALL_R, self.cats[ci].centre(2).1), id)),
-            Kind::Mage => self.doing.wave = SURGE,
+            Kind::Dart => {
+                let r = self.map.height as f32 / 2.0;
+                self.doing.balls.push(((self.map.width as f32 + r, r), id));
+            }
+            Kind::Mage => self.doing.waves.push(self.map.width as f32),
             Kind::Tack => self.doing.panic = PANIC_S,
             Kind::Cannon => {
-                let left = |b: &Bloon| if bloons::is_fish(b.t) { b.hp + b.armour } else { bloons::layers(b.t) - bloons::hits(b.t) + b.hp + b.armour };
-                let strength = |b: &Bloon| bloons::layers(b.t) - bloons::hits(b.t) + b.hp + b.armour;
-                let Some(i) = (0..self.bloons.len()).max_by_key(|&i| strength(&self.bloons[i])) else { return false };
-                let p = self.pos(self.bloons[i].d);
-                self.show(FX_ABILITY, k, p);
-                self.damage(i, (left(&self.bloons[i]) * 3).div_ceil(4), Dmg::Purrfect);
+                let at = self.cats[ci].centre(1);
+                self.doing.tunas.push((at, (1.0, 0.0), id));
             }
-            Kind::Sniper => {
-                let n = self.bloons.len();
-                for c in 0..self.cats.len() {
-                    if self.cats[c].kind != Kind::Sniper {
-                        continue;
-                    }
-                    self.payer = c;
-                    let e = self.cats[c].eff.damage;
-                    for i in 0..n {
-                        if self.bloons[i].alive {
-                            self.hit(i, e, Dmg::Purrfect);
-                        }
-                    }
-                }
-            }
+            Kind::Sniper => self.doing.aims.push(AIM_S),
             Kind::Cafe => {
                 let n = NINE * self.cats.len() as i64;
                 self.lives += n;
                 self.start.0 += n;
             }
-            Kind::Glue => {
-                for b in &mut self.bloons {
-                    (b.camo, b.regrow_to, b.lightning, b.fortified, b.armour) = (false, None, false, false, 0);
-                }
-            }
+            Kind::Glue => self.doing.blankets.push(self.map.width as f32),
             Kind::Ice => {
                 self.doing.stop = STOP_S;
                 for b in &mut self.bloons {
@@ -129,6 +119,33 @@ impl Game {
         self.bloons.retain(|b| b.alive);
         self.bloons.append(&mut self.born);
         true
+    }
+
+    /// Tunas fly at the Fish Blimp their cat's Target means (first, last or strongest), and follow it.
+    fn fly_tunas(&mut self) {
+        for (at, _, by) in std::mem::take(&mut self.doing.tunas) {
+            let Ok(c) = self.cats.binary_search_by_key(&by, |c| c.id) else { continue };
+            let fish = (0..self.bloons.len()).filter(|&i| self.bloons[i].alive && bloons::is_fish(self.bloons[i].t));
+            let far = |i: &usize| self.bloons[*i].d;
+            let Some(i) = (match self.cats[c].target {
+                1 => fish.min_by(|a, b| far(a).total_cmp(&far(b))),
+                2 => fish.max_by(|a, b| self.bloons[*a].t.cmp(&self.bloons[*b].t).then(far(a).total_cmp(&far(b)))),
+                _ => fish.max_by(|a, b| far(a).total_cmp(&far(b))),
+            }) else {
+                self.cats[c].wait = 0.0;   // the last one popped while it was in the air: she can throw it again
+                continue;
+            };
+            let p = self.pos(self.bloons[i].d);
+            let (dx, dy) = (p.0 - at.0, p.1 - at.1);
+            let (far, go) = (dx.hypot(dy).max(0.001), TUNA * DT);
+            if far <= go + 0.3 {
+                self.payer = c;
+                self.show(FX_ABILITY, Kind::Cannon, p);
+                self.damage(i, ((self.bloons[i].hp + self.bloons[i].armour) * 3).div_ceil(4), Dmg::Purrfect);
+            } else {
+                self.doing.tunas.push(((at.0 + dx / far * go, at.1 + dy / far * go), (dx / far, dy / far), by));
+            }
+        }
     }
 
     fn show(&mut self, kind: u8, k: Kind, p: (f32, f32)) {
@@ -177,10 +194,49 @@ impl Game {
         self.owed.retain(|o| o.1 > 0.0);
         self.doing.panic = (self.doing.panic - DT).max(0.0);
         self.doing.stop = (self.doing.stop - DT).max(0.0);
-        if self.doing.wave > 0.0 {
-            let push = (SURGE / SURGE_S * DT).min(self.doing.wave);
-            self.doing.wave -= push;
-            self.bloons.iter_mut().for_each(|b| b.d = (b.d - push).max(0.0));
+        // The wave: whatever its front has reached rides along where going left is going backwards, and otherwise stands still until it is gone.
+        let wide = self.map.width as f32;
+        self.doing.waves.iter_mut().for_each(|x| *x -= wide / SURGE_S * DT);
+        self.doing.waves.retain(|&x| x > 0.0);
+        for i in 0..self.bloons.len() {
+            let mut d = self.bloons[i].d;
+            let mut held = false;
+            for &front in &self.doing.waves {
+                if self.pos(d).0 < front {
+                    continue;
+                }
+                held = true;
+                while d > 0.55 && self.pos(d).0 > front && self.pos(d - 0.05).0 < self.pos(d).0 - 0.01 {
+                    d -= 0.05;
+                }
+            }
+            // What was caught by a wave stays caught while there is one, also when its front has gone past.
+            let b = &mut self.bloons[i];
+            (b.d, b.held) = (d, held || b.held && !self.doing.waves.is_empty());
+        }
+        self.doing.blankets.iter_mut().for_each(|x| *x -= wide / BLANKET_S * DT);
+        for i in 0..self.bloons.len() {
+            let x = self.pos(self.bloons[i].d).0;
+            if self.doing.blankets.iter().any(|&front| x >= front) {
+                let b = &mut self.bloons[i];
+                (b.camo, b.regrow_to, b.lightning, b.fortified, b.armour) = (false, None, false, false, 0);
+            }
+        }
+        self.doing.blankets.retain(|&x| x > 0.0);
+        self.fly_tunas();
+        self.doing.aims.iter_mut().for_each(|t| *t -= DT);
+        let shoot = self.doing.aims.iter().filter(|&&t| t <= 0.0).count();
+        self.doing.aims.retain(|&t| t > 0.0);
+        for _ in 0..shoot {
+            self.show(FX_ABILITY, Kind::Sniper, (0.0, 0.0));
+            for c in (0..self.cats.len()).filter(|&c| self.cats[c].kind == Kind::Sniper).collect::<Vec<_>>() {
+                self.payer = c;
+                for i in 0..self.bloons.len() {
+                    if self.bloons[i].alive {
+                        self.hit(i, self.cats[c].eff.damage, Dmg::Purrfect);
+                    }
+                }
+            }
         }
         // Black flames: whatever is on a burning cell catches fire, once and for good.
         for w in 0..self.doing.walls.len() {
@@ -208,20 +264,19 @@ impl Game {
         }
         for n in 0..self.doing.balls.len() {
             let ((x, y), by) = self.doing.balls[n];
-            let x = x + (self.map.width as f32 + 2.0 * HAIRBALL_R) / HAIRBALL_S * DT;
+            let x = x - (wide + 2.0 * y) / HAIRBALL_S * DT;   // y, the middle of the map, is also its half height
             self.doing.balls[n].0.0 = x;
             let Ok(c) = self.cats.binary_search_by_key(&by, |c| c.id) else { continue };
             self.payer = c;
             for i in 0..self.bloons.len() {
                 let b = &self.bloons[i];
                 let p = self.pos(b.d);
-                if b.alive && !bloons::is_fish(b.t) && (p.0 - x).hypot(p.1 - y) <= HAIRBALL_R + 0.3 {
+                if b.alive && !bloons::is_fish(b.t) && (p.0 - x).hypot(p.1 - y) <= y + 0.3 {
                     self.flatten(i);
                 }
             }
         }
-        let end = self.map.width as f32 + HAIRBALL_R;
-        self.doing.balls.retain(|b| b.0.0 < end);
+        self.doing.balls.retain(|b| b.0.0 > -b.0.1);
         self.scratch.sorted = false;
     }
 
@@ -329,31 +384,50 @@ mod tests {
 
     #[test]
     fn hairball_flattens_ordinary_bloons_only() {
-        // Standing still, one of each beside the cat's rows, and a Red far above or below them.
+        // Standing still all along the path, so in every row of the map.
         let mut g = play(Kind::Dart, &[]);
-        let y = g.cats[0].centre(2).1;
-        let at = |far: bool| (0..g.pts.len()).map(|i| i as f32 + 0.5).find(|&d| { let off = (g.pos(d).1 - y).abs(); if far { off > 4.0 } else { off < 1.5 } }).unwrap();
-        let (near, far) = (at(false), at(true));
-        g.bloons = [("Rainbow", near), ("Red", near), ("Red Fish Blimp", near), ("Red", far)].iter().map(|&(n, d)| { let mut b = Bloon::new(bloons::by_name(n).unwrap(), d, false, None); b.stop = 99.0; b }).collect();
+        let n = g.len as usize;
+        g.bloons = (0..n).map(|i| { let mut b = Bloon::new(if i == 40 { bloons::by_name("Red Fish Blimp").unwrap() } else { 0 }, i as f32 + 0.5, false, None); b.stop = 99.0; b }).collect();
         g.cats[0].eff.aps = 0.0;
         let cash = g.money;
         g.use_ability(Kind::Dart);
-        run(&mut g, 4.1);
-        assert!(g.bloons.len() == 2 && g.bloons.iter().any(|b| b.hp == 230) && g.doing.balls.is_empty(), "{:?}", g.bloons);
-        assert_eq!((g.money - cash, g.cats[0].dealt), (68, 68));
+        run(&mut g, 2.0);
+        assert!(g.bloons.len() > 20 && g.bloons.iter().all(|b| b.t > 0 || g.pos(b.d).0 < 26.0), "it comes from the right");
+        run(&mut g, 2.1);
+        assert!(g.bloons.len() == 1 && g.bloons[0].hp == 230 && g.doing.balls.is_empty(), "{:?}", g.bloons);
+        assert_eq!((g.money - cash, g.cats[0].dealt), (n as u64 - 1, n as u64 - 1));
     }
 
     #[test]
-    fn surge_blanket_and_stopped_time() {
-        let mut g = play(Kind::Mage, &[("Red Fish Blimp", 60.0), ("Red", 5.0)]);
+    fn the_wave_pushes_left_only_where_left_is_back() {
+        let mut g = play(Kind::Mage, &[]);
         g.cats[0].eff.aps = 0.0;
+        let find = |ways: [u8; 2]| (4..g.len as usize - 5).map(|i| i as f32 + 0.5).find(|&d| g.heading(d) == ways[0] && g.heading(d + 1.0) == ways[0] && g.heading(d - 2.0) == ways[1]).unwrap();
+        let (right, down, left) = (find([0, 0]), find([1, 1]), find([2, 2]));
+        let red = bloons::by_name("Rainbow Fish Blimp").unwrap();   // a quarter of a cell a second
+        g.bloons = [right, down, left].iter().map(|&d| Bloon::new(red, d, false, None)).collect();
         g.use_ability(Kind::Mage);
-        run(&mut g, 1.0);
-        assert!((g.bloons[0].d - 52.25).abs() < 0.2 && g.bloons[1].d < 1.0, "{:?}", g.bloons);
+        run(&mut g, 3.8);
+        let d: Vec<f32> = g.bloons.iter().map(|b| b.d).collect();
+        assert!(d[0] < right - 1.5 && g.heading(d[0]) != 2, "{d:?} {right}");
+        for (now, was) in [(d[1], down), (d[2], left)] {
+            let caught = (1.0 - g.pos(was).0 / g.map.width as f32) * SURGE_S * 0.25;
+            assert!(now >= was && now - was < caught + 0.1, "stands still once it is caught: {now} {was}");
+        }
+        run(&mut g, 2.3);
+        assert!(g.bloons[1].d > d[1] + 0.4 && !g.bloons[1].held, "and goes on when the wave is gone");
+    }
+
+    #[test]
+    fn blanket_and_stopped_time() {
         let mut g = play(Kind::Glue, &[("Red Fish Blimp", 60.0)]);
+        g.cats[0].eff.aps = 0.0;
         (g.bloons[0].fortified, g.bloons[0].armour, g.bloons[0].camo, g.bloons[0].lightning) = (true, 230, true, true);
         g.use_ability(Kind::Glue);
-        assert!((g.bloons[0].fortified, g.bloons[0].armour, g.bloons[0].camo, g.bloons[0].lightning) == (false, 0, false, false));
+        run(&mut g, 0.3);
+        assert!(g.bloons[0].camo, "it hasn't come that far yet");
+        run(&mut g, 2.8);
+        assert!((g.bloons[0].fortified, g.bloons[0].armour, g.bloons[0].camo, g.bloons[0].lightning) == (false, 0, false, false) && g.doing.blankets.is_empty());
         let mut g = play(Kind::Ice, &[("Red Fish Blimp", 60.0), ("Black", 70.0)]);
         g.cats[0].eff.aps = 0.0;
         g.use_ability(Kind::Ice);
@@ -385,9 +459,16 @@ mod tests {
 
     #[test]
     fn the_big_hits() {
-        let mut g = play(Kind::Cannon, &[("Red Fish Blimp", 60.0), ("Orange Fish Blimp", 50.0), ("Red", 99.0)]);
-        g.use_ability(Kind::Cannon);
-        assert_eq!((g.bloons[0].hp, g.bloons[1].hp), (230, 230 - 173));
+        // The tuna goes for the first, the last or the strongest Fish Blimp, as the cat's Target says, and never for anything else.
+        for (target, hit) in [(0u8, 0usize), (1, 2), (2, 1)] {
+            let mut g = play(Kind::Cannon, &[("Red Fish Blimp", 60.0), ("Orange Fish Blimp", 50.0), ("Red Fish Blimp", 40.0), ("Red", 99.0)]);
+            g.cats[0].eff.aps = 0.0;
+            g.cats[0].target = target;
+            assert!(g.use_ability(Kind::Cannon));
+            run(&mut g, 4.0);
+            assert_eq!((0..3).map(|i| g.bloons[i].hp).collect::<Vec<_>>(), (0..3).map(|i| if i == hit { 230 - 173 } else { 230 }).collect::<Vec<_>>());
+        }
+        assert!(!play(Kind::Cannon, &[("Red", 99.0)]).use_ability(Kind::Cannon), "no Fish Blimp, no tuna");
         let mut g = play(Kind::Super, &[("Rainbow", 60.0), ("Red Fish Blimp", 50.0)]);
         g.use_ability(Kind::Super);
         run(&mut g, 2.9);
@@ -396,7 +477,11 @@ mod tests {
         run(&mut g, 0.2);
         assert_eq!((g.bloons.len(), g.bloons[0].hp), (1, 115));
         let mut g = play(Kind::Sniper, &[("Black", 60.0), ("Red Fish Blimp", 50.0), ("Red", 9.0)]);
+        g.cats[0].eff.aps = 0.0;
         g.use_ability(Kind::Sniper);
+        run(&mut g, 0.5);
+        assert_eq!(g.bloons.len(), 3, "still aiming");
+        run(&mut g, 0.5);
         assert_eq!((g.bloons[1].hp, g.bloons.len()), (228, 2), "2 damage each, so the Red is gone");
         let mut g = play(Kind::Tack, &[("Rainbow Fish Blimp", 60.0)]);
         g.use_ability(Kind::Tack);

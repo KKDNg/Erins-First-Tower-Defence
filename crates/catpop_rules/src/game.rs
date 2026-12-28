@@ -68,6 +68,8 @@ pub struct Bloon {
     brittle: bool,
     /// Mahapadma's ability: seconds time stands still for it. Unlike ice, that keeps no cat from popping it.
     pub stop: f32,
+    /// Caught by Full Moon Surge's wave: it doesn't walk until the wave is gone.
+    held: bool,
     /// Amaterasu's ability: the cat whose black flames it burns in (0 for none), and the seconds to the next damage.
     pub black_by: u32,
     black_cd: f32,
@@ -80,7 +82,7 @@ impl Bloon {
             t, d, hp: bloons::hits(t), camo, regrow_to, regrow_t: 0.0, lowest: t,
             frozen: 0.0, guard: 0.0, glue: 0.0, glue_t: 0.0, perma_t: 0.0, stun: 0.0, zone: false, alive: true,
             burn_t: 0.0, burn_p: 1.0, burn_cd: 0.0, burn_by: 0, vuln: false, thaw_slow: false, brittle: false,
-            stop: 0.0, black_by: 0, black_cd: 0.0,
+            stop: 0.0, held: false, black_by: 0, black_cd: 0.0,
         }
     }
 }
@@ -692,6 +694,9 @@ impl Game {
             b.guard = (b.guard - DT).max(0.0);
             if b.stun > 0.0 {
                 b.stun -= DT;
+                continue;
+            }
+            if b.held {
                 continue;
             }
             let mut v = bloons::speed(b.t);
@@ -1363,7 +1368,7 @@ impl Game {
                 nb.frozen = b.frozen;
                 nb.brittle = b.brittle;
                 nb.lightning = b.lightning;
-                nb.stop = b.stop;
+                (nb.stop, nb.held) = (b.stop, b.held);
                 (nb.black_by, nb.black_cd) = (b.black_by, b.black_cd);
                 (nb.off, nb.jar) = (b.off, b.jar);
                 self.born.push(nb);
