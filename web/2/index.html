@@ -1778,12 +1778,12 @@ function drawCatCard() {   // only for a cat on the map; placing shows no card
   }
   if (cafe && tiers[2] >= 4) {   // S&Purr 500: what is saved, in Target's place; a tap opens the savings (his request, 28 Dec)
     const b = R(13, 3, 4, 3); rbox(b[0] + 5, b[1] + 2, b[2] - 10, b[3] - 4, 6, "#FFFFFF", GREEN, 2);
-    txt("Savings", X(15), Y(3.5), U * 0.6, GREEN, "center", true); txt(String(G.saved(selected)), X(15), Y(5), U * 0.9, INK, "center", true, U * 3.4);
+    txt("Savings", X(15), Y(3.5), U * 0.6, GREEN, "center", true); txt(String(G.saved(selected)), X(15), Y(5), U * 1.15, INK, "center", true, U * 3.55);   // the same size as Sell's (his request, 28 Dec)
     hit(b, "bank");
   }
   const sl = R(13, 6, 4, 3), sure = pending === -1;
   rbox(sl[0] + 5, sl[1] + 2, sl[2] - 10, sl[3] - 4, 6, sure ? `rgba(226,75,74,${0.7 + 0.3 * pulse()})` : PINK, sure ? RED : ROSE, 1.5); let hot = sure ? [[sl[0] + 5, sl[1] + 2, sl[2] - 10, sl[3] - 4], 6, HOT_RED] : null;
-  txt(sure ? "Tap Again" : "Sell", X(15), Y(6.5), U * 0.6, sure ? "#fff" : ROSE, "center", true); txt(String(sell), X(15), Y(8), U * 1.15, sure ? "#fff" : ROSE, "center", true);   // the value is centred in rows 10-11, as big as fits five digits (a full Cat Cafe sells for about 32000)
+  txt(sure ? "Tap Again" : "Sell", X(15), Y(6.5), U * 0.6, sure ? "#fff" : ROSE, "center", true); txt(String(sell), X(15), Y(8), U * 1.15, sure ? "#fff" : ROSE, "center", true, U * 3.55);   // the value is centred in rows 10-11, as big as fits five digits; six, with a lot of savings, get smaller to stay inside
   hit(sl, "sell");
   // three upgrades, three rows each
   for (let p = 1; p <= 3; p++) {
