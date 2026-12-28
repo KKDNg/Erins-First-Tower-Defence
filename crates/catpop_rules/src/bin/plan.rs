@@ -4,7 +4,7 @@
 //!   plan Dart limit      with endless money: which rounds can't be held because the map is full
 //!   plan Dart p=100,250,...  with these twelve upgrade prices;  climb=3000 searches longer;  show lists the teams
 //!   plan Dart save=100   also prints the game as it stands before round 100 (or the round it loses), as the page saves it (`SAVE ...`)
-//!   plan Dart all=1.3    with its shop price and its upgrade prices times 1.3 exactly, to find where it stops winning (28 Dec)
+//!   plan Dart all=1.3    with its shop price and its upgrade prices times 1.3 exactly, to find where it stops winning (28 Dec); shop=1.25 ups=2 scale the two apart
 //!   plan Dart x=1.2      with its upgrade prices times 1.2 (on the price steps), before changing them for real
 //! Selling gives everything back, so each round is a fresh question: which team for the money there is loses the fewest lives?
 //! For a round that no known team holds it tries every build, then Cat Cafes in many numbers, builds and places, every pair of the best
@@ -218,10 +218,11 @@ fn main() {
         for p in 1..=3u8 { let mut last = 0; for t in 1..=4u8 { let u = l.g.data.up_mut(k, p, t).unwrap(); let mut v = step(u.cost as f64 * x).max([100, 250, 350, 500][t as usize - 1]); if v <= last { v = step(last as f64 + if last < 1000 { 50.0 } else { 250.0 }); } u.cost = v as _; last = v; } }
     }
     let all = num("all=", 1.0);
-    if all != 1.0 {
+    let (shop, ups) = (num("shop=", all), num("ups=", all));
+    if shop != 1.0 || ups != 1.0 {
         let base = &mut l.g.data.base[k.i()].cost;
-        *base = (*base as f64 * all).round() as _;
-        for p in 1..=3u8 { for t in 1..=4u8 { let c = &mut l.g.data.up_mut(k, p, t).unwrap().cost; *c = (*c as f64 * all).round() as _; } }
+        *base = (*base as f64 * shop).round() as _;
+        for p in 1..=3u8 { for t in 1..=4u8 { let c = &mut l.g.data.up_mut(k, p, t).unwrap().cost; *c = (*c as f64 * ups).round() as _; } }
     }
     // its twelve upgrade prices, path by path:  p=100,250,450,600,...
     if let Some(v) = args.iter().find_map(|a| a.strip_prefix("p=")) {
