@@ -5,14 +5,14 @@ use super::*;
 /// The path whose tier 4 has the ability, and its cooldown in seconds, in the shop's order.
 pub const ABILITY: [(u8, f32); 10] = [
     (1, 90.0),  // Juggernaut Hairball: as tall as the map, rolls across it from right to left and flattens every ordinary bloon
-    (1, 120.0),  // Full Moon Surge: a wave crosses the map from right to left; bloons it reaches ride it where left is backwards, and stand still where it isn't, until it is gone
-    (3, 90.0),  // The V Word: every cat attacks twice as fast for a while
+    (1, 60.0),  // Full Moon Surge: a wave crosses the map from right to left; bloons it reaches ride it where left is backwards, and stand still where it isn't, until it is gone
+    (3, 120.0),  // The V Word: every cat attacks twice as fast for a while
     (2, 45.0),  // Blimp Buster: the cat launches a tuna at the first, last or strongest Fish Blimp (its Target) and takes three quarters off it
     (3, 45.0),  // Accept All Cookies: every Sniper Cookie shoots every bloon once
-    (1, 120.0),  // Nine Lives: nine lives for each cat on the map
-    (3, 60.0),  // Weighted Blanket: sweeps the map from right to left, and what it passes loses its special powers for good
-    (1, 60.0),  // Mahapadma: time stops
-    (3, 60.0),  // Amaterasu: a wall of black flames beside the cat for the rest of the round
+    (1, 90.0),  // Nine Lives: nine lives for each cat on the map
+    (3, 30.0),  // Weighted Blanket: sweeps the map from right to left, and what it passes loses its special powers for good
+    (1, 120.0),  // Mahapadma: time stops
+    (3, 30.0),  // Amaterasu: a wall of black flames beside the cat for the rest of the round
     (1, 120.0),  // Solar Flare: naps, then pops every ordinary bloon and halves every Fish Blimp
 ];
 /// A hairball crosses the map in this many seconds. It is as tall as the map.
@@ -317,21 +317,30 @@ impl Game {
 
     /// A simple player, for the tests: uses each ability about when a person would.
     pub fn use_abilities(&mut self) {
-        if !self.live || self.bloons.is_empty() {
-            return;
-        }
-        let far = self.bloons.iter().map(|b| b.d).fold(0.0, f32::max) / self.len;
-        let small = self.bloons.iter().filter(|b| !bloons::is_fish(b.t)).map(|b| b.d).fold(0.0, f32::max) / self.len;
-        let fish = self.bloons.iter().any(|b| bloons::is_fish(b.t));
-        let special = self.bloons.iter().filter(|b| b.camo || b.regrow_to.is_some() || b.lightning || b.fortified).count();
-        for (k, when) in [
-            (Kind::Ninja, true), (Kind::Cafe, true), (Kind::Glue, special > 0 && self.spawns.is_empty()), (Kind::Cannon, fish && far > 0.2),
-            (Kind::Sniper, far > 0.5), (Kind::Tack, far > 0.5), (Kind::Dart, small > 0.7), (Kind::Super, far > 0.75), (Kind::Mage, far > 0.85), (Kind::Ice, far > 0.9),
-        ] {
-            if when {
+        for k in Kind::ALL {
+            if ability_reach(self, k) {
                 self.use_ability(k);
             }
         }
+    }
+}
+
+/// Whether a person would use this ability about now, for the tests.
+pub fn ability_reach(g: &Game, k: Kind) -> bool {
+    if !g.live || g.bloons.is_empty() {
+        return false;
+    }
+    let far = g.bloons.iter().map(|b| b.d).fold(0.0, f32::max) / g.len;
+    let small = g.bloons.iter().filter(|b| !bloons::is_fish(b.t)).map(|b| b.d).fold(0.0, f32::max) / g.len;
+    match k {
+        Kind::Ninja | Kind::Cafe => true,
+        Kind::Glue => g.spawns.is_empty() && g.bloons.iter().any(|b| b.camo || b.regrow_to.is_some() || b.lightning || b.fortified),
+        Kind::Cannon => far > 0.2 && g.bloons.iter().any(|b| bloons::is_fish(b.t)),
+        Kind::Sniper | Kind::Tack => far > 0.5,
+        Kind::Dart => small > 0.7,
+        Kind::Super => far > 0.75,
+        Kind::Mage => far > 0.85,
+        Kind::Ice => far > 0.9,
     }
 }
 

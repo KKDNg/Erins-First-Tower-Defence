@@ -8,7 +8,7 @@ use crate::rounds::{self, Round};
 use catpop_core::{GridPos, Map};
 
 mod abilities;
-pub use abilities::{has_ability, Doing, ABILITY};
+pub use abilities::{ability_reach, has_ability, Doing, ABILITY};
 
 /// The track from the sheet's Map tab.
 pub const TRACK: &str = include_str!("../../../data/v2/map.txt");
