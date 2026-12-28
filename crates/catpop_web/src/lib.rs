@@ -186,7 +186,7 @@ pub extern "C" fn can_deposit(id: i32) -> f64 {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn deposit_left(id: i32) -> f64 {
-    with(|g| (catpop_rules::cats::DEPOSIT_MAX - g.cats.iter().find(|c| c.id == id as u32).map_or(0, |c| c.deposited)) as f64)
+    with(|g| g.deposit_left(id as u32) as f64)
 }
 
 #[unsafe(no_mangle)]

@@ -420,9 +420,14 @@ impl Game {
         self.cats.iter().position(|c| c.id == id && c.eff.has(cats::INTEREST))
     }
 
+    /// What this round's limit and the room left in the savings still allow, whatever money there is.
+    pub fn deposit_left(&self, id: u32) -> u64 {
+        self.saver(id).map_or(0, |i| (cats::DEPOSIT_MAX - self.cats[i].deposited).min(cats::SAVINGS_MAX.saturating_sub(self.cats[i].saved)))
+    }
+
     /// The most this Cafe can take right now: what is left of its limit for the round, or all the money there is.
     pub fn can_deposit(&self, id: u32) -> u64 {
-        self.saver(id).map_or(0, |i| (cats::DEPOSIT_MAX - self.cats[i].deposited).min(self.money))
+        self.deposit_left(id).min(self.money)
     }
 
     /// Put money into this Cafe's savings.
@@ -550,7 +555,7 @@ impl Game {
             }
             // S&Purr 500: interest on each Cafe's own savings, added to them.
             for c in self.cats.iter_mut().filter(|c| c.eff.has(cats::INTEREST)) {
-                let interest = c.saved * cats::INTEREST_PER_1000 / 1000;   // whole dollars, rounded down
+                let interest = (c.saved * cats::INTEREST_PER_1000 / 1000).min(cats::SAVINGS_MAX.saturating_sub(c.saved));   // whole dollars, rounded down, until it is full
                 c.saved += interest;
                 c.made += interest;
             }
@@ -1931,6 +1936,38 @@ mod live_tests {
         let spent = g.cats[1].spent as u64;
         g.sell(b);
         assert_eq!(g.money, before + 2578 + 1067 + spent);
+    }
+
+    /// Savings stop at 99999 (the owner's rule, 28 Dec): interest and deposits only fill them up to it, and taking some out makes them earn again.
+    #[test]
+    fn savings_stop_at_five_digits() {
+        let mut g = Game::default();
+        g.money = 5_000_000;
+        g.place(Kind::Cafe, super::tests::spot(&g, Kind::Cafe)).unwrap();
+        g.cats[0].bought = [0, 0, 4];
+        g.refresh();
+        let a = g.cats[0].id;
+        let end = |g: &mut Game| {
+            g.start_round();
+            g.spawns.clear();
+            g.step();
+        };
+        let mut rounds = 0;
+        while g.cats[0].saved < cats::SAVINGS_MAX {
+            assert!(g.deposit(a, g.can_deposit(a)));
+            end(&mut g);
+            rounds += 1;
+        }
+        assert_eq!((g.cats[0].saved, rounds), (99_999, 21));
+        assert!(g.can_deposit(a) == 0 && !g.deposit(a, 1));
+        end(&mut g);
+        assert_eq!(g.cats[0].saved, 99_999);
+        assert!(g.withdraw(a, 10) && !g.deposit(a, 11) && g.deposit(a, 4));
+        end(&mut g);
+        assert_eq!(g.cats[0].saved, 99_999);
+        assert!(g.withdraw(a, 50_000));
+        end(&mut g);
+        assert_eq!(g.cats[0].saved, 49_999 + 3_349);
     }
 
     /// Path 1 (the owner's design, 28 Dec): each full Cafe adds half of the cat's own speed, with no limit; Black and White count once, and damage never changes.

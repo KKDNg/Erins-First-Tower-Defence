@@ -1806,7 +1806,7 @@ function drawBank() {
   const left = midC(BANK_W), R = (c, r, w, h) => cell(left + c, BANK_ROW + r, w, h), X = c => gx(left + c), Y = r => gy(BANK_ROW + r);
   const box = R(-0.5, -0.5, BANK_W + 1, 15); rbox(...box, 12, "#F7FFFB", EDGE, 1.5); hit(box, "card");
   txt("S&Purr 500", X(BANK_W / 2), Y(0.5), U * 0.95, INK, "center", true);
-  txt("Pays 6.7% interest on your savings after every round.", X(BANK_W / 2), Y(1.5), U * 0.55, MUTED, "center");
+  txt("Pays 6.7% interest after every round, up to 99999 saved.", X(BANK_W / 2), Y(1.5), U * 0.55, MUTED, "center");
   const xm = X(18.5), ym = Y(0.5), xa = U * 0.17; rbox(xm - U * 0.4, ym - U * 0.4, U * 0.8, U * 0.8, 5, "#FFFFFF", EDGE, 1.5);
   line(xm - xa, ym - xa, xm + xa, ym + xa, INK, U * 0.1); line(xm + xa, ym - xa, xm - xa, ym + xa, INK, U * 0.1); hit(R(17, 0, 2, 2), "bankShut");
   const n = Number(amount), most = G.can_deposit(selected), saved = G.saved(selected);
@@ -2257,7 +2257,7 @@ function act(a, arg) {
       if (arg === "back") amount = amount.slice(0, -1); else if (arg === "max") amount = String(G.can_deposit(selected) || ""); else if (amount.length < 12) amount = String(Number(amount + arg) || "");
       return;
     case "bankIn":
-      if (G.deposit(selected, Number(amount))) amount = ""; else say(!Number(amount) ? "Type A Number First." : Number(amount) > G.money() ? "Not Enough Money Yet." : G.deposit_left(selected) ? `You Can Deposit ${G.deposit_left(selected)} More This Round.` : "This Cafe Is Full Until Next Round.");
+      if (G.deposit(selected, Number(amount))) amount = ""; else say(!Number(amount) ? "Type A Number First." : Number(amount) > G.money() ? "Not Enough Money Yet." : G.deposit_left(selected) ? `You Can Deposit ${G.deposit_left(selected)} More This Round.` : G.saved(selected) >= 99999 ? "These Savings Are Full." : "This Cafe Is Full Until Next Round.");
       return;
     case "bankOut":
       if (G.withdraw(selected, Number(amount))) amount = ""; else say(!Number(amount) ? "Type A Number First." : "You Don't Have That Much Saved.");

@@ -227,12 +227,14 @@ pub const NO_LIGHTNING: u64 = 1 << 6;
 pub const NO_FORTIFIED: u64 = 1 << 7;
 /// Cat Cafe path 3: every layer popped in its circle pays $1 more (Moneymaker).
 pub const MONEYMAKER: u64 = 1 << 8;
-/// Cat Cafe path 3: 6.7% interest after every round on the money deposited, rounded down, with no limit on what it grows to (his answers, 28 Dec); every Cafe with it has savings of its own (S&Purr 500).
+/// Cat Cafe path 3: 6.7% interest after every round on the money deposited, rounded down, until the savings are full (his answers, 28 Dec); every Cafe with it has savings of its own (S&Purr 500).
 pub const INTEREST: u64 = 1 << 9;
 /// What it pays on every $1000.
 pub const INTEREST_PER_1000: u64 = 67;
 /// The most that can be deposited in one Cafe in one round; taking money out has no limit.
 pub const DEPOSIT_MAX: u64 = 2323;
+/// The most one Cafe's savings can hold: five digits, so they always fit their button. Full savings earn nothing more (the owner's rule, 28 Dec).
+pub const SAVINGS_MAX: u64 = 99_999;
 /// Cat Cafe: cats in range pop Black and White too (Barista Cat).
 pub const PURR_TRAINING: u64 = 1 << 2;
 /// Glue slows bloons by 75% at most.
