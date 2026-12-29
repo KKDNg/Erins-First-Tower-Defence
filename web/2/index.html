@@ -1008,6 +1008,56 @@ function loadMap(old) {
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let y = 0; y < MAP_R; y++) for (let x = 0; x < mapC; x++) if (cellKinds[y * mapC + x] !== 1 && rnd() < 0.08) decor.push([x + rnd() * 0.6 + 0.2, y + rnd() * 0.6 + 0.2, Math.floor(rnd() * 3)]);
 }
+// ---- what a big moment leaves behind (his idea, 30 Dec: the subject, the light and the ground) ----
+// A mark lies on the ground, under the cats and the bloons, and fades in a few seconds of game time. `marks`: {x: where the hairball is, on: still rolling, left: seconds until it's gone}.
+const MARK_S = 6, HOP_S = 0.5; let marks = [], hold = 0;   // `hold`: until when the picture stands still for a blow; only the picture, never the rules
+function leaveMarks(d, dt) {
+  const n = d[3], sec = dt * (playing ? SPEEDS[speed] : 1), on = marks.filter(m => m.on); on.slice(0, Math.max(0, on.length - n)).forEach(m => m.on = false);
+  for (let i = marks.filter(m => m.on).length; i < n; i++) marks.push({on: true, left: MARK_S, x: 99, hit: false});
+  marks.filter(m => m.on).forEach((m, i) => {
+    m.x = d[9 + i * 2]; if (m.hit) return; const r = MAP_R / 2;
+    for (let q = 0; q < lastBloons.length; q += 11) if (lastBloons[q] < FISH && Math.hypot(lastBloons[q + 1] - m.x, lastBloons[q + 2] - r) < r + 0.3) { m.hit = true; m.t = now; if (speed < 2) hold = now + 80; break; }   // the first bloon it squashes; no pause from 4X on
+  });
+  for (const m of marks) if (!m.on) m.left -= sec; marks = marks.filter(m => m.left > 0).slice(-3);
+}
+function flatGrass() {   // the whole map after a hairball: stripes pressed into it, grass and flowers lying flat, tufts of fur
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, u = U / 20;
+  ctx.translate(-mx(0), -my(0));
+  for (const [x, y, k] of decor) if (k < 2) {   // the ones that stood up are covered, then lie on their side
+    for (let c = Math.floor(x - 0.4); c <= x + 0.4; c++) for (let r = Math.floor(y - 0.4); r <= y + 0.5; r++) if (c >= 0 && r >= 0 && c < MAP_C && r < MAP_R && cellKinds[r * mapC + c] !== 1) {
+      const x0 = Math.max(c, x - 0.4), y0 = Math.max(r, y - 0.4); ctx.fillStyle = (c + r) % 2 ? MINT : "#B6F3D7"; ctx.fillRect(mx(x0), my(y0), (Math.min(c + 1, x + 0.4) - x0) * U, (Math.min(r + 1, y + 0.5) - y0) * U); }
+    const X = mx(x), Y = my(y);
+    if (k === 0) for (let i = 0; i < 3; i++) line(X + 4 * u, Y + (i * 2 + 1) * u, X - 5 * u, Y + (i * 3 - 1) * u, SAGE, 1.4 * u);
+    else { for (let i = 0; i < 5; i++) { const a = Math.PI * 2 * i / 5; ell(X + Math.cos(a) * 3.6 * u, Y + Math.sin(a) * 1.7 * u, 2.2 * u, 1.1 * u, "#FF9FC6"); } ell(X, Y, 1.8 * u, 0.9 * u, "#FFF6B8"); }
+  }
+  for (let c = 0; c < MAP_C; c += 1.5) {   // the matted fur presses a stripe with every turn
+    ctx.beginPath(); for (let y = 0; y <= MAP_R; y += 0.5) { const X = mx(c + 0.4 + Math.sin(y * 0.8 + c) * 0.16), w = U * (0.28 + 0.1 * Math.sin(y * 2.1 + c * 3)); ctx.moveTo(X, my(y)); ctx.lineTo(X + w, my(y)); ctx.lineTo(X + w, my(y + 0.52)); ctx.lineTo(X, my(y + 0.52)); }
+    ctx.fillStyle = "rgba(92,56,22,0.13)"; ctx.fill();
+  }
+  for (let i = 0; i < 420; i++) { const X = mx(rnd() * MAP_C), Y = my(rnd() * MAP_R), w = U * (0.18 + 0.2 * rnd()); line(X, Y, X - w, Y + U * 0.05, "rgba(74,90,56,0.28)", 1.2 * u); }   // blades pushed over, all the way it went
+  for (let i = 0; i < 34; i++) {   // fur it lost
+    const X = mx(0.5 + rnd() * (MAP_C - 1)), Y = my(0.5 + rnd() * (MAP_R - 1)), a0 = rnd() * 6;
+    for (let j = 0; j < 7; j++) { const a = a0 + (j - 3) * 0.34, l = U * (0.26 + 0.14 * rnd()), b = a + 0.7; ctx.beginPath(); ctx.moveTo(X, Y); ctx.quadraticCurveTo(X + Math.cos(a) * l * 0.6, Y + Math.sin(a) * l * 0.6, X + Math.cos(b) * l, Y + Math.sin(b) * l); ctx.strokeStyle = j % 2 ? "#6E4520" : "#A06E3A"; ctx.lineWidth = 1.1 * u; ctx.stroke(); }   // loose hairs from one knot
+  }
+}
+function drawGround() {
+  const w = MAP_C * U, h = MAP_R * U;
+  for (const m of marks) {
+    const x = Math.max(mx(0), Math.min(mx(MAP_C), mx(m.x))); if (x >= mx(MAP_C)) continue;
+    ctx.save(); ctx.beginPath(); ctx.rect(x, my(0), mx(MAP_C) - x, h); ctx.clip(); ctx.globalAlpha = Math.min(1, m.left / (MARK_S * 0.7));
+    putStamp(stamp(`flat${MAP_C}`, w, h, flatGrass), mx(0), my(0)); ctx.restore();
+  }
+}
+function hopOf(c) {   // a cat jumps as the hairball goes by, and lands with two smaller hops
+  let up = 0; const x = c.x + tileOf(c.k) / 2, pace = (MAP_C + MAP_R) / 4;
+  for (const m of marks) { const t = (x - m.x - MAP_R * 0.42) / pace; if (t > 0 && t < HOP_S * 1.6) up = Math.max(up, Math.abs(Math.sin(t / HOP_S * Math.PI * 1.25)) * 0.42 * (1 - t / (HOP_S * 1.6))); }
+  return up * U;
+}
+function loom(x) {   // the light goes as it comes: its shadow falls ahead of it (left out where it's hidden, and on a device that struggles)
+  if (saving) return; const r = U * MAP_R / 2, a = Math.max(mx(0), x - r - U * 5), b = Math.min(mx(MAP_C), x - r * 0.1), k = x - r * 0.7; if (b <= a) return;
+  const g = ctx.createLinearGradient(x - r - U * 5, 0, k, 0); g.addColorStop(0, "rgba(38,26,14,0)"); g.addColorStop(1, "rgba(38,26,14,0.34)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(a, my(0)); ctx.lineTo(b, my(0)); ctx.arc(x, my(MAP_R / 2), r * 0.98, -Math.PI * 0.53, -Math.PI * 1.47, true); ctx.lineTo(a, my(MAP_R)); ctx.closePath(); ctx.fill();
+}
 function putMap() { ctx.drawImage(stamp(`map${mapC}${placing >= 0}|${W}|${H}|${OX}|${OY}`, W, H, drawMap), 0, 0, Math.ceil(W * DPR) / DPR, Math.ceil(H * DPR) / DPR); }
 function drawMap() {
   ctx.fillStyle = MINT; ctx.fillRect(...cell(mapX(), MAP_ROW, mapC, MAP_R));
@@ -1060,7 +1110,8 @@ function drawCats(cats) {
     const n = tileOf(c.k), cx = mx(c.x + n / 2), cy = my(c.y + n / 2);
     if (helped.has(c.id)) { ctx.globalAlpha = 0.35 + 0.25 * pulse(); rbox(mx(c.x) + 2, my(c.y) + 2, n * U - 4, n * U - 4, 5, GREEN, null); ctx.globalAlpha = 1; rbox(mx(c.x) + 1.5, my(c.y) + 1.5, n * U - 3, n * U - 3, 5, null, GREEN, 2.5); }
     if (c.id === selected) { rbox(mx(c.x) + 1, my(c.y) + 1, n * U - 2, n * U - 2, 4, "rgba(255,255,255,0.35)", ROSE, 2); }
-    if (attacks.has(c.id)) actingCat(cx, cy - U * 0.15, U * n / 44, c); else restingCat(cx, cy - U * 0.15, U * n / 44, c.k, c.tiers);
+    const up = marks.length ? hopOf(c) : 0; if (up > 1) { ctx.globalAlpha = 0.18; ell(cx, my(c.y + n) - U * 0.12, U * n * 0.3, U * n * 0.08, INK); ctx.globalAlpha = 1; }
+    if (attacks.has(c.id)) actingCat(cx, cy - up - U * 0.15, U * n / 44, c); else restingCat(cx, cy - up - U * 0.15, U * n / 44, c.k, c.tiers);
   }
 }
 // The money each Cat Cafe made in the last round, in green: it appears just above the sleeping cat (just under the tree in the top row, where there's no room), slowly rises, fades and is gone.
@@ -1777,10 +1828,12 @@ function drawDoing(cats, bl) {
     for (let q = 0; q < bl.length; q += 11) if ((bl[q + 3] || bl[q + 4] || bl[q + 8] || bl[q + 9]) && Math.abs(mx(bl[q + 1]) - x) < U * 0.8) for (let j = 0; j < 5; j++) { const a = j * TAU / 5 + now / 200, X = mx(bl[q + 1]), Y = my(bl[q + 2]); ell(X + Math.cos(a) * U * 0.6, Y + Math.sin(a) * U * 0.6, U * 0.1, U * 0.1, "#fff", "#D9668F", 1); }   // it comes off
   }
   for (let i = 0; i < balls; i++) {   // Juggernaut Hairball: as tall as the map, rolling from right to left (his request, 28 Dec)
-    const [x, y] = P(i), r = U * MAP_R / 2, a = (x - mx(0)) / r; ell(x, y, r, r, "#8A5A2C", "#4A2F1B", U * 0.16); ctx.save(); ctx.beginPath(); ctx.arc(x, y, r * 1.06, 0, TAU); ctx.clip(); ctx.translate(x, y); ctx.rotate(a);
+    const [x, y] = P(i), r = U * MAP_R / 2, a = (x - mx(0)) / r, m = marks.filter(m => m.on)[i], e = m && m.t ? (now - m.t) / 450 : 1, sq = e < 1 ? 0.07 * Math.cos(e * 9) * (1 - e) : 0;   // it gives a little at its first bloon
+    loom(x); ctx.save(); ctx.translate(x, y); ctx.scale(1 - sq, 1 + sq * 0.5); ctx.translate(-x, -y);
+    ell(x, y, r, r, "#8A5A2C", "#4A2F1B", U * 0.16); ctx.save(); ctx.beginPath(); ctx.arc(x, y, r * 1.06, 0, TAU); ctx.clip(); ctx.translate(x, y); ctx.rotate(a);
     for (let j = 0; j < 26; j++) { const q = j * TAU / 26, k = 0.86 + 0.05 * (j % 3); line(Math.cos(q) * r * k, Math.sin(q) * r * k, Math.cos(q + 0.09) * r * 1.05, Math.sin(q + 0.09) * r * 1.05, "#5C3816", U * 0.16); }
     for (let j = 0; j < 14; j++) { ctx.beginPath(); ctx.arc(Math.cos(j * 2.4) * r * 0.06, Math.sin(j * 2.4) * r * 0.06, r * (0.16 + j * 0.055), j * 1.3, j * 1.3 + 1.5 + (j % 3) * 0.6); ctx.strokeStyle = j % 2 ? "#6E4520" : "#A06E3A"; ctx.lineWidth = U * 0.16; ctx.stroke(); }
-    ctx.restore(); for (const o of [-0.26, 0.26]) { ell(x + o * r, y - r * 0.12, r * 0.12, r * 0.14, INK); ell(x + o * r - r * 0.04, y - r * 0.17, r * 0.035, r * 0.035, "#fff"); } ctx.beginPath(); ctx.arc(x, y + r * 0.1, r * 0.24, 0.2, Math.PI - 0.2); ctx.strokeStyle = INK; ctx.lineWidth = U * 0.26; ctx.lineCap = "round"; ctx.stroke(); ctx.lineCap = "butt";
+    ctx.restore(); for (const o of [-0.26, 0.26]) { ell(x + o * r, y - r * 0.12, r * 0.12, r * 0.14, INK); ell(x + o * r - r * 0.04, y - r * 0.17, r * 0.035, r * 0.035, "#fff"); } ctx.beginPath(); ctx.arc(x, y + r * 0.1, r * 0.24, 0.2, Math.PI - 0.2); ctx.strokeStyle = INK; ctx.lineWidth = U * 0.26; ctx.lineCap = "round"; ctx.stroke(); ctx.lineCap = "butt"; ctx.restore();
   }
   for (let i = 0; i < tunas; i++) {   // Blimp Buster: on its way from the cat to its Fish Blimp
     const [x, y] = P(T + i * 2), [dx, dy] = at.slice((T + i * 2 + 1) * 2, (T + i * 2 + 1) * 2 + 2); for (let j = 1; j < 5; j++) { ctx.globalAlpha = 0.5 - j * 0.1; ell(x - dx * U * (0.9 + j * 0.55), y - dy * U * (0.9 + j * 0.55), U * (0.42 - j * 0.05), U * (0.42 - j * 0.05), "#fff"); } ctx.globalAlpha = 1;
@@ -2305,7 +2358,7 @@ function drawGrid() {
 function frame(t) {
   now = t; const dt = Math.min(0.1, (t - (last || t)) / 1000); last = t; shareOut(); busy += (dt * 1000 - busy) * 0.08;
   if (busy > 21) { saving = true; calm = 0; } else if (saving && busy < 18 && (calm += dt) > 6) saving = false;   // struggling, until it has run smoothly for six seconds
-  if (screen === "game" && playing) {
+  if (screen === "game" && playing && now >= hold) {
     acc += dt * SPEEDS[speed];
     const step = G.step_seconds(), n = Math.floor(acc / step);
     if (n > 0) { G.advance(Math.min(n, 240)); acc -= n * step; takeFx(); }
@@ -2329,7 +2382,7 @@ function draw(dt) {
     if (card === "settings") { hits = []; drawSettings(); }
     else if (card === "best") { hits = []; drawBest(); }
   } else {
-    const cats = catList();
+    const cats = catList(), doing = floats(G.doing()); leaveMarks(doing, now < hold ? 0 : dt); drawGround();
     drawCats(cats);
     const sel = cats.find(c => c.id === selected);
     if (sel) { const n = tileOf(sel.k); rangeCircle(mx(sel.x + n / 2), my(sel.y + n / 2), sel.reach);
@@ -2386,7 +2439,7 @@ function startGame(save) {
   made = {t: 0, cats: []};
   G.reset();
   if (save) { const n = sendText(save); if (!G.load_save(n)) G.reset(); }
-  screen = "game"; card = null; roundCard = true; playing = false; placing = -1; preview = null; selected = 0; pending = 0; armed = -1; fx = []; shows = []; tide = 0; attacks.clear(); over = null;
+  screen = "game"; card = null; roundCard = true; playing = false; placing = -1; preview = null; selected = 0; pending = 0; armed = -1; fx = []; shows = []; tide = 0; marks = []; hold = 0; attacks.clear(); over = null;
   if (!save) store(SAVE_KEY, null);
 }
 
