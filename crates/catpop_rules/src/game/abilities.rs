@@ -7,7 +7,7 @@ pub const ABILITY: [(u8, f32); 10] = [
     (1, 90.0),  // Juggernaut Hairball: as tall as the map, rolls across it from right to left and flattens every ordinary bloon
     (1, 60.0),  // Full Moon Surge: a wave crosses the map from right to left; bloons it reaches ride it where left is backwards, and stand still where it isn't, until it is gone
     (3, 120.0),  // The V Word: every cat attacks twice as fast for a while
-    (2, 45.0),  // Blimp Buster: the cat launches a tuna at the first, last or strongest Fish Blimp (its Target); it takes three bites, 77% of its full health together, and the last one splashes the Fish Blimps close by
+    (2, 45.0),  // Blimp Buster: the cat launches a tuna at the first, last or strongest Fish Blimp (its Target); it takes three bites, 230 damage together, and the last one splashes the Fish Blimps close by for 230 each
     (3, 45.0),  // Accept All Cookies: every Sniper Cookie shoots every bloon once
     (1, 90.0),  // Nine Lives: nine lives for each cat on the map
     (3, 30.0),  // Weighted Blanket: sweeps the map from right to left, and what it passes loses its special powers for good
@@ -22,12 +22,11 @@ const SURGE_S: f32 = 4.0;
 const BLANKET_S: f32 = 3.0;
 /// The tuna's speed, in cells a second.
 const TUNA: f32 = 14.0;
-/// Its three bites together take this many hundredths of the Fish Blimp's full health, its casing included, however hurt it is (his number, 30 Dec).
-const BITES: u32 = 77;
-/// Seconds between its bites, how far the splash of the last one reaches, in cells, and what it takes off: one in this many.
+/// What its three bites do together, and what the splash does to every other Fish Blimp it reaches (his number, 30 Dec): a whole shell without a casing.
+const TUNA_HIT: u32 = 230;
+/// Seconds between its bites, and how far the splash of the last one reaches, in cells.
 pub const BITE_S: f32 = 0.35;
 pub const SPLASH: f32 = 3.5;
-const SPLASH_SHARE: u32 = 4;
 /// Accept All Cookies: seconds of aiming before every cookie shoots.
 pub const AIM_S: f32 = 0.9;
 const PANIC_S: f32 = 10.0;
@@ -66,11 +65,6 @@ pub struct Doing {
     pub stop: f32,
     /// Walls of black flames: the cell of the path, and whose.
     pub walls: Vec<(usize, u32)>,
-}
-
-/// A bloon's own health when it is unhurt, its casing included.
-fn full(b: &Bloon) -> u32 {
-    bloons::hits(b.t) + if b.fortified { crate::rounds::fortified(b.t) } else { 0 }
 }
 
 pub fn has_ability(c: &Cat) -> bool {
@@ -186,7 +180,7 @@ impl Game {
             let (far, go) = (dx.hypot(dy).max(0.001), TUNA * DT);
             if far <= go + 0.3 {
                 t.at = p;
-                t.left = (full(&self.bloons[i]) * BITES + 50) / 100;
+                t.left = TUNA_HIT;
                 self.bloons[i].bitten = t.by;
                 self.bite(&mut t, i);
             } else {
@@ -211,7 +205,7 @@ impl Game {
         }
     }
 
-    /// The splash takes a quarter of its full health off every other Fish Blimp close by (his answer, 30 Dec).
+    /// The splash does as much to every other Fish Blimp close by as the bites did to the first.
     fn splash(&mut self, at: (f32, f32), meal: Option<usize>) {
         if self.record {
             self.fx.push(Fx { kind: FX_ABILITY, who: Kind::Cannon.i() as u8, x0: at.0, y0: at.1, x1: 3.0, y1: 0.0 });
@@ -219,8 +213,7 @@ impl Game {
         for i in 0..self.bloons.len() {
             let (b, p) = (&self.bloons[i], self.pos(self.bloons[i].d));
             if b.alive && Some(i) != meal && bloons::is_fish(b.t) && (p.0 - at.0).hypot(p.1 - at.1) <= SPLASH {
-                let n = full(b).div_ceil(SPLASH_SHARE);
-                self.damage(i, n, Dmg::Purrfect);
+                self.damage(i, TUNA_HIT, Dmg::Purrfect);
             }
         }
     }
@@ -545,34 +538,39 @@ mod tests {
     #[test]
     fn the_big_hits() {
         // The tuna goes for the first, the last or the strongest Fish Blimp, as the cat's Target says, and never for anything else.
-        for (target, hit) in [(0u8, 0usize), (1, 2), (2, 1)] {
+        let shells = |g: &Game| g.bloons.iter().filter(|b| bloons::is_fish(b.t)).map(|b| b.hp + b.armour).collect::<Vec<_>>();
+        for (target, left) in [(0u8, 1usize), (1, 1), (2, 2)] {
             let mut g = play(Kind::Cannon, &[("Red Fish Blimp", 60.0), ("Orange Fish Blimp", 50.0), ("Red Fish Blimp", 40.0), ("Red", 99.0)]);
             g.cats[0].eff.aps = 0.0;
             g.cats[0].target = target;
             assert!(g.use_ability(Kind::Cannon));
             run(&mut g, 4.0);
-            assert_eq!((0..3).map(|i| g.bloons[i].hp).collect::<Vec<_>>(), (0..3).map(|i| if i == hit { 230 - 177 } else { 230 }).collect::<Vec<_>>());
+            let far = g.bloons.iter().filter(|b| bloons::is_fish(b.t)).map(|b| b.d).fold(0.0, f32::max);
+            assert!(shells(&g).iter().all(|&h| h == 230) && shells(&g).len() >= left && (target != 0 || far < 60.0), "{target}: one shell gone, the others whole");
         }
-        // The last of its three bites splashes the Fish Blimps close by, and nothing else.
+        // Three bites of a Fortified one, 230 in all, and 230 more to each Fish Blimp the splash reaches.
         let mut g = play(Kind::Cannon, &[("Red Fish Blimp", 60.0), ("Red Fish Blimp", 58.0), ("Red Fish Blimp", 40.0), ("Red", 59.0)]);
         g.cats[0].eff.aps = 0.0;
+        for i in 0..2 {
+            (g.bloons[i].fortified, g.bloons[i].armour) = (true, 230);
+        }
         g.use_ability(Kind::Cannon);
-        let mut seen = vec![230];
+        let mut seen = vec![460];
         for _ in 0..(4.0 / DT) as usize {
             g.step();
-            if g.bloons[0].hp != *seen.last().unwrap() {
-                seen.push(g.bloons[0].hp);
+            if shells(&g)[0] != *seen.last().unwrap() {
+                seen.push(shells(&g)[0]);
             }
         }
-        assert_eq!(seen, [230, 171, 112, 53], "77% in three bites");
-        assert_eq!((g.bloons[1].hp, g.bloons[2].hp, g.bloons.len()), (172, 230, 4));
+        assert_eq!(seen, [460, 383, 306, 230], "three bites");
+        assert_eq!((shells(&g), g.bloons.len()), (vec![230, 230, 230], 4));
         assert!(g.doing.tunas.is_empty() && g.bloons.iter().all(|b| b.bitten == 0));
-        // It is 77% of the full health: one that has less left than that pops, and the splash still comes.
+        // Two ordinary ones side by side both pop.
         let mut g = play(Kind::Cannon, &[("Red Fish Blimp", 60.0), ("Red Fish Blimp", 58.0)]);
-        (g.cats[0].eff.aps, g.bloons[0].hp, g.bloons[1].hp) = (0.0, 100, 150);
+        g.cats[0].eff.aps = 0.0;
         g.use_ability(Kind::Cannon);
         run(&mut g, 4.0);
-        assert!(g.bloons.iter().filter(|b| bloons::is_fish(b.t)).map(|b| b.hp).eq([150 - 58]) && g.doing.tunas.is_empty());
+        assert!(shells(&g).is_empty() && g.doing.tunas.is_empty());
         let mut g = play(Kind::Cannon, &[("Red", 99.0)]);
         assert!(!g.can_use_ability(Kind::Cannon) && !g.use_ability(Kind::Cannon), "no Fish Blimp, no tuna");
         let mut g = play(Kind::Super, &[("Rainbow", 60.0), ("Red Fish Blimp", 50.0)]);
