@@ -170,7 +170,11 @@ impl Lab {
         all.sort_by_key(|x| x.0);
         for i in 0..12 { let s = all[i].1; for target in [1, 2] { go!(Shape { target, ..s }); } }
         all.sort_by_key(|x| x.0);
-        let mut team = self.build(all[0].1, money);
+        // from the best shape and, if that gets stuck, from the best ones built on another upgrade (hundreds of plain cats look good, but may not pop White at all)
+        let mut starts: Vec<Shape> = vec![]; for x in &all { if !starts.iter().any(|s| s.a == x.1.a) { starts.push(x.1); } } starts.truncate(8);
+        let mut won: Option<(Team, Res)> = None;
+        for start in starts {
+        let mut team = self.build(start, money);
         let mut res = self.eval(round, &team.cats, i64::MAX / 4);
         // cat by cat: another build, another place, another target, one more or one fewer
         let bs = Self::builds();
@@ -197,6 +201,10 @@ impl Lab {
             let r = self.eval(round, &t, res.score());
             if r.score() <= res.score() { (team, res) = (Team { cats: t, cost }, r); }
         }
+        if won.as_ref().is_none_or(|w| res.score() < w.1.score()) { won = Some((team, res)); }
+        if won.as_ref().unwrap().1.score() <= good { break; }
+        }
+        let (team, res) = won.unwrap();
         (all, team, res)
     }
 }
