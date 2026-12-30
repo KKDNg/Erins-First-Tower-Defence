@@ -3,7 +3,7 @@
 Each cat's prices go up until it can no longer win all 100 rounds alone without losing a life: shop prices stay as they are, upgrades go as far
 as they can. No Cat Cafes, no stall cats; Dart doesn't have to win.
    python3 tools/price_limits.py [Super Ninja ...]
-Then: python3 tools/scale_prices.py with the line it ends with. The Original prices (Challenge Mode's, MODE=4) count as 1, with 2323 money at the start as when they were found."""
+Then: python3 tools/scale_prices.py with the line it ends with. The Original prices (Challenge Mode's, MODE=4) count as 1, played with Challenge Mode's money."""
 import os, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -12,7 +12,7 @@ env = dict(os.environ, CARGO_PROFILE_RELEASE_OPT_LEVEL="3", RUSTFLAGS="-C target
 subprocess.run("cargo build -q --release -p catpop_rules --bin plan".split(), env=env, check=True, stderr=subprocess.DEVNULL)
 def won(cat, ups):
     for climb in (600, 4000):   # a longer search before calling it lost
-        t = subprocess.run(["/tmp/fast/release/plan", cat, f"ups={ups:.3f}", f"climb={climb}"], capture_output=True, text=True, env=dict(os.environ, MODE="4", START="2323")).stdout.strip().split("\n")[-1]
+        t = subprocess.run(["/tmp/fast/release/plan", cat, f"ups={ups:.3f}", f"climb={climb}"], capture_output=True, text=True, env=dict(os.environ, MODE="4")).stdout.strip().split("\n")[-1]
         if t.startswith("WON") and "lost []" in t: return True
     return False
 def limit(cat):
