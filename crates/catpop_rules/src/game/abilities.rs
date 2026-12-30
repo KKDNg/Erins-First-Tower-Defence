@@ -7,7 +7,7 @@ pub const ABILITY: [(u8, f32); 10] = [
     (1, 90.0),  // Juggernaut Hairball: as tall as the map, rolls across it from right to left and flattens every ordinary bloon
     (1, 60.0),  // Full Moon Surge: a wave crosses the map from right to left; bloons it reaches ride it where left is backwards, and stand still where it isn't, until it is gone
     (3, 120.0),  // The V Word: every cat attacks twice as fast for a while
-    (2, 45.0),  // Blimp Buster: the cat launches a tuna at the first, last or strongest Fish Blimp (its Target); it takes three bites, a quarter each, and the last one splashes the Fish Blimps close by
+    (2, 45.0),  // Blimp Buster: the cat launches a tuna at the first, last or strongest Fish Blimp (its Target); it takes three bites, 77% of its full health together, and the last one splashes the Fish Blimps close by
     (3, 45.0),  // Accept All Cookies: every Sniper Cookie shoots every bloon once
     (1, 90.0),  // Nine Lives: nine lives for each cat on the map
     (3, 30.0),  // Weighted Blanket: sweeps the map from right to left, and what it passes loses its special powers for good
@@ -22,6 +22,8 @@ const SURGE_S: f32 = 4.0;
 const BLANKET_S: f32 = 3.0;
 /// The tuna's speed, in cells a second.
 const TUNA: f32 = 14.0;
+/// Its three bites together take this many hundredths of the Fish Blimp's full health, its casing included, however hurt it is (his number, 30 Dec).
+const BITES: u32 = 77;
 /// Seconds between its bites, how far the splash of the last one reaches, in cells, and what it takes off: one in this many.
 pub const BITE_S: f32 = 0.35;
 pub const SPLASH: f32 = 3.5;
@@ -179,7 +181,9 @@ impl Game {
             let (far, go) = (dx.hypot(dy).max(0.001), TUNA * DT);
             if far <= go + 0.3 {
                 t.at = p;
-                t.left = ((self.bloons[i].hp + self.bloons[i].armour) * 3).div_ceil(4);
+                let b = &self.bloons[i];
+                let full = bloons::hits(b.t) + if b.fortified { crate::rounds::fortified(b.t) } else { 0 };
+                t.left = (full * BITES + 50) / 100;
                 self.bloons[i].bitten = t.by;
                 self.bite(&mut t, i);
             } else {
@@ -189,7 +193,7 @@ impl Game {
         }
     }
 
-    /// One bite of three, a quarter of what the Fish Blimp had when the tuna came; the last one makes the splash.
+    /// One bite of three; the last one makes the splash.
     fn bite(&mut self, t: &mut Tuna, i: usize) {
         let n = t.left.div_ceil(3 - t.bites);
         t.left -= n;
@@ -544,7 +548,7 @@ mod tests {
             g.cats[0].target = target;
             assert!(g.use_ability(Kind::Cannon));
             run(&mut g, 4.0);
-            assert_eq!((0..3).map(|i| g.bloons[i].hp).collect::<Vec<_>>(), (0..3).map(|i| if i == hit { 230 - 173 } else { 230 }).collect::<Vec<_>>());
+            assert_eq!((0..3).map(|i| g.bloons[i].hp).collect::<Vec<_>>(), (0..3).map(|i| if i == hit { 230 - 177 } else { 230 }).collect::<Vec<_>>());
         }
         // The last of its three bites splashes the Fish Blimps close by, and nothing else.
         let mut g = play(Kind::Cannon, &[("Red Fish Blimp", 60.0), ("Red Fish Blimp", 58.0), ("Red Fish Blimp", 40.0), ("Red", 59.0)]);
@@ -557,9 +561,15 @@ mod tests {
                 seen.push(g.bloons[0].hp);
             }
         }
-        assert_eq!(seen, [230, 172, 114, 57], "a quarter a bite");
+        assert_eq!(seen, [230, 171, 112, 53], "77% in three bites");
         assert_eq!((g.bloons[1].hp, g.bloons[2].hp, g.bloons.len()), (172, 230, 4));
         assert!(g.doing.tunas.is_empty() && g.bloons.iter().all(|b| b.bitten == 0));
+        // It is 77% of the full health: one that has less left than that pops, and the splash still comes.
+        let mut g = play(Kind::Cannon, &[("Red Fish Blimp", 60.0), ("Red Fish Blimp", 58.0)]);
+        (g.cats[0].eff.aps, g.bloons[0].hp) = (0.0, 100);
+        g.use_ability(Kind::Cannon);
+        run(&mut g, 4.0);
+        assert!(g.bloons.iter().filter(|b| bloons::is_fish(b.t)).map(|b| b.hp).eq([172]) && g.doing.tunas.is_empty());
         let mut g = play(Kind::Cannon, &[("Red", 99.0)]);
         assert!(!g.can_use_ability(Kind::Cannon) && !g.use_ability(Kind::Cannon), "no Fish Blimp, no tuna");
         let mut g = play(Kind::Super, &[("Rainbow", 60.0), ("Red Fish Blimp", 50.0)]);
