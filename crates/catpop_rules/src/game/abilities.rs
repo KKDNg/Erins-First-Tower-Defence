@@ -68,6 +68,11 @@ pub struct Doing {
     pub walls: Vec<(usize, u32)>,
 }
 
+/// A bloon's own health when it is unhurt, its casing included.
+fn full(b: &Bloon) -> u32 {
+    bloons::hits(b.t) + if b.fortified { crate::rounds::fortified(b.t) } else { 0 }
+}
+
 pub fn has_ability(c: &Cat) -> bool {
     c.bought[ABILITY[c.kind.i()].0 as usize - 1] >= 4
 }
@@ -181,9 +186,7 @@ impl Game {
             let (far, go) = (dx.hypot(dy).max(0.001), TUNA * DT);
             if far <= go + 0.3 {
                 t.at = p;
-                let b = &self.bloons[i];
-                let full = bloons::hits(b.t) + if b.fortified { crate::rounds::fortified(b.t) } else { 0 };
-                t.left = (full * BITES + 50) / 100;
+                t.left = (full(&self.bloons[i]) * BITES + 50) / 100;
                 self.bloons[i].bitten = t.by;
                 self.bite(&mut t, i);
             } else {
@@ -208,7 +211,7 @@ impl Game {
         }
     }
 
-    /// The splash takes a quarter off every other Fish Blimp close by.
+    /// The splash takes a quarter of its full health off every other Fish Blimp close by (his answer, 30 Dec).
     fn splash(&mut self, at: (f32, f32), meal: Option<usize>) {
         if self.record {
             self.fx.push(Fx { kind: FX_ABILITY, who: Kind::Cannon.i() as u8, x0: at.0, y0: at.1, x1: 3.0, y1: 0.0 });
@@ -216,7 +219,7 @@ impl Game {
         for i in 0..self.bloons.len() {
             let (b, p) = (&self.bloons[i], self.pos(self.bloons[i].d));
             if b.alive && Some(i) != meal && bloons::is_fish(b.t) && (p.0 - at.0).hypot(p.1 - at.1) <= SPLASH {
-                let n = (b.hp + b.armour).div_ceil(SPLASH_SHARE);
+                let n = full(b).div_ceil(SPLASH_SHARE);
                 self.damage(i, n, Dmg::Purrfect);
             }
         }
@@ -566,10 +569,10 @@ mod tests {
         assert!(g.doing.tunas.is_empty() && g.bloons.iter().all(|b| b.bitten == 0));
         // It is 77% of the full health: one that has less left than that pops, and the splash still comes.
         let mut g = play(Kind::Cannon, &[("Red Fish Blimp", 60.0), ("Red Fish Blimp", 58.0)]);
-        (g.cats[0].eff.aps, g.bloons[0].hp) = (0.0, 100);
+        (g.cats[0].eff.aps, g.bloons[0].hp, g.bloons[1].hp) = (0.0, 100, 150);
         g.use_ability(Kind::Cannon);
         run(&mut g, 4.0);
-        assert!(g.bloons.iter().filter(|b| bloons::is_fish(b.t)).map(|b| b.hp).eq([172]) && g.doing.tunas.is_empty());
+        assert!(g.bloons.iter().filter(|b| bloons::is_fish(b.t)).map(|b| b.hp).eq([150 - 58]) && g.doing.tunas.is_empty());
         let mut g = play(Kind::Cannon, &[("Red", 99.0)]);
         assert!(!g.can_use_ability(Kind::Cannon) && !g.use_ability(Kind::Cannon), "no Fish Blimp, no tuna");
         let mut g = play(Kind::Super, &[("Rainbow", 60.0), ("Red Fish Blimp", 50.0)]);
