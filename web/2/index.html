@@ -1040,25 +1040,31 @@ function flatGrass() {   // the whole map after a hairball: stripes pressed into
   for (let i = 0; i < 420; i++) { const X = mx(rnd() * MAP_C), Y = my(rnd() * MAP_R), w = U * (0.18 + 0.2 * rnd()); line(X, Y, X - w, Y + U * 0.05, "rgba(74,90,56,0.28)", 1.2 * u); }   // blades pushed over, all the way it went
   for (let i = 0; i < 34; i++) {   // fur it lost
     const X = mx(0.5 + rnd() * (MAP_C - 1)), Y = my(0.5 + rnd() * (MAP_R - 1)), a0 = rnd() * 6;
-    for (let j = 0; j < 7; j++) { const a = a0 + (j - 3) * 0.34, l = U * (0.26 + 0.14 * rnd()), b = a + 0.7; ctx.beginPath(); ctx.moveTo(X, Y); ctx.quadraticCurveTo(X + Math.cos(a) * l * 0.6, Y + Math.sin(a) * l * 0.6, X + Math.cos(b) * l, Y + Math.sin(b) * l); ctx.strokeStyle = i % 3 ? (j % 2 ? "#776D66" : "#A39A92") : j % 2 ? "#A9652E" : "#C98440"; ctx.lineWidth = 1.1 * u; ctx.stroke(); }   // loose hairs from one knot
+    for (let j = 0; j < 7; j++) { const a = a0 + (j - 3) * 0.34, l = U * (0.26 + 0.14 * rnd()), b = a + 0.7; ctx.beginPath(); ctx.moveTo(X, Y); ctx.quadraticCurveTo(X + Math.cos(a) * l * 0.6, Y + Math.sin(a) * l * 0.6, X + Math.cos(b) * l, Y + Math.sin(b) * l); ctx.strokeStyle = j % 2 ? "#8A4A12" : "#C9772B"; ctx.lineWidth = 1.1 * u; ctx.stroke(); }   // loose hairs from one knot
   }
 }
 const SCRAP = ["#E5383B", "#F58A1F", "#F5C518", "#3BAF4A", "#2F80ED", "#4B3FAF", "#9B51E0", "#3A3A3A", "#FFFFFF", "#FF7FB0"];   // the bloons' colours, for the scraps that fly off when it pops them
-const COATS = [["#5C534D", "#776D66", "#968C84", "#B4ABA3", "#D2CBC4"], ["#8A4E22", "#A9652E", "#C98440", "#E2A25F", "#F2C48C"], ["#9A8468", "#BCA688", "#DCC9AC", "#EFE2CC", "#FBF4E6"], ["#5C534D", "#776D66", "#968C84", "#B4ABA3", "#D2CBC4"], ["#3B3431", "#4C4440", "#625852", "#7C7169", "#978B82"]];   // grey, ginger, cream, grey, black: a bit of every cat, each from dark to pale
-const FLUFF = ["#968C84", "#B4ABA3", "#776D66", "#C98440"];
-function furBall(r, N = 7500, thick = 1) {   // a hairball: fine fur from all the cats, matted into swirls, with a fuzzy edge and no face (his request, 30 Dec); drawn once, then only turned
-  let seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, TAU = Math.PI * 2, z = r * 1.3, {cos, sin} = Math, few = N / 7500; ctx.translate(z, z); ctx.lineCap = "round";
-  const edge = a => r * (0.88 + 0.03 * sin(a * 3 + 0.6) + 0.02 * sin(a * 5 + 2) + 0.012 * sin(a * 11));
-  for (let i = 0; i < 1700 * few; i++) { const a = rnd() * TAU, q = edge(a) * (0.93 + 0.07 * rnd()), l = r * (0.05 + 0.1 * rnd()) * (i % 23 ? 1 : 2.1), b = a + (rnd() - 0.5) * 2.4, x = cos(a) * q, y = sin(a) * q; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + cos(a) * l, y + sin(a) * l, x + cos(a) * l * 0.9 + cos(b) * l * 0.8, y + sin(a) * l * 0.9 + sin(b) * l * 0.8); ctx.strokeStyle = FLUFF[i * 7 % 4]; ctx.globalAlpha = 0.8; ctx.lineWidth = r * 0.0075 * thick; ctx.stroke(); }   // the fuzz round it, with a few long strays
-  ctx.globalAlpha = 1; ctx.beginPath(); for (let i = 0; i <= 90; i++) { const a = i / 90 * TAU; ctx.lineTo(cos(a) * edge(a), sin(a) * edge(a)); } ctx.fillStyle = "#6F645C"; ctx.fill();
-  const flow = (x, y) => Math.atan2(y, x) + 1.5 + 1.5 * sin(x * 3.1 + 1.2 * sin(y * 2.7 + 3)) + 1.2 * sin(y * 3.7 + x * 1.3 + 3), patch = (x, y) => sin(x * 4.1 + 3 + 1.7 * sin(y * 3.3)) + sin(y * 4.7 - x * 2.1);
-  for (let i = 0; i < N; i++) {   // each hair lies along a slow swirl, so they mat into clumps; the pale ones come on top
-    const a = rnd() * TAU, q = edge(a) * Math.sqrt(rnd()) * 1.01 / r, x = cos(a) * q, y = sin(a) * q, f = flow(x, y), clump = sin(f * 9 + x * 21) * 0.5 + 0.5, l = r * (0.09 + 0.1 * rnd()), set = COATS[Math.floor((patch(x, y) + 2) / 4.001 * 5)];
-    const n = Math.min(4, Math.max(0, Math.floor((clump * 0.75 + i / N * 0.5 - 0.2 + (rnd() - 0.5) * 0.35) * 5))), x1 = x * r + cos(f) * l * 0.55, y1 = y * r + sin(f) * l * 0.55, g = f + 0.5 + (rnd() - 0.5) * 0.7;
-    ctx.beginPath(); ctx.moveTo(x * r, y * r); ctx.quadraticCurveTo(x1, y1, x1 + cos(g) * l * 0.5, y1 + sin(g) * l * 0.5); ctx.strokeStyle = set[n]; ctx.lineWidth = r * (0.009 + 0.006 * rnd()) * thick; ctx.stroke();
+function furBall(r) {   // the ball Dart Cat holds after this upgrade (`hairball`: ginger, dark spikes all round, four dark curls), as big as the map and made of real fur (his requests, 30 Dec: never smooth, or it looks like wood). Drawn once, then only turned
+  let seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, TAU = Math.PI * 2, z = r * 1.3, R = r * 0.85, {cos, sin} = Math; ctx.translate(z, z); ctx.lineCap = "round";
+  const GINGER = ["#A85A17", "#BD6A20", "#CC7626", "#D98434", "#E59A4E"], DARK = ["#4C2D0D", "#5F3A12", "#6E4416", "#80501C"], CURL = ["#653208", "#763B0B", "#854510", "#8A4A12"], pick = l => l[Math.floor(rnd() * l.length)];
+  const hair = (x, y, f, l, bend, col, w) => { const x1 = x + cos(f) * l * 0.55, y1 = y + sin(f) * l * 0.55; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x1, y1, x1 + cos(f + bend) * l * 0.5, y1 + sin(f + bend) * l * 0.5); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); };
+  for (let i = 0; i < 700; i++) { const a = rnd() * TAU; hair(cos(a) * R * 0.95, sin(a) * R * 0.95, a + (rnd() - 0.5) * 1.6, r * (0.06 + 0.09 * rnd()), (rnd() - 0.5) * 2, pick(DARK), r * 0.008); }   // fuzz between the spikes
+  for (let k = 0; k < 15; k++) {   // the spikes: locks of dark hair that lean and come to a point, no two alike
+    const a = (k + (rnd() - 0.5) * 0.4) / 15 * TAU, h = R * (0.27 + 0.1 * rnd()), lean = 0.1 + 0.12 * rnd(), T = [cos(a + lean) * (R + h), sin(a + lean) * (R + h)];
+    for (let i = 0; i < 70; i++) { const u = (i / 69 - 0.5) * 2, f = a + u * 0.2, q = R * (0.9 + 0.06 * rnd()), e = r * 0.022 * (rnd() - 0.5), m = a + u * 0.09 + lean * 0.35; ctx.beginPath(); ctx.moveTo(cos(f) * q, sin(f) * q); ctx.quadraticCurveTo(cos(m) * (R + h * 0.45), sin(m) * (R + h * 0.45), T[0] * (1 - 0.05 * rnd()) + e, T[1] * (1 - 0.05 * rnd()) + e); ctx.strokeStyle = pick(i % 9 ? DARK : CURL); ctx.lineWidth = r * 0.012; ctx.stroke(); }
   }
-  for (let i = 0; i < 240 * few; i++) { const a = rnd() * TAU, q = r * 0.85 * Math.sqrt(rnd()), x = cos(a) * q, y = sin(a) * q, d = rnd() * TAU, l = r * (0.08 + 0.16 * rnd()), e = d + (rnd() - 0.5) * 3; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + cos(d) * l, y + sin(d) * l, x + cos(d) * l + cos(e) * l * 0.7, y + sin(d) * l + sin(e) * l * 0.7); ctx.strokeStyle = FLUFF[i % 4]; ctx.globalAlpha = 0.8; ctx.lineWidth = r * 0.0065 * thick; ctx.stroke(); }   // loose hairs across it
-  ctx.globalAlpha = 1;
+  ell(0, 0, R * 0.97, R * 0.97, "#A9601F");
+  const flow = (x, y) => Math.atan2(y, x) + 1.5 + 1.4 * sin(x * 3.1 + 1.2 * sin(y * 2.7 + 3)) + 1.1 * sin(y * 3.7 + x * 1.3 + 3), N = 6500;
+  for (let i = 0; i < N; i++) {   // ginger fur, combed in slow swirls so it mats into clumps; the pale hairs come on top
+    const a = rnd() * TAU, q = Math.sqrt(rnd()), x = cos(a) * q, y = sin(a) * q, f = flow(x, y), clump = sin(f * 9 + x * 21) * 0.5 + 0.5, n = Math.min(4, Math.max(0, Math.floor((clump * 0.75 + i / N * 0.45 - 0.2 + (rnd() - 0.5) * 0.35) * 5)));
+    hair(x * R, y * R, f, r * (0.09 + 0.1 * rnd()), 0.5 + (rnd() - 0.5) * 0.7, GINGER[n], r * (0.009 + 0.006 * rnd()));
+  }
+  for (let i = 0; i < 620; i++) { const a = rnd() * TAU, q = R * (0.93 + 0.06 * rnd()); hair(cos(a) * q, sin(a) * q, a + 1.5 + (rnd() - 0.5) * 0.7, r * (0.08 + 0.08 * rnd()), 0.35, pick(DARK), r * 0.009); }   // its dark edge
+  for (const [at, q, out] of [[0, 0.6, 0.13], [2.1, 0.66, -0.14], [4.2, 0.6, 0.12], [1, 0.27, 0.12]]) for (let i = 0; i < 130; i++) {   // the four curls, where the small ball has them: matted locks that wind in or out, thick in the middle and thin at the ends
+    const k = rnd(), len = 1.5, f = at + k * len, w = 0.085 * sin(Math.PI * Math.min(1, k * 0.9 + 0.08)), g = q + out * k + (rnd() + rnd() - 1) * w, l = 0.3 + 0.2 * rnd(), P = (t, v) => [cos(t) * R * v, sin(t) * R * v];
+    ctx.beginPath(); ctx.moveTo(...P(f, g)); ctx.quadraticCurveTo(...P(f + l * 0.5, (g + out * l / 3) / cos(l * 0.25)), ...P(f + l, g + out * l / 1.5 + (rnd() - 0.5) * 0.03)); ctx.strokeStyle = pick(CURL); ctx.lineWidth = r * (0.009 + 0.005 * rnd()); ctx.stroke();
+  }
+  for (let i = 0; i < 170; i++) { const a = rnd() * TAU, q = R * 0.95 * Math.sqrt(rnd()); hair(cos(a) * q, sin(a) * q, rnd() * TAU, r * (0.12 + 0.16 * rnd()), (rnd() - 0.5) * 3, pick(["#E9A55C", "#F0BB80", "#8A4A12", "#8A4A12"]), r * 0.0065); }   // loose hairs across it
 }
 const furStamp = () => { const r = U * MAP_R / 2; return stamp("hairball", r * 2.6, r * 2.6, () => furBall(r)); };
 function giantHairball(x, y, m) {
@@ -1068,14 +1074,14 @@ function giantHairball(x, y, m) {
   for (let j = 0; j < 13; j += some) { const h = -0.94 + j * 0.156, q = (now / 640 + j * 0.618) % 1, x0 = x + Math.sqrt(1 - h * h) * r * 0.9 + q * U * 2.5, l = U * (5 + (j * 7 % 5) * 1.1), Y = y + h * r, w = U * (0.16 + (j % 3) * 0.08); ctx.globalAlpha = 0.9 * Math.sin(q * Math.PI); poly([[x0, Y - w], [x0 + l, Y], [x0, Y + w]], j % 3 ? "#FFFFFF" : "#F3D9AE"); }
   for (let j = 0; j < 30; j += some) { const q = (now / 820 + j * 0.618) % 1, b = -1.5 + (j * 0.382 % 1) * 3, s = U * (0.55 + 0.75 * q) * (0.75 + (j % 4) * 0.22), X = x + Math.cos(b) * r * 0.97 + q * U * 2.8, Y = y + Math.sin(b) * r * 0.97; ctx.globalAlpha = 0.8 * (1 - q) * (1 - q * 0.3); ell(X, Y, s, s * 0.92, "#D9BE93"); ell(X - s * 0.15, Y - s * 0.18, s * 0.78, s * 0.7, "#F2E2C6"); }
   for (let j = 0; j < 20; j += some) { const q = (now / 900 + j * 0.618) % 1, b = -1.4 + (j * 0.7236 % 1) * 2.8, X = x + Math.cos(b) * r + q * U * 5, Y = y + Math.sin(b) * r - Math.sin(q * 5 + j) * U * 0.7, t = now / 160 + j, l = U * 0.42;
-    ctx.globalAlpha = 1 - q; ctx.beginPath(); ctx.moveTo(X - Math.cos(t) * l, Y - Math.sin(t) * l); ctx.quadraticCurveTo(X + Math.sin(t) * l * 0.8, Y - Math.cos(t) * l * 0.8, X + Math.cos(t) * l, Y + Math.sin(t) * l); ctx.strokeStyle = ["#776D66", "#C98440", "#B4ABA3"][j % 3]; ctx.lineWidth = U * 0.09; ctx.stroke(); }
+    ctx.globalAlpha = 1 - q; ctx.beginPath(); ctx.moveTo(X - Math.cos(t) * l, Y - Math.sin(t) * l); ctx.quadraticCurveTo(X + Math.sin(t) * l * 0.8, Y - Math.cos(t) * l * 0.8, X + Math.cos(t) * l, Y + Math.sin(t) * l); ctx.strokeStyle = ["#8A4A12", "#C9772B", "#5F3A12"][j % 3]; ctx.lineWidth = U * 0.09; ctx.stroke(); }
   ctx.globalAlpha = 1; ctx.save(); ctx.translate(x, y); ctx.scale(1 - sq, 1 + sq * 0.5);
   const z = r * 1.3, cv = furStamp();
   ctx.save(); ctx.rotate(a); ctx.drawImage(cv, -z, -z, z * 2, z * 2);
   ctx.restore();
-  if (!saving) { const g = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r); g.addColorStop(0, "rgba(255,232,190,0.34)"); g.addColorStop(0.45, "rgba(255,232,190,0)"); g.addColorStop(0.65, "rgba(40,28,20,0.06)"); g.addColorStop(0.88, "rgba(40,28,20,0.42)"); g.addColorStop(1, "rgba(40,28,20,0)"); ell(0, 0, r, r, g); }   // round, lit from the top left
+  if (!saving) { const R = r * 0.84, g = ctx.createRadialGradient(-R * 0.3, -R * 0.35, R * 0.3, 0, 0, R); g.addColorStop(0, "rgba(255,226,170,0.22)"); g.addColorStop(0.5, "rgba(255,226,170,0)"); g.addColorStop(1, "rgba(70,34,8,0.3)"); ell(0, 0, R, R, g); }   // round, lit from the top left
   for (let j = 0; j < 4; j += saving ? 2 : 1) {   // gusts that whip round it
-    const w0 = -now / 210 + j * TAU / 4, len = 0.95, R = r * (1.02 + 0.035 * (j % 2)); ctx.beginPath(); for (let i = 0; i <= 12; i++) { const k = i / 12, t = w0 + k * len; ctx.lineTo(Math.cos(t) * (R + U * 0.36 * Math.sin(k * Math.PI)), Math.sin(t) * (R + U * 0.36 * Math.sin(k * Math.PI))); }
+    const w0 = -now / 210 + j * TAU / 4, len = 0.95, R = r * (1.0 + 0.035 * (j % 2)); ctx.beginPath(); for (let i = 0; i <= 12; i++) { const k = i / 12, t = w0 + k * len; ctx.lineTo(Math.cos(t) * (R + U * 0.36 * Math.sin(k * Math.PI)), Math.sin(t) * (R + U * 0.36 * Math.sin(k * Math.PI))); }
     for (let i = 12; i >= 0; i--) { const t = w0 + i / 12 * len; ctx.lineTo(Math.cos(t) * R, Math.sin(t) * R); } ctx.globalAlpha = 0.85; ctx.fillStyle = "#FFFFFF"; ctx.fill();
   }
   ctx.restore();
@@ -1751,7 +1757,7 @@ function icon(k, X, Y, s) {
   const say = (t, x, y, z, c = I, a = "center") => txt(t, x, y, z, c, a, true);
   if (k === 0) {   // a hairball bigger than the cat rolls over everything
     drawCat(-11, 7, 0.62, DART, [0, 0, 0]);
-    for (let i = 0; i < 26; i++) { const a = i * TAU / 26, l = 17 + (i * 7 % 5) * 0.9; line(7 + Math.cos(a) * 12, 3 + Math.sin(a) * 12, 7 + Math.cos(a + 0.16) * l, 3 + Math.sin(a + 0.16) * l, i % 3 ? "#6A6059" : "#A9652E", 1.5); } ctx.save(); ctx.translate(7 - 16 * 1.3, 3 - 16 * 1.3); furBall(16, 1100, 2.6); ctx.restore();
+    hairball(7, 3, 13.5, 0.3, 15);
     bloon(-13, -13, 5.2, "#E24B4A", "scared");
   } else if (k === 1) {   // a full moon pulls up a wave, and a bloon surfs away on it
     blob(11, -11, 8, "#FFF1B8", "#B8960B"); ell(8.5, -13, 1.7, 1.7, "#E8D48A"); ell(13.5, -9, 2.2, 2.2, "#E8D48A");
