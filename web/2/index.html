@@ -1010,7 +1010,7 @@ function loadMap(old) {
 }
 // ---- what a big moment leaves behind (his idea, 30 Dec: the subject, the light and the ground) ----
 // A mark lies on the ground, under the cats and the bloons, and fades in a few seconds of game time. `marks`: {x: where the hairball is, on: still rolling, left: seconds until it's gone}.
-const MARK_S = 6, HOP_S = 0.5; let marks = [], hold = 0;   // `hold`: until when the picture stands still for a blow; only the picture, never the rules
+const MARK_S = 6, HOP_S = 0.5; let marks = [], scars = [], hold = 0;   // `hold`: until when the picture stands still for a blow; only the picture, never the rules
 function leaveMarks(d, dt) {
   const n = d[3], sec = dt * (playing ? SPEEDS[speed] : 1), on = marks.filter(m => m.on); on.slice(0, Math.max(0, on.length - n)).forEach(m => m.on = false);
   for (let i = marks.filter(m => m.on).length; i < n; i++) marks.push({on: true, left: MARK_S, x: 99, hit: false});
@@ -1022,6 +1022,70 @@ function leaveMarks(d, dt) {
     }
   });
   for (const m of marks) if (!m.on) m.left -= sec; marks = marks.filter(m => m.left > 0).slice(-3);
+  leaveScars(d, sec);
+}
+// The other abilities' marks: {k: the cat, x, y, age and life in seconds of game time, on: still being made}
+const scar = (k, x, y, life, more) => { scars.push({k, x, y, age: 0, life, ...more}); scars = scars.slice(-14); };
+function landed(k, x, y) {   // a blow: the ground is marked and the picture stops for a moment
+  if (k === CANNON) scar(k, x, y, 5); else if (k === SUPER) scar(k, x, y, 6); else return; if (speed < 2) hold = now + 80;
+}
+function leaveScars(d, sec) {
+  const [,,, balls, walls, , waves] = d, W = MAP_C;
+  for (const s of scars) s.age += sec;
+  // Amaterasu: the ground under a wall is scorched for as long as it burns, and a while after
+  const lit = Array.from({length: walls}, (_, i) => [d[9 + (balls + i) * 2], d[10 + (balls + i) * 2]]);
+  for (const s of scars) if (s.k === NINJA && s.on) { if (lit.some(([x, y]) => Math.hypot(x - s.x, y - s.y) < 0.1)) s.left = 5; else { s.on = false; s.age = 0; s.life = 5; } }
+  for (const [x, y] of lit) if (!scars.some(s => s.k === NINJA && s.on && Math.hypot(x - s.x, y - s.y) < 0.1)) scar(NINJA, x, y, 5, {on: true, from: 0});
+  // Full Moon Surge: puddles where the wave has been
+  let sea = scars.find(s => s.k === MAGE && s.on); if (waves && !sea) { scar(MAGE, W + 3, 0, 7, {on: true}); sea = scars[scars.length - 1]; }
+  if (sea) { if (waves) { const at = 9 + (balls + walls + d[5]) * 2; sea.x = Math.min(sea.x, ...Array.from({length: waves}, (_, i) => d[at + i * 2])); } else { sea.on = false; sea.age = 0; sea.x = -9; } }
+  scars = scars.filter(s => s.on || s.age < s.life);   // a mark that is still being made stays
+}
+const FROST_S = 4.5;
+function frost() {   // the whole map under frost: pale, with feathers of ice
+  let seed = 19; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; ctx.fillStyle = "rgba(233,248,255,0.72)"; ctx.fillRect(0, 0, MAP_C * U, MAP_R * U);
+  for (let i = 0; i < 120; i++) { const x = rnd() * MAP_C * U, y = rnd() * MAP_R * U, a = rnd() * 6.28, l = U * (0.6 + 0.8 * rnd()); for (let k = 0; k < 3; k++) { const f = a + k * Math.PI / 3; line(x - Math.cos(f) * l, y - Math.sin(f) * l, x + Math.cos(f) * l, y + Math.sin(f) * l, "rgba(124,196,238,0.55)", U * 0.05);
+    for (const q of [-0.6, 0.6]) for (const w of [-0.6, 0.6]) line(x + Math.cos(f) * l * q, y + Math.sin(f) * l * q, x + Math.cos(f) * l * q * 1.35 + Math.cos(f + w * 2.4) * l * 0.2, y + Math.sin(f) * l * q * 1.35 + Math.sin(f + w * 2.4) * l * 0.2, "rgba(124,196,238,0.45)", U * 0.04); } }
+}
+const POOLS = (() => { let q = 41; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647; return Array.from({length: 30}, (_, i) => [((i * 0.7549) % 1) * 32 + 0.5, 1 + ((i * 0.5698 + 0.5) % 1) * 15, 0.6 + 0.7 * rnd()]); })();
+function drawScars() {
+  const TAU = Math.PI * 2;
+  for (const s of scars) {
+    const x = mx(s.x), y = my(s.y), p = s.age / s.life, fade = s.on ? 1 : Math.min(1, (1 - p) * 2); ctx.globalAlpha = fade;
+    if (s.k === CANNON) {   // Blimp Buster: a dent with cracks, and the water the tuna brought with it, which dries first
+      const grow = Math.min(1, s.age / 0.12); ell(x, y + U * 0.1, U * 1.9 * grow, U * 1.5 * grow, "rgba(52,70,52,0.16)"); ell(x, y + U * 0.1, U * 1.25 * grow, U * 0.95 * grow, "rgba(52,60,46,0.26)");
+      for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + 0.3, l = U * (2 + (i * 5 % 4) * 0.45) * grow, m = a + (i % 2 ? 0.16 : -0.16), X = x + Math.cos(m) * l * 0.55, Y = y + Math.sin(m) * l * 0.5; line(x + Math.cos(a) * U * 0.7, y + Math.sin(a) * U * 0.55, X, Y, "rgba(52,50,40,0.55)", U * 0.11); line(X, Y, x + Math.cos(a) * l, y + Math.sin(a) * l * 0.9, "rgba(52,50,40,0.5)", U * 0.06); if (i % 3 === 0) line(X, Y, X + Math.cos(a + 0.8) * U * 0.6, Y + Math.sin(a + 0.8) * U * 0.6, "rgba(52,50,40,0.45)", U * 0.05); }
+      const wet = Math.max(0, 1 - s.age / 3.4); for (let i = 0; i < 11; i++) { const a = i * 2.4, l = U * (1.5 + (i * 7 % 5) * 0.42) * Math.min(1, s.age / 0.25), z = U * (0.2 + (i % 3) * 0.12) * wet; if (z > 1) ell(x + Math.cos(a) * l, y + Math.sin(a) * l * 0.85, z * 1.25, z, "rgba(74,163,223,0.6)", "rgba(255,255,255,0.5)", 1); }
+    } else if (s.k === NINJA) {   // Amaterasu: the path is charred, with embers in the cracks
+      const g = Math.min(1, 0.3 + (s.on ? s.age / 1.2 : 1)); ell(x, y, U * 1.7 * g, U * 1.35 * g, "rgba(40,28,48,0.2)"); ell(x, y, U * 1.15 * g, U * 0.9 * g, "rgba(30,20,36,0.42)");
+      for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + 0.5, l = U * (1 + (i * 3 % 4) * 0.22) * g; line(x + Math.cos(a) * l * 0.25, y + Math.sin(a) * l * 0.2, x + Math.cos(a + 0.2) * l, y + Math.sin(a + 0.2) * l * 0.8, "rgba(20,12,26,0.6)", U * 0.08); if (s.on) ell(x + Math.cos(a + 0.2) * l * 0.8, y + Math.sin(a + 0.2) * l * 0.64, U * 0.07, U * 0.07, i % 2 ? "#9B51E0" : "#C48BF0"); }
+    } else if (s.k === SUPER) {   // Solar Flare: the grass is singed in a ring round the cat, in the shape of a sun
+      const r = U * 2.6 * Math.min(1, s.age / 0.3); star(x, y, r * 1.45, "rgba(150,98,30,0.2)", 16, 0.72, 0.2); ell(x, y, r * 0.95, r * 0.95, "rgba(120,72,20,0.2)"); ell(x, y, r * 0.55, r * 0.55, "rgba(90,52,16,0.2)");
+      for (let i = 0; i < 22; i++) { const a = i * 2.4, l = r * (0.45 + (i * 0.618 % 1) * 0.8), X = x + Math.cos(a) * l, Y = y + Math.sin(a) * l; line(X, Y, X + Math.cos(a) * U * 0.3, Y + Math.sin(a) * U * 0.3, "rgba(82,50,20,0.6)", U * 0.06); }
+    } else if (s.k === ICE) {   // Mahapadma: frost that melts from the edges to the middle
+      const w = MAP_C * U, h = MAP_R * U, front = mx(MAP_C + 3 - (MAP_C + 9) * Math.min(1, (now - s.t) / 500)), melt = Math.max(0, (s.age - 1) / (s.life - 1)); ctx.save(); ctx.beginPath();
+      if (melt <= 0) ctx.rect(Math.max(mx(0), front), my(0), mx(MAP_C) - Math.max(mx(0), front), h);
+      else for (let i = 0; i < 11; i++) for (let j = 0; j < 6; j++) { const u = (i + 0.5) / 11, v = (j + 0.5) / 6, deep = Math.min(u, 1 - u, v, 1 - v) * 2, z = U * 2.9 * Math.max(0, Math.min(1, 1.25 + deep * 0.9 + 0.25 * Math.sin(i * 5 + j * 3) - melt * 2.4)); if (z > 0.5) { const X = mx(u * MAP_C), Y = my(v * MAP_R); ctx.moveTo(X + z, Y); ctx.arc(X, Y, z, 0, TAU); } }
+      ctx.clip(); ctx.globalAlpha = 0.62 * Math.min(1, (1 - p) * 4); putStamp(stamp(`frost${MAP_C}`, w, h, frost), mx(0), my(0)); ctx.restore();
+    } else if (s.k === MAGE) {   // Full Moon Surge: puddles that dry up, the small ones first
+      for (const [a, b, z] of POOLS) { if (a < s.x + 1) continue; const q = s.on ? 1 : Math.max(0, Math.min(1, (z + 0.35 - p * 1.9) / 0.6)); if (q <= 0) continue; const X = mx(a), Y = my(b), r = U * z * q; ctx.globalAlpha = 0.62;
+        ell(X, Y, r, r * 0.62, "#6FBDE8"); ell(X + r * 0.7, Y + r * 0.25, r * 0.5, r * 0.32, "#6FBDE8"); ctx.globalAlpha = 0.8; ell(X - r * 0.3, Y - r * 0.2, r * 0.3, r * 0.1, "#FFFFFF"); }
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+const sunny = s => s.k === SUPER && s.age < 0.9;
+function longShadows(cats, bl) {   // the moment the sun goes off, everything throws a long shadow away from it
+  const s = saving ? null : scars.find(sunny); if (!s) return; const q = Math.sin(Math.PI * Math.min(1, s.age / 0.9)), all = cats.map(c => { const n = tileOf(c.k); return [c.x + n / 2, c.y + n * 0.8, n * 0.36]; }).filter(c => Math.hypot(c[0] - s.x, c[1] - s.y) > 1), step = Math.max(11, 11 * Math.ceil(bl.length / 11 / 90));
+  for (let i = 0; i < bl.length; i += step) all.push([bl[i + 1], bl[i + 2] + 0.25, bl[i] >= FISH ? 0.5 : 0.28]);
+  ctx.fillStyle = "rgba(60,44,20,1)"; ctx.globalAlpha = 0.26 * q; ctx.beginPath();
+  for (const [x, y, w] of all) { const a = Math.atan2(y - s.y, x - s.x), l = 1.2 + 2.6 * q, c = Math.cos(a), d = Math.sin(a), P = (u, v) => [mx(x + c * u - d * v), my(y + d * u + c * v)]; ctx.moveTo(...P(0, -w)); ctx.lineTo(...P(l * 0.8, -w * 1.15)); ctx.quadraticCurveTo(...P(l * 1.25, 0), ...P(l * 0.8, w * 1.15)); ctx.lineTo(...P(0, w)); ctx.closePath(); }
+  ctx.fill(); ctx.globalAlpha = 1;
+}
+function moods(d) {   // the light: moonlight while the wave rolls, and darkness that breathes round black flames
+  const box = cell(0, MAP_ROW, MAP_C, MAP_R), glow = (x, y, r, col, a) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); };
+  if (tide > 0) { ctx.fillStyle = `rgba(24,40,92,${0.2 * tide})`; ctx.fillRect(...box); if (!saving) { const x = mx(MAP_C - 4), y = my(2.6); ctx.globalAlpha = tide; glow(x, y, U * 6, "255,247,205", 0.5); ell(x, y, U * 1.5, U * 1.5, "#FFF6CF", "#EBD990", U * 0.08); for (const [a, b, z] of [[-0.5, -0.3, 0.32], [0.5, 0.35, 0.42], [0.35, -0.65, 0.2]]) ell(x + a * U, y + b * U, z * U, z * U, "#EFE0A4"); ctx.globalAlpha = 1; } }
+  if (!saving) for (const s of scars) { if (s.k === NINJA && s.on) glow(mx(s.x), my(s.y), U * (3.6 + 0.25 * Math.sin(now / 420 + s.x)), "24,10,40", 0.3 + 0.06 * Math.sin(now / 310 + s.y)); if (s.k === CANNON && s.age < 0.3) glow(mx(s.x), my(s.y), U * 5, "255,250,225", 0.6 * (1 - s.age / 0.3)); }
 }
 function flatGrass() {   // the whole map after a hairball: stripes pressed into it, grass and flowers lying flat, tufts of fur
   let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, u = U / 20;
@@ -1044,29 +1108,7 @@ function flatGrass() {   // the whole map after a hairball: stripes pressed into
   }
 }
 const SCRAP = ["#E5383B", "#F58A1F", "#F5C518", "#3BAF4A", "#2F80ED", "#4B3FAF", "#9B51E0", "#3A3A3A", "#FFFFFF", "#FF7FB0"];   // the bloons' colours, for the scraps that fly off when it pops them
-function furBall(r) {   // the ball Dart Cat holds after this upgrade (`hairball`: ginger, dark spikes all round, four dark curls), as big as the map and made of real fur (his requests, 30 Dec: never smooth, or it looks like wood). Drawn once, then only turned
-  let seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, TAU = Math.PI * 2, z = r * 1.3, R = r * 0.85, {cos, sin} = Math; ctx.translate(z, z); ctx.lineCap = "round";
-  const GINGER = ["#A85A17", "#BD6A20", "#CC7626", "#D98434", "#E59A4E"], DARK = ["#4C2D0D", "#5F3A12", "#6E4416", "#80501C"], CURL = ["#653208", "#763B0B", "#854510", "#8A4A12"], pick = l => l[Math.floor(rnd() * l.length)];
-  const hair = (x, y, f, l, bend, col, w) => { const x1 = x + cos(f) * l * 0.55, y1 = y + sin(f) * l * 0.55; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x1, y1, x1 + cos(f + bend) * l * 0.5, y1 + sin(f + bend) * l * 0.5); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); };
-  for (let i = 0; i < 700; i++) { const a = rnd() * TAU; hair(cos(a) * R * 0.95, sin(a) * R * 0.95, a + (rnd() - 0.5) * 1.6, r * (0.06 + 0.09 * rnd()), (rnd() - 0.5) * 2, pick(DARK), r * 0.008); }   // fuzz between the spikes
-  for (let k = 0; k < 15; k++) {   // the spikes: locks of dark hair that lean and come to a point, no two alike
-    const a = (k + (rnd() - 0.5) * 0.4) / 15 * TAU, h = R * (0.27 + 0.1 * rnd()), lean = 0.1 + 0.12 * rnd(), T = [cos(a + lean) * (R + h), sin(a + lean) * (R + h)];
-    for (let i = 0; i < 70; i++) { const u = (i / 69 - 0.5) * 2, f = a + u * 0.2, q = R * (0.9 + 0.06 * rnd()), e = r * 0.022 * (rnd() - 0.5), m = a + u * 0.09 + lean * 0.35; ctx.beginPath(); ctx.moveTo(cos(f) * q, sin(f) * q); ctx.quadraticCurveTo(cos(m) * (R + h * 0.45), sin(m) * (R + h * 0.45), T[0] * (1 - 0.05 * rnd()) + e, T[1] * (1 - 0.05 * rnd()) + e); ctx.strokeStyle = pick(i % 9 ? DARK : CURL); ctx.lineWidth = r * 0.012; ctx.stroke(); }
-  }
-  ell(0, 0, R * 0.97, R * 0.97, "#A9601F");
-  const flow = (x, y) => Math.atan2(y, x) + 1.5 + 1.4 * sin(x * 3.1 + 1.2 * sin(y * 2.7 + 3)) + 1.1 * sin(y * 3.7 + x * 1.3 + 3), N = 6500;
-  for (let i = 0; i < N; i++) {   // ginger fur, combed in slow swirls so it mats into clumps; the pale hairs come on top
-    const a = rnd() * TAU, q = Math.sqrt(rnd()), x = cos(a) * q, y = sin(a) * q, f = flow(x, y), clump = sin(f * 9 + x * 21) * 0.5 + 0.5, n = Math.min(4, Math.max(0, Math.floor((clump * 0.75 + i / N * 0.45 - 0.2 + (rnd() - 0.5) * 0.35) * 5)));
-    hair(x * R, y * R, f, r * (0.09 + 0.1 * rnd()), 0.5 + (rnd() - 0.5) * 0.7, GINGER[n], r * (0.009 + 0.006 * rnd()));
-  }
-  for (let i = 0; i < 620; i++) { const a = rnd() * TAU, q = R * (0.93 + 0.06 * rnd()); hair(cos(a) * q, sin(a) * q, a + 1.5 + (rnd() - 0.5) * 0.7, r * (0.08 + 0.08 * rnd()), 0.35, pick(DARK), r * 0.009); }   // its dark edge
-  for (const [at, q, out] of [[0, 0.6, 0.13], [2.1, 0.66, -0.14], [4.2, 0.6, 0.12], [1, 0.27, 0.12]]) for (let i = 0; i < 130; i++) {   // the four curls, where the small ball has them: matted locks that wind in or out, thick in the middle and thin at the ends
-    const k = rnd(), len = 1.5, f = at + k * len, w = 0.085 * sin(Math.PI * Math.min(1, k * 0.9 + 0.08)), g = q + out * k + (rnd() + rnd() - 1) * w, l = 0.3 + 0.2 * rnd(), P = (t, v) => [cos(t) * R * v, sin(t) * R * v];
-    ctx.beginPath(); ctx.moveTo(...P(f, g)); ctx.quadraticCurveTo(...P(f + l * 0.5, (g + out * l / 3) / cos(l * 0.25)), ...P(f + l, g + out * l / 1.5 + (rnd() - 0.5) * 0.03)); ctx.strokeStyle = pick(CURL); ctx.lineWidth = r * (0.009 + 0.005 * rnd()); ctx.stroke();
-  }
-  for (let i = 0; i < 170; i++) { const a = rnd() * TAU, q = R * 0.95 * Math.sqrt(rnd()); hair(cos(a) * q, sin(a) * q, rnd() * TAU, r * (0.12 + 0.16 * rnd()), (rnd() - 0.5) * 3, pick(["#E9A55C", "#F0BB80", "#8A4A12", "#8A4A12"]), r * 0.0065); }   // loose hairs across it
-}
-const furStamp = () => { const r = U * MAP_R / 2; return stamp("hairball", r * 2.6, r * 2.6, () => furBall(r)); };
+const furStamp = () => { const r = U * MAP_R / 2; return stamp("hairball", r * 2.6, r * 2.6, () => hairball(r * 1.3, r * 1.3, r * 0.86, 0, 15)); };   // exactly the ball Dart Cat holds after this upgrade, as big as the map (his pick, 30 Dec, 1:03 pm)
 function giantHairball(x, y, m) {
   const r = U * MAP_R / 2, a = (x - mx(0)) / r, TAU = Math.PI * 2, e = m && m.t ? (now - m.t) / 450 : 1, sq = e < 1 ? 0.07 * Math.cos(e * 9) * (1 - e) : 0, some = saving ? 4 : 1;   // it gives a little at its first bloon
   loom(x);
@@ -1079,7 +1121,6 @@ function giantHairball(x, y, m) {
   const z = r * 1.3, cv = furStamp();
   ctx.save(); ctx.rotate(a); ctx.drawImage(cv, -z, -z, z * 2, z * 2);
   ctx.restore();
-  if (!saving) { const R = r * 0.84, g = ctx.createRadialGradient(-R * 0.3, -R * 0.35, R * 0.3, 0, 0, R); g.addColorStop(0, "rgba(255,226,170,0.22)"); g.addColorStop(0.5, "rgba(255,226,170,0)"); g.addColorStop(1, "rgba(70,34,8,0.3)"); ell(0, 0, R, R, g); }   // round, lit from the top left
   for (let j = 0; j < 4; j += saving ? 2 : 1) {   // gusts that whip round it
     const w0 = -now / 210 + j * TAU / 4, len = 0.95, R = r * (1.0 + 0.035 * (j % 2)); ctx.beginPath(); for (let i = 0; i <= 12; i++) { const k = i / 12, t = w0 + k * len; ctx.lineTo(Math.cos(t) * (R + U * 0.36 * Math.sin(k * Math.PI)), Math.sin(t) * (R + U * 0.36 * Math.sin(k * Math.PI))); }
     for (let i = 12; i >= 0; i--) { const t = w0 + i / 12 * len; ctx.lineTo(Math.cos(t) * R, Math.sin(t) * R); } ctx.globalAlpha = 0.85; ctx.fillStyle = "#FFFFFF"; ctx.fill();
@@ -1089,7 +1130,7 @@ function giantHairball(x, y, m) {
   ctx.globalAlpha = 1; ctx.lineCap = "butt";
 }
 function drawGround() {
-  const w = MAP_C * U, h = MAP_R * U;
+  const w = MAP_C * U, h = MAP_R * U; ctx.save(); ctx.beginPath(); ctx.rect(mx(0), my(0), w, h); ctx.clip(); drawScars(); ctx.restore();
   for (const m of marks) {
     const x = Math.max(mx(0), Math.min(mx(MAP_C), mx(m.x))); if (x >= mx(MAP_C)) continue;
     ctx.save(); ctx.beginPath(); ctx.rect(x, my(0), mx(MAP_C) - x, h); ctx.clip(); ctx.globalAlpha = Math.min(1, m.left / (MARK_S * 0.7));
@@ -1099,6 +1140,7 @@ function drawGround() {
 function hopOf(c) {   // a cat jumps as the hairball goes by, and lands with two smaller hops
   let up = 0; const x = c.x + tileOf(c.k) / 2, pace = (MAP_C + MAP_R) / 4;
   for (const m of marks) { const t = (x - m.x - MAP_R * 0.42) / pace; if (t > 0 && t < HOP_S * 1.6) up = Math.max(up, Math.abs(Math.sin(t / HOP_S * Math.PI * 1.25)) * 0.42 * (1 - t / (HOP_S * 1.6))); }
+  for (const s of scars) if (s.k === CANNON || s.k === SUPER) { const far = Math.hypot(x - s.x, c.y + 0.5 - s.y), t = s.age - far * 0.035; if (far > 1 && far < 9 && t > 0 && t < 0.4) up = Math.max(up, Math.sin(t / 0.4 * Math.PI) * 0.36 * (1 - far / 11)); }   // the ground shook: the near ones first
   return up * U;
 }
 function loom(x) {   // the light goes as it comes: its shadow falls ahead of it (left out where it's hidden, and on a device that struggles)
@@ -1158,7 +1200,7 @@ function drawCats(cats) {
     const n = tileOf(c.k), cx = mx(c.x + n / 2), cy = my(c.y + n / 2);
     if (helped.has(c.id)) { ctx.globalAlpha = 0.35 + 0.25 * pulse(); rbox(mx(c.x) + 2, my(c.y) + 2, n * U - 4, n * U - 4, 5, GREEN, null); ctx.globalAlpha = 1; rbox(mx(c.x) + 1.5, my(c.y) + 1.5, n * U - 3, n * U - 3, 5, null, GREEN, 2.5); }
     if (c.id === selected) { rbox(mx(c.x) + 1, my(c.y) + 1, n * U - 2, n * U - 2, 4, "rgba(255,255,255,0.35)", ROSE, 2); }
-    const up = marks.length ? hopOf(c) : 0; if (up > 1) { ctx.globalAlpha = 0.18; ell(cx, my(c.y + n) - U * 0.12, U * n * 0.3, U * n * 0.08, INK); ctx.globalAlpha = 1; }
+    const up = marks.length || scars.length ? hopOf(c) : 0; if (up > 1) { ctx.globalAlpha = 0.18; ell(cx, my(c.y + n) - U * 0.12, U * n * 0.3, U * n * 0.08, INK); ctx.globalAlpha = 1; }
     if (attacks.has(c.id)) actingCat(cx, cy - up - U * 0.15, U * n / 44, c); else restingCat(cx, cy - up - U * 0.15, U * n / 44, c.k, c.tiers);
   }
 }
@@ -1544,7 +1586,7 @@ function takeFx() {
   const tinks = fx.filter(o => o.kind === 6);
   for (let i = 0; i < f.length; i += 6) {
     const e = {kind: f[i], who: f[i + 1], x0: f[i + 2], y0: f[i + 3], x1: f[i + 4], y1: f[i + 5], t: 0};
-    if (e.kind === 7) { shows.push({k: e.who, t: now, x: e.x0, y: e.y0, hit: true, at: lastBloons}); continue; }   // an ability landed
+    if (e.kind === 7) { shows.push({k: e.who, t: now, x: e.x0, y: e.y0, hit: true, at: lastBloons}); landed(e.who, e.x0, e.y0); continue; }   // an ability landed
     if (e.kind === 6) {   // a hit bounced off an immune bloon: one at a time for each spot, and few at once, however many hits
       const live = tinks; if (live.length >= 14 || live.some(o => Math.hypot(o.x0 - e.x0, o.y0 - e.y0) < 0.5)) continue;
       e.life = shotLife(e); e.ring = true; if (bombed) { e.t = -bombTime * bombPace; e.pace = bombPace; }   // a bomb has to land first
@@ -1855,6 +1897,7 @@ function cookieBanner() {
 function drawDoing(cats, bl) {
   const d = floats(G.doing()), at = d.slice(9), [panic, stop, aim, balls, walls, naps, waves, blankets, tunas] = d, P = i => [mx(at[i * 2]), my(at[i * 2 + 1])], TAU = Math.PI * 2, F = balls + walls + naps, T = F + waves + blankets; cookieAim = aim;
   ctx.save(); ctx.beginPath(); ctx.rect(...cell(0, MAP_ROW, MAP_C, MAP_R)); ctx.clip();
+  moods(d);
   if (stop > 0) { ctx.fillStyle = `rgba(150,205,245,${0.3 * Math.min(1, stop)})`; ctx.fillRect(...cell(0, MAP_ROW, MAP_C, MAP_R)); }   // time stands still
   if (walls) {   // Amaterasu: the walls, and everything that went through one
     for (let i = 0; i < walls; i++) { const [x, y] = P(balls + i); ctx.globalAlpha = 0.6; flames(0, x - U * 0.02, y + U * 0.3, 2.1); ctx.globalAlpha = 0.95; flames(1, x - U * 0.3, y + U * 0.5, 1.6); flames(2, x + U * 0.3, y + U * 0.5, 1.6); ctx.globalAlpha = 1; }
@@ -2421,13 +2464,14 @@ function draw(dt) {
     if (card === "settings") { hits = []; drawSettings(); }
     else if (card === "best") { hits = []; drawBest(); }
   } else {
-    const cats = catList(), doing = floats(G.doing()); leaveMarks(doing, now < hold ? 0 : dt); drawGround(); if (armed === DART) furStamp();   // its fur is ready before the second tap
+    const cats = catList(), doing = floats(G.doing()); leaveMarks(doing, now < hold ? 0 : dt); drawGround();
    
     drawCats(cats);
     const sel = cats.find(c => c.id === selected);
     if (sel) { const n = tileOf(sel.k); rangeCircle(mx(sel.x + n / 2), my(sel.y + n / 2), sel.reach);
       if (pending > 0) { const p = floats(G.preview(selected, pending)); for (let i = 9; i < p.length; i += 2) { const c = cats.find(c => c.id === p[i]), m = tileOf(c.k); reachRing(mx(c.x + m / 2), my(c.y + m / 2), c.reach, p[i + 1]); } } }
     const bl = floats(G.bloons());
+    longShadows(cats, bl);
     const r = U * 0.36;
     const top = new Set(), seen = [];   // bloons hidden exactly behind another of the same kind aren't drawn
     for (let i = bl.length - 11; i >= 0; i -= 11) { const spot = ((bl[i + 1] * 12 + 64) | 0) * 1e6 + ((bl[i + 2] * 12 + 64) | 0) * 100 + bl[i]; if (!top.has(spot)) { top.add(spot); seen.push(i); } }
@@ -2479,7 +2523,7 @@ function startGame(save) {
   made = {t: 0, cats: []};
   G.reset();
   if (save) { const n = sendText(save); if (!G.load_save(n)) G.reset(); }
-  screen = "game"; card = null; roundCard = true; playing = false; placing = -1; preview = null; selected = 0; pending = 0; armed = -1; fx = []; shows = []; tide = 0; marks = []; hold = 0; attacks.clear(); over = null;
+  screen = "game"; card = null; roundCard = true; playing = false; placing = -1; preview = null; selected = 0; pending = 0; armed = -1; fx = []; shows = []; tide = 0; marks = []; scars = []; hold = 0; attacks.clear(); over = null;
   if (!save) store(SAVE_KEY, null);
 }
 
@@ -2508,7 +2552,7 @@ function act(a, arg) {
       else if (!q.ready) say(`Ready In ${Math.ceil(q.wait)} Second${Math.ceil(q.wait) === 1 ? "" : "s"}.`);
       else if (!G.can_use_ability(arg)) say(arg === NINJA ? "It Has To Be Right Beside The Path." : "No Fish Blimp To Hit Yet.");
       else if (!sure) armed = arg;   // the first tap only makes it glow
-      else if (G.use_ability(arg) && arg !== SUPER && arg !== SNIPER) shows.push({k: arg, t: now});
+      else if (G.use_ability(arg) && arg !== SUPER && arg !== SNIPER) { shows.push({k: arg, t: now}); if (arg === ICE) { scars = scars.filter(s => s.k !== ICE); scar(ICE, 0, 0, FROST_S, {t: now}); } }
       return;
     }
     case "shut": selected = 0; return;   // the cat card's cross
