@@ -30,7 +30,9 @@ async def main():
             await tap("close"); check(f"{name}: the cross goes back", (await ev(now))[4:] == ["menu", None])
             top = []
             for i, (mode, money, lives) in enumerate(WANT):
-                await tap("new"); await tap("mode", i); s = await ev(now); check(f"{name}: {mode} starts {s}", s[:5] == [i, money, lives, 0, "game"] and await ev("modeName(G.mode())") == mode)
+                await tap("new"); await tap("mode", (i + 1) % 5); await tap("mode", i); s = await ev(now); check(f"{name}: one tap on {mode} only makes it glow {s}", s[4:] == ["menu", "modes"] and await ev("pickMode") == i)
+                if i == 1: await pic("New Game Glowing")
+                await tap("close"); await tap("new"); check(f"{name}: closing the card forgets it", await ev("pickMode") == -1); await tap("mode", i); await tap("mode", i); s = await ev(now); check(f"{name}: {mode} starts {s}", s[:5] == [i, money, lives, 0, "game"] and await ev("modeName(G.mode())") == mode)
                 top.append(await ev("(() => { G.load_save(sendText(text(G.save_text()).split('|').map((v, i) => i === 2 ? 50000 : v).join('|'))); let id = 0; for (let x = 0; x < 30 && !id; x++) id = G.place(0, x, 4); const v = [floats(G.cat_card(id))[12]]; for (let t = 0; t < 4; t++) { const m = G.money(); G.upgrade(id, 3); v.push(m - G.money()); } return v; })()"))
                 # one round without cats: some lives go, or the game is over
                 await ev(f"startGame(null, {i}); roundCard = false; EFTD.act('play'); G.advance(400000)"); await pg.wait_for_timeout(300); s = await ev(now)

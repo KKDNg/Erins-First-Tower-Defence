@@ -16,7 +16,7 @@ async def main():
             async def tap(k,a=None):
                 r=await pg.evaluate("([k,a])=>{const h=EFTD.hits().filter(h=>h[4]===k&&(a===null||h[5]===a)).pop();const x=h[0]+h[2]/2,y=h[1]+h[3]/2;return onScreen(x,y)}",[k,a])
                 await (pg.touchscreen.tap(*r) if mob else pg.mouse.click(*r)); await pg.wait_for_timeout(150)
-            await tap("new"); await pg.wait_for_timeout(200); await tap("mode",0); await pg.wait_for_timeout(200); await tap("shop",2)
+            await tap("new"); await pg.wait_for_timeout(200); await tap("mode",0); await tap("mode",0); await pg.wait_for_timeout(200); await tap("shop",2)
             r=await pg.evaluate("()=>{for(let y=3;y<14;y++)for(let x=1;x<12;x++)if(EFTD.G.can_place(2,x,y)){const a=EFTD.mx(x+.5),b=EFTD.my(y+.5);return onScreen(a,b)}}")
             await pg.wait_for_timeout(100); await pg.screenshot(path=f"/tmp/pick-{n}.png")
             for i in range(2):

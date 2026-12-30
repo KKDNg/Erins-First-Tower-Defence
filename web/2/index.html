@@ -85,6 +85,7 @@ let puff = 0, lift = 0;     // for the cat being drawn: how far Tack Cat's hair 
 let roundStartSave = "";         // the setup at the start of the round being played
 let made = {t: 0, cats: []};     // what each Cat Cafe earned in the round just played, shown rising above it
 let bestMode = 0;                // the mode whose Best Runs are open
+let pickMode = -1;               // the mode tapped once on the New Game card, waiting for its second tap
 let over = null;                 // {won, row} after a run ends
 let setupView = null;            // [cats, round] shown from the Best Runs table
 let hits = [];                   // tappable rects this frame: [x, y, w, h, action, arg]
@@ -2435,7 +2436,7 @@ function menuMap() {   // the map, big enough to cover the whole screen, with ev
   }
   ctx.restore(); ctx.fillStyle = "rgba(247,255,251,0.35)"; ctx.fillRect(0, 0, W, H);
 }
-// The New Game card (his design, 31 Dec) and, with only the names, the one that opens Best Runs: the five modes, in exactly the main menu card's place. One tap on a mode starts it. Rows from its top: title 1-2, headings 3, modes 4-13 (two each), the two lines 14-15.
+// The New Game card (his design, 31 Dec) and, with only the names, the one that opens Best Runs: the five modes, in exactly the main menu card's place. The first tap on a mode makes it glow, the second starts it. Rows from its top: title 1-2, headings 3, modes 4-13 (two each), the two lines 14-15.
 function drawModes(runs) {
   menuMap();
   const left = midC(MENU_W), top = Math.floor((ROWS - MENU_H) / 2), all = cell(left - 0.5, top - 0.5, MENU_W + 1, MENU_H + 1), at = n => gx(left + n), row = n => gy(top + n), mid = at(MENU_W / 2), ENDS = [10.4, 14], m = floats(G.modes());
@@ -2448,6 +2449,7 @@ function drawModes(runs) {
     rbox(...b, 9, j ? "#FFFFFF" : GREEN, j ? EDGE : null, 1.5); txt(modeName(j), runs ? mid : at(1), y, U * 0.75, ink, runs ? "center" : "left", true); hit(b, runs ? "bestMode" : "mode", j);
     if (!runs) [m[2 * j + 1], m[2 * j]].forEach((v, i) => txt(String(v), at(ENDS[i]), y, U * 0.72, ink, "right", true, 0, true));
   }
+  if (!runs && pickMode >= 0) glow([at(0.5), row(3 + 2 * pickMode) + U * 0.12, U * (MENU_W - 1), U * 1.76], 9);
   if (!runs) txt("The cats, bloons and rounds are the same in every mode.", mid, row(13.5), U * 0.5, MUTED, "center"); if (!runs) txt("Upgrades cost more in harder modes.", mid, row(14.5), U * 0.5, MUTED, "center");   // his words
 }
 function drawMenu() {
@@ -2580,6 +2582,7 @@ function act(a, arg) {
   if (audio && audio.state !== "running" && audio.resume) audio.resume().catch(() => {});   // phones pause it when the game is out of sight
   if (a !== "up" && a !== "sell") pending = 0;
   if (a !== "ability") armed = -1;
+  if (a !== "mode") pickMode = -1;
   if (a !== "speed") pickSpeed = -1;
   if (a !== "restart") sureRestart = false;
   switch (a) {
@@ -2612,7 +2615,7 @@ function act(a, arg) {
     case "games": location.href = "../index.html"; return;   // back to choosing between games 1 and 2
     case "continue": autoFull(); startGame(fetchStore(SAVE_KEY)); return;
     case "new": card = "modes"; return;   // which mode?
-    case "mode": autoFull(); startGame(null, arg); return;
+    case "mode": if (pickMode !== arg) { pickMode = arg; return; } pickMode = -1; autoFull(); startGame(null, arg); return;   // the first tap only makes it glow (his request, 31 Dec)
     case "again": startGame(null, G.mode()); return;   // the Game Over card: the same mode again
     case "best": card = "bests"; return;   // whose Best Runs? She picks the mode first (his request, 31 Dec)
     case "bestMode": bestMode = arg; card = "best"; return;
@@ -2669,9 +2672,9 @@ function onTap(px, py) {
   if (screen === "game" && !card && placing >= 0 && !onMap) { letGo(); return; }   // holding a cat, a tap anywhere off the map (buttons included) only puts it back
   for (let i = hits.length - 1; i >= 0; i--) {
     const [x, y, w, h, a, arg] = hits[i];
-    if (px >= x && py >= y && px <= x + w && py <= y + h) { if (a !== "card") act(a, arg); else { pickSpeed = -1; sureRestart = false; armed = -1; if (screen === "game" && !card) pending = 0; } return; }
+    if (px >= x && py >= y && px <= x + w && py <= y + h) { if (a !== "card") act(a, arg); else { pickSpeed = pickMode = -1; sureRestart = false; armed = -1; if (screen === "game" && !card) pending = 0; } return; }
   }
-  pickSpeed = -1; sureRestart = false; if (card) { if (card !== "over") card = null; return; }
+  pickSpeed = pickMode = -1; sureRestart = false; if (card) { if (card !== "over") card = null; return; }
   if (screen !== "game") return;
   if (onMap) tapMap(cx, cy);   // only a tap on the map closes a cat's card; Play, the top bar and the comment leave it open, Settings and a round card close it (his rule, 28 Dec)
 }
