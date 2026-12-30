@@ -2142,7 +2142,8 @@ mod live_tests {
         let at = (0..g.map.height).flat_map(|y| (0..g.map.width).map(move |x| GridPos::new(x, y))).find(|&p| g.can_place(Kind::Mage, p)).unwrap();
         g.place(Kind::Mage, at).unwrap();
         for (saved, name) in [(0, "First"), (1, "Last"), (2, "First"), (3, "Strong")] {
-            let text = g.save_text().replace(":0:250", &format!(":{saved}:250"));
+            let paid = g.data.base[Kind::Mage.i()].cost;
+            let text = g.save_text().replace(&format!(":0:{paid}"), &format!(":{saved}:{paid}"));
             let back = Game::from_save(&text).unwrap();
             assert_eq!(TARGETS[back.cats[0].target as usize], name);
             assert_eq!(Game::from_save(&back.save_text()).unwrap().cats[0].target, back.cats[0].target);
