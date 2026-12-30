@@ -4,7 +4,7 @@ cat|path|tier|damage|blimp|pierce|speed|range|blast|stall|slow|camo|projectiles|
 Dart|1|1|0|0|1|0|0|0|0|0|0|0|50|Chonky Paws
 Dart|1|2|0|0|0|0|0|0|0|0|0|0|100|Lasagna Belly
 Dart|1|3|3|0|1|0|0|0|0|0|0|0|300|Spiky Hairball
-Dart|1|4|1|0|0|0|0|0|0|0|0|0|7000|Juggernaut Hairball
+Dart|1|4|1|0|0|0|0|0|0|0|0|0|2250|Juggernaut Hairball
 Dart|2|1|0|0|0|1|0|0|0|0|0|0|50|One Brain Cell
 Dart|2|2|0|0|0|1|0|0|0|0|0|0|100|Zoomies
 Dart|2|3|0|0|0|0|0|0|0|0|0|2|150|Triple Darts
@@ -16,7 +16,7 @@ Dart|3|4|0|4|0|0|0|0|0|0|0|0|200|Main Character
 Mage|1|1|0|0|0|1|0|0|0|0|0|0|300|Flowing Stance
 Mage|1|2|0|0|0|0|0|0|0.5|0.25|0|0|650|Swamp Mist
 Mage|1|3|0|0|3|0|0|0|0|0|0|0|1250|Water Whip
-Mage|1|4|0|1|0|0|0|0|0|0|0|0|15750|Full Moon Surge
+Mage|1|4|0|1|0|0|0|0|0|0|0|0|14000|Full Moon Surge
 Mage|2|1|0|0|1|0|0|0|0|0|0|0|150|Neutral Jing
 Mage|2|2|0|0|0|0|0|0|0|0|1|0|800|Seismic Sense
 Mage|2|3|1|3|0|0|0|0|0|0|0|0|1500|Boulder Toss
@@ -36,7 +36,7 @@ Tack|2|4|0|4|0|0|0|0|0|0|0|0|1750|Spike Rain
 Tack|3|1|0|0|3|0|0|0|0|0|0|0|650|Goosebumps
 Tack|3|2|0|0|4|0|0|0|0|0|0|0|1250|Vacuum Day
 Tack|3|3|0|0|8|0|0|0|0|0|0|8|2000|Sixteen Spikes
-Tack|3|4|0|0|2|0|0|0|0|0|0|16|17000|The V Word
+Tack|3|4|0|0|2|0|0|0|0|0|0|16|15000|The V Word
 Cannon|1|1|0|0|1|0|0|0.5|0|0|0|0|700|Bigger Bombs
 Cannon|1|2|0|0|1|0|0|0|0|0|0|0|950|Heavy Bombs
 Cannon|1|3|1|0|0|0|0|0.5|0|0|0|0|2500|Huge Bombs
@@ -44,7 +44,7 @@ Cannon|1|4|0|0|1|0|0.5|0.5|0|0|0|0|3500|Shockwave Bombs
 Cannon|2|1|0|0|0|1|0|0|0|0|0|0|600|Short Fuse
 Cannon|2|2|0|0|0|1|0.5|0|0|0|0|0|700|Fish Missiles
 Cannon|2|3|0|8|0|0|0|0|0|0|0|0|1750|Blimp Mauler
-Cannon|2|4|0|24|0|0|0.5|0|0|0|0|0|17250|Blimp Buster
+Cannon|2|4|0|24|0|0|0.5|0|0|0|0|0|7000|Blimp Buster
 Cannon|3|1|0|0|0|0|0.5|0|0|0|1|0|200|Long Toss
 Cannon|3|2|0|0|3|0|0|0|0|0|0|0|600|Frag Bombs
 Cannon|3|3|0|0|2|0|0|0.5|0|0|0|0|700|Cluster Bombs
@@ -60,7 +60,7 @@ Sniper|2|4|0|0|3|0|0|0|0|0|0|0|4250|Megatron
 Sniper|3|1|0|0|0|1|0|0|0|0|0|0|2500|Sugar Rush
 Sniper|3|2|0|0|0|1|0|0|0|0|0|0|3250|Hundreds And Thousands
 Sniper|3|3|0|0|0|1|0|0|0|0|0|0|3750|Cookie Jar
-Sniper|3|4|0|0|0|2|0|0|0|0|0|0|5750|Accept All Cookies
+Sniper|3|4|0|0|0|2|0|0|0|0|0|0|4250|Accept All Cookies
 Cafe|1|1|0|0|0|0|1|0|0|0|0|0|100|Bigger Terrace
 Cafe|1|2|0|0|0|0|0|0|0|0|0|0|450|Quick Service
 Cafe|1|3|0|0|0|0|0|0|0|0|0|0|2000|Barista Cat
@@ -84,11 +84,11 @@ Glue|2|4|0|0|12|1|0|0|0|0|0|0|900|Harder, Faster
 Glue|3|1|0|0|0|0|0|0|0.5|0|0|0|200|Sticky
 Glue|3|2|0|0|0|0|0|0|0|0.25|0|0|350|Safe Word
 Glue|3|3|0|0|0|0|0|0|1|0|0|0|2500|Size Queen
-Glue|3|4|0|0|0|0|0|0|0|0|0|0|4750|Weighted Blanket
+Glue|3|4|0|0|0|0|0|0|0|0|0|0|2750|Weighted Blanket
 Ice|1|1|0|0|0|0|0.5|0|0|0|0|0|100|Ice Queen Stare
 Ice|1|2|0|0|0|0|0.5|0|0|0|0|0|200|Hunting Trip
 Ice|1|3|1|0|0|0|0|0|0|0|0|0|800|Grauhorn
-Ice|1|4|1|2|0|0|0|0|0|0|0|0|4500|Mahapadma
+Ice|1|4|1|2|0|0|0|0|0|0|0|0|1750|Mahapadma
 Ice|2|1|0|0|0|0|0|0|0.5|0|0|0|100|Love At First Sight
 Ice|2|2|0|0|0|0|0|0|0|0|0|0|200|Cold Aura
 Ice|2|3|0|0|0|0|0|0|0|0|0|0|300|Demon's Extract
@@ -108,11 +108,11 @@ Ninja|2|4|1|1|0|0|0|0|0|0|0|0|3500|Tsukuyomi
 Ninja|3|1|0|0|1|0|0|0|0|0|0|0|950|Phoenix Fire
 Ninja|3|2|0|0|0|0|0|0.5|0|0|0|0|2750|Exploding Clone
 Ninja|3|3|0|2|0|0|0|0|0|0|0|0|7500|Fireball Jutsu
-Ninja|3|4|0|8|1|0|0|0|0|0|0|0|24750|Amaterasu
+Ninja|3|4|0|8|1|0|0|0|0|0|0|0|16500|Amaterasu
 Super|1|1|0|0|2|0|0|0|0|0|0|0|600|Heat Vision
 Super|1|2|0|2|1|0|0|0|0|0|0|0|2500|Plasma Vision
 Super|1|3|1|2|2|0|0|0|0|0|0|0|5250|Yellow Sun
-Super|1|4|1|6|0|0|0|0|0|0|0|0|20500|Solar Flare
+Super|1|4|1|6|0|0|0|0|0|0|0|0|8500|Solar Flare
 Super|2|1|0|0|0|2|1|0|0|0|0|0|2000|Up, Up And Away
 Super|2|2|0|0|0|3|1|0|0|0|0|0|2500|Faster Than A Bullet
 Super|2|3|0|0|0|4|0|0|0|0|0|1|8250|Brainiac's Arm
