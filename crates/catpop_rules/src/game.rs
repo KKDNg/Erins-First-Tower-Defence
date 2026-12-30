@@ -8,7 +8,7 @@ use crate::rounds::{self, Round};
 use catpop_core::{GridPos, Map};
 
 mod abilities;
-pub use abilities::{ability_reach, has_ability, Doing, ABILITY};
+pub use abilities::{ability_reach, has_ability, Doing, ABILITY, BITE_S};
 
 /// The track from the sheet's Map tab.
 pub const TRACK: &str = include_str!("../../../data/v2/map.txt");
@@ -45,6 +45,8 @@ pub struct Bloon {
     regrow_t: f32,
     /// Lowest tier it has been: layers above it grew back and pay nothing.
     lowest: usize,
+    /// The id of the cat whose tuna is eating it, or 0.
+    bitten: u32,
     pub frozen: f32,
     guard: f32,
     glue: f32,
@@ -76,7 +78,7 @@ impl Bloon {
             t, d, hp: bloons::hits(t), camo, regrow_to, regrow_t: 0.0, lowest: t,
             frozen: 0.0, guard: 0.0, glue: 0.0, glue_t: 0.0, perma_t: 0.0, stun: 0.0, zone: false, alive: true,
             burn_t: 0.0, burn_p: 1.0, burn_cd: 0.0, burn_by: 0, vuln: false, thaw_slow: false, brittle: false,
-            held: false, black_by: 0, black_cd: 0.0,
+            held: false, black_by: 0, bitten: 0, black_cd: 0.0,
         }
     }
 }

@@ -1010,7 +1010,7 @@ function loadMap(old) {
 }
 // ---- what a big moment leaves behind (his idea, 30 Dec: the subject, the light and the ground) ----
 // A mark lies on the ground, under the cats and the bloons, and fades in a few seconds of game time. `marks`: {x: where the hairball is, on: still rolling, left: seconds until it's gone}.
-const MARK_S = 6, HOP_S = 0.5; let marks = [], scars = [], hold = 0;   // `hold`: until when the picture stands still for a blow; only the picture, never the rules
+const SPLASH_R = 3.5, MARK_S = 6, HOP_S = 0.5; let marks = [], scars = [], hold = 0;   // `hold`: until when the picture stands still for a blow; only the picture, never the rules
 function leaveMarks(d, dt) {
   const n = d[3], sec = dt * (playing ? SPEEDS[speed] : 1), on = marks.filter(m => m.on); on.slice(0, Math.max(0, on.length - n)).forEach(m => m.on = false);
   for (let i = marks.filter(m => m.on).length; i < n; i++) marks.push({on: true, left: MARK_S, x: 99, hit: false});
@@ -1586,7 +1586,7 @@ function takeFx() {
   const tinks = fx.filter(o => o.kind === 6);
   for (let i = 0; i < f.length; i += 6) {
     const e = {kind: f[i], who: f[i + 1], x0: f[i + 2], y0: f[i + 3], x1: f[i + 4], y1: f[i + 5], t: 0};
-    if (e.kind === 7) { shows.push({k: e.who, t: now, x: e.x0, y: e.y0, hit: true, at: lastBloons}); landed(e.who, e.x0, e.y0); continue; }   // an ability landed
+    if (e.kind === 7) { shows.push({k: e.who, t: now, x: e.x0, y: e.y0, hit: true, n: Math.round(e.x1), at: lastBloons}); if (e.who !== CANNON || Math.round(e.x1) === 3) landed(e.who, e.x0, e.y0); continue; }   // an ability landed
     if (e.kind === 6) {   // a hit bounced off an immune bloon: one at a time for each spot, and few at once, however many hits
       const live = tinks; if (live.length >= 14 || live.some(o => Math.hypot(o.x0 - e.x0, o.y0 - e.y0) < 0.5)) continue;
       e.life = shotLife(e); e.ring = true; if (bombed) { e.t = -bombTime * bombPace; e.pace = bombPace; }   // a bomb has to land first
@@ -1887,6 +1887,13 @@ const flames = (k, x, y, z) => putStamp(stamp(`black${k}|${z.toFixed(2)}`, U * 1
   f(1, "#1E1826", "#8E5BD0"); f(0.5, "#6C3FB0");
 }, 60), x - U * 0.75 * z, y - U * 1.6 * z);
 function say2(s, x, y, size, col) { ctx.font = `700 ${size}px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.lineWidth = size * 0.28; ctx.strokeStyle = PAPER; ctx.strokeText(s, x, y + size * 0.078); txt(s, x, y, size, col, "center", true); }
+const bitingTuna = (z, open) => {   // the same tuna with its mouth wide open: `open` 0 to 1
+  const k = U / 15 * z, w = 0.12 + open * 0.62; ctx.scale(k, k); poly([[-13, 0], [-21, -8], [-19, 0], [-21, 8]], "#3F6F9C", INK, 1.5);
+  const body = () => { ctx.beginPath(); ctx.moveTo(4, 0); ctx.ellipse(1, 0, 15.5, 9, 0, w, Math.PI * 2 - w); ctx.closePath(); };
+  body(); ctx.fillStyle = "#5F9CCB"; ctx.fill(); ctx.save(); ctx.clip(); ctx.beginPath(); ctx.ellipse(-1, 6.6, 16, 5.6, 0, 0, Math.PI * 2); ctx.fillStyle = "#DCEBF5"; ctx.fill(); ctx.restore(); body(); ctx.strokeStyle = INK; ctx.lineWidth = 1.7; ctx.lineJoin = "round"; ctx.stroke();
+  const jaw = q => [1 + 15.5 * Math.cos(q), 9 * Math.sin(q)]; for (const q of [w, -w]) { const [a, b] = jaw(q); for (let i = 0; i < 3; i++) { const u = 0.38 + i * 0.22, x = 4 + (a - 4) * u, y = b * u, d = q > 0 ? -1 : 1; poly([[x - 1.2, y], [x + 1.3, y + (b * 0.09)], [x + 0.2, y + d * 2.6]], "#FFFFFF", INK, 0.6); } }
+  poly([[-4, -8.6], [3, -8.8], [-4, -13.6]], "#3F6F9C", INK, 1.3); ell(5.5, -5.2 - open, 2.1, 2.1, "#fff", INK, 0.9); ell(6, -5 - open, 1, 1, INK);
+};
 const tuna = z => { ctx.scale(U / 15 * z, U / 15 * z); poly([[-13, 0], [-21, -8], [-19, 0], [-21, 8]], "#3F6F9C", INK, 1.5); ell(1, 0, 15.5, 8.4, "#5F9CCB", INK, 1.7); ctx.beginPath(); ctx.ellipse(1, 2.2, 13.6, 5.6, 0, 0.1, Math.PI - 0.1); ctx.fillStyle = "#DCEBF5"; ctx.fill(); poly([[-3, -8], [4, -8], [-3, -13]], "#3F6F9C", INK, 1.3); ell(10, -1.6, 2.2, 2.2, "#fff", INK, 0.9); ell(10.4, -1.4, 1, 1, INK); };
 // Accept All Cookies: a cookie banner slides up over the comment, and the pointer clicks its button.
 function cookieBanner() {
@@ -1917,9 +1924,11 @@ function drawDoing(cats, bl) {
     for (let q = 0; q < bl.length; q += 11) if ((bl[q + 3] || bl[q + 4] || bl[q + 8] || bl[q + 9]) && Math.abs(mx(bl[q + 1]) - x) < U * 0.8) for (let j = 0; j < 5; j++) { const a = j * TAU / 5 + now / 200, X = mx(bl[q + 1]), Y = my(bl[q + 2]); ell(X + Math.cos(a) * U * 0.6, Y + Math.sin(a) * U * 0.6, U * 0.1, U * 0.1, "#fff", "#D9668F", 1); }   // it comes off
   }
   for (let i = 0; i < balls; i++) giantHairball(...P(i), marks.filter(m => m.on)[i]);   // Juggernaut Hairball: as tall as the map, rolling from right to left (his request, 28 Dec)
-  for (let i = 0; i < tunas; i++) {   // Blimp Buster: on its way from the cat to its Fish Blimp
-    const [x, y] = P(T + i * 2), [dx, dy] = at.slice((T + i * 2 + 1) * 2, (T + i * 2 + 1) * 2 + 2); for (let j = 1; j < 5; j++) { ctx.globalAlpha = 0.5 - j * 0.1; ell(x - dx * U * (0.9 + j * 0.55), y - dy * U * (0.9 + j * 0.55), U * (0.42 - j * 0.05), U * (0.42 - j * 0.05), "#fff"); } ctx.globalAlpha = 1;
-    ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(dy, dx) + Math.sin(now / 60) * 0.12); if (dx < 0) ctx.scale(1, -1); tuna(1.3); ctx.restore();
+  for (let i = 0; i < tunas; i++) {   // Blimp Buster: on its way from the cat to its Fish Blimp, then three bites out of it (his pick, 30 Dec)
+    const [x, y] = P(T + i * 3), [dx, dy, bites, wait] = at.slice((T + i * 3 + 1) * 2, (T + i * 3 + 1) * 2 + 4), side = dx < 0 ? -1 : 1;
+    if (!bites) { for (let j = 1; j < 5; j++) { ctx.globalAlpha = 0.5 - j * 0.1; ell(x - dx * U * (0.9 + j * 0.55), y - dy * U * (0.9 + j * 0.55), U * (0.42 - j * 0.05), U * (0.42 - j * 0.05), "#fff"); } ctx.globalAlpha = 1;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(dy, dx) + Math.sin(now / 60) * 0.12); if (dx < 0) ctx.scale(1, -1); bitingTuna(1.5, 0.75); ctx.restore(); continue; }
+    const q = 1 - wait, open = q < 0.25 ? 0 : Math.sin(Math.min(1, (q - 0.25) / 0.6) * Math.PI / 2), back = 1.15 + 0.75 * Math.sin(q * Math.PI); ctx.save(); ctx.translate(x - side * U * back * 0.7, y - U * (0.55 + back * 0.75)); ctx.scale(side, 1); ctx.rotate(0.85 + Math.sin(now / 40) * 0.05 * open); bitingTuna(1.5, open); ctx.restore();   // it pulls back with its mouth open, then snaps
   }
   if (aim > 0) {   // Accept All Cookies: every cookie takes aim, a sight closes in on every bloon
     const p = 1 - aim / 0.9, done = new Set(), r = U * (0.5 + 0.9 * (1 - Math.min(1, p / 0.7))); ctx.globalAlpha = Math.min(1, p * 4); ctx.strokeStyle = RED; ctx.lineWidth = U * 0.07; ctx.beginPath();
@@ -1930,8 +1939,15 @@ function drawDoing(cats, bl) {
   shows = shows.filter(s => now - s.t < 1500);
   for (const s of shows) {
     const p = (now - s.t) / 1500, out = Math.min(1, (1 - p) * 3), mid = [mx(MAP_C / 2), my(MAP_R / 2)];
-    if (s.k === CANNON) {   // the tuna lands and bounces off
-      if (s.hit) { const x = mx(s.x), y = my(s.y); ctx.globalAlpha = out; for (let j = 0; j < 11; j++) { const a = j * TAU / 11, r = U * (0.9 + 2 * p); line(x + Math.cos(a) * r, y + Math.sin(a) * r, x + Math.cos(a) * (r + U * 0.6), y + Math.sin(a) * (r + U * 0.6), "#F5C342", U * 0.14); } ctx.save(); ctx.translate(x + U * 1.6 * p, y - U * 3 * Math.sin(Math.min(1, p * 1.2) * Math.PI)); ctx.rotate(p * 7); tuna(1.3); ctx.restore(); }
+    if (s.k === CANNON) {   // a bite: a piece of balloon flies off; after the third, the splash, and the tuna swims away, full
+      const x = mx(s.x), y = my(s.y), t = now - s.t;
+      if (t < 420) { const q = t / 420; ctx.globalAlpha = 1 - q * q; for (let j = 0; j < 7; j++) { const a = -2.6 + j * 0.42 + s.n, r = U * (0.5 + 2.1 * q); ctx.save(); ctx.translate(x + Math.cos(a) * r, y + Math.sin(a) * r + U * 1.2 * q * q); ctx.rotate(a * 3 + q * 6); poly([[-U * 0.2, -U * 0.08], [U * 0.16, -U * 0.15], [U * 0.1, U * 0.16]], j % 2 ? "#E5383B" : "#F27C7E", INK, 1); ctx.restore(); }
+        say2("Chomp!", x + U * (s.n - 2) * 1.3, Math.max(my(0) + U * 0.4, y - U * (3.4 + 0.5 * q)), U * 0.7, RED); ctx.globalAlpha = 1; }
+      if (s.n === 3) {
+        const q = Math.min(1, t / 520), R = U * SPLASH_R * (1 - (1 - q) * (1 - q)); if (q < 1) { ctx.globalAlpha = 0.34 * (1 - q); ell(x, y, R, R, "#4AA3DF"); ctx.globalAlpha = 1 - q * q; ell(x, y, R, R, null, "#FFFFFF", U * 0.34 * (1 - q * 0.5)); ell(x, y, R * 0.93, R * 0.93, null, "#4AA3DF", U * 0.26 * (1 - q * 0.5)); for (let j = 0; j < 16; j++) { const a = j * TAU / 16 + 0.2, r = R * (0.92 + (j % 3) * 0.09), up = Math.sin(q * Math.PI) * U * 0.7; ell(x + Math.cos(a) * r, y + Math.sin(a) * r - up, U * 0.2, U * 0.26, "#7CC4EE", "#FFFFFF", 1); } }
+        const f = Math.min(1, t / 1300); if (f < 1) { ctx.globalAlpha = Math.min(1, (1 - f) * 2.5); ctx.save(); ctx.translate(x - U * (1.2 + 5.5 * f), y - U * (0.8 + 2.4 * Math.sin(f * Math.PI * 0.75))); ctx.scale(-1, 1 + 0.18); ctx.rotate(-0.2 + Math.sin(now / 90) * 0.1); tuna(1.5); ctx.restore(); for (let j = 0; j < 3; j++) { const u = (f * 2 + j / 3) % 1; ell(x - U * (1.2 + 5.5 * f) - U * (1.6 + 0.2 * j), y - U * (1 + 2.4 * Math.sin(f * Math.PI * 0.75) + u), U * 0.12, U * 0.12, "rgba(255,255,255,0.7)", "#4AA3DF", 1); } }
+      }
+      ctx.globalAlpha = 1;
     } else if (s.k === SNIPER) {   // every cookie shoots at once: a flash from each to every bloon, and crumbs
       const b = s.at, cookies = cats.filter(c => c.k === SNIPER), step = Math.max(1, Math.ceil(b.length / 11 * cookies.length / 120)); let n = 0;
       if (p < 0.12) { ctx.globalAlpha = 0.9 * (1 - p / 0.12); for (const c of cookies) for (let i = 0; i < b.length; i += 11) if (n++ % step === 0) line(mx(c.x + 0.5), my(c.y + 0.5), mx(b[i + 1]), my(b[i + 2]), "#F5C342", U * 0.07); }
@@ -2471,7 +2487,8 @@ function draw(dt) {
     if (sel) { const n = tileOf(sel.k); rangeCircle(mx(sel.x + n / 2), my(sel.y + n / 2), sel.reach);
       if (pending > 0) { const p = floats(G.preview(selected, pending)); for (let i = 9; i < p.length; i += 2) { const c = cats.find(c => c.id === p[i]), m = tileOf(c.k); reachRing(mx(c.x + m / 2), my(c.y + m / 2), c.reach, p[i + 1]); } } }
     const bl = floats(G.bloons());
-    longShadows(cats, bl);
+    longShadows(cats, bl); for (const h of shows) if (h.k === CANNON && h.hit && now - h.t < 200) for (let i = 0; i < bl.length; i += 11) if (bl[i] >= FISH && Math.hypot(bl[i + 1] - h.x, bl[i + 2] - h.y) < 0.35) { bl[i + 1] += Math.sin((now - h.t) / 14) * 0.16; bl[i + 2] += 0.1; }   // the bitten blimp jolts
+   
     const r = U * 0.36;
     const top = new Set(), seen = [];   // bloons hidden exactly behind another of the same kind aren't drawn
     for (let i = bl.length - 11; i >= 0; i -= 11) { const spot = ((bl[i + 1] * 12 + 64) | 0) * 1e6 + ((bl[i + 2] * 12 + 64) | 0) * 100 + bl[i]; if (!top.has(spot)) { top.add(spot); seen.push(i); } }

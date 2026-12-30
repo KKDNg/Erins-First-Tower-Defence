@@ -7,7 +7,7 @@ pub const ABILITY: [(u8, f32); 10] = [
     (1, 90.0),  // Juggernaut Hairball: as tall as the map, rolls across it from right to left and flattens every ordinary bloon
     (1, 60.0),  // Full Moon Surge: a wave crosses the map from right to left; bloons it reaches ride it where left is backwards, and stand still where it isn't, until it is gone
     (3, 120.0),  // The V Word: every cat attacks twice as fast for a while
-    (2, 45.0),  // Blimp Buster: the cat launches a tuna at the first, last or strongest Fish Blimp (its Target) and takes three quarters off it
+    (2, 45.0),  // Blimp Buster: the cat launches a tuna at the first, last or strongest Fish Blimp (its Target); it takes three bites, a quarter each, and the last one splashes the Fish Blimps close by
     (3, 45.0),  // Accept All Cookies: every Sniper Cookie shoots every bloon once
     (1, 90.0),  // Nine Lives: nine lives for each cat on the map
     (3, 30.0),  // Weighted Blanket: sweeps the map from right to left, and what it passes loses its special powers for good
@@ -22,6 +22,10 @@ const SURGE_S: f32 = 4.0;
 const BLANKET_S: f32 = 3.0;
 /// The tuna's speed, in cells a second.
 const TUNA: f32 = 14.0;
+/// Seconds between its bites, how far the splash of the last one reaches, in cells, and what it takes off: one in this many.
+pub const BITE_S: f32 = 0.35;
+pub const SPLASH: f32 = 3.5;
+const SPLASH_SHARE: u32 = 4;
 /// Accept All Cookies: seconds of aiming before every cookie shoots.
 pub const AIM_S: f32 = 0.9;
 const PANIC_S: f32 = 10.0;
@@ -31,6 +35,17 @@ const STOP_S: f32 = 1.0;
 const BLACK_S: f32 = 1.0;
 const NAP_S: f32 = 3.0;
 
+/// Where a tuna is, which way it flies, whose it is; then its bites so far, seconds to the next one, and what they still have to take.
+#[derive(Debug, Clone, Copy)]
+pub struct Tuna {
+    pub at: (f32, f32),
+    pub dir: (f32, f32),
+    by: u32,
+    pub bites: u32,
+    pub next: f32,
+    left: u32,
+}
+
 /// What the abilities are doing in the round being played.
 #[derive(Debug, Clone, Default)]
 pub struct Doing {
@@ -39,8 +54,8 @@ pub struct Doing {
     /// Waves and blankets on their way from right to left: where the front is.
     pub waves: Vec<f32>,
     pub blankets: Vec<f32>,
-    /// Tunas in the air: where, which way, and whose.
-    pub tunas: Vec<((f32, f32), (f32, f32), u32)>,
+    /// Tunas in the air or at their meal.
+    pub tunas: Vec<Tuna>,
     /// Seconds until the cookies shoot, one for each tap.
     pub aims: Vec<f32>,
     /// Seconds of panic left.
@@ -97,7 +112,7 @@ impl Game {
             Kind::Tack => self.doing.panic = PANIC_S,
             Kind::Cannon => {
                 let at = self.cats[ci].centre(1);
-                self.doing.tunas.push((at, (1.0, 0.0), id));
+                self.doing.tunas.push(Tuna { at, dir: (1.0, 0.0), by: id, bites: 0, next: 0.0, left: 0 });
             }
             Kind::Sniper => self.doing.aims.push(AIM_S),
             Kind::Cafe => {
@@ -125,10 +140,30 @@ impl Game {
         true
     }
 
-    /// Tunas fly at the Fish Blimp their cat's Target means (first, last or strongest), and follow it.
+    /// Tunas fly at the Fish Blimp their cat's Target means (first, last or strongest), follow it, and hold on to it for three bites.
     fn fly_tunas(&mut self) {
-        for (at, _, by) in std::mem::take(&mut self.doing.tunas) {
-            let Ok(c) = self.cats.binary_search_by_key(&by, |c| c.id) else { continue };
+        for mut t in std::mem::take(&mut self.doing.tunas) {
+            let Ok(c) = self.cats.binary_search_by_key(&t.by, |c| c.id) else {
+                self.bloons.iter_mut().filter(|b| b.bitten == t.by).for_each(|b| b.bitten = 0);
+                continue;
+            };
+            self.payer = c;
+            if t.bites > 0 {
+                let meal = (0..self.bloons.len()).find(|&i| self.bloons[i].alive && self.bloons[i].bitten == t.by);
+                let Some(i) = meal else {
+                    self.splash(t.at, None);   // something else popped it: the tuna falls back with its splash
+                    continue;
+                };
+                t.at = self.pos(self.bloons[i].d);
+                t.next -= DT;
+                if t.next <= 0.0 {
+                    self.bite(&mut t, i);
+                }
+                if t.bites < 3 {
+                    self.doing.tunas.push(t);
+                }
+                continue;
+            }
             let fish = (0..self.bloons.len()).filter(|&i| self.bloons[i].alive && bloons::is_fish(self.bloons[i].t));
             let far = |i: &usize| self.bloons[*i].d;
             let Some(i) = (match self.cats[c].target {
@@ -140,14 +175,45 @@ impl Game {
                 continue;
             };
             let p = self.pos(self.bloons[i].d);
-            let (dx, dy) = (p.0 - at.0, p.1 - at.1);
+            let (dx, dy) = (p.0 - t.at.0, p.1 - t.at.1);
             let (far, go) = (dx.hypot(dy).max(0.001), TUNA * DT);
             if far <= go + 0.3 {
-                self.payer = c;
-                self.show(FX_ABILITY, Kind::Cannon, p);
-                self.damage(i, ((self.bloons[i].hp + self.bloons[i].armour) * 3).div_ceil(4), Dmg::Purrfect);
+                t.at = p;
+                t.left = ((self.bloons[i].hp + self.bloons[i].armour) * 3).div_ceil(4);
+                self.bloons[i].bitten = t.by;
+                self.bite(&mut t, i);
             } else {
-                self.doing.tunas.push(((at.0 + dx / far * go, at.1 + dy / far * go), (dx / far, dy / far), by));
+                (t.at, t.dir) = ((t.at.0 + dx / far * go, t.at.1 + dy / far * go), (dx / far, dy / far));
+            }
+            self.doing.tunas.push(t);
+        }
+    }
+
+    /// One bite of three, a quarter of what the Fish Blimp had when the tuna came; the last one makes the splash.
+    fn bite(&mut self, t: &mut Tuna, i: usize) {
+        let n = t.left.div_ceil(3 - t.bites);
+        t.left -= n;
+        t.bites += 1;
+        t.next = BITE_S;
+        self.damage(i, n, Dmg::Purrfect);
+        if t.bites == 3 {
+            self.bloons[i].bitten = 0;
+            self.splash(t.at, Some(i));
+        } else if self.record {
+            self.fx.push(Fx { kind: FX_ABILITY, who: Kind::Cannon.i() as u8, x0: t.at.0, y0: t.at.1, x1: t.bites as f32, y1: 0.0 });
+        }
+    }
+
+    /// The splash takes a quarter off every other Fish Blimp close by.
+    fn splash(&mut self, at: (f32, f32), meal: Option<usize>) {
+        if self.record {
+            self.fx.push(Fx { kind: FX_ABILITY, who: Kind::Cannon.i() as u8, x0: at.0, y0: at.1, x1: 3.0, y1: 0.0 });
+        }
+        for i in 0..self.bloons.len() {
+            let (b, p) = (&self.bloons[i], self.pos(self.bloons[i].d));
+            if b.alive && Some(i) != meal && bloons::is_fish(b.t) && (p.0 - at.0).hypot(p.1 - at.1) <= SPLASH {
+                let n = (b.hp + b.armour).div_ceil(SPLASH_SHARE);
+                self.damage(i, n, Dmg::Purrfect);
             }
         }
     }
@@ -480,6 +546,20 @@ mod tests {
             run(&mut g, 4.0);
             assert_eq!((0..3).map(|i| g.bloons[i].hp).collect::<Vec<_>>(), (0..3).map(|i| if i == hit { 230 - 173 } else { 230 }).collect::<Vec<_>>());
         }
+        // The last of its three bites splashes the Fish Blimps close by, and nothing else.
+        let mut g = play(Kind::Cannon, &[("Red Fish Blimp", 60.0), ("Red Fish Blimp", 58.0), ("Red Fish Blimp", 40.0), ("Red", 59.0)]);
+        g.cats[0].eff.aps = 0.0;
+        g.use_ability(Kind::Cannon);
+        let mut seen = vec![230];
+        for _ in 0..(4.0 / DT) as usize {
+            g.step();
+            if g.bloons[0].hp != *seen.last().unwrap() {
+                seen.push(g.bloons[0].hp);
+            }
+        }
+        assert_eq!(seen, [230, 172, 114, 57], "a quarter a bite");
+        assert_eq!((g.bloons[1].hp, g.bloons[2].hp, g.bloons.len()), (172, 230, 4));
+        assert!(g.doing.tunas.is_empty() && g.bloons.iter().all(|b| b.bitten == 0));
         let mut g = play(Kind::Cannon, &[("Red", 99.0)]);
         assert!(!g.can_use_ability(Kind::Cannon) && !g.use_ability(Kind::Cannon), "no Fish Blimp, no tuna");
         let mut g = play(Kind::Super, &[("Rainbow", 60.0), ("Red Fish Blimp", 50.0)]);
