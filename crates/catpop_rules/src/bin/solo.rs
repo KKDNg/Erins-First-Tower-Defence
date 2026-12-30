@@ -26,6 +26,7 @@ fn uniform(h: &mut Game, spots: &[(f32, catpop_core::GridPos)], kind: Kind, p: u
             continue;
         }
         let Some(id) = h.place(kind, s.1) else { return };
+        h.cats.iter_mut().filter(|c| c.id == id).for_each(|c| c.target = 0); // every cat on First, Sniper Cookie too
         let main = if n % 2 == 0 { p } else { q };
         n += 1;
         for _ in 0..deep {
@@ -93,6 +94,7 @@ fn build(h: &mut Game, spots: &[(f32, catpop_core::GridPos)], cafes: &[(f32, cat
             continue;
         }
         let Some(id) = h.place(kind, spots[i].1) else { break };
+        h.cats.iter_mut().filter(|c| c.id == id).for_each(|c| c.target = 0); // every cat on First, Sniper Cookie too
         let main = if n % 2 == 0 { t.p } else { t.q };
         n += 1;
         for _ in 0..t.deep {

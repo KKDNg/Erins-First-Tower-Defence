@@ -117,7 +117,7 @@ pub struct Cat {
 
 impl Cat {
     pub fn fresh(id: u32, kind: Kind, at: GridPos, eff: Eff, spent: u32) -> Cat {
-        Cat { id, kind, at, bought: [0; 3], spent, earned: 0, dealt: 0, made: 0, saved: 0, deposited: 0, tips: 0, eff, target: 0, wait: 0.0, nap: 0.0, cd: 0.0, timer: 0.0, burst: 0, count: 0, spans: Spans::default() }
+        Cat { id, kind, at, bought: [0; 3], spent, earned: 0, dealt: 0, made: 0, saved: 0, deposited: 0, tips: 0, eff, target: first_target(kind), wait: 0.0, nap: 0.0, cd: 0.0, timer: 0.0, burst: 0, count: 0, spans: Spans::default() }
     }
 
     /// What selling it gives back: everything paid for it, and its savings, up to 99999.
@@ -225,6 +225,10 @@ pub const FX_ABILITY: u8 = 7;
 
 /// Targeting: which bloon in range a cat aims at.
 pub const TARGETS: [&str; 3] = ["First", "Last", "Strong"];
+/// What a cat aims at when it's bought: Sniper Cookie the strongest bloon (the owner's request, 31 Dec), every other cat the first. Loaded cats keep their own.
+pub fn first_target(k: Kind) -> u8 {
+    if k == Kind::Sniper { 2 } else { 0 }
+}
 
 /// Saves keep the numbers from when there was a "Close" (2) before Strong (3), so older saves still load right.
 fn target_to_save(t: u8) -> u8 {
@@ -2135,6 +2139,20 @@ mod live_tests {
     }
 
     /// "Close" is gone: an older save's Close becomes First, and its Strong stays Strong.
+    #[test]
+    fn sniper_cookie_starts_on_strong() {
+        let mut g = Game::default();
+        g.money = 1_000_000;
+        for k in [Kind::Dart, Kind::Sniper, Kind::Super] {
+            let id = g.place(k, super::tests::spot(&g, k)).unwrap();
+            let c = g.cats.iter().find(|c| c.id == id).unwrap();
+            assert_eq!(TARGETS[c.target as usize], if k == Kind::Sniper { "Strong" } else { "First" });
+        }
+        // a cookie the player put on First stays there after loading
+        g.cats.iter_mut().for_each(|c| c.target = 0);
+        assert!(Game::from_save(&g.save_text()).unwrap().cats.iter().all(|c| c.target == 0));
+    }
+
     #[test]
     fn targets_in_older_saves() {
         let mut g = Game::default();
