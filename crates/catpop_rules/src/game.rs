@@ -8,7 +8,7 @@ use crate::rounds::{self, Round};
 use catpop_core::{GridPos, Map};
 
 mod abilities;
-pub use abilities::{ability_reach, has_ability, Doing, ABILITY};
+pub use abilities::{ability_reach, has_ability, Doing, ABILITY, BITE_S};
 
 /// The track from the sheet's Map tab.
 pub const TRACK: &str = include_str!("../../../data/v2/map.txt");
@@ -45,6 +45,8 @@ pub struct Bloon {
     regrow_t: f32,
     /// Lowest tier it has been: layers above it grew back and pay nothing.
     lowest: usize,
+    /// The id of the cat whose tuna is eating it, or 0.
+    bitten: u32,
     pub frozen: f32,
     guard: f32,
     glue: f32,
@@ -76,7 +78,7 @@ impl Bloon {
             t, d, hp: bloons::hits(t), camo, regrow_to, regrow_t: 0.0, lowest: t,
             frozen: 0.0, guard: 0.0, glue: 0.0, glue_t: 0.0, perma_t: 0.0, stun: 0.0, zone: false, alive: true,
             burn_t: 0.0, burn_p: 1.0, burn_cd: 0.0, burn_by: 0, vuln: false, thaw_slow: false, brittle: false,
-            held: false, black_by: 0, black_cd: 0.0,
+            held: false, black_by: 0, bitten: 0, black_cd: 0.0,
         }
     }
 }
@@ -2140,7 +2142,8 @@ mod live_tests {
         let at = (0..g.map.height).flat_map(|y| (0..g.map.width).map(move |x| GridPos::new(x, y))).find(|&p| g.can_place(Kind::Mage, p)).unwrap();
         g.place(Kind::Mage, at).unwrap();
         for (saved, name) in [(0, "First"), (1, "Last"), (2, "First"), (3, "Strong")] {
-            let text = g.save_text().replace(":0:250", &format!(":{saved}:250"));
+            let paid = g.data.base[Kind::Mage.i()].cost;
+            let text = g.save_text().replace(&format!(":0:{paid}"), &format!(":{saved}:{paid}"));
             let back = Game::from_save(&text).unwrap();
             assert_eq!(TARGETS[back.cats[0].target as usize], name);
             assert_eq!(Game::from_save(&back.save_text()).unwrap().cats[0].target, back.cats[0].target);

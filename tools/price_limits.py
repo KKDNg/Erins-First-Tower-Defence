@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """How dear can each cat get before it stops winning by itself? (step 1 of the Erin test, 15-20 min)
-Each cat's prices go up until it can no longer win all 100 rounds alone without losing a life: shop prices to 1.25 times (each cat must
+Each cat's prices go up until it can no longer win all 100 rounds alone without losing a life: shop prices to 2 times today's (each cat must
 cost more than the one before, so they can't move apart), upgrades as far as they go. No Cat Cafes, no stall cats; Dart doesn't have to win.
    python3 tools/price_limits.py [Super Ninja ...]
-Then: python3 tools/scale_prices.py with the line it ends with. Today's prices count as 1; about 1.1 to 1.3 means x 0.8 is in already."""
+Then: python3 tools/scale_prices.py with the line it ends with. Today's prices count as 1; about 1.8 to 2.1 means the Erin modifier (x 0.5) is in already."""
 import os, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -12,7 +12,7 @@ env = dict(os.environ, CARGO_PROFILE_RELEASE_OPT_LEVEL="3", RUSTFLAGS="-C target
 subprocess.run("cargo build -q --release -p catpop_rules --bin plan".split(), env=env, check=True, stderr=subprocess.DEVNULL)
 def won(cat, ups):
     for climb in (600, 4000):   # a longer search before calling it lost
-        t = subprocess.run(["/tmp/fast/release/plan", cat, "shop=1.25", f"ups={ups:.3f}", f"climb={climb}"], capture_output=True, text=True).stdout.strip().split("\n")[-1]
+        t = subprocess.run(["/tmp/fast/release/plan", cat, "shop=2", f"ups={ups:.3f}", f"climb={climb}"], capture_output=True, text=True).stdout.strip().split("\n")[-1]
         if t.startswith("WON") and "lost []" in t: return True
     return False
 def limit(cat):
@@ -31,4 +31,4 @@ def limit(cat):
 with ThreadPoolExecutor(os.cpu_count() or 2) as pool:
     found = []
     for c, g in pool.map(limit, CATS): found.append(f"{c}={g:.2f}"); print(found[-1], flush=True)
-print("python3 tools/scale_prices.py", *found, "write")
+print("python3 tools/scale_prices.py shop=2", *found, "write")

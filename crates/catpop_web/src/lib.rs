@@ -370,7 +370,7 @@ pub extern "C" fn use_ability(k: i32) -> i32 {
 }
 
 /// What the abilities have going: seconds of panic, of stopped time and until the cookies shoot; then how many hairballs, walls, napping cats,
-/// waves, blankets and tunas, and where each is (x, y; for a wave or blanket x is its front; a tuna has a second pair, which way it flies).
+/// waves, blankets and tunas, and where each is (x, y; for a wave or blanket x is its front; a tuna has three pairs: where, which way it flies, and its bites so far with the share of the wait for the next one).
 #[unsafe(no_mangle)]
 pub extern "C" fn doing() -> u32 {
     let v = with(|g| {
@@ -379,7 +379,7 @@ pub extern "C" fn doing() -> u32 {
         let aim = d.aims.iter().copied().fold(0.0, f32::max);
         let mut v = vec![d.panic, d.stop, aim, d.balls.len() as f32, d.walls.len() as f32, naps.len() as f32, d.waves.len() as f32, d.blankets.len() as f32, d.tunas.len() as f32];
         let fronts = d.waves.iter().chain(&d.blankets).map(|&x| (x, 0.0));
-        d.balls.iter().map(|b| b.0).chain(d.walls.iter().map(|w| g.pts[w.0])).chain(naps).chain(fronts).chain(d.tunas.iter().flat_map(|t| [t.0, t.1])).for_each(|p| v.extend([p.0, p.1]));
+        d.balls.iter().map(|b| b.0).chain(d.walls.iter().map(|w| g.pts[w.0])).chain(naps).chain(fronts).chain(d.tunas.iter().flat_map(|t| [t.at, t.dir, (t.bites as f32, t.next / catpop_rules::game::BITE_S)])).for_each(|p| v.extend([p.0, p.1]));
         v
     });
     put_floats(v)

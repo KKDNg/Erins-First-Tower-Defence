@@ -1008,6 +1008,146 @@ function loadMap(old) {
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let y = 0; y < MAP_R; y++) for (let x = 0; x < mapC; x++) if (cellKinds[y * mapC + x] !== 1 && rnd() < 0.08) decor.push([x + rnd() * 0.6 + 0.2, y + rnd() * 0.6 + 0.2, Math.floor(rnd() * 3)]);
 }
+// ---- what a big moment leaves behind (his idea, 30 Dec: the subject, the light and the ground) ----
+// A mark lies on the ground, under the cats and the bloons, and fades in a few seconds of game time. `marks`: {x: where the hairball is, on: still rolling, left: seconds until it's gone}.
+const SPLASH_R = 3.5, MARK_S = 6, HOP_S = 0.5; let marks = [], scars = [], hold = 0;   // `hold`: until when the picture stands still for a blow; only the picture, never the rules
+function leaveMarks(d, dt) {
+  const n = d[3], sec = dt * (playing ? SPEEDS[speed] : 1), on = marks.filter(m => m.on); on.slice(0, Math.max(0, on.length - n)).forEach(m => m.on = false);
+  for (let i = marks.filter(m => m.on).length; i < n; i++) marks.push({on: true, left: MARK_S, x: 99, hit: false});
+  marks.filter(m => m.on).forEach((m, i) => {
+    m.x = d[9 + i * 2]; const r = MAP_R / 2; m.bits = (m.bits || []).filter(b => now - b.t < 520);
+    for (let q = 0; q < lastBloons.length; q += 11) if (lastBloons[q] < FISH && Math.hypot(lastBloons[q + 1] - m.x, lastBloons[q + 2] - r) < r + 0.3) {   // what it squashes this very moment
+      if (!m.hit) { m.hit = true; m.t = now; if (speed < 2) hold = now + 80; }   // the first bloon; no pause from 4X on
+      const c = SCRAP[lastBloons[q]], y = lastBloons[q + 2]; if (m.bits.length < 36) m.bits.push({t: now, x: lastBloons[q + 1], y, c});
+    }
+  });
+  for (const m of marks) if (!m.on) m.left -= sec; marks = marks.filter(m => m.left > 0).slice(-3);
+  leaveScars(d, sec);
+}
+// The other abilities' marks: {k: the cat, x, y, age and life in seconds of game time, on: still being made}
+const scar = (k, x, y, life, more) => { scars.push({k, x, y, age: 0, life, ...more}); scars = scars.slice(-14); };
+function landed(k, x, y) {   // a blow: the ground is marked and the picture stops for a moment
+  if (k === CANNON) scar(k, x, y, 5); else if (k === SUPER) scar(k, x, y, 6); else return; if (speed < 2) hold = now + 80;
+}
+function leaveScars(d, sec) {
+  const [,,, balls, walls, , waves] = d, W = MAP_C;
+  for (const s of scars) s.age += sec;
+  // Amaterasu: the ground under a wall is scorched for as long as it burns, and a while after
+  const lit = Array.from({length: walls}, (_, i) => [d[9 + (balls + i) * 2], d[10 + (balls + i) * 2]]);
+  for (const s of scars) if (s.k === NINJA && s.on) { if (lit.some(([x, y]) => Math.hypot(x - s.x, y - s.y) < 0.1)) s.left = 5; else { s.on = false; s.age = 0; s.life = 5; } }
+  for (const [x, y] of lit) if (!scars.some(s => s.k === NINJA && s.on && Math.hypot(x - s.x, y - s.y) < 0.1)) scar(NINJA, x, y, 5, {on: true, from: 0});
+  // Full Moon Surge: puddles where the wave has been
+  let sea = scars.find(s => s.k === MAGE && s.on); if (waves && !sea) { scar(MAGE, W + 3, 0, 7, {on: true}); sea = scars[scars.length - 1]; }
+  if (sea) { if (waves) { const at = 9 + (balls + walls + d[5]) * 2; sea.x = Math.min(sea.x, ...Array.from({length: waves}, (_, i) => d[at + i * 2])); } else { sea.on = false; sea.age = 0; sea.x = -9; } }
+  scars = scars.filter(s => s.on || s.age < s.life);   // a mark that is still being made stays
+}
+const FROST_S = 4.5;
+function frost() {   // the whole map under frost: pale, with feathers of ice
+  let seed = 19; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; ctx.fillStyle = "rgba(233,248,255,0.72)"; ctx.fillRect(0, 0, MAP_C * U, MAP_R * U);
+  for (let i = 0; i < 120; i++) { const x = rnd() * MAP_C * U, y = rnd() * MAP_R * U, a = rnd() * 6.28, l = U * (0.6 + 0.8 * rnd()); for (let k = 0; k < 3; k++) { const f = a + k * Math.PI / 3; line(x - Math.cos(f) * l, y - Math.sin(f) * l, x + Math.cos(f) * l, y + Math.sin(f) * l, "rgba(124,196,238,0.55)", U * 0.05);
+    for (const q of [-0.6, 0.6]) for (const w of [-0.6, 0.6]) line(x + Math.cos(f) * l * q, y + Math.sin(f) * l * q, x + Math.cos(f) * l * q * 1.35 + Math.cos(f + w * 2.4) * l * 0.2, y + Math.sin(f) * l * q * 1.35 + Math.sin(f + w * 2.4) * l * 0.2, "rgba(124,196,238,0.45)", U * 0.04); } }
+}
+const POOLS = (() => { let q = 41; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647; return Array.from({length: 30}, (_, i) => [((i * 0.7549) % 1) * 32 + 0.5, 1 + ((i * 0.5698 + 0.5) % 1) * 15, 0.6 + 0.7 * rnd()]); })();
+function drawScars() {
+  const TAU = Math.PI * 2;
+  for (const s of scars) {
+    const x = mx(s.x), y = my(s.y), p = s.age / s.life, fade = s.on ? 1 : Math.min(1, (1 - p) * 2); ctx.globalAlpha = fade;
+    if (s.k === CANNON) {   // Blimp Buster: a dent with cracks, and the water the tuna brought with it, which dries first
+      const grow = Math.min(1, s.age / 0.12); ell(x, y + U * 0.1, U * 1.9 * grow, U * 1.5 * grow, "rgba(52,70,52,0.16)"); ell(x, y + U * 0.1, U * 1.25 * grow, U * 0.95 * grow, "rgba(52,60,46,0.26)");
+      for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + 0.3, l = U * (2 + (i * 5 % 4) * 0.45) * grow, m = a + (i % 2 ? 0.16 : -0.16), X = x + Math.cos(m) * l * 0.55, Y = y + Math.sin(m) * l * 0.5; line(x + Math.cos(a) * U * 0.7, y + Math.sin(a) * U * 0.55, X, Y, "rgba(52,50,40,0.55)", U * 0.11); line(X, Y, x + Math.cos(a) * l, y + Math.sin(a) * l * 0.9, "rgba(52,50,40,0.5)", U * 0.06); if (i % 3 === 0) line(X, Y, X + Math.cos(a + 0.8) * U * 0.6, Y + Math.sin(a + 0.8) * U * 0.6, "rgba(52,50,40,0.45)", U * 0.05); }
+      const wet = Math.max(0, 1 - s.age / 3.4); for (let i = 0; i < 11; i++) { const a = i * 2.4, l = U * (1.5 + (i * 7 % 5) * 0.42) * Math.min(1, s.age / 0.25), z = U * (0.2 + (i % 3) * 0.12) * wet; if (z > 1) ell(x + Math.cos(a) * l, y + Math.sin(a) * l * 0.85, z * 1.25, z, "rgba(74,163,223,0.6)", "rgba(255,255,255,0.5)", 1); }
+    } else if (s.k === NINJA) {   // Amaterasu: the path is charred, with embers in the cracks
+      const g = Math.min(1, 0.3 + (s.on ? s.age / 1.2 : 1)); ell(x, y, U * 1.7 * g, U * 1.35 * g, "rgba(40,28,48,0.2)"); ell(x, y, U * 1.15 * g, U * 0.9 * g, "rgba(30,20,36,0.42)");
+      for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + 0.5, l = U * (1 + (i * 3 % 4) * 0.22) * g; line(x + Math.cos(a) * l * 0.25, y + Math.sin(a) * l * 0.2, x + Math.cos(a + 0.2) * l, y + Math.sin(a + 0.2) * l * 0.8, "rgba(20,12,26,0.6)", U * 0.08); if (s.on) ell(x + Math.cos(a + 0.2) * l * 0.8, y + Math.sin(a + 0.2) * l * 0.64, U * 0.07, U * 0.07, i % 2 ? "#9B51E0" : "#C48BF0"); }
+    } else if (s.k === SUPER) {   // Solar Flare: the grass is singed in a ring round the cat, in the shape of a sun
+      const r = U * 2.6 * Math.min(1, s.age / 0.3); star(x, y, r * 1.45, "rgba(150,98,30,0.2)", 16, 0.72, 0.2); ell(x, y, r * 0.95, r * 0.95, "rgba(120,72,20,0.2)"); ell(x, y, r * 0.55, r * 0.55, "rgba(90,52,16,0.2)");
+      for (let i = 0; i < 22; i++) { const a = i * 2.4, l = r * (0.45 + (i * 0.618 % 1) * 0.8), X = x + Math.cos(a) * l, Y = y + Math.sin(a) * l; line(X, Y, X + Math.cos(a) * U * 0.3, Y + Math.sin(a) * U * 0.3, "rgba(82,50,20,0.6)", U * 0.06); }
+    } else if (s.k === ICE) {   // Mahapadma: frost that melts from the edges to the middle
+      const w = MAP_C * U, h = MAP_R * U, front = mx(MAP_C + 3 - (MAP_C + 9) * Math.min(1, (now - s.t) / 500)), melt = Math.max(0, (s.age - 1) / (s.life - 1)); ctx.save(); ctx.beginPath();
+      if (melt <= 0) ctx.rect(Math.max(mx(0), front), my(0), mx(MAP_C) - Math.max(mx(0), front), h);
+      else for (let i = 0; i < 11; i++) for (let j = 0; j < 6; j++) { const u = (i + 0.5) / 11, v = (j + 0.5) / 6, deep = Math.min(u, 1 - u, v, 1 - v) * 2, z = U * 2.9 * Math.max(0, Math.min(1, 1.25 + deep * 0.9 + 0.25 * Math.sin(i * 5 + j * 3) - melt * 2.4)); if (z > 0.5) { const X = mx(u * MAP_C), Y = my(v * MAP_R); ctx.moveTo(X + z, Y); ctx.arc(X, Y, z, 0, TAU); } }
+      ctx.clip(); ctx.globalAlpha = 0.62 * Math.min(1, (1 - p) * 4); putStamp(stamp(`frost${MAP_C}`, w, h, frost), mx(0), my(0)); ctx.restore();
+    } else if (s.k === MAGE) {   // Full Moon Surge: puddles that dry up, the small ones first
+      for (const [a, b, z] of POOLS) { if (a < s.x + 1) continue; const q = s.on ? 1 : Math.max(0, Math.min(1, (z + 0.35 - p * 1.9) / 0.6)); if (q <= 0) continue; const X = mx(a), Y = my(b), r = U * z * q; ctx.globalAlpha = 0.62;
+        ell(X, Y, r, r * 0.62, "#6FBDE8"); ell(X + r * 0.7, Y + r * 0.25, r * 0.5, r * 0.32, "#6FBDE8"); ctx.globalAlpha = 0.8; ell(X - r * 0.3, Y - r * 0.2, r * 0.3, r * 0.1, "#FFFFFF"); }
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+const sunny = s => s.k === SUPER && s.age < 0.9;
+function longShadows(cats, bl) {   // the moment the sun goes off, everything throws a long shadow away from it
+  const s = saving ? null : scars.find(sunny); if (!s) return; const q = Math.sin(Math.PI * Math.min(1, s.age / 0.9)), all = cats.map(c => { const n = tileOf(c.k); return [c.x + n / 2, c.y + n * 0.8, n * 0.36]; }).filter(c => Math.hypot(c[0] - s.x, c[1] - s.y) > 1), step = Math.max(11, 11 * Math.ceil(bl.length / 11 / 90));
+  for (let i = 0; i < bl.length; i += step) all.push([bl[i + 1], bl[i + 2] + 0.25, bl[i] >= FISH ? 0.5 : 0.28]);
+  ctx.fillStyle = "rgba(60,44,20,1)"; ctx.globalAlpha = 0.26 * q; ctx.beginPath();
+  for (const [x, y, w] of all) { const a = Math.atan2(y - s.y, x - s.x), l = 1.2 + 2.6 * q, c = Math.cos(a), d = Math.sin(a), P = (u, v) => [mx(x + c * u - d * v), my(y + d * u + c * v)]; ctx.moveTo(...P(0, -w)); ctx.lineTo(...P(l * 0.8, -w * 1.15)); ctx.quadraticCurveTo(...P(l * 1.25, 0), ...P(l * 0.8, w * 1.15)); ctx.lineTo(...P(0, w)); ctx.closePath(); }
+  ctx.fill(); ctx.globalAlpha = 1;
+}
+function moods(d) {   // the light: moonlight while the wave rolls, and darkness that breathes round black flames
+  const box = cell(0, MAP_ROW, MAP_C, MAP_R), glow = (x, y, r, col, a) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); };
+  if (tide > 0) { ctx.fillStyle = `rgba(24,40,92,${0.2 * tide})`; ctx.fillRect(...box); if (!saving) { const x = mx(MAP_C - 4), y = my(2.6); ctx.globalAlpha = tide; glow(x, y, U * 6, "255,247,205", 0.5); ell(x, y, U * 1.5, U * 1.5, "#FFF6CF", "#EBD990", U * 0.08); for (const [a, b, z] of [[-0.5, -0.3, 0.32], [0.5, 0.35, 0.42], [0.35, -0.65, 0.2]]) ell(x + a * U, y + b * U, z * U, z * U, "#EFE0A4"); ctx.globalAlpha = 1; } }
+  if (!saving) for (const s of scars) { if (s.k === NINJA && s.on) glow(mx(s.x), my(s.y), U * (3.6 + 0.25 * Math.sin(now / 420 + s.x)), "24,10,40", 0.3 + 0.06 * Math.sin(now / 310 + s.y)); if (s.k === CANNON && s.age < 0.3) glow(mx(s.x), my(s.y), U * 5, "255,250,225", 0.6 * (1 - s.age / 0.3)); }
+}
+function flatGrass() {   // the whole map after a hairball: stripes pressed into it, grass and flowers lying flat, tufts of fur
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, u = U / 20;
+  ctx.translate(-mx(0), -my(0));
+  for (const [x, y, k] of decor) if (k < 2) {   // the ones that stood up are covered, then lie on their side
+    for (let c = Math.floor(x - 0.4); c <= x + 0.4; c++) for (let r = Math.floor(y - 0.4); r <= y + 0.5; r++) if (c >= 0 && r >= 0 && c < MAP_C && r < MAP_R && cellKinds[r * mapC + c] !== 1) {
+      const x0 = Math.max(c, x - 0.4), y0 = Math.max(r, y - 0.4); ctx.fillStyle = (c + r) % 2 ? MINT : "#B6F3D7"; ctx.fillRect(mx(x0), my(y0), (Math.min(c + 1, x + 0.4) - x0) * U, (Math.min(r + 1, y + 0.5) - y0) * U); }
+    const X = mx(x), Y = my(y);
+    if (k === 0) for (let i = 0; i < 3; i++) line(X + 4 * u, Y + (i * 2 + 1) * u, X - 5 * u, Y + (i * 3 - 1) * u, SAGE, 1.4 * u);
+    else { for (let i = 0; i < 5; i++) { const a = Math.PI * 2 * i / 5; ell(X + Math.cos(a) * 3.6 * u, Y + Math.sin(a) * 1.7 * u, 2.2 * u, 1.1 * u, "#FF9FC6"); } ell(X, Y, 1.8 * u, 0.9 * u, "#FFF6B8"); }
+  }
+  for (let c = 0; c < MAP_C; c += 1.5) {   // the matted fur presses a stripe with every turn
+    ctx.beginPath(); for (let y = 0; y <= MAP_R; y += 0.5) { const X = mx(c + 0.4 + Math.sin(y * 0.8 + c) * 0.16), w = U * (0.28 + 0.1 * Math.sin(y * 2.1 + c * 3)); ctx.moveTo(X, my(y)); ctx.lineTo(X + w, my(y)); ctx.lineTo(X + w, my(y + 0.52)); ctx.lineTo(X, my(y + 0.52)); }
+    ctx.fillStyle = "rgba(92,56,22,0.13)"; ctx.fill();
+  }
+  for (let i = 0; i < 420; i++) { const X = mx(rnd() * MAP_C), Y = my(rnd() * MAP_R), w = U * (0.18 + 0.2 * rnd()); line(X, Y, X - w, Y + U * 0.05, "rgba(74,90,56,0.28)", 1.2 * u); }   // blades pushed over, all the way it went
+  for (let i = 0; i < 34; i++) {   // fur it lost
+    const X = mx(0.5 + rnd() * (MAP_C - 1)), Y = my(0.5 + rnd() * (MAP_R - 1)), a0 = rnd() * 6;
+    for (let j = 0; j < 7; j++) { const a = a0 + (j - 3) * 0.34, l = U * (0.26 + 0.14 * rnd()), b = a + 0.7; ctx.beginPath(); ctx.moveTo(X, Y); ctx.quadraticCurveTo(X + Math.cos(a) * l * 0.6, Y + Math.sin(a) * l * 0.6, X + Math.cos(b) * l, Y + Math.sin(b) * l); ctx.strokeStyle = j % 2 ? "#8A4A12" : "#C9772B"; ctx.lineWidth = 1.1 * u; ctx.stroke(); }   // loose hairs from one knot
+  }
+}
+const SCRAP = ["#E5383B", "#F58A1F", "#F5C518", "#3BAF4A", "#2F80ED", "#4B3FAF", "#9B51E0", "#3A3A3A", "#FFFFFF", "#FF7FB0"];   // the bloons' colours, for the scraps that fly off when it pops them
+const furStamp = () => { const r = U * MAP_R / 2; return stamp("hairball", r * 2.6, r * 2.6, () => hairball(r * 1.3, r * 1.3, r * 0.86, 0, 15)); };   // exactly the ball Dart Cat holds after this upgrade, as big as the map (his pick, 30 Dec, 1:03 pm)
+function giantHairball(x, y, m) {
+  const r = U * MAP_R / 2, a = (x - mx(0)) / r, TAU = Math.PI * 2, e = m && m.t ? (now - m.t) / 450 : 1, sq = e < 1 ? 0.07 * Math.cos(e * 9) * (1 - e) : 0, some = saving ? 4 : 1;   // it gives a little at its first bloon
+  loom(x);
+  // the wind behind it: long streaks, rolling dust off the ground and hairs that can't keep up
+  for (let j = 0; j < 13; j += some) { const h = -0.94 + j * 0.156, q = (now / 640 + j * 0.618) % 1, x0 = x + Math.sqrt(1 - h * h) * r * 0.9 + q * U * 2.5, l = U * (5 + (j * 7 % 5) * 1.1), Y = y + h * r, w = U * (0.16 + (j % 3) * 0.08); ctx.globalAlpha = 0.9 * Math.sin(q * Math.PI); poly([[x0, Y - w], [x0 + l, Y], [x0, Y + w]], j % 3 ? "#FFFFFF" : "#F3D9AE"); }
+  for (let j = 0; j < 30; j += some) { const q = (now / 820 + j * 0.618) % 1, b = -1.5 + (j * 0.382 % 1) * 3, s = U * (0.55 + 0.75 * q) * (0.75 + (j % 4) * 0.22), X = x + Math.cos(b) * r * 0.97 + q * U * 2.8, Y = y + Math.sin(b) * r * 0.97; ctx.globalAlpha = 0.8 * (1 - q) * (1 - q * 0.3); ell(X, Y, s, s * 0.92, "#D9BE93"); ell(X - s * 0.15, Y - s * 0.18, s * 0.78, s * 0.7, "#F2E2C6"); }
+  for (let j = 0; j < 20; j += some) { const q = (now / 900 + j * 0.618) % 1, b = -1.4 + (j * 0.7236 % 1) * 2.8, X = x + Math.cos(b) * r + q * U * 5, Y = y + Math.sin(b) * r - Math.sin(q * 5 + j) * U * 0.7, t = now / 160 + j, l = U * 0.42;
+    ctx.globalAlpha = 1 - q; ctx.beginPath(); ctx.moveTo(X - Math.cos(t) * l, Y - Math.sin(t) * l); ctx.quadraticCurveTo(X + Math.sin(t) * l * 0.8, Y - Math.cos(t) * l * 0.8, X + Math.cos(t) * l, Y + Math.sin(t) * l); ctx.strokeStyle = ["#8A4A12", "#C9772B", "#5F3A12"][j % 3]; ctx.lineWidth = U * 0.09; ctx.stroke(); }
+  ctx.globalAlpha = 1; ctx.save(); ctx.translate(x, y); ctx.scale(1 - sq, 1 + sq * 0.5);
+  const z = r * 1.3, cv = furStamp();
+  ctx.save(); ctx.rotate(a); ctx.drawImage(cv, -z, -z, z * 2, z * 2);
+  ctx.restore();
+  for (let j = 0; j < 4; j += saving ? 2 : 1) {   // gusts that whip round it
+    const w0 = -now / 210 + j * TAU / 4, len = 0.95, R = r * (1.0 + 0.035 * (j % 2)); ctx.beginPath(); for (let i = 0; i <= 12; i++) { const k = i / 12, t = w0 + k * len; ctx.lineTo(Math.cos(t) * (R + U * 0.36 * Math.sin(k * Math.PI)), Math.sin(t) * (R + U * 0.36 * Math.sin(k * Math.PI))); }
+    for (let i = 12; i >= 0; i--) { const t = w0 + i / 12 * len; ctx.lineTo(Math.cos(t) * R, Math.sin(t) * R); } ctx.globalAlpha = 0.85; ctx.fillStyle = "#FFFFFF"; ctx.fill();
+  }
+  ctx.restore();
+  for (const b of m && m.bits || []) { const q = (now - b.t) / 520; ctx.globalAlpha = 1 - q; for (let j = 0; j < 5; j++) { const t = Math.PI + (j - 2) * 0.5 + Math.sin(b.y * 9) * 0.3, D = U * (0.4 + 2.6 * q * (0.7 + 0.15 * j)); ell(mx(b.x) + Math.cos(t) * D, my(b.y) + Math.sin(t) * D, U * 0.15 * (1 - q * 0.5), U * 0.1, b.c, "rgba(40,40,40,0.35)", 1); } }   // burst scraps fly off ahead
+  ctx.globalAlpha = 1; ctx.lineCap = "butt";
+}
+function drawGround() {
+  const w = MAP_C * U, h = MAP_R * U; ctx.save(); ctx.beginPath(); ctx.rect(mx(0), my(0), w, h); ctx.clip(); drawScars(); ctx.restore();
+  for (const m of marks) {
+    const x = Math.max(mx(0), Math.min(mx(MAP_C), mx(m.x))); if (x >= mx(MAP_C)) continue;
+    ctx.save(); ctx.beginPath(); ctx.rect(x, my(0), mx(MAP_C) - x, h); ctx.clip(); ctx.globalAlpha = Math.min(1, m.left / (MARK_S * 0.7));
+    putStamp(stamp(`flat${MAP_C}`, w, h, flatGrass), mx(0), my(0)); ctx.restore();
+  }
+}
+function hopOf(c) {   // a cat jumps as the hairball goes by, and lands with two smaller hops
+  let up = 0; const x = c.x + tileOf(c.k) / 2, pace = (MAP_C + MAP_R) / 4;
+  for (const m of marks) { const t = (x - m.x - MAP_R * 0.42) / pace; if (t > 0 && t < HOP_S * 1.6) up = Math.max(up, Math.abs(Math.sin(t / HOP_S * Math.PI * 1.25)) * 0.42 * (1 - t / (HOP_S * 1.6))); }
+  for (const s of scars) if (s.k === CANNON || s.k === SUPER) { const far = Math.hypot(x - s.x, c.y + 0.5 - s.y), t = s.age - far * 0.035; if (far > 1 && far < 9 && t > 0 && t < 0.4) up = Math.max(up, Math.sin(t / 0.4 * Math.PI) * 0.36 * (1 - far / 11)); }   // the ground shook: the near ones first
+  return up * U;
+}
+function loom(x) {   // the light goes as it comes: its shadow falls ahead of it (left out where it's hidden, and on a device that struggles)
+  if (saving) return; const r = U * MAP_R / 2, a = Math.max(mx(0), x - r - U * 5), b = Math.min(mx(MAP_C), x - r * 0.1), k = x - r * 0.7; if (b <= a) return;
+  const g = ctx.createLinearGradient(x - r - U * 5, 0, k, 0); g.addColorStop(0, "rgba(38,26,14,0)"); g.addColorStop(1, "rgba(38,26,14,0.34)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(a, my(0)); ctx.lineTo(b, my(0)); ctx.arc(x, my(MAP_R / 2), r * 0.98, -Math.PI * 0.53, -Math.PI * 1.47, true); ctx.lineTo(a, my(MAP_R)); ctx.closePath(); ctx.fill();
+}
 function putMap() { ctx.drawImage(stamp(`map${mapC}${placing >= 0}|${W}|${H}|${OX}|${OY}`, W, H, drawMap), 0, 0, Math.ceil(W * DPR) / DPR, Math.ceil(H * DPR) / DPR); }
 function drawMap() {
   ctx.fillStyle = MINT; ctx.fillRect(...cell(mapX(), MAP_ROW, mapC, MAP_R));
@@ -1060,7 +1200,8 @@ function drawCats(cats) {
     const n = tileOf(c.k), cx = mx(c.x + n / 2), cy = my(c.y + n / 2);
     if (helped.has(c.id)) { ctx.globalAlpha = 0.35 + 0.25 * pulse(); rbox(mx(c.x) + 2, my(c.y) + 2, n * U - 4, n * U - 4, 5, GREEN, null); ctx.globalAlpha = 1; rbox(mx(c.x) + 1.5, my(c.y) + 1.5, n * U - 3, n * U - 3, 5, null, GREEN, 2.5); }
     if (c.id === selected) { rbox(mx(c.x) + 1, my(c.y) + 1, n * U - 2, n * U - 2, 4, "rgba(255,255,255,0.35)", ROSE, 2); }
-    if (attacks.has(c.id)) actingCat(cx, cy - U * 0.15, U * n / 44, c); else restingCat(cx, cy - U * 0.15, U * n / 44, c.k, c.tiers);
+    const up = marks.length || scars.length ? hopOf(c) : 0; if (up > 1) { ctx.globalAlpha = 0.18; ell(cx, my(c.y + n) - U * 0.12, U * n * 0.3, U * n * 0.08, INK); ctx.globalAlpha = 1; }
+    if (attacks.has(c.id)) actingCat(cx, cy - up - U * 0.15, U * n / 44, c); else restingCat(cx, cy - up - U * 0.15, U * n / 44, c.k, c.tiers);
   }
 }
 // The money each Cat Cafe made in the last round, in green: it appears just above the sleeping cat (just under the tree in the top row, where there's no room), slowly rises, fades and is gone.
@@ -1445,7 +1586,7 @@ function takeFx() {
   const tinks = fx.filter(o => o.kind === 6);
   for (let i = 0; i < f.length; i += 6) {
     const e = {kind: f[i], who: f[i + 1], x0: f[i + 2], y0: f[i + 3], x1: f[i + 4], y1: f[i + 5], t: 0};
-    if (e.kind === 7) { shows.push({k: e.who, t: now, x: e.x0, y: e.y0, hit: true, at: lastBloons}); continue; }   // an ability landed
+    if (e.kind === 7) { shows.push({k: e.who, t: now, x: e.x0, y: e.y0, hit: true, n: Math.round(e.x1), at: lastBloons}); if (e.who !== CANNON || Math.round(e.x1) === 3) landed(e.who, e.x0, e.y0); continue; }   // an ability landed
     if (e.kind === 6) {   // a hit bounced off an immune bloon: one at a time for each spot, and few at once, however many hits
       const live = tinks; if (live.length >= 14 || live.some(o => Math.hypot(o.x0 - e.x0, o.y0 - e.y0) < 0.5)) continue;
       e.life = shotLife(e); e.ring = true; if (bombed) { e.t = -bombTime * bombPace; e.pace = bombPace; }   // a bomb has to land first
@@ -1658,9 +1799,7 @@ function icon(k, X, Y, s) {
   const say = (t, x, y, z, c = I, a = "center") => txt(t, x, y, z, c, a, true);
   if (k === 0) {   // a hairball bigger than the cat rolls over everything
     drawCat(-11, 7, 0.62, DART, [0, 0, 0]);
-    blob(7, 3, 15, "#8A5A2C"); ctx.strokeStyle = "#5C3816"; ctx.lineWidth = 1.7; for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(7 + Math.cos(i) * 3, 3 + Math.sin(i * 1.7) * 3, 4 + i * 1.7, i * 1.3, i * 1.3 + 2.6); ctx.stroke(); }
-    for (let i = 0; i < 9; i++) { const a = i * TAU / 9; line(7 + Math.cos(a) * 14, 3 + Math.sin(a) * 14, 7 + Math.cos(a + 0.2) * 18, 3 + Math.sin(a + 0.2) * 18, "#5C3816", 1.7); }
-    eyes(7, 1, 4.5, 2.2); ctx.beginPath(); ctx.arc(7, 5, 4, 0.2, Math.PI - 0.2); ctx.strokeStyle = I; ctx.lineWidth = 1.7; ctx.stroke();
+    hairball(7, 3, 13.5, 0.3, 15);
     bloon(-13, -13, 5.2, "#E24B4A", "scared");
   } else if (k === 1) {   // a full moon pulls up a wave, and a bloon surfs away on it
     blob(11, -11, 8, "#FFF1B8", "#B8960B"); ell(8.5, -13, 1.7, 1.7, "#E8D48A"); ell(13.5, -9, 2.2, 2.2, "#E8D48A");
@@ -1748,6 +1887,13 @@ const flames = (k, x, y, z) => putStamp(stamp(`black${k}|${z.toFixed(2)}`, U * 1
   f(1, "#1E1826", "#8E5BD0"); f(0.5, "#6C3FB0");
 }, 60), x - U * 0.75 * z, y - U * 1.6 * z);
 function say2(s, x, y, size, col) { ctx.font = `700 ${size}px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.lineWidth = size * 0.28; ctx.strokeStyle = PAPER; ctx.strokeText(s, x, y + size * 0.078); txt(s, x, y, size, col, "center", true); }
+const bitingTuna = (z, open) => {   // the same tuna with its mouth wide open: `open` 0 to 1
+  const k = U / 15 * z, w = 0.12 + open * 0.62; ctx.scale(k, k); poly([[-13, 0], [-21, -8], [-19, 0], [-21, 8]], "#3F6F9C", INK, 1.5);
+  const body = () => { ctx.beginPath(); ctx.moveTo(4, 0); ctx.ellipse(1, 0, 15.5, 9, 0, w, Math.PI * 2 - w); ctx.closePath(); };
+  body(); ctx.fillStyle = "#5F9CCB"; ctx.fill(); ctx.save(); ctx.clip(); ctx.beginPath(); ctx.ellipse(-1, 6.6, 16, 5.6, 0, 0, Math.PI * 2); ctx.fillStyle = "#DCEBF5"; ctx.fill(); ctx.restore(); body(); ctx.strokeStyle = INK; ctx.lineWidth = 1.7; ctx.lineJoin = "round"; ctx.stroke();
+  const jaw = q => [1 + 15.5 * Math.cos(q), 9 * Math.sin(q)]; for (const q of [w, -w]) { const [a, b] = jaw(q); for (let i = 0; i < 3; i++) { const u = 0.38 + i * 0.22, x = 4 + (a - 4) * u, y = b * u, d = q > 0 ? -1 : 1; poly([[x - 1.2, y], [x + 1.3, y + (b * 0.09)], [x + 0.2, y + d * 2.6]], "#FFFFFF", INK, 0.6); } }
+  poly([[-4, -8.6], [3, -8.8], [-4, -13.6]], "#3F6F9C", INK, 1.3); ell(5.5, -5.2 - open, 2.1, 2.1, "#fff", INK, 0.9); ell(6, -5 - open, 1, 1, INK);
+};
 const tuna = z => { ctx.scale(U / 15 * z, U / 15 * z); poly([[-13, 0], [-21, -8], [-19, 0], [-21, 8]], "#3F6F9C", INK, 1.5); ell(1, 0, 15.5, 8.4, "#5F9CCB", INK, 1.7); ctx.beginPath(); ctx.ellipse(1, 2.2, 13.6, 5.6, 0, 0.1, Math.PI - 0.1); ctx.fillStyle = "#DCEBF5"; ctx.fill(); poly([[-3, -8], [4, -8], [-3, -13]], "#3F6F9C", INK, 1.3); ell(10, -1.6, 2.2, 2.2, "#fff", INK, 0.9); ell(10.4, -1.4, 1, 1, INK); };
 // Accept All Cookies: a cookie banner slides up over the comment, and the pointer clicks its button.
 function cookieBanner() {
@@ -1758,6 +1904,7 @@ function cookieBanner() {
 function drawDoing(cats, bl) {
   const d = floats(G.doing()), at = d.slice(9), [panic, stop, aim, balls, walls, naps, waves, blankets, tunas] = d, P = i => [mx(at[i * 2]), my(at[i * 2 + 1])], TAU = Math.PI * 2, F = balls + walls + naps, T = F + waves + blankets; cookieAim = aim;
   ctx.save(); ctx.beginPath(); ctx.rect(...cell(0, MAP_ROW, MAP_C, MAP_R)); ctx.clip();
+  moods(d);
   if (stop > 0) { ctx.fillStyle = `rgba(150,205,245,${0.3 * Math.min(1, stop)})`; ctx.fillRect(...cell(0, MAP_ROW, MAP_C, MAP_R)); }   // time stands still
   if (walls) {   // Amaterasu: the walls, and everything that went through one
     for (let i = 0; i < walls; i++) { const [x, y] = P(balls + i); ctx.globalAlpha = 0.6; flames(0, x - U * 0.02, y + U * 0.3, 2.1); ctx.globalAlpha = 0.95; flames(1, x - U * 0.3, y + U * 0.5, 1.6); flames(2, x + U * 0.3, y + U * 0.5, 1.6); ctx.globalAlpha = 1; }
@@ -1776,15 +1923,12 @@ function drawDoing(cats, bl) {
     ctx.fillStyle = "#FFF3F8"; ctx.beginPath(); ctx.moveTo(x - U, my(0)); for (let y = 0; y <= MAP_R; y += 0.5) ctx.lineTo(x + U * 0.8 + wave(y), my(y)); ctx.lineTo(x - U, my(MAP_R)); ctx.closePath(); ctx.fill(); ctx.restore();
     for (let q = 0; q < bl.length; q += 11) if ((bl[q + 3] || bl[q + 4] || bl[q + 8] || bl[q + 9]) && Math.abs(mx(bl[q + 1]) - x) < U * 0.8) for (let j = 0; j < 5; j++) { const a = j * TAU / 5 + now / 200, X = mx(bl[q + 1]), Y = my(bl[q + 2]); ell(X + Math.cos(a) * U * 0.6, Y + Math.sin(a) * U * 0.6, U * 0.1, U * 0.1, "#fff", "#D9668F", 1); }   // it comes off
   }
-  for (let i = 0; i < balls; i++) {   // Juggernaut Hairball: as tall as the map, rolling from right to left (his request, 28 Dec)
-    const [x, y] = P(i), r = U * MAP_R / 2, a = (x - mx(0)) / r; ell(x, y, r, r, "#8A5A2C", "#4A2F1B", U * 0.16); ctx.save(); ctx.beginPath(); ctx.arc(x, y, r * 1.06, 0, TAU); ctx.clip(); ctx.translate(x, y); ctx.rotate(a);
-    for (let j = 0; j < 26; j++) { const q = j * TAU / 26, k = 0.86 + 0.05 * (j % 3); line(Math.cos(q) * r * k, Math.sin(q) * r * k, Math.cos(q + 0.09) * r * 1.05, Math.sin(q + 0.09) * r * 1.05, "#5C3816", U * 0.16); }
-    for (let j = 0; j < 14; j++) { ctx.beginPath(); ctx.arc(Math.cos(j * 2.4) * r * 0.06, Math.sin(j * 2.4) * r * 0.06, r * (0.16 + j * 0.055), j * 1.3, j * 1.3 + 1.5 + (j % 3) * 0.6); ctx.strokeStyle = j % 2 ? "#6E4520" : "#A06E3A"; ctx.lineWidth = U * 0.16; ctx.stroke(); }
-    ctx.restore(); for (const o of [-0.26, 0.26]) { ell(x + o * r, y - r * 0.12, r * 0.12, r * 0.14, INK); ell(x + o * r - r * 0.04, y - r * 0.17, r * 0.035, r * 0.035, "#fff"); } ctx.beginPath(); ctx.arc(x, y + r * 0.1, r * 0.24, 0.2, Math.PI - 0.2); ctx.strokeStyle = INK; ctx.lineWidth = U * 0.26; ctx.lineCap = "round"; ctx.stroke(); ctx.lineCap = "butt";
-  }
-  for (let i = 0; i < tunas; i++) {   // Blimp Buster: on its way from the cat to its Fish Blimp
-    const [x, y] = P(T + i * 2), [dx, dy] = at.slice((T + i * 2 + 1) * 2, (T + i * 2 + 1) * 2 + 2); for (let j = 1; j < 5; j++) { ctx.globalAlpha = 0.5 - j * 0.1; ell(x - dx * U * (0.9 + j * 0.55), y - dy * U * (0.9 + j * 0.55), U * (0.42 - j * 0.05), U * (0.42 - j * 0.05), "#fff"); } ctx.globalAlpha = 1;
-    ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(dy, dx) + Math.sin(now / 60) * 0.12); if (dx < 0) ctx.scale(1, -1); tuna(1.3); ctx.restore();
+  for (let i = 0; i < balls; i++) giantHairball(...P(i), marks.filter(m => m.on)[i]);   // Juggernaut Hairball: as tall as the map, rolling from right to left (his request, 28 Dec)
+  for (let i = 0; i < tunas; i++) {   // Blimp Buster: on its way from the cat to its Fish Blimp, then three bites out of it (his pick, 30 Dec)
+    const [x, y] = P(T + i * 3), [dx, dy, bites, wait] = at.slice((T + i * 3 + 1) * 2, (T + i * 3 + 1) * 2 + 4), side = dx < 0 ? -1 : 1;
+    if (!bites) { for (let j = 1; j < 5; j++) { ctx.globalAlpha = 0.5 - j * 0.1; ell(x - dx * U * (0.9 + j * 0.55), y - dy * U * (0.9 + j * 0.55), U * (0.42 - j * 0.05), U * (0.42 - j * 0.05), "#fff"); } ctx.globalAlpha = 1;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(dy, dx) + Math.sin(now / 60) * 0.12); if (dx < 0) ctx.scale(1, -1); bitingTuna(1.5, 0.75); ctx.restore(); continue; }
+    const q = 1 - wait, open = q < 0.25 ? 0 : Math.sin(Math.min(1, (q - 0.25) / 0.6) * Math.PI / 2), back = 1.15 + 0.75 * Math.sin(q * Math.PI); ctx.save(); ctx.translate(x - side * U * back * 0.7, y - U * (0.55 + back * 0.75)); ctx.scale(side, 1); ctx.rotate(0.85 + Math.sin(now / 40) * 0.05 * open); bitingTuna(1.5, open); ctx.restore();   // it pulls back with its mouth open, then snaps
   }
   if (aim > 0) {   // Accept All Cookies: every cookie takes aim, a sight closes in on every bloon
     const p = 1 - aim / 0.9, done = new Set(), r = U * (0.5 + 0.9 * (1 - Math.min(1, p / 0.7))); ctx.globalAlpha = Math.min(1, p * 4); ctx.strokeStyle = RED; ctx.lineWidth = U * 0.07; ctx.beginPath();
@@ -1795,8 +1939,15 @@ function drawDoing(cats, bl) {
   shows = shows.filter(s => now - s.t < 1500);
   for (const s of shows) {
     const p = (now - s.t) / 1500, out = Math.min(1, (1 - p) * 3), mid = [mx(MAP_C / 2), my(MAP_R / 2)];
-    if (s.k === CANNON) {   // the tuna lands and bounces off
-      if (s.hit) { const x = mx(s.x), y = my(s.y); ctx.globalAlpha = out; for (let j = 0; j < 11; j++) { const a = j * TAU / 11, r = U * (0.9 + 2 * p); line(x + Math.cos(a) * r, y + Math.sin(a) * r, x + Math.cos(a) * (r + U * 0.6), y + Math.sin(a) * (r + U * 0.6), "#F5C342", U * 0.14); } ctx.save(); ctx.translate(x + U * 1.6 * p, y - U * 3 * Math.sin(Math.min(1, p * 1.2) * Math.PI)); ctx.rotate(p * 7); tuna(1.3); ctx.restore(); }
+    if (s.k === CANNON) {   // a bite: a piece of balloon flies off; after the third, the splash, and the tuna swims away, full
+      const x = mx(s.x), y = my(s.y), t = now - s.t;
+      if (t < 420) { const q = t / 420; ctx.globalAlpha = 1 - q * q; for (let j = 0; j < 7; j++) { const a = -2.6 + j * 0.42 + s.n, r = U * (0.5 + 2.1 * q); ctx.save(); ctx.translate(x + Math.cos(a) * r, y + Math.sin(a) * r + U * 1.2 * q * q); ctx.rotate(a * 3 + q * 6); poly([[-U * 0.2, -U * 0.08], [U * 0.16, -U * 0.15], [U * 0.1, U * 0.16]], j % 2 ? "#E5383B" : "#F27C7E", INK, 1); ctx.restore(); }
+        say2("Chomp!", x + U * (s.n - 2) * 1.3, Math.max(my(0) + U * 0.4, y - U * (3.4 + 0.5 * q)), U * 0.7, RED); ctx.globalAlpha = 1; }
+      if (s.n === 3) {
+        const q = Math.min(1, t / 520), R = U * SPLASH_R * (1 - (1 - q) * (1 - q)); if (q < 1) { ctx.globalAlpha = 0.34 * (1 - q); ell(x, y, R, R, "#4AA3DF"); ctx.globalAlpha = 1 - q * q; ell(x, y, R, R, null, "#FFFFFF", U * 0.34 * (1 - q * 0.5)); ell(x, y, R * 0.93, R * 0.93, null, "#4AA3DF", U * 0.26 * (1 - q * 0.5)); for (let j = 0; j < 16; j++) { const a = j * TAU / 16 + 0.2, r = R * (0.92 + (j % 3) * 0.09), up = Math.sin(q * Math.PI) * U * 0.7; ell(x + Math.cos(a) * r, y + Math.sin(a) * r - up, U * 0.2, U * 0.26, "#7CC4EE", "#FFFFFF", 1); } }
+        const f = Math.min(1, t / 1300); if (f < 1) { ctx.globalAlpha = Math.min(1, (1 - f) * 2.5); ctx.save(); ctx.translate(x - U * (1.2 + 5.5 * f), y - U * (0.8 + 2.4 * Math.sin(f * Math.PI * 0.75))); ctx.scale(-1, 1 + 0.18); ctx.rotate(-0.2 + Math.sin(now / 90) * 0.1); tuna(1.5); ctx.restore(); for (let j = 0; j < 3; j++) { const u = (f * 2 + j / 3) % 1; ell(x - U * (1.2 + 5.5 * f) - U * (1.6 + 0.2 * j), y - U * (1 + 2.4 * Math.sin(f * Math.PI * 0.75) + u), U * 0.12, U * 0.12, "rgba(255,255,255,0.7)", "#4AA3DF", 1); } }
+      }
+      ctx.globalAlpha = 1;
     } else if (s.k === SNIPER) {   // every cookie shoots at once: a flash from each to every bloon, and crumbs
       const b = s.at, cookies = cats.filter(c => c.k === SNIPER), step = Math.max(1, Math.ceil(b.length / 11 * cookies.length / 120)); let n = 0;
       if (p < 0.12) { ctx.globalAlpha = 0.9 * (1 - p / 0.12); for (const c of cookies) for (let i = 0; i < b.length; i += 11) if (n++ % step === 0) line(mx(c.x + 0.5), my(c.y + 0.5), mx(b[i + 1]), my(b[i + 2]), "#F5C342", U * 0.07); }
@@ -2305,7 +2456,7 @@ function drawGrid() {
 function frame(t) {
   now = t; const dt = Math.min(0.1, (t - (last || t)) / 1000); last = t; shareOut(); busy += (dt * 1000 - busy) * 0.08;
   if (busy > 21) { saving = true; calm = 0; } else if (saving && busy < 18 && (calm += dt) > 6) saving = false;   // struggling, until it has run smoothly for six seconds
-  if (screen === "game" && playing) {
+  if (screen === "game" && playing && now >= hold) {
     acc += dt * SPEEDS[speed];
     const step = G.step_seconds(), n = Math.floor(acc / step);
     if (n > 0) { G.advance(Math.min(n, 240)); acc -= n * step; takeFx(); }
@@ -2329,12 +2480,15 @@ function draw(dt) {
     if (card === "settings") { hits = []; drawSettings(); }
     else if (card === "best") { hits = []; drawBest(); }
   } else {
-    const cats = catList();
+    const cats = catList(), doing = floats(G.doing()); leaveMarks(doing, now < hold ? 0 : dt); drawGround();
+   
     drawCats(cats);
     const sel = cats.find(c => c.id === selected);
     if (sel) { const n = tileOf(sel.k); rangeCircle(mx(sel.x + n / 2), my(sel.y + n / 2), sel.reach);
       if (pending > 0) { const p = floats(G.preview(selected, pending)); for (let i = 9; i < p.length; i += 2) { const c = cats.find(c => c.id === p[i]), m = tileOf(c.k); reachRing(mx(c.x + m / 2), my(c.y + m / 2), c.reach, p[i + 1]); } } }
     const bl = floats(G.bloons());
+    longShadows(cats, bl); for (const h of shows) if (h.k === CANNON && h.hit && now - h.t < 200) for (let i = 0; i < bl.length; i += 11) if (bl[i] >= FISH && Math.hypot(bl[i + 1] - h.x, bl[i + 2] - h.y) < 0.35) { bl[i + 1] += Math.sin((now - h.t) / 14) * 0.16; bl[i + 2] += 0.1; }   // the bitten blimp jolts
+   
     const r = U * 0.36;
     const top = new Set(), seen = [];   // bloons hidden exactly behind another of the same kind aren't drawn
     for (let i = bl.length - 11; i >= 0; i -= 11) { const spot = ((bl[i + 1] * 12 + 64) | 0) * 1e6 + ((bl[i + 2] * 12 + 64) | 0) * 100 + bl[i]; if (!top.has(spot)) { top.add(spot); seen.push(i); } }
@@ -2386,7 +2540,7 @@ function startGame(save) {
   made = {t: 0, cats: []};
   G.reset();
   if (save) { const n = sendText(save); if (!G.load_save(n)) G.reset(); }
-  screen = "game"; card = null; roundCard = true; playing = false; placing = -1; preview = null; selected = 0; pending = 0; armed = -1; fx = []; shows = []; tide = 0; attacks.clear(); over = null;
+  screen = "game"; card = null; roundCard = true; playing = false; placing = -1; preview = null; selected = 0; pending = 0; armed = -1; fx = []; shows = []; tide = 0; marks = []; scars = []; hold = 0; attacks.clear(); over = null;
   if (!save) store(SAVE_KEY, null);
 }
 
@@ -2415,7 +2569,7 @@ function act(a, arg) {
       else if (!q.ready) say(`Ready In ${Math.ceil(q.wait)} Second${Math.ceil(q.wait) === 1 ? "" : "s"}.`);
       else if (!G.can_use_ability(arg)) say(arg === NINJA ? "It Has To Be Right Beside The Path." : "No Fish Blimp To Hit Yet.");
       else if (!sure) armed = arg;   // the first tap only makes it glow
-      else if (G.use_ability(arg) && arg !== SUPER && arg !== SNIPER) shows.push({k: arg, t: now});
+      else if (G.use_ability(arg) && arg !== SUPER && arg !== SNIPER) { shows.push({k: arg, t: now}); if (arg === ICE) { scars = scars.filter(s => s.k !== ICE); scar(ICE, 0, 0, FROST_S, {t: now}); } }
       return;
     }
     case "shut": selected = 0; return;   // the cat card's cross
