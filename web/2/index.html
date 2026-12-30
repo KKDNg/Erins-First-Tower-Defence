@@ -1015,11 +1015,10 @@ function leaveMarks(d, dt) {
   const n = d[3], sec = dt * (playing ? SPEEDS[speed] : 1), on = marks.filter(m => m.on); on.slice(0, Math.max(0, on.length - n)).forEach(m => m.on = false);
   for (let i = marks.filter(m => m.on).length; i < n; i++) marks.push({on: true, left: MARK_S, x: 99, hit: false});
   marks.filter(m => m.on).forEach((m, i) => {
-    m.x = d[9 + i * 2]; const r = MAP_R / 2; m.scraps = m.scraps || []; m.bits = (m.bits || []).filter(b => now - b.t < 520);
+    m.x = d[9 + i * 2]; const r = MAP_R / 2; m.bits = (m.bits || []).filter(b => now - b.t < 520);
     for (let q = 0; q < lastBloons.length; q += 11) if (lastBloons[q] < FISH && Math.hypot(lastBloons[q + 1] - m.x, lastBloons[q + 2] - r) < r + 0.3) {   // what it squashes this very moment
       if (!m.hit) { m.hit = true; m.t = now; if (speed < 2) hold = now + 80; }   // the first bloon; no pause from 4X on
       const c = SCRAP[lastBloons[q]], y = lastBloons[q + 2]; if (m.bits.length < 36) m.bits.push({t: now, x: lastBloons[q + 1], y, c});
-      if (m.scraps.length < 44) m.scraps.push([Math.atan2(y - r, lastBloons[q + 1] - m.x) - m.x / r, 0.5 + 0.44 * ((m.scraps.length * 0.618) % 1), c]);   // and it sticks in the fur
     }
   });
   for (const m of marks) if (!m.on) m.left -= sec; marks = marks.filter(m => m.left > 0).slice(-3);
@@ -1044,7 +1043,7 @@ function flatGrass() {   // the whole map after a hairball: stripes pressed into
     for (let j = 0; j < 7; j++) { const a = a0 + (j - 3) * 0.34, l = U * (0.26 + 0.14 * rnd()), b = a + 0.7; ctx.beginPath(); ctx.moveTo(X, Y); ctx.quadraticCurveTo(X + Math.cos(a) * l * 0.6, Y + Math.sin(a) * l * 0.6, X + Math.cos(b) * l, Y + Math.sin(b) * l); ctx.strokeStyle = i % 3 ? (j % 2 ? "#776D66" : "#A39A92") : j % 2 ? "#A9652E" : "#C98440"; ctx.lineWidth = 1.1 * u; ctx.stroke(); }   // loose hairs from one knot
   }
 }
-const SCRAP = ["#E5383B", "#F58A1F", "#F5C518", "#3BAF4A", "#2F80ED", "#4B3FAF", "#9B51E0", "#3A3A3A", "#FFFFFF", "#FF7FB0"];   // the bloons' colours, for the scraps in its fur
+const SCRAP = ["#E5383B", "#F58A1F", "#F5C518", "#3BAF4A", "#2F80ED", "#4B3FAF", "#9B51E0", "#3A3A3A", "#FFFFFF", "#FF7FB0"];   // the bloons' colours, for the scraps that fly off when it pops them
 const COATS = [["#5C534D", "#776D66", "#968C84", "#B4ABA3", "#D2CBC4"], ["#8A4E22", "#A9652E", "#C98440", "#E2A25F", "#F2C48C"], ["#9A8468", "#BCA688", "#DCC9AC", "#EFE2CC", "#FBF4E6"], ["#5C534D", "#776D66", "#968C84", "#B4ABA3", "#D2CBC4"], ["#3B3431", "#4C4440", "#625852", "#7C7169", "#978B82"]];   // grey, ginger, cream, grey, black: a bit of every cat, each from dark to pale
 const FLUFF = ["#968C84", "#B4ABA3", "#776D66", "#C98440"];
 function furBall(r, N = 7500, thick = 1) {   // a hairball: fine fur from all the cats, matted into swirls, with a fuzzy edge and no face (his request, 30 Dec); drawn once, then only turned
@@ -1073,7 +1072,6 @@ function giantHairball(x, y, m) {
   ctx.globalAlpha = 1; ctx.save(); ctx.translate(x, y); ctx.scale(1 - sq, 1 + sq * 0.5);
   const z = r * 1.3, cv = furStamp();
   ctx.save(); ctx.rotate(a); ctx.drawImage(cv, -z, -z, z * 2, z * 2);
-  for (const [b, q, c] of m && m.scraps || []) { ctx.save(); ctx.rotate(b); ctx.translate(q * r, 0); ctx.rotate(b * 5); poly([[-U * 0.34, -U * 0.1], [-U * 0.05, -U * 0.24], [U * 0.32, -U * 0.08], [U * 0.12, U * 0.05], [U * 0.2, U * 0.24], [-U * 0.16, U * 0.14]], c, "rgba(60,34,14,0.55)", U * 0.05); ctx.restore(); }   // scraps of what it rolled over, turning with it
   ctx.restore();
   if (!saving) { const g = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r); g.addColorStop(0, "rgba(255,232,190,0.34)"); g.addColorStop(0.45, "rgba(255,232,190,0)"); g.addColorStop(0.65, "rgba(40,28,20,0.06)"); g.addColorStop(0.88, "rgba(40,28,20,0.42)"); g.addColorStop(1, "rgba(40,28,20,0)"); ell(0, 0, r, r, g); }   // round, lit from the top left
   for (let j = 0; j < 4; j += saving ? 2 : 1) {   // gusts that whip round it
