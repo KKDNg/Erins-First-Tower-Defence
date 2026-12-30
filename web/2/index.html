@@ -1189,11 +1189,11 @@ const tileOf = k => G.kind_tile(k);
 // Where the cat being placed would go: the pink square, or under the mouse.
 const placeSpot = () => placing < 0 ? null : drag && drag.out ? drag.spot : preview || (hover && !matchMedia("(pointer: coarse)").matches ? hover : null);
 // Which tiles light up in green: the cats a Cat Cafe would help from the spot where it's being placed or, when a cat's card is open,
-// every Cat Cafe that is helping that cat (his request, 31 Dec). A Cafe helps a cat when its circle reaches some part of the cat's tile, the same test as in the rules.
+// every Cat Cafe that is helping that cat or, on a Cafe's card, every cat it helps (his requests, 31 Dec). A Cafe helps a cat when its circle reaches some part of the cat's tile, the same test as in the rules.
 const cafeReaches = (x, y, r, c) => { const n = tileOf(c.k); return c.k !== CAFE && Math.hypot(Math.max(c.x, Math.min(c.x + n, x)) - x, Math.max(c.y, Math.min(c.y + n, y)) - y) <= r; };
 function helpedBy(cats) {
   const spot = placing === CAFE && placeSpot(), sel = cats.find(c => c.id === selected);
-  if (sel) return new Set(cats.filter(v => v.k === CAFE && cafeReaches(v.x + 0.5, v.y + 0.5, v.reach, sel)).map(v => v.id));
+  if (sel) return new Set(cats.filter(v => sel.k === CAFE ? cafeReaches(sel.x + 0.5, sel.y + 0.5, sel.reach, v) : v.k === CAFE && cafeReaches(v.x + 0.5, v.y + 0.5, v.reach, sel)).map(v => v.id));
   if (!spot || G.can_place(CAFE, ...spot) !== 1) return new Set();
   return new Set(cats.filter(c => cafeReaches(spot[0] + 0.5, spot[1] + 0.5, G.kind_reach(CAFE), c)).map(c => c.id));
 }
