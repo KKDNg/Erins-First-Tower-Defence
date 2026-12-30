@@ -23,7 +23,7 @@ def place(kinds, ups=0):
 SCENES = {
     "home": [("js", "localStorage.setItem('eftd-v2-save','EFTD2|6|800|2323|'); EFTD.act('home')")],
     "home-settings": [("js", "EFTD.act('home'); EFTD.act('settings')")],
-    "best-runs": [("js", f"localStorage.setItem('eftd-v2-best', JSON.stringify({BEST})); EFTD.act('home'); EFTD.act('best'); EFTD.act('bestMode', 0)")],
+    "best-runs": [("js", f"localStorage.setItem('eftd-v2-best', JSON.stringify({BEST})); EFTD.act('home'); EFTD.act('best'); EFTD.act('bestMode', 0); EFTD.act('bestMode', 0)")],
     "round-card": [("js", "EFTD.startGame('EFTD2|0|2323|2323|')")],
     "round-card-fish": [("js", "EFTD.startGame('EFTD2|60|1000|2323|')")],
     "shop-card": [("js", "EFTD.startGame('EFTD2|0|2323|2323|'); EFTD.act('shop', 0)")],

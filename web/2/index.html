@@ -85,7 +85,7 @@ let puff = 0, lift = 0;     // for the cat being drawn: how far Tack Cat's hair 
 let roundStartSave = "";         // the setup at the start of the round being played
 let made = {t: 0, cats: []};     // what each Cat Cafe earned in the round just played, shown rising above it
 let bestMode = 0;                // the mode whose Best Runs are open
-let pickMode = -1;               // the mode tapped once on the New Game card, waiting for its second tap
+let pickMode = -1;               // the mode tapped once on the New Game or Best Runs card, waiting for its second tap
 let over = null;                 // {won, row} after a run ends
 let setupView = null;            // [cats, round] shown from the Best Runs table
 let hits = [];                   // tappable rects this frame: [x, y, w, h, action, arg]
@@ -2324,7 +2324,7 @@ function fullIcon(x, y, r) { for (const u of [-1, 1]) for (const v of [-1, 1]) {
 function drawSettings() {
   const inGame = screen === "game", n = canFull() ? 3 : 2, tall = 2 + 2 * n + (inGame ? 3 : 0), left = midC(17), top = MAP_ROW + Math.floor((MAP_R - tall) / 2), r = cell(left, top, 17, tall), all = cell(left - 0.5, top - 0.5, 18, tall + 1);
   rbox(...all, 12, "#F7FFFB", EDGE, 1.5);
-  hit(all, "card");
+  hit(all, "card"); cross(left + 15, top);   // his request, 31 Dec
   { const x = r[0] + r[2] / 2, y = r[1] + U; ctx.save(); ctx.translate(x, y); const p = []; for (let i = 0; i < 16; i++) { const a = Math.PI * 2 * i / 16, q = U * (i % 2 ? 0.6 : 0.8); p.push([Math.cos(a) * q, Math.sin(a) * q]); } poly(p, TEAL); ell(0, 0, U * 0.28, U * 0.28, "#F7FFFB"); ctx.restore(); }
   const row = (i, icon, value, action) => {
     const b = [r[0] + U, r[1] + U * (2.15 + i * 2), r[2] - U * 2, U * 1.7];
@@ -2436,7 +2436,7 @@ function menuMap() {   // the map, big enough to cover the whole screen, with ev
   }
   ctx.restore(); ctx.fillStyle = "rgba(247,255,251,0.35)"; ctx.fillRect(0, 0, W, H);
 }
-// The New Game card (his design, 31 Dec) and, with only the names, the one that opens Best Runs: the five modes, in exactly the main menu card's place. The first tap on a mode makes it glow, the second starts it. Rows from its top: title 1-2, headings 3, modes 4-13 (two each), the two lines 14-15.
+// The New Game card (his design, 31 Dec) and, with only the names, the one that opens Best Runs: the five modes, in exactly the main menu card's place. On both, the first tap on a mode makes it green and glow, the second opens it. Rows from its top: title 1-2, headings 3, modes 4-13 (two each), the two lines 14-15.
 function drawModes(runs) {
   menuMap();
   const left = midC(MENU_W), top = Math.floor((ROWS - MENU_H) / 2), all = cell(left - 0.5, top - 0.5, MENU_W + 1, MENU_H + 1), at = n => gx(left + n), row = n => gy(top + n), mid = at(MENU_W / 2), ENDS = [10.4, 14], m = floats(G.modes());
@@ -2445,11 +2445,11 @@ function drawModes(runs) {
   if (runs) txt("Choose A Mode", mid, row(2.5), U * 0.55, MUTED, "center", true);
   else ["Lives", "Money"].forEach((h, i) => txt(h, at(ENDS[i]), row(2.5), U * 0.55, MUTED, "right", true));
   for (let j = 0; j < m.length / 2; j++) {
-    const y = row(4 + 2 * j), b = [at(0.5), row(3 + 2 * j) + U * 0.12, U * (MENU_W - 1), U * 1.76], ink = j ? INK : "#fff";   // Erin Mode is the green one
-    rbox(...b, 9, j ? "#FFFFFF" : GREEN, j ? EDGE : null, 1.5); txt(modeName(j), runs ? mid : at(1), y, U * 0.75, ink, runs ? "center" : "left", true); hit(b, runs ? "bestMode" : "mode", j);
+    const y = row(4 + 2 * j), b = [at(0.5), row(3 + 2 * j) + U * 0.12, U * (MENU_W - 1), U * 1.76], green = j === Math.max(pickMode, 0), ink = green ? "#fff" : INK;   // the mode she tapped is green, Erin Mode before that (his request, 31 Dec)
+    rbox(...b, 9, green ? GREEN : "#FFFFFF", green ? null : EDGE, 1.5); txt(modeName(j), runs ? mid : at(1), y, U * 0.75, ink, runs ? "center" : "left", true); hit(b, runs ? "bestMode" : "mode", j);
     if (!runs) [m[2 * j + 1], m[2 * j]].forEach((v, i) => txt(String(v), at(ENDS[i]), y, U * 0.72, ink, "right", true, 0, true));
   }
-  if (!runs && pickMode >= 0) glow([at(0.5), row(3 + 2 * pickMode) + U * 0.12, U * (MENU_W - 1), U * 1.76], 9);
+  if (pickMode >= 0) glow([at(0.5), row(3 + 2 * pickMode) + U * 0.12, U * (MENU_W - 1), U * 1.76], 9);
   if (!runs) txt("The cats, bloons and rounds are the same in every mode.", mid, row(13.5), U * 0.5, MUTED, "center"); if (!runs) txt("Upgrades cost more in harder modes.", mid, row(14.5), U * 0.5, MUTED, "center");   // his words
 }
 function drawMenu() {
@@ -2582,7 +2582,7 @@ function act(a, arg) {
   if (audio && audio.state !== "running" && audio.resume) audio.resume().catch(() => {});   // phones pause it when the game is out of sight
   if (a !== "up" && a !== "sell") pending = 0;
   if (a !== "ability") armed = -1;
-  if (a !== "mode") pickMode = -1;
+  if (a !== "mode" && a !== "bestMode") pickMode = -1;
   if (a !== "speed") pickSpeed = -1;
   if (a !== "restart") sureRestart = false;
   switch (a) {
@@ -2618,7 +2618,7 @@ function act(a, arg) {
     case "mode": if (pickMode !== arg) { pickMode = arg; return; } pickMode = -1; autoFull(); startGame(null, arg); return;   // the first tap only makes it glow (his request, 31 Dec)
     case "again": startGame(null, G.mode()); return;   // the Game Over card: the same mode again
     case "best": card = "bests"; return;   // whose Best Runs? She picks the mode first (his request, 31 Dec)
-    case "bestMode": bestMode = arg; card = "best"; return;
+    case "bestMode": if (pickMode !== arg) { pickMode = arg; return; } pickMode = -1; bestMode = arg; card = "best"; return;   // two taps here as well
     case "close": card = null; return;
     case "view": setupView = {...parseSetup(arg.setup), star: arg.star, back: card}; card = "setup"; showMap(!arg.map); return;
     case "shop":

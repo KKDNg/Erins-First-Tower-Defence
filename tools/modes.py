@@ -4,7 +4,7 @@
 import asyncio, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import ruler, shots
 from playwright.async_api import async_playwright
-WANT = [("Erin Mode", 2323, 2323), ("Easy Mode", 2250, 1000), ("Normal Mode", 1750, 500), ("Hard Mode", 1250, 250), ("Challenge Mode", 750, 1)]
+WANT = [("Erin Mode", 2323, 2323), ("Easy Mode", 2000, 1000), ("Normal Mode", 1500, 500), ("Hard Mode", 1000, 250), ("Challenge Mode", 500, 1)]
 bad = []
 def check(what, ok):
     if not ok: bad.append(what); print("BAD", what)
@@ -28,6 +28,7 @@ async def main():
             now = "[G.mode(), G.money(), G.lives(), G.rounds_played(), EFTD.state().screen, EFTD.state().card]"
             await ev("localStorage.clear(); EFTD.act('home')"); await tap("new"); await pic("New Game")
             await tap("close"); check(f"{name}: the cross goes back", (await ev(now))[4:] == ["menu", None])
+            await tap("settings"); await pic("Settings From The Menu"); await tap("close"); check(f"{name}: the cross closes the menu's Settings", (await ev(now))[4:] == ["menu", None])
             top = []
             for i, (mode, money, lives) in enumerate(WANT):
                 await tap("new"); await tap("mode", (i + 1) % 5); await tap("mode", i); s = await ev(now); check(f"{name}: one tap on {mode} only makes it glow {s}", s[4:] == ["menu", "modes"] and await ev("pickMode") == i)
@@ -39,7 +40,9 @@ async def main():
                 if mode == "Challenge Mode": check(f"{name}: one bloon ends Challenge Mode {s}", s[5] == "over")
                 else:
                     check(f"{name}: {mode} goes on {s}", s[3] == 1 and 0 < s[2] < lives)
-                    await tap("settings"); await tap("restart"); await tap("restart"); s = await ev(now); check(f"{name}: restart keeps {mode} {s}", s[:4] == [i, money, lives, 0])
+                    await tap("settings"); await tap("close"); check(f"{name}: the cross closes Settings", (await ev(now))[4:] == ["game", None]); await tap("settings")
+                    if i == 0: await pic("Settings In A Game")
+                    await tap("restart"); await tap("restart"); s = await ev(now); check(f"{name}: restart keeps {mode} {s}", s[:4] == [i, money, lives, 0])
                     await ev("roundCard = false; EFTD.act('play'); G.advance(400000)"); await pg.wait_for_timeout(300); await ev("EFTD.act('home')"); await pg.wait_for_timeout(150)
                     if i == 3: await pic("Main Menu")
                     await pg.reload(); await pg.wait_for_function("window.EFTD && EFTD.hits().length"); await ev("prefs.full = false"); await tap("continue"); s = await ev(now); check(f"{name}: Continue keeps {mode} {s}", s[0] == i and s[3] == 1)
@@ -49,7 +52,10 @@ async def main():
                 await tap("again"); s = await ev(now); check(f"{name}: play again keeps {mode} {s}", s[:4] == [i, money, lives, 0] and s[4] == "game"); await ev("EFTD.act('home')")
             check(f"{name}: prices rise from mode to mode {top}", all(x[t] <= y[t] for x, y in zip(top, top[1:]) for t in range(5)))
             await tap("best"); await pic("Best Runs Which Mode"); runs = []
-            for i in range(5): await tap("bestMode", i); runs.append([await ev("bestMode"), await ev("readBest(bestMode).map(r => r.round)")]); (await pic("Best Runs") if i == 3 else None); await tap("best")
+            for i in range(5):
+                await tap("bestMode", i); check(f"{name}: one tap in Best Runs only picks {i}", (await ev(now))[5] == "bests" and await ev("pickMode") == i)
+                if i == 3: await pic("Best Runs Which Mode Tapped")
+                await tap("bestMode", i); runs.append([await ev("bestMode"), await ev("readBest(bestMode).map(r => r.round)")]); (await pic("Best Runs") if i == 3 else None); await tap("best")
             check(f"{name}: each mode has its own Best Runs {runs}", sorted(r[0] for r in runs) == [0, 1, 2, 3, 4] and all(r[1] == [29 + r[0]] for r in runs)); await tap("close")
             # runs and a save from before there were modes
             await ev("localStorage.setItem('eftd-v2-best', JSON.stringify([{round: 61, lives: 40, money: 5, setup: 'EFTD2|60|5|40|', map: 2}])); localStorage.setItem('eftd-v2-save', 'EFTD2|60|5|40|'); EFTD.act('home')"); await tap("best")

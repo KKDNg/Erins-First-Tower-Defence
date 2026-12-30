@@ -57,7 +57,7 @@ mod tests {
         let m = all();
         assert_eq!(m.len(), 5);
         assert_eq!((m[0].name, m[0].money, m[0].lives, m[0].percent), ("Erin Mode", 2323, 2323, 23));
-        assert_eq!((m[4].name, m[4].money, m[4].lives, m[4].percent), ("Challenge Mode", 750, 1, 100));
+        assert_eq!((m[4].name, m[4].money, m[4].lives, m[4].percent), ("Challenge Mode", 500, 1, 100));
         for w in m.windows(2) {
             assert!(w[0].money > w[1].money && w[0].lives > w[1].lives && w[0].percent < w[1].percent, "each mode is harder than the one before");
         }

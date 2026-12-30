@@ -58,6 +58,6 @@ async def main():
         await click(await btn("settings")); await click(await btn("restart")); await click(await btn("sound")); await click(await btn("sound")); await click(await btn("restart")); check("one tap on Restart Game only makes it glow", await pg.evaluate(now) == [24, 2000, 1, "settings"])
         await click(await btn("restart")); check("a second tap starts from round 1", await pg.evaluate(now) == [0, 2323, 0, None])
         await pg.evaluate("EFTD.act('play')"); await pg.wait_for_timeout(300); await click(await btn("settings")); await click(await btn("restart")); await click(await btn("restart")); await pg.wait_for_timeout(200); check("it works in the middle of a round too", not (await st())["round"] and await pg.evaluate("floats(G.bloons()).length") == 0)
-        await pg.evaluate("EFTD.act('home'); EFTD.act('settings')"); await pg.wait_for_timeout(150); check("the main menu's Settings has no way to clear the Best Runs", sorted(set(await pg.evaluate("EFTD.hits().map(h => h[4])"))) in (["card", "full", "sound", "speed"], ["card", "sound", "speed"]))
+        await pg.evaluate("EFTD.act('home'); EFTD.act('settings')"); await pg.wait_for_timeout(150); check("the main menu's Settings has no way to clear the Best Runs", sorted(set(await pg.evaluate("EFTD.hits().map(h => h[4])"))) in (["card", "close", "full", "sound", "speed"], ["card", "close", "sound", "speed"]))
         check("the browser's menu never opened", not await pg.evaluate("window.menu")); await b.close()
 asyncio.run(main())
