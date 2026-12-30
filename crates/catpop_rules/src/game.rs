@@ -4,6 +4,7 @@
 
 use crate::bloons::{self, Dmg};
 use crate::cats::{self, can_buy, Data, Eff, Kind};
+use crate::modes;
 use crate::rounds::{self, Round};
 use catpop_core::{GridPos, Map};
 
@@ -14,14 +15,12 @@ pub use abilities::{ability_reach, has_ability, Doing, ABILITY, BITE_S};
 pub const TRACK: &str = include_str!("../../../data/v2/map.txt");
 
 pub const DT: f32 = 1.0 / 30.0;
-pub const START_MONEY: u64 = 2323;
 
 /// Money for clearing a round (Round Bonus column of the Rounds tab):
 /// $100 after round 1, $1 less each round after.
 pub fn round_bonus(round: u32) -> u64 {
     101u64.saturating_sub(round as u64)
 }
-pub const START_LIVES: i64 = 2323;
 const THAW_GUARD_S: f32 = 0.23;
 const REGROW_S: f32 = 2.3;
 /// Lightning bloons move this many times faster.
@@ -256,6 +255,8 @@ pub struct Game {
     pub pts: Vec<(f32, f32)>,
     pub len: f32,
     pub rounds: Vec<Round>,
+    /// Which of `modes::all` is being played.
+    pub mode: usize,
     /// Rounds played so far; the next one is `rounds[round]`.
     pub round: usize,
     pub money: u64,
@@ -295,7 +296,8 @@ pub struct Game {
 
 impl Default for Game {
     fn default() -> Self {
-        Game::new(Data::load(), rounds::load())
+        // Erin Mode; MODE=4 plays the testing tools in another one (see `modes`).
+        Game::in_mode(std::env::var("MODE").ok().and_then(|v| v.parse().ok()).unwrap_or(0))
     }
 }
 
@@ -305,12 +307,24 @@ pub fn attack_speed(e: &Eff) -> f32 {
 }
 
 impl Game {
-    pub fn new(data: Data, rounds: Vec<Round>) -> Game {
+    /// A new game in one of the five modes; one that doesn't exist becomes Erin Mode.
+    pub fn in_mode(mode: usize) -> Game {
+        let all = modes::all();
+        let mode = if mode < all.len() { mode } else { 0 };
+        let mut data = Data::load();
+        modes::set_prices(&mut data, all[mode].percent);
+        let mut g = Game::new(data, rounds::load());
+        (g.mode, g.lives) = (mode, all[mode].lives);
+        g.money = std::env::var("START").ok().and_then(|v| v.parse().ok()).unwrap_or(all[mode].money);
+        g
+    }
+
+    fn new(data: Data, rounds: Vec<Round>) -> Game {
         let map = Map::from_ascii(TRACK).expect("track");
         let pts: Vec<(f32, f32)> = map.route.iter().map(|p| (p.x as f32 + 0.5, p.y as f32 + 0.5)).collect();
         let len = pts.len() as f32;
         Game {
-            data, map, pts, len, rounds, round: 0, money: std::env::var("START").ok().and_then(|v| v.parse().ok()).unwrap_or(START_MONEY), lives: START_LIVES,
+            data, map, pts, len, rounds, mode: 0, round: 0, money: 0, lives: 0,
             cats: vec![], bloons: vec![], born: vec![], next_id: 1, clock: 0.0, payer: 0, zones: Default::default(), party_pops: vec![], puddles: vec![], scratch: Scratch::default(), doing: Doing::default(), owed: vec![],
             spawns: vec![], time: 0.0, live: false, start: (0, 0), last: None, record: false, fx: vec![], leaks: None,
         }
@@ -608,7 +622,9 @@ impl Game {
         let waits = self.waits_text();
         let pops = if !waits.is_empty() || self.cats.iter().any(|c| c.dealt > 0) { format!("|{}", pops.join(";")) } else { String::new() };
         let pops = if waits.is_empty() { pops } else { format!("{pops}|{waits}") };
-        format!("EFTD2|{}|{}|{}|{}{pops}", self.round, self.money, self.lives, cats.join(";"))
+        // Erin Mode is written as saves always were, the others as "EFTD2:1" and so on.
+        let head = if self.mode == 0 { "EFTD2".to_string() } else { format!("EFTD2:{}", self.mode) };
+        format!("{head}|{}|{}|{}|{}{pops}", self.round, self.money, self.lives, cats.join(";"))
     }
 
     /// The V.I.Purr (his idea, 28 Dec): the cat on the map that popped the most, every hit on a Fish Blimp counted; none before the first pop.
@@ -619,10 +635,14 @@ impl Game {
     /// Resume from `save_text`.
     pub fn from_save(text: &str) -> Option<Game> {
         let f: Vec<&str> = text.trim().split('|').collect();
-        if !(5..=7).contains(&f.len()) || f[0] != "EFTD2" {
+        let mode = match f[0].strip_prefix("EFTD2")? {
+            "" => 0,   // Erin Mode, and every save from before there were modes
+            m => m.strip_prefix(':')?.parse().ok()?,
+        };
+        if !(5..=7).contains(&f.len()) || mode >= modes::all().len() {
             return None;
         }
-        let mut g = Game::default();
+        let mut g = Game::in_mode(mode);
         g.round = f[1].parse().ok()?;
         g.money = f[2].parse().ok()?;
         g.lives = f[3].parse().ok()?;

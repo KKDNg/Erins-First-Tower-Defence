@@ -1,0 +1,7 @@
+# The five modes (his table, 31 Dec), from the Modes tab of the design sheet. upgrades = share of the Original price (the Cost column of upgrades.csv), in %.
+name,money,lives,upgrades
+Erin Mode,2323,2323,23
+Easy Mode,2250,1000,40
+Normal Mode,1750,500,60
+Hard Mode,1250,250,80
+Challenge Mode,750,1,100

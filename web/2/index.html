@@ -67,7 +67,7 @@ let U = 20, SAFE = 0, OX = 0, OY = 0, DPR = 1, W = 0, H = 0, turned = false;
 
 // ---- state ----
 let screen = "menu";             // "menu" or "game"
-let card = null;                 // open card: "settings", "best", "over", "setup", or null
+let card = null;                 // open card: "settings", "best", "modes" (New Game), "bests" (whose Best Runs), "over", "setup", or null
 let roundCard = true;            // the round card between rounds
 let placing = -1, preview = null; // shop cat being placed; [x, y] of the pink preview
 let selected = 0;                // placed cat whose card is open
@@ -84,6 +84,7 @@ let pose = null;            // the attack of the cat being drawn, for looks whos
 let puff = 0, lift = 0;     // for the cat being drawn: how far Tack Cat's hair stands up (0 to 1), how high it floats
 let roundStartSave = "";         // the setup at the start of the round being played
 let made = {t: 0, cats: []};     // what each Cat Cafe earned in the round just played, shown rising above it
+let bestMode = 0;                // the mode whose Best Runs are open
 let over = null;                 // {won, row} after a run ends
 let setupView = null;            // [cats, round] shown from the Best Runs table
 let hits = [];                   // tappable rects this frame: [x, y, w, h, action, arg]
@@ -96,7 +97,10 @@ const kindName = k => KIND_NAMES[k];
 function sendText(s) { const b = new TextEncoder().encode(s); new Uint8Array(mem.buffer, G.text_in(b.length), b.length).set(b); return b.length; }
 function store(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
 function fetchStore(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-function readBest() { try { return JSON.parse(fetchStore(BEST_KEY) || "[]"); } catch (e) { return []; } }
+// Every mode has its own Best Runs (his answer, 31 Dec): one list, where a run says its mode; one without it is from Erin Mode, or from before there were modes.
+function allBest() { try { return JSON.parse(fetchStore(BEST_KEY) || "[]"); } catch (e) { return []; } }
+const readBest = m => allBest().filter(b => (b.mode || 0) === m);
+const modeName = i => text(G.mode_name(i));   // "Erin Mode"
 function savePrefs() { store(PREFS_KEY, JSON.stringify(prefs)); }
 
 // ---- layout ----
@@ -2355,21 +2359,26 @@ function drawSettings() {
 // ---- Game Over / Best Runs (one shared card) ----
 // Best Runs has no message, so it is shorter (title across rows 5-6). Each column of numbers is lined up on the right, as if zeroes filled the front, and the block sits under its heading.
 // From the middle of column 6 to the middle of 24, and from the middle of row 4 to the middle of 17 (of 16 for Best Runs), every line of text in the middle of its own row: title 5, message 6, buttons 7-8, headings 10, runs 11-15 (and this game in 16 if it isn't one of the best)
+function cross(c, r) {   // a cross that closes a card, 2 x 2 cells from column c and row r (counted from 0), like the cat card's
+  const b = cell(c, r, 2, 2), x = b[0] + U, y = b[1] + U, z = U * 0.45; rbox(b[0] + U * 0.1, b[1] + U * 0.1, U * 1.8, U * 1.8, 8, "#FFFFFF", EDGE, 1.5);
+  ctx.strokeStyle = INK; ctx.lineWidth = U * 0.16; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x - z, y - z); ctx.lineTo(x + z, y + z); ctx.moveTo(x + z, y - z); ctx.lineTo(x - z, y + z); ctx.stroke(); ctx.lineCap = "butt"; hit(b, "close");
+}
 const BEST_W = 17, BEST_ROW = 3, BEST_COLS = [1.5, 4.5, 8.5, 11.5, 14.5];
 function drawBest() {
   const fromGame = card === "over", left = midC(BEST_W), at = c => gx(left + c), row = n => gy(BEST_ROW + n + 0.5), mid = at(BEST_W / 2);
   const vip = fromGame && over.star, r = cell(left - 0.5, BEST_ROW + 0.5, BEST_W + 1, vip ? 15 : fromGame ? 13 : 12);
   rbox(...r, 12, "#F7FFFB", EDGE, 1.5);
   hit(r, "card");
-  txt(fromGame && !over.won ? "Game Over" : "Best Runs", mid, row(fromGame ? 1 : 1.5), U * 1.0, INK, "center", true);
+  const mode = fromGame ? G.mode() : bestMode;
+  txt(`${fromGame && !over.won ? "Game Over" : "Best Runs"} (${modeName(mode)})`, mid, row(fromGame ? 1 : 1.5), U * 0.9, INK, "center", true);
   // his words: proud of all 100 rounds or a new personal best (first on the list), and "You're cute." for any other game
   if (fromGame) txt(over.won || over.row === 0 ? "Proud of you, sweet girl!" : "You're cute.", mid, row(2), U * 0.7, GREEN, "center", true);
   const button = (c, col) => { const b = cell(left + c, BEST_ROW + 3, 5, 2); b[1] += U * 0.1; b[3] -= U * 0.2; rbox(...b, 8, col, null); return b; };
-  if (fromGame) { const b = button(2, GREEN); restartIcon(b[0] + b[2] / 2, b[1] + b[3] / 2, U * 0.5); hit(b, "new"); }
-  const b2 = button(fromGame ? 10 : 6, TEAL); homeIcon(b2[0] + b2[2] / 2, b2[1] + b2[3] / 2 + U * 0.1, U * 0.55);
-  hit(b2, fromGame ? "home" : "close");
+  if (fromGame) { const b = button(2, GREEN); restartIcon(b[0] + b[2] / 2, b[1] + b[3] / 2, U * 0.5); hit(b, "again"); }
+  if (fromGame) { const b2 = button(10, TEAL); homeIcon(b2[0] + b2[2] / 2, b2[1] + b2[3] / 2 + U * 0.1, U * 0.55); hit(b2, "home"); }
+  else { const b2 = button(6, TEAL), x = b2[0] + b2[2] / 2, y = b2[1] + b2[3] / 2, z = U * 0.42; ctx.lineCap = ctx.lineJoin = "round"; line(x - z, y, x + z, y, "#fff", U * 0.18); line(x - z, y, x, y - z, "#fff", U * 0.18); line(x - z, y, x, y + z, "#fff", U * 0.18); ctx.lineCap = "butt"; ctx.lineJoin = "miter"; hit(b2, "best"); }   // from the menu: back to choosing a mode
   // table
-  const best = readBest();
+  const best = readBest(mode);
   ["#", "Round Cleared", "Lives", "Money", "Setup"].forEach((h, i) => txt(h, at(BEST_COLS[i]), row(6), U * 0.55, MUTED, "center", true));
   line(at(0.5), gy(BEST_ROW + 7), at(BEST_W - 0.5), gy(BEST_ROW + 7), EDGE, 1);
   const rows = best.map((b, i) => [i, b]);
@@ -2426,10 +2435,25 @@ function menuMap() {   // the map, big enough to cover the whole screen, with ev
   }
   ctx.restore(); ctx.fillStyle = "rgba(247,255,251,0.35)"; ctx.fillRect(0, 0, W, H);
 }
+// The New Game card (his design, 31 Dec) and, with only the names, the one that opens Best Runs: the five modes, in exactly the main menu card's place. One tap on a mode starts it. Rows from its top: title 1-2, headings 3, modes 4-13 (two each), the two lines 14-15.
+function drawModes(runs) {
+  menuMap();
+  const left = midC(MENU_W), top = Math.floor((ROWS - MENU_H) / 2), all = cell(left - 0.5, top - 0.5, MENU_W + 1, MENU_H + 1), at = n => gx(left + n), row = n => gy(top + n), mid = at(MENU_W / 2), ENDS = [10.4, 14], m = floats(G.modes());
+  rbox(all[0], all[1] + U * 0.15, all[2], all[3], 14, "rgba(0,0,0,0.12)", null); rbox(...all, 14, "#FFFFFF", EDGE, 1.5); hit(all, "card");
+  txt(runs ? "Best Runs" : "New Game", mid, row(1), U * 1.1, INK, "center", true); cross(left + MENU_W - 2, top);
+  if (runs) txt("Choose A Mode", mid, row(2.5), U * 0.55, MUTED, "center", true);
+  else ["Lives", "Money"].forEach((h, i) => txt(h, at(ENDS[i]), row(2.5), U * 0.55, MUTED, "right", true));
+  for (let j = 0; j < m.length / 2; j++) {
+    const y = row(4 + 2 * j), b = [at(0.5), row(3 + 2 * j) + U * 0.12, U * (MENU_W - 1), U * 1.76], ink = j ? INK : "#fff";   // Erin Mode is the green one
+    rbox(...b, 9, j ? "#FFFFFF" : GREEN, j ? EDGE : null, 1.5); txt(modeName(j), runs ? mid : at(1), y, U * 0.75, ink, runs ? "center" : "left", true); hit(b, runs ? "bestMode" : "mode", j);
+    if (!runs) [m[2 * j + 1], m[2 * j]].forEach((v, i) => txt(String(v), at(ENDS[i]), y, U * 0.72, ink, "right", true, 0, true));
+  }
+  if (!runs) txt("The cats, bloons and rounds are the same in every mode.", mid, row(13.5), U * 0.5, MUTED, "center"); if (!runs) txt("Upgrades cost more in harder modes.", mid, row(14.5), U * 0.5, MUTED, "center");   // his words
+}
 function drawMenu() {
   menuMap();
   const save = fetchStore(SAVE_KEY), lines = [];
-  if (save) lines.push([[`Continue (Round ${Number(save.split("|")[1]) + 1})`, "continue"]], [["New Game", "new"]], [["Best Runs", "best"], ["Settings", "settings"]]);
+  if (save) lines.push([[`Continue (${modeName(Number(save.split("|")[0].split(":")[1]) || 0).replace(" Mode", "")}, Round ${Number(save.split("|")[1]) + 1})`, "continue"]], [["New Game", "new"]], [["Best Runs", "best"], ["Settings", "settings"]]);
   else lines.push([["New Game", "new"]], [["Best Runs", "best"]], [["Settings", "settings"]]);
   const left = midC(MENU_W), top = Math.floor((ROWS - MENU_H) / 2), r = cell(left, top, MENU_W, MENU_H), all = cell(left - 0.5, top - 0.5, MENU_W + 1, MENU_H + 1), mid = r[0] + r[2] / 2, at = n => gy(top + n);
   rbox(all[0], all[1] + U * 0.15, all[2], all[3], 14, "rgba(0,0,0,0.12)", null); rbox(...all, 14, "#FFFFFF", EDGE, 1.5);
@@ -2438,7 +2462,7 @@ function drawMenu() {
   MENU_CATS.forEach((row, j) => row.forEach((k, i) => restingCat(mid + (i - 2) * U * 2.7, at(4.5 + j * 3) + Math.sin(now / 333 + i * 1.3 + j) * U * 0.08, U * 2.3 / 44, k, [0, 0, 0])));
   lines.forEach((line, j) => line.forEach(([label, action], i) => {
     const w = (MENU_W - 2 - 0.4 * (line.length - 1)) / line.length, b = [r[0] + U + i * (w + 0.4) * U, at(9 + 2 * j) + U * 0.12, w * U, U * 1.76], main = j === 0;
-    rbox(...b, 9, main ? GREEN : "#FFFFFF", main ? null : EDGE, 1.5); txt(label, b[0] + b[2] / 2, b[1] + b[3] / 2, U * 0.8, main ? "#fff" : INK, "center", true); hit(b, action);
+    rbox(...b, 9, main ? GREEN : "#FFFFFF", main ? null : EDGE, 1.5); txt(label, b[0] + b[2] / 2, b[1] + b[3] / 2, U * 0.8, main ? "#fff" : INK, "center", true, b[2] - U * 0.6); hit(b, action);
   }));
   txt(`Version ${VERSION}`, gx(SPAN - 0.3), gy(ROWS - 0.5), U * 0.45, INK, "right", false, 0, true);
   const gb = [SAFE + U * 0.4, gy(0) + U * 0.12, U * 6.2, U * 1.76];   // back to choosing between games 1 and 2, across rows 1-2
@@ -2477,6 +2501,7 @@ function draw(dt) {
   hits = [];
   putMap();
   if (card === "setup") drawSetup();   // a Best Run's cats, on the map it was played on
+  else if (screen === "menu" && (card === "modes" || card === "bests")) drawModes(card === "bests");
   else if (screen === "menu") {
     drawMenu();
     if (card) { hits = []; ctx.fillStyle = "rgba(44,44,42,0.35)"; ctx.fillRect(0, 0, W, H); }
@@ -2527,11 +2552,11 @@ function roundEnded() {
     store(SAVE_KEY, null);
     let row = -1, run = null; const f = floats(G.star()), star = f.length ? {k: f[0], x: f[1], y: f[2], tiers: [f[3], f[4], f[5]], pops: f[6]} : null;
     if (cleared >= 1) {
-      run = {round: cleared, lives: G.lives(), money: G.money() + G.all_saved(), setup: roundStartSave, map: 2, star: star && [star.x, star.y]};   // the savings are hers too
-      const best = readBest(); best.push(run);
+      run = {round: cleared, lives: G.lives(), money: G.money() + G.all_saved(), setup: roundStartSave, map: 2, mode: G.mode(), star: star && [star.x, star.y]};   // the savings are hers too
+      const best = readBest(G.mode()); best.push(run);
       best.sort((a, b) => b.round - a.round || b.lives - a.lives || b.money - a.money);
       row = best.indexOf(run); if (row >= BEST_MAX) row = BEST_MAX;
-      store(BEST_KEY, JSON.stringify(best.slice(0, BEST_MAX)));
+      store(BEST_KEY, JSON.stringify([...allBest().filter(b => (b.mode || 0) !== G.mode()), ...best.slice(0, BEST_MAX)]));
     }
     over = {won, row, run, star}; card = "over"; selected = 0; placing = -1; preview = null;
     return;
@@ -2539,10 +2564,10 @@ function roundEnded() {
   const m = floats(G.cafe_money()); made = {t: now, cats: []}; for (let i = 0; i < m.length; i += 2) made.cats.push([m[i], m[i + 1]]);
   autosave(); roundCard = true;
 }
-function startGame(save) {
+function startGame(save, mode = 0) {   // a saved game brings its own mode
   made = {t: 0, cats: []};
-  G.reset();
-  if (save) { const n = sendText(save); if (!G.load_save(n)) G.reset(); }
+  G.new_game(mode);
+  if (save) { const n = sendText(save); if (!G.load_save(n)) G.new_game(mode); }
   screen = "game"; card = null; roundCard = true; playing = false; placing = -1; preview = null; selected = 0; pending = 0; armed = -1; fx = []; shows = []; tide = 0; marks = []; scars = []; hold = 0; attacks.clear(); over = null;
   if (!save) store(SAVE_KEY, null);
 }
@@ -2582,12 +2607,15 @@ function act(a, arg) {
       pickSpeed = -1; if (arg !== speed) { speed = prefs.speed = arg; savePrefs(); } return;
     case "sound": prefs.sound = !prefs.sound; savePrefs(); return;
     case "full": prefs.full = !isFull(); savePrefs(); setFull(prefs.full); return;
-    case "restart": if (!sureRestart) { sureRestart = true; return; } sureRestart = false; startGame(null); return;
+    case "restart": if (!sureRestart) { sureRestart = true; return; } sureRestart = false; startGame(null, G.mode()); return;   // the same mode again
     case "home": screen = "menu"; card = null; selected = 0; G.reset(); return;
     case "games": location.href = "../index.html"; return;   // back to choosing between games 1 and 2
     case "continue": autoFull(); startGame(fetchStore(SAVE_KEY)); return;
-    case "new": autoFull(); startGame(null); return;
-    case "best": card = "best"; return;
+    case "new": card = "modes"; return;   // which mode?
+    case "mode": autoFull(); startGame(null, arg); return;
+    case "again": startGame(null, G.mode()); return;   // the Game Over card: the same mode again
+    case "best": card = "bests"; return;   // whose Best Runs? She picks the mode first (his request, 31 Dec)
+    case "bestMode": bestMode = arg; card = "best"; return;
     case "close": card = null; return;
     case "view": setupView = {...parseSetup(arg.setup), star: arg.star, back: card}; card = "setup"; showMap(!arg.map); return;
     case "shop":

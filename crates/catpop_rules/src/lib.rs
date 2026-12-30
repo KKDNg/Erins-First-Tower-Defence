@@ -6,6 +6,7 @@
 pub mod bloons;
 pub mod cats;
 pub mod game;
+pub mod modes;
 pub mod rounds;
 pub mod bot;
 

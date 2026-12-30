@@ -457,8 +457,7 @@ mod tests {
                 let mut last = 0;
                 for tier in 1..=4 {
                     let p = d.up(k, path, tier).unwrap().cost as u32;
-                    // Loyalty Card is $125, his own price (27 Dec); nothing takes 10% off a Cat Cafe upgrade, so it needn't fit.
-                    assert!((ok(p) || (k, path, tier) == (Kind::Cafe, 3, 1)) && p > last, "{k:?} {path}-{tier} {p}");
+                    assert!(ok(p) && p > last, "{k:?} {path}-{tier} {p}");
                     last = p;
                 }
             }

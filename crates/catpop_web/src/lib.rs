@@ -9,6 +9,7 @@ use catpop_core::GridPos;
 use catpop_rules::bloons::{self, Dmg};
 use catpop_rules::cats::{can_buy, Kind};
 use catpop_rules::game::{self, Game};
+use catpop_rules::modes;
 use catpop_rules::rounds;
 
 thread_local! {
@@ -111,6 +112,31 @@ pub extern "C" fn text_in(n: u32) -> *mut u8 {
 #[unsafe(no_mangle)]
 pub extern "C" fn reset() {
     with(|g| *g = fresh());
+}
+
+/// A new game in one of the five modes (0 is Erin Mode).
+#[unsafe(no_mangle)]
+pub extern "C" fn new_game(mode: i32) {
+    with(|g| {
+        *g = Game::in_mode(mode.max(0) as usize);
+        g.record = true;
+    });
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn mode() -> i32 {
+    with(|g| g.mode) as i32
+}
+
+/// Money and lives at the start of each mode, two numbers a mode, in the order of the New Game card.
+#[unsafe(no_mangle)]
+pub extern "C" fn modes() -> u32 {
+    put_floats(modes::all().iter().flat_map(|m| [m.money as f32, m.lives as f32]).collect())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn mode_name(i: i32) -> u32 {
+    put_text(modes::all().get(i as usize).map_or("", |m| m.name))
 }
 
 /// The game between rounds as save text.
