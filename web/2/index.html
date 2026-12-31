@@ -1015,7 +1015,7 @@ function loadMap(old) {
 }
 // ---- what a big moment leaves behind (his idea, 30 Dec: the subject, the light and the ground) ----
 // A mark lies on the ground, under the cats and the bloons, and fades in a few seconds of game time. `marks`: {x: where the hairball is, on: still rolling, left: seconds until it's gone}.
-const SPLASH_R = 3.5, MARK_S = 6, HOP_S = 0.5; let marks = [], scars = [], hold = 0;   // `hold`: until when the picture stands still for a blow; only the picture, never the rules
+const SPLASH_R = 3.5, MARK_S = 23, HOP_S = 0.5; let marks = [], scars = [], hold = 0;   // `hold`: until when the picture stands still for a blow; only the picture, never the rules
 function leaveMarks(d, dt) {
   const n = d[3], sec = dt * (playing ? SPEEDS[speed] : 1), on = marks.filter(m => m.on); on.slice(0, Math.max(0, on.length - n)).forEach(m => m.on = false);
   for (let i = marks.filter(m => m.on).length; i < n; i++) marks.push({on: true, left: MARK_S, x: 99, hit: false});
@@ -1030,27 +1030,27 @@ function leaveMarks(d, dt) {
   leaveScars(d, sec);
 }
 // The other abilities' marks: {k: the cat, x, y, age and life in seconds of game time, on: still being made}
-const scar = (k, x, y, life, more) => { scars.push({k, x, y, age: 0, life, ...more}); scars = scars.slice(-14); };
+const scar = (k, x, y, life, more) => { scars.push({k, x, y, age: 0, life, ...more}); scars = [...scars.filter(s => s.keep), ...scars.filter(s => !s.keep).slice(-14)]; };   // a dent that lasts the round (`keep`) is never dropped
 function landed(k, x, y) {   // a blow: the ground is marked and the picture stops for a moment
   if (k === SNIPER) { crumbUp(); if (speed < 2) hold = now + 80; return; }
-  if (k === CANNON) scar(k, x, y, 5); else if (k === SUPER) scar(k, x, y, 6); else return; if (speed < 2) hold = now + 80;
+  if (k === CANNON) scar(k, x, y, 5, {on: true, keep: true}); else if (k === SUPER) scar(k, x, y, 23); else return; if (speed < 2) hold = now + 80;
 }
 function leaveScars(d, sec) {
   const [,,, balls, walls, , waves] = d, W = MAP_C;
   for (const s of scars) s.age += sec;
   // Amaterasu: the ground under a wall is scorched for as long as it burns, and a while after
   const lit = Array.from({length: walls}, (_, i) => [d[9 + (balls + i) * 2], d[10 + (balls + i) * 2]]);
-  for (const s of scars) if (s.k === NINJA && s.on) { if (lit.some(([x, y]) => Math.hypot(x - s.x, y - s.y) < 0.1)) s.left = 5; else { s.on = false; s.age = 0; s.life = 5; } }
-  for (const [x, y] of lit) if (!scars.some(s => s.k === NINJA && s.on && Math.hypot(x - s.x, y - s.y) < 0.1)) scar(NINJA, x, y, 5, {on: true, from: 0});
+  for (const s of scars) if (s.k === NINJA && s.on) { if (lit.some(([x, y]) => Math.hypot(x - s.x, y - s.y) < 0.1)) s.left = 5; else { s.on = false; s.age = 0; s.life = 23; } }
+  for (const [x, y] of lit) if (!scars.some(s => s.k === NINJA && s.on && Math.hypot(x - s.x, y - s.y) < 0.1)) scar(NINJA, x, y, 23, {on: true, from: 0});
   // Full Moon Surge: puddles where the wave has been
-  let sea = scars.find(s => s.k === MAGE && s.on); if (waves && !sea) { scar(MAGE, W + 3, 0, 7, {on: true}); sea = scars[scars.length - 1]; }
+  let sea = scars.find(s => s.k === MAGE && s.on); if (waves && !sea) { scar(MAGE, W + 3, 0, 4.6, {on: true}); sea = scars[scars.length - 1]; }
   if (sea) { if (waves) { const at = 9 + (balls + walls + d[5]) * 2; sea.x = Math.min(sea.x, ...Array.from({length: waves}, (_, i) => d[at + i * 2])); } else { sea.on = false; sea.age = 0; sea.x = -9; } }
   // Weighted Blanket: the ground it has covered stays quilted while it sweeps, and a few seconds after
-  let quilt = scars.find(s => s.k === GLUE && s.on), nb = d[7]; if (nb && !quilt) { scar(GLUE, W + 7, 0, 6, {on: true}); quilt = scars[scars.length - 1]; }
+  let quilt = scars.find(s => s.k === GLUE && s.on), nb = d[7]; if (nb && !quilt) { scar(GLUE, W + 7, 0, 6.9, {on: true}); quilt = scars[scars.length - 1]; }
   if (quilt) { if (nb) { const at = 9 + (balls + walls + d[5] + waves) * 2; quilt.x = Math.min(quilt.x, ...Array.from({length: nb}, (_, i) => d[at + i * 2])); } else { quilt.on = false; quilt.age = 0; } }
-  scars = scars.filter(s => s.on || s.age < s.life);   // a mark that is still being made stays
+  scars = scars.filter(s => s.on || (s.keep ? s.age - s.end < 2.2 : s.age < s.life));   // a mark that is still being made stays
 }
-const FROST_S = 4.5;
+const FROST_S = 4.6;
 function frost() {   // the whole map under frost: pale, with feathers of ice
   let seed = 19; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; ctx.fillStyle = "rgba(233,248,255,0.72)"; ctx.fillRect(0, 0, MAP_C * U, MAP_R * U);
   for (let i = 0; i < 120; i++) { const x = rnd() * MAP_C * U, y = rnd() * MAP_R * U, a = rnd() * 6.28, l = U * (0.6 + 0.8 * rnd()); for (let k = 0; k < 3; k++) { const f = a + k * Math.PI / 3; line(x - Math.cos(f) * l, y - Math.sin(f) * l, x + Math.cos(f) * l, y + Math.sin(f) * l, "rgba(124,196,238,0.55)", U * 0.05);
@@ -1060,7 +1060,7 @@ const POOLS = (() => { let q = 41; const rnd = () => (q = (q * 16807) % 21474836
 function drawScars() {
   const TAU = Math.PI * 2;
   for (const s of scars) {
-    const x = mx(s.x), y = my(s.y), p = s.age / s.life, fade = s.on ? 1 : Math.min(1, (1 - p) * 2); ctx.globalAlpha = fade;
+    const x = mx(s.x), y = my(s.y), p = s.age / s.life, fade = s.keep ? (s.on ? 1 : Math.max(0, 1 - (s.age - s.end) / 2.2)) : s.on ? 1 : Math.min(1, (1 - p) * Math.max(2, s.life / 3)); ctx.globalAlpha = fade;
     if (s.k === CANNON) {   // Blimp Buster: a dent with cracks, and the water the tuna brought with it, which dries first
       const grow = Math.min(1, s.age / 0.12); ell(x, y + U * 0.1, U * 1.9 * grow, U * 1.5 * grow, "rgba(52,70,52,0.16)"); ell(x, y + U * 0.1, U * 1.25 * grow, U * 0.95 * grow, "rgba(52,60,46,0.26)");
       for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + 0.3, l = U * (2 + (i * 5 % 4) * 0.45) * grow, m = a + (i % 2 ? 0.16 : -0.16), X = x + Math.cos(m) * l * 0.55, Y = y + Math.sin(m) * l * 0.5; line(x + Math.cos(a) * U * 0.7, y + Math.sin(a) * U * 0.55, X, Y, "rgba(52,50,40,0.55)", U * 0.11); line(X, Y, x + Math.cos(a) * l, y + Math.sin(a) * l * 0.9, "rgba(52,50,40,0.5)", U * 0.06); if (i % 3 === 0) line(X, Y, X + Math.cos(a + 0.8) * U * 0.6, Y + Math.sin(a + 0.8) * U * 0.6, "rgba(52,50,40,0.45)", U * 0.05); }
@@ -1147,10 +1147,10 @@ function giantHairball(x, y, m) {
   ctx.globalAlpha = 1; ctx.lineCap = "butt";
 }
 function drawGround() {
-  const w = MAP_C * U, h = MAP_R * U; ctx.save(); ctx.beginPath(); ctx.rect(mx(0), my(0), w, h); ctx.clip(); drawScars(); drawLying(); drawNineMarks(); drawCrumbs(); ctx.restore();
+  const w = MAP_C * U, h = MAP_R * U; ctx.save(); ctx.beginPath(); ctx.rect(mx(0), my(0), w, h); ctx.clip(); drawScars(); drawLying(); drawNineMarks(); drawCrumbs(); shedLayer.draw(); ctx.restore();
   for (const m of marks) {
     const x = Math.max(mx(0), Math.min(mx(MAP_C), mx(m.x))); if (x >= mx(MAP_C)) continue;
-    ctx.save(); ctx.beginPath(); ctx.rect(x, my(0), mx(MAP_C) - x, h); ctx.clip(); ctx.globalAlpha = Math.min(1, m.left / (MARK_S * 0.7));
+    ctx.save(); ctx.beginPath(); ctx.rect(x, my(0), mx(MAP_C) - x, h); ctx.clip(); ctx.globalAlpha = Math.min(1, m.left / 3);
     putStamp(stamp(`flat${MAP_C}`, w, h, flatGrass), mx(0), my(0)); ctx.restore();
   }
 }
@@ -1214,13 +1214,35 @@ function helpedBy(cats) {
   if (!spot || G.can_place(CAFE, ...spot) !== 1) return new Set();
   return new Set(cats.filter(c => cafeReaches(spot[0] + 0.5, spot[1] + 0.5, G.kind_reach(CAFE), c)).map(c => c.id));
 }
+// Things that lie on the ground until the round ends, then fade (his rule, 31 Dec; no limit on how many): each is painted once, as it lands, onto one picture of the map's ground, so any number cost
+// the same each frame. `list` keeps the data, to paint the picture again if the screen changes size.
+class RoundLayer {
+  constructor(paint) { this.paint = paint; this.list = []; this.sweep = 0; this.cv = null; this.key = ""; this.done = 0; }
+  add(item) { if (!this.sweep) this.list.push(item); }
+  end() { if (this.list.length) this.sweep = now; }   // the round is over: it fades
+  reset() { this.list = []; this.sweep = 0; this.done = 0; }
+  draw() {
+    const gone = this.sweep ? (now - this.sweep) / 1000 / SWEEP_S : 0; if (gone >= 1) this.reset();
+    if (!this.list.length) { this.done = 0; return; }
+    const key = `${U}|${DPR}|${MAP_C}`, w = MAP_C * U, h = MAP_R * U;
+    if (!this.cv || key !== this.key) { this.cv = document.createElement("canvas"); this.cv.width = Math.ceil(w * DPR); this.cv.height = Math.ceil(h * DPR); this.key = key; this.done = 0; }
+    const lc = this.cv.getContext("2d");
+    if (this.done === 0) { lc.setTransform(1, 0, 0, 1, 0, 0); lc.clearRect(0, 0, this.cv.width, this.cv.height); }
+    if (this.done < this.list.length) {
+      const keep = ctx; ctx = lc; ctx.setTransform(DPR, 0, 0, DPR, -mx(0) * DPR, -my(0) * DPR);
+      for (; this.done < this.list.length; this.done++) this.paint(this.list[this.done]);
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx = keep;
+    }
+    ctx.globalAlpha = 1 - gone; putStamp(this.cv, mx(0), my(0)); ctx.globalAlpha = 1;
+  }
+}
 // A Fish Blimp popping (his idea, 31 Dec; animation 2 of 5), a big moment with a mark in three places: the balloon bursts (a ring and scraps of its own colour flying out, with
 // its knot and string), a soft light blooms once, and the scraps land and lie on the ground for a few seconds, fading. Drawing only: the rules already send one pop when a shell breaks.
 // Kept light for rounds with many blimps: at most 10 bursts at once, one light every 0.35 s, one pause (at 1X and 2X only) every 1.5 s, fewer scraps on a struggling device.
-const BURST_S = 0.7, SWEEP_S = 2.2; let bursts = [], lying = [], sweep = 0, litAt = 0, heldAt = 0;   // the scraps lie until the round ends (his idea, 31 Dec), then fade; no limit on how many (his rule, 31 Dec)
+const BURST_S = 0.7, SWEEP_S = 2.2; let bursts = [], litAt = 0, heldAt = 0; const scrapLayer = new RoundLayer(b => paintLanded(b));   // the scraps lie until the round ends (his idea, 31 Dec), then fade; no limit on how many (his rule, 31 Dec)
 const RAINBOWS = () => TIER_COL.filter(Boolean);
 function fishPop(e) {
-  const k = e.who - FISH; if (bursts.length >= 10) { const o = bursts.shift(); o.down = true; if (!sweep) lying.push(o); }   // one still in the air lands at once
+  const k = e.who - FISH; if (bursts.length >= 10) { const o = bursts.shift(); o.down = true; scrapLayer.add(o); }   // one still in the air lands at once
   const size = 0.85 + k * 0.07, n = saving ? 4 : 9; let q = Math.floor(e.x0 * 977 + e.y0 * 131 + k * 17) % 2147483647 + 7; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647;
   const b = {x: e.x0, y: e.y0, t: now, k, size, rainbow: e.who === FISH + RAINBOW, col: bloonCol(e.who) || "#fff", scraps: [], light: false};
   for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + rnd() * 0.5; b.scraps.push({a, d: (1.2 + rnd() * 1.6) * size, up: (0.7 + rnd() * 0.7) * size, spin: (rnd() - 0.5) * 14, w: 0.22 + rnd() * 0.16, c: i}); }
@@ -1240,27 +1262,14 @@ function scrapAt(b, sc, s) {   // where a scrap is s seconds after the burst: ou
 }
 // The ground: every scrap that has landed is painted once, as it lands, onto one picture of the map's ground, so any number of them cost the same each frame (his rule, 31 Dec: no cap).
 // `lying` only keeps the data, to paint the picture again if the screen changes size.
-let layer = null, layerKey = "", layerDone = 0;
 function paintLanded(b) {
   for (const sc of b.scraps) { const [x, y, r] = scrapAt(b, sc, BURST_S); drawScrap(b, sc, mx(x), my(y), r, 0.85); }
   const kx = mx(b.x + Math.cos(b.knot.a) * b.knot.d * 0.9), ky = my(b.y + Math.sin(b.knot.a) * b.knot.d * 0.4); ctx.globalAlpha = 0.85; line(kx, ky, kx + U * 0.5, ky + U * 0.12, "rgba(70,60,60,0.7)", 1.2); ell(kx, ky, U * 0.1, U * 0.08, b.col, "rgba(60,50,50,0.7)", 1); ctx.globalAlpha = 1;
 }
 function drawLying() {
-  for (const b of bursts) if ((now - b.t) / 1000 >= BURST_S && !b.down) { b.down = true; if (!sweep) lying.push(b); }
+  for (const b of bursts) if ((now - b.t) / 1000 >= BURST_S && !b.down) { b.down = true; scrapLayer.add(b); }
   bursts = bursts.filter(b => !b.down);
-  const gone = sweep ? (now - sweep) / 1000 / SWEEP_S : 0;
-  if (gone >= 1) { lying = []; sweep = 0; }
-  if (!lying.length) { layerDone = 0; return; }
-  const key = `${U}|${DPR}|${MAP_C}`, w = MAP_C * U, h = MAP_R * U;
-  if (!layer || key !== layerKey) { layer = document.createElement("canvas"); layer.width = Math.ceil(w * DPR); layer.height = Math.ceil(h * DPR); layerKey = key; layerDone = 0; }
-  const lc = layer.getContext("2d");
-  if (layerDone === 0) { lc.setTransform(1, 0, 0, 1, 0, 0); lc.clearRect(0, 0, layer.width, layer.height); }
-  if (layerDone < lying.length) {
-    const keep = ctx; ctx = lc; ctx.setTransform(DPR, 0, 0, DPR, -mx(0) * DPR, -my(0) * DPR);
-    for (; layerDone < lying.length; layerDone++) paintLanded(lying[layerDone]);
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx = keep;
-  }
-  ctx.globalAlpha = 1 - gone; putStamp(layer, mx(0), my(0)); ctx.globalAlpha = 1;
+  scrapLayer.draw();
 }
 function drawBursts() {   // the bang itself: ring, light, flying scraps, the knot on its string
   for (const b of bursts) {
@@ -1308,7 +1317,7 @@ function drawCheer(cats) {
 // Nine Lives (his idea, 31 Dec; animation 3 of 5; the ability gives 9 lives for every cat on the map): each cat glows softly, hops once and sends up a heart that flies to the lives counter;
 // the counter goes up by 9 as each one lands and its heart gives a small bump; a ring of nine little hearts stays on the ground under each cat for a few seconds, fading.
 // The rules add every life at once: the counter only waits for the hearts (`nineWaiting`). Any number of cats costs little: the ring is one picture, stamped.
-const NINE_RING_S = 6.5, NINE_FLY = 0.8; let nines = [];
+const NINE_RING_S = 6.9, NINE_FLY = 0.8; let nines = [];
 const nineLate = c => c.x / MAP_C * 0.3 + (c.id % 7) * 0.012;   // from the left of the map to its right, a little uneven
 function nineUp() { const cats = catList(); nines.push({t: now, cats, arrive: cats.map(c => 0.45 + nineLate(c) + NINE_FLY + (c.id % 5) * 0.03)}); }
 function nineHop(c) { let up = 0; for (const n of nines) { const t = (now - n.t) / 1000 - nineLate(c); if (t > 0 && t < 0.42) up = Math.max(up, Math.sin(t / 0.42 * Math.PI) * 0.34 * U); } return up; }
@@ -1335,50 +1344,45 @@ function drawNineMarks() {   // the ground: a ring of nine small hearts under ea
 }
 // Weighted Blanket (his idea, 31 Dec; animation 4 of 5): the blanket's front carries a soft warm light, what it passes lets go of its powers (camo flakes, a steel casing's plates, a regrow heart,
 // a lightning spark) and the covered ground stays quilted for a few seconds after. Drawing only. Bits fall, lie a moment and fade; fewer on a struggling device.
-const SHED_S = 3.2; let sheds = [];
+const SHED_S = 3.2; let sheds = [];   // hearts and sparks float up and are gone in SHED_S; the flakes and plates that fall stay on the ground until the round ends (his rule, 31 Dec)
+const shedLayer = new RoundLayer(h => { const [X, Y, r] = shedSpot(h); drawShed(h, X, Y, r, 1); });
 function shedOff(b, q) {
   const x = b[q + 1], y = b[q + 2], seed = Math.floor(x * 91 + y * 37 + q);
   for (const k of [b[q + 3] ? 0 : -1, b[q + 4] ? 1 : -1, b[q + 8] ? 2 : -1, b[q + 9] ? 3 : -1]) { if (k < 0) continue;
-    for (let i = 0; i < (k === 3 ? 2 : k === 0 ? (saving ? 2 : 4) : 1); i++) sheds.push({t: now, x, y, k, a: ((seed * 7 + i * 13 + k * 5) % 100) / 100, i}); }
-  if (sheds.length > (saving ? 120 : 500)) sheds.splice(0, sheds.length - (saving ? 120 : 500));
+    for (let i = 0; i < (k === 3 ? 2 : k === 0 ? 4 : 1); i++) sheds.push({t: now, x, y, k, a: ((seed * 7 + i * 13 + k * 5) % 100) / 100, i}); }
+}
+const shedSpot = h => [mx(h.x) + (h.a - 0.5) * 2 * U * 1.1 * (h.i % 2 ? 1 : -1), my(h.y) - U * 0.2 + U * (h.k === 0 ? 0.55 : 0.6), h.k === 0 ? h.a * 6 : h.a * 3];   // where a flake or a plate comes to rest, and how it lies
+function drawShed(h, X, Y, rot, al) {   // a flake of camo leaf or a plate of the steel casing
+  const r = U * 0.15; ctx.globalAlpha = al; ctx.save(); ctx.translate(X, Y); ctx.rotate(rot);
+  if (h.k === 0) poly([[-r, 0], [0, -r * 0.7], [r, 0], [0, r * 0.7]], h.i % 2 ? "#6B7F3A" : "#8FA85A", "rgba(40,50,20,0.6)", 0.7);
+  else { rbox(-r * 1.3, -r * 0.8, r * 2.6, r * 1.6, 2, "#9AA3AB", "#5C656D", 1); ell(-r * 0.6, 0, 1.2, 1.2, "#5C656D"); ell(r * 0.6, 0, 1.2, 1.2, "#5C656D"); }
+  ctx.restore(); ctx.globalAlpha = 1;
 }
 function drawSheds() {
-  sheds = sheds.filter(h => (now - h.t) / 1000 < SHED_S);
+  for (const h of sheds) if ((h.k === 0 || h.k === 3) && now - h.t >= 550 && !h.down) { h.down = true; shedLayer.add(h); }
+  sheds = sheds.filter(h => !h.down && (now - h.t) / 1000 < SHED_S);
   for (const h of sheds) {
-    const s = (now - h.t) / 1000, fall = Math.min(1, s / 0.55), fade = Math.min(1, (SHED_S - s) / 1.2), dir = (h.a - 0.5) * 2, X = mx(h.x) + dir * U * (0.2 + 0.9 * (1 - (1 - fall) * (1 - fall))) * (h.i % 2 ? 1 : -1), r = U * 0.15;
-    ctx.globalAlpha = fade;
-    if (h.k === 0) { const Y = my(h.y) - U * 0.2 + U * 0.55 * fall * fall; ctx.save(); ctx.translate(X, Y); ctx.rotate(h.a * 6 + s * 5 * (1 - fall)); poly([[-r, 0], [0, -r * 0.7], [r, 0], [0, r * 0.7]], h.i % 2 ? "#6B7F3A" : "#8FA85A", "rgba(40,50,20,0.6)", 0.7); ctx.restore(); }   // camo: flakes of leaf
-    else if (h.k === 1) { const up = Math.min(1, s / 1.4), Y = my(h.y) - U * (0.3 + 0.9 * up); ctx.globalAlpha = fade * (1 - up * 0.6); poly(heartPts(X, Y, U * 0.2), "#F9A3C7", "#E0457F", 0.9); }   // regrow: its little heart floats off
-    else if (h.k === 2) { const q = Math.min(1, s / 0.5); ctx.globalAlpha = (1 - q) * fade; const Y = my(h.y) - U * 0.2; line(X - U * 0.2, Y - U * 0.3, X + U * 0.05, Y - U * 0.05, "#F5C342", U * 0.09); line(X + U * 0.05, Y - U * 0.05, X - U * 0.1, Y + U * 0.05, "#F5C342", U * 0.09); line(X - U * 0.1, Y + U * 0.05, X + U * 0.2, Y + U * 0.35, "#F5C342", U * 0.09); }   // lightning: a spark that goes out
-    else { const Y = my(h.y) - U * 0.2 + U * 0.6 * fall * fall; ctx.save(); ctx.translate(X, Y); ctx.rotate(h.a * 3 + (h.i ? 0.4 : -0.4) * (1 - fall) * 6); rbox(-r * 1.3, -r * 0.8, r * 2.6, r * 1.6, 2, "#9AA3AB", "#5C656D", 1); ell(-r * 0.6, 0, 1.2, 1.2, "#5C656D"); ell(r * 0.6, 0, 1.2, 1.2, "#5C656D"); ctx.restore(); }   // fortified: plates of the casing
+    const s = (now - h.t) / 1000, fall = Math.min(1, s / 0.55), fade = Math.min(1, (SHED_S - s) / 1.2), dir = (h.a - 0.5) * 2, X = mx(h.x) + dir * U * (0.2 + 0.9 * (1 - (1 - fall) * (1 - fall))) * (h.i % 2 ? 1 : -1);
+    if (h.k === 0) drawShed(h, X, my(h.y) - U * 0.2 + U * 0.55 * fall * fall, h.a * 6 + s * 5 * (1 - fall), 1);   // camo: flakes of leaf fall
+    else if (h.k === 3) drawShed(h, X, my(h.y) - U * 0.2 + U * 0.6 * fall * fall, h.a * 3 + (h.i ? 0.4 : -0.4) * (1 - fall) * 6, 1);   // fortified: plates of the casing fall
+    else if (h.k === 1) { const up = Math.min(1, s / 1.4), Y = my(h.y) - U * (0.3 + 0.9 * up); ctx.globalAlpha = fade * (1 - up * 0.6); poly(heartPts(X, Y, U * 0.2), "#F9A3C7", "#E0457F", 0.9); ctx.globalAlpha = 1; }   // regrow: its little heart floats off
+    else { const q = Math.min(1, s / 0.5); ctx.globalAlpha = (1 - q) * fade; const Y = my(h.y) - U * 0.2; line(X - U * 0.2, Y - U * 0.3, X + U * 0.05, Y - U * 0.05, "#F5C342", U * 0.09); line(X + U * 0.05, Y - U * 0.05, X - U * 0.1, Y + U * 0.05, "#F5C342", U * 0.09); line(X - U * 0.1, Y + U * 0.05, X + U * 0.2, Y + U * 0.35, "#F5C342", U * 0.09); ctx.globalAlpha = 1; }   // lightning: a spark that goes out
   }
-  ctx.globalAlpha = 1;
 }
 // Accept All Cookies (his idea, 31 Dec; animation 5 of 5): the page dims while the banner is up and the sights close in; then every cookie fires with a muzzle flash and a hop, one warm light fills
 // the map, the picture stops for a moment, and the crumbs from every bloon hit fall and stay on the ground for the whole round (his rule, 31 Dec: no limit), fading when it ends. Drawing only.
 // Like the blimp scraps, each landed crumb is painted once onto a picture of the ground, so any number cost the same each frame.
-let crumbs = [], crumbLand = [], crumbSweep = 0, crumbLayer = null, crumbKey = "", crumbDone = 0;
+let crumbs = []; const crumbLayer = new RoundLayer(c => { for (const [x, y, col] of crumbBits(c)) ell(x, y, U * 0.075, U * 0.06, col); });
 function crumbUp() {   // one crumb spot for each place where bloons were hit (bloons packed within two thirds of a cell share one)
   const b = lastBloons, seen = new Set(); let q = Math.floor(now) % 1000 + 7;
   for (let i = 0; i < b.length; i += 11) { const k = `${Math.round(b[i + 1] * 1.5)}|${Math.round(b[i + 2] * 1.5)}`; if (seen.has(k)) continue; seen.add(k); q = (q * 16807) % 2147483647; crumbs.push({t: now, x: b[i + 1], y: b[i + 2], a: q % 100 / 100}); }
 }
 const crumbBits = c => [0, 1, 2].map(j => { const ang = (c.a + j / 3) * 6.28, d = U * 0.65 * (0.6 + j * 0.3); return [mx(c.x) + Math.cos(ang) * d, my(c.y) + Math.sin(ang) * d * 0.5 + U * 0.1, j % 2 ? "#D8A05A" : "#6B4423"]; });
 function drawCrumbs() {   // the ground: crumbs where the bloons were hit, falling first, then lying until the round ends
-  for (const c of crumbs) if (now - c.t >= 450 && !c.down) { c.down = true; if (!crumbSweep) crumbLand.push(c); }
+  for (const c of crumbs) if (now - c.t >= 450 && !c.down) { c.down = true; crumbLayer.add(c); }
   for (const c of crumbs) if (!c.down) { const f = (now - c.t) / 450; for (let j = 0; j < 3; j++) { const ang = (c.a + j / 3) * 6.28, d = U * (0.15 + 0.5 * (1 - (1 - f) * (1 - f))) * (0.6 + j * 0.3); ell(mx(c.x) + Math.cos(ang) * d, my(c.y) + Math.sin(ang) * d * 0.5 + U * 0.1 - U * 0.5 * Math.sin(f * Math.PI) * (1 - f), U * 0.075, U * 0.06, j % 2 ? "#D8A05A" : "#6B4423"); } }
   crumbs = crumbs.filter(c => !c.down);
-  const gone = crumbSweep ? (now - crumbSweep) / 1000 / SWEEP_S : 0; if (gone >= 1) { crumbLand = []; crumbSweep = 0; }
-  if (!crumbLand.length) { crumbDone = 0; return; }
-  const key = `${U}|${DPR}|${MAP_C}`, w = MAP_C * U, h = MAP_R * U;
-  if (!crumbLayer || key !== crumbKey) { crumbLayer = document.createElement("canvas"); crumbLayer.width = Math.ceil(w * DPR); crumbLayer.height = Math.ceil(h * DPR); crumbKey = key; crumbDone = 0; }
-  const lc = crumbLayer.getContext("2d");
-  if (crumbDone === 0) { lc.setTransform(1, 0, 0, 1, 0, 0); lc.clearRect(0, 0, crumbLayer.width, crumbLayer.height); }
-  if (crumbDone < crumbLand.length) {
-    const keep = ctx; ctx = lc; ctx.setTransform(DPR, 0, 0, DPR, -mx(0) * DPR, -my(0) * DPR);
-    for (; crumbDone < crumbLand.length; crumbDone++) for (const [x, y, col] of crumbBits(crumbLand[crumbDone])) ell(x, y, U * 0.075, U * 0.06, col);
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx = keep;
-  }
-  ctx.globalAlpha = 1 - gone; putStamp(crumbLayer, mx(0), my(0)); ctx.globalAlpha = 1;
+  crumbLayer.draw();
 }
 function drawCats(cats) {
   const helped = helpedBy(cats);
@@ -2731,8 +2735,8 @@ function say(s) { flash = {s, t: now}; }
 // ---- rounds ----
 function autosave() { if (G.lives() > 0 && G.rounds_played() < G.total_rounds()) store(SAVE_KEY, text(G.save_text())); }
 function roundEnded() {
-  if (lying.length) sweep = now;   // what lay on the ground all round now fades
-  if (crumbLand.length) crumbSweep = now;
+  scrapLayer.end(); crumbLayer.end(); shedLayer.end();   // what lay on the ground all round now fades
+  for (const s of scars) if (s.keep && s.on) { s.on = false; s.end = s.age; }   // so does a Blimp Buster's dent
   takeFx(); fx = fx.filter(e => e.kind !== 0);
   pending = 0;
   const won = G.lives() > 0 && G.rounds_played() >= G.total_rounds();
@@ -2758,7 +2762,7 @@ function startGame(save, mode = 0) {   // a saved game brings its own mode
   made = {t: 0, cats: []};
   G.new_game(mode);
   if (save) { const n = sendText(save); if (!G.load_save(n)) G.new_game(mode); }
-  screen = "game"; card = null; roundCard = true; playing = false; placing = -1; preview = null; selected = 0; pending = 0; armed = -1; fx = []; shows = []; tide = 0; marks = []; scars = []; crumbs = []; crumbLand = []; crumbSweep = 0; sheds = []; nines = []; bursts = []; lying = []; sweep = 0; hold = 0; cheer = null; attacks.clear(); over = null;
+  screen = "game"; card = null; roundCard = true; playing = false; placing = -1; preview = null; selected = 0; pending = 0; armed = -1; fx = []; shows = []; tide = 0; marks = []; scars = []; crumbs = []; crumbLayer.reset(); sheds = []; shedLayer.reset(); nines = []; bursts = []; scrapLayer.reset(); hold = 0; cheer = null; attacks.clear(); over = null;
   if (!save) store(SAVE_KEY, null);
 }
 

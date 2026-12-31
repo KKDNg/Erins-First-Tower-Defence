@@ -26,13 +26,13 @@ async def main(out, rnd):
             if f in (1, 3, 6, 10, 20, 40): im.save(os.path.join(out, f"pop_{f:02d}.png"))
             if ff is None: ff = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{im.width}x{im.height}", "-r", str(FPS), "-i", "-", "-vf", "split[a][b];[a]palettegen[p];[b][p]paletteuse", gif], stdin=subprocess.PIPE)
             ff.stdin.write(im.tobytes())
-        ff.stdin.close(); ff.wait(); print(os.path.getsize(gif) / 1e6, "MB bursts", await pg.evaluate("bursts.length"), "lying", await pg.evaluate("lying.length"))
+        ff.stdin.close(); ff.wait(); print(os.path.getsize(gif) / 1e6, "MB bursts", await pg.evaluate("bursts.length"), "lying", await pg.evaluate("scrapLayer.list.length"))
         # the scraps stay on the ground until the round ends, then fade (his idea, 31 Dec)
         for _ in range(4000):
             await pg.evaluate("step(30)")
             if not await pg.evaluate("EFTD.G.in_round()"): break
-        print("round over; lying", await pg.evaluate("lying.length"), "sweep", await pg.evaluate("sweep > 0"))
+        print("round over; lying", await pg.evaluate("scrapLayer.list.length"), "sweep", await pg.evaluate("scrapLayer.sweep > 0"))
         (await ruler.grab(pg, box)).save(os.path.join(out, "round_end.png")); await pg.evaluate("step(70)"); (await ruler.grab(pg, box)).save(os.path.join(out, "fading.png")); await pg.evaluate("step(120)")
-        print("after the fade; lying", await pg.evaluate("lying.length"), "sweep", await pg.evaluate("sweep"))
+        print("after the fade; lying", await pg.evaluate("scrapLayer.list.length"), "sweep", await pg.evaluate("scrapLayer.sweep"))
         await b.close()
 if __name__ == "__main__": asyncio.run(main(sys.argv[1] if len(sys.argv) > 1 else "/tmp/send/blimp", int(sys.argv[2]) if len(sys.argv) > 2 else 55))
