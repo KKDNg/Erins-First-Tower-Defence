@@ -39,7 +39,7 @@ const STOP_S: f32 = 2.3;
 /// Amaterasu: a burning bloon, and everything inside it, takes 1 damage this often until it is gone (his number).
 const BLACK_S: f32 = 1.0;
 const NAP_S: f32 = 2.3;
-/// What Solar Flare does to everything on the map when its nap ends (his number, 31 Dec): a Rainbow's shell ten times over: every bloon takes 230; one that can't take that much with everything inside is deleted whole, and a Fish Blimp only loses its shell.
+/// What Solar Flare does to everything on the map when its nap ends (his number, 31 Dec): a Rainbow's shell ten times over: every bloon takes 230 (see `damage`: what can't take that much with everything inside is deleted whole).
 const FLARE_HIT: u32 = 230;
 
 /// Where a tuna is, which way it flies, whose it is; then its bites so far, seconds to the next one, and what they still have to take.
@@ -235,33 +235,10 @@ impl Game {
         self.payer = ci;
         let c = self.cats[ci].centre(1);
         self.show(FX_ABILITY, Kind::Super, c);
-        // Everything on the map takes 230. A bloon that can't take that much, with everything inside it, is deleted whole; one that can
-        // (a Fish Blimp with its Rainbows) only loses its own shell, and what is inside stays (his answers, 31 Dec, 6:54 and 6:58 pm).
+        // Everything on the map takes 230; the general rule decides what that deletes whole and what only loses its shell.
         for i in 0..self.bloons.len() {
-            if !self.bloons[i].alive {
-                continue;
-            }
-            let b = &self.bloons[i];
-            if bloons::total_hits(b.t) + b.armour <= FLARE_HIT {
-                self.erase(i);
-            } else {
+            if self.bloons[i].alive {
                 self.damage(i, FLARE_HIT, Dmg::Purrfect);
-            }
-        }
-    }
-
-    /// Hit a bloon until it and everything that comes out of it is gone, paid like any other pop.
-    fn erase(&mut self, i: usize) {
-        let before = self.born.len();
-        let mut work = vec![i];
-        while let Some(j) = work.pop() {
-            while self.bloons[j].alive {
-                self.damage(j, FLARE_HIT, Dmg::Purrfect);
-                let kids = self.born.split_off(before);
-                for k in kids {
-                    work.push(self.bloons.len());
-                    self.bloons.push(k);
-                }
             }
         }
     }

@@ -1377,14 +1377,22 @@ impl Game {
             }
             let b = &mut self.bloons[i];
             // One shot can't do more than a Rainbow's or Fish Blimp's shell has left (Mechanics: Damage).
-            if b.t == bloons::RAINBOW || bloons::is_fish(b.t) {
-                left = 0;
-            }
+            // One hit can't do more than a Rainbow's or Fish Blimp's shell has left, unless it could take everything inside as well:
+            // then the whole bloon is deleted, like the Sniper's hit (his rule, 31 Dec, 6:59 pm).
             let kids = bloons::children(b.t);
+            let doomed = (b.t == bloons::RAINBOW || bloons::is_fish(b.t)) && !kids.is_empty() && left >= kids.iter().map(|&k| bloons::total_hits(k)).sum::<u32>();
+            let spare = left;
+            if b.t == bloons::RAINBOW || bloons::is_fish(b.t) {
+                if !doomed {
+                    left = 0;
+                }
+            }
             if kids.is_empty() {
                 b.alive = false;
                 return;
             }
+            let before = self.born.len();
+            let b = &mut self.bloons[i];
             for (n, &k) in kids.iter().enumerate().skip(1) {
                 let mut nb = Bloon::new(k, (b.d - 0.2 * n as f32).max(0.0), b.camo, b.regrow_to);
                 nb.guard = if b.frozen > 0.0 { THAW_GUARD_S } else { b.guard };   // what was inside the ice comes out free (his rule, 29 Dec)
@@ -1402,6 +1410,16 @@ impl Game {
             b.armour = 0;
             b.hp = bloons::hits(b.t);
             b.lowest = b.lowest.min(b.t);
+            if doomed {
+                // Everything that came out is hit as hard as what was left, so none of it survives. It only stands at the end of the list while it is hit.
+                let (kids, mark) = (self.born.split_off(before), self.bloons.len());
+                for k in kids {
+                    let at = self.bloons.len();
+                    self.bloons.push(k);
+                    self.damage(at, spare, ty);
+                }
+                self.bloons.truncate(mark);
+            }
         }
     }
 }
@@ -1490,8 +1508,28 @@ mod tests {
         g.money = 100_000;
         g.place(Kind::Sniper, GridPos::new(0, 0)).unwrap();
         g.bloons.push(Bloon::new(bloons::RAINBOW, 10.0, false, None));
-        g.hit(0, 1000, Dmg::Purrfect);
+        // A hit too small for everything inside only pops the shell (a Rainbow's whole contents are 44 more than its 23).
+        g.hit(0, 66, Dmg::Purrfect);
         assert_eq!((g.bloons[0].t, g.cats[0].dealt), (bloons::WHITE, 23));
+        // A hit that could take everything inside deletes the whole bloon, and pays for all of it (his rule, 31 Dec, 6:59 pm).
+        let mut g = Game::default();
+        g.money = 100_000;
+        g.place(Kind::Sniper, GridPos::new(0, 0)).unwrap();
+        g.bloons.push(Bloon::new(bloons::RAINBOW, 10.0, false, None));
+        g.hit(0, 67, Dmg::Purrfect);
+        g.bloons.retain(|b| b.alive);
+        assert_eq!((g.bloons.len(), g.cats[0].dealt), (0, 67));
+        // The same for a Fish Blimp: its shell is 230 and its ten Rainbows are 670 more.
+        for (hit, left) in [(899, 10), (900, 0)] {
+            let mut g = Game::default();
+            g.money = 100_000;
+            g.place(Kind::Sniper, GridPos::new(0, 0)).unwrap();
+            g.bloons.push(Bloon::new(bloons::FISH, 10.0, false, None));
+            g.hit(0, hit, Dmg::Purrfect);
+            g.bloons.append(&mut g.born);
+            g.bloons.retain(|b| b.alive);
+            assert_eq!(g.bloons.len(), left, "{hit}");
+        }
     }
 
     #[test]
