@@ -1355,22 +1355,30 @@ function drawSheds() {
   ctx.globalAlpha = 1;
 }
 // Accept All Cookies (his idea, 31 Dec; animation 5 of 5): the page dims while the banner is up and the sights close in; then every cookie fires with a muzzle flash and a hop, one warm light fills
-// the map, the picture stops for a moment, and the crumbs from every bloon hit fall and lie on the ground, fading after a few seconds. Drawing only; kept light for crowded rounds
-// (at most 120 crumb spots, 50 on a struggling device).
-const CRUMB_S = 6; let crumbs = [];
-function crumbUp() {
-  const b = lastBloons, seen = new Set(); let n = 0, q = 7;
-  for (let i = 0; i < b.length; i += 11) { const k = `${Math.round(b[i + 1] * 1.5)}|${Math.round(b[i + 2] * 1.5)}`; if (seen.has(k)) continue; seen.add(k); n++; }
-  const keep = Math.min(saving ? 50 : 120, n), every = Math.max(1, n / keep); let c = 0; seen.clear();
-  for (let i = 0; i < b.length; i += 11) { const k = `${Math.round(b[i + 1] * 1.5)}|${Math.round(b[i + 2] * 1.5)}`; if (seen.has(k)) continue; seen.add(k); if ((c++) % every >= 1) continue; q = (q * 16807) % 2147483647; crumbs.push({t: now, x: b[i + 1], y: b[i + 2], a: q % 100 / 100}); }
+// the map, the picture stops for a moment, and the crumbs from every bloon hit fall and stay on the ground for the whole round (his rule, 31 Dec: no limit), fading when it ends. Drawing only.
+// Like the blimp scraps, each landed crumb is painted once onto a picture of the ground, so any number cost the same each frame.
+let crumbs = [], crumbLand = [], crumbSweep = 0, crumbLayer = null, crumbKey = "", crumbDone = 0;
+function crumbUp() {   // one crumb spot for each place where bloons were hit (bloons packed within two thirds of a cell share one)
+  const b = lastBloons, seen = new Set(); let q = Math.floor(now) % 1000 + 7;
+  for (let i = 0; i < b.length; i += 11) { const k = `${Math.round(b[i + 1] * 1.5)}|${Math.round(b[i + 2] * 1.5)}`; if (seen.has(k)) continue; seen.add(k); q = (q * 16807) % 2147483647; crumbs.push({t: now, x: b[i + 1], y: b[i + 2], a: q % 100 / 100}); }
 }
-function drawCrumbs() {   // the ground: crumbs where the bloons were hit
-  crumbs = crumbs.filter(c => (now - c.t) / 1000 < CRUMB_S);
-  for (const c of crumbs) {
-    const s = (now - c.t) / 1000, fall = Math.min(1, s / 0.45), al = Math.min(1, (CRUMB_S - s) / 2); ctx.globalAlpha = al;
-    for (let j = 0; j < 3; j++) { const ang = (c.a + j / 3) * 6.28, d = U * (0.15 + 0.5 * (1 - (1 - fall) * (1 - fall))) * (0.6 + j * 0.3); ell(mx(c.x) + Math.cos(ang) * d, my(c.y) + Math.sin(ang) * d * 0.5 + U * 0.1 - U * 0.5 * Math.sin(fall * Math.PI) * (1 - fall), U * 0.075, U * 0.06, j % 2 ? "#D8A05A" : "#6B4423"); }
+const crumbBits = c => [0, 1, 2].map(j => { const ang = (c.a + j / 3) * 6.28, d = U * 0.65 * (0.6 + j * 0.3); return [mx(c.x) + Math.cos(ang) * d, my(c.y) + Math.sin(ang) * d * 0.5 + U * 0.1, j % 2 ? "#D8A05A" : "#6B4423"]; });
+function drawCrumbs() {   // the ground: crumbs where the bloons were hit, falling first, then lying until the round ends
+  for (const c of crumbs) if (now - c.t >= 450 && !c.down) { c.down = true; if (!crumbSweep) crumbLand.push(c); }
+  for (const c of crumbs) if (!c.down) { const f = (now - c.t) / 450; for (let j = 0; j < 3; j++) { const ang = (c.a + j / 3) * 6.28, d = U * (0.15 + 0.5 * (1 - (1 - f) * (1 - f))) * (0.6 + j * 0.3); ell(mx(c.x) + Math.cos(ang) * d, my(c.y) + Math.sin(ang) * d * 0.5 + U * 0.1 - U * 0.5 * Math.sin(f * Math.PI) * (1 - f), U * 0.075, U * 0.06, j % 2 ? "#D8A05A" : "#6B4423"); } }
+  crumbs = crumbs.filter(c => !c.down);
+  const gone = crumbSweep ? (now - crumbSweep) / 1000 / SWEEP_S : 0; if (gone >= 1) { crumbLand = []; crumbSweep = 0; }
+  if (!crumbLand.length) { crumbDone = 0; return; }
+  const key = `${U}|${DPR}|${MAP_C}`, w = MAP_C * U, h = MAP_R * U;
+  if (!crumbLayer || key !== crumbKey) { crumbLayer = document.createElement("canvas"); crumbLayer.width = Math.ceil(w * DPR); crumbLayer.height = Math.ceil(h * DPR); crumbKey = key; crumbDone = 0; }
+  const lc = crumbLayer.getContext("2d");
+  if (crumbDone === 0) { lc.setTransform(1, 0, 0, 1, 0, 0); lc.clearRect(0, 0, crumbLayer.width, crumbLayer.height); }
+  if (crumbDone < crumbLand.length) {
+    const keep = ctx; ctx = lc; ctx.setTransform(DPR, 0, 0, DPR, -mx(0) * DPR, -my(0) * DPR);
+    for (; crumbDone < crumbLand.length; crumbDone++) for (const [x, y, col] of crumbBits(crumbLand[crumbDone])) ell(x, y, U * 0.075, U * 0.06, col);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx = keep;
   }
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = 1 - gone; putStamp(crumbLayer, mx(0), my(0)); ctx.globalAlpha = 1;
 }
 function drawCats(cats) {
   const helped = helpedBy(cats);
@@ -2724,6 +2732,7 @@ function say(s) { flash = {s, t: now}; }
 function autosave() { if (G.lives() > 0 && G.rounds_played() < G.total_rounds()) store(SAVE_KEY, text(G.save_text())); }
 function roundEnded() {
   if (lying.length) sweep = now;   // what lay on the ground all round now fades
+  if (crumbLand.length) crumbSweep = now;
   takeFx(); fx = fx.filter(e => e.kind !== 0);
   pending = 0;
   const won = G.lives() > 0 && G.rounds_played() >= G.total_rounds();
@@ -2749,7 +2758,7 @@ function startGame(save, mode = 0) {   // a saved game brings its own mode
   made = {t: 0, cats: []};
   G.new_game(mode);
   if (save) { const n = sendText(save); if (!G.load_save(n)) G.new_game(mode); }
-  screen = "game"; card = null; roundCard = true; playing = false; placing = -1; preview = null; selected = 0; pending = 0; armed = -1; fx = []; shows = []; tide = 0; marks = []; scars = []; crumbs = []; sheds = []; nines = []; bursts = []; lying = []; sweep = 0; hold = 0; cheer = null; attacks.clear(); over = null;
+  screen = "game"; card = null; roundCard = true; playing = false; placing = -1; preview = null; selected = 0; pending = 0; armed = -1; fx = []; shows = []; tide = 0; marks = []; scars = []; crumbs = []; crumbLand = []; crumbSweep = 0; sheds = []; nines = []; bursts = []; lying = []; sweep = 0; hold = 0; cheer = null; attacks.clear(); over = null;
   if (!save) store(SAVE_KEY, null);
 }
 
