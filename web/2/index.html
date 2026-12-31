@@ -197,8 +197,11 @@ function stamp(key, w, h, draw, ttl = Infinity) {   // a picture w by h (in page
 }
 const sharp = v => Math.round(v * DPR) / DPR;   // whole screen pixels keep a ready-made picture crisp
 function putStamp(cv, x, y) { ctx.drawImage(cv, sharp(x), sharp(y), cv.width / DPR, cv.height / DPR); }
-function restingCat(cx, cy, s, k, tiers) {   // a cat that isn't attacking; its flames, crows and glows move 14 times a second
-  const look = artOf(k, tiers), z = 48 * s; putStamp(stamp(`cat${k}|${look || ""}|${s.toFixed(3)}`, z * 2, z * 2, () => drawCat(z, z, s, k, tiers), look || k === CAFE ? 70 : Infinity), cx - z, cy - z);
+const restLook = new Map();   // what a resting cat looks like depends only on its kind, upgrades and size: worked out once, not for every cat every frame
+function restingCat(cx, cy, s, k, tiers = [0, 0, 0]) {   // a cat that isn't attacking; its flames, crows and glows move 14 times a second
+  const id = ((k * 10 + tiers[0]) * 10 + tiers[1]) * 10 + tiers[2]; let r = restLook.get(id);
+  if (!r || r.s !== s) { const look = artOf(k, tiers); r = {s, look, z: 48 * s, key: `cat${k}|${look || ""}|${s.toFixed(3)}`, ttl: look || k === CAFE ? 70 : Infinity}; if (restLook.size > 400) restLook.clear(); restLook.set(id, r); }
+  const z = r.z; putStamp(stamp(r.key, z * 2, z * 2, () => drawCat(z, z, s, k, tiers), r.ttl), cx - z, cy - z);
 }
 const actors = new Map();   // attacking cats' pictures, only used while the game is struggling
 function actingCat(cx, cy, s, c) {   // smooth when it can be; on a slow device or in a packed round, attacking cats move at most 30 times a second instead
@@ -1203,13 +1206,15 @@ function catList() {
   for (let i = 0; i < f.length; i += 10) v.push({id: f[i], k: f[i + 1], x: f[i + 2], y: f[i + 3], tiers: [f[i + 4], f[i + 5], f[i + 6]], target: f[i + 7], reach: f[i + 8], gap: f[i + 9] ? 1 / f[i + 9] : 9});
   return v;
 }
-const tileOf = k => G.kind_tile(k);
+const tiles = []; const tileOf = k => tiles[k] ?? (tiles[k] = G.kind_tile(k));   // a kind's size never changes: ask the rules once
 // Where the cat being placed would go: the pink square, or under the mouse.
 const placeSpot = () => placing < 0 ? null : drag && drag.out ? drag.spot : preview || (hover && !matchMedia("(pointer: coarse)").matches ? hover : null);
 // Which tiles light up in green: the cats a Cat Cafe would help from the spot where it's being placed or, when a cat's card is open,
 // every Cat Cafe that is helping that cat or, on a Cafe's card, every cat it helps (his requests, 31 Dec). A Cafe helps a cat when its circle reaches some part of the cat's tile, the same test as in the rules.
 const cafeReaches = (x, y, r, c) => { const n = tileOf(c.k); return c.k !== CAFE && Math.hypot(Math.max(c.x, Math.min(c.x + n, x)) - x, Math.max(c.y, Math.min(c.y + n, y)) - y) <= r; };
+const NOBODY = new Set();
 function helpedBy(cats) {
+  if (!selected && placing !== CAFE) return NOBODY;   // nothing chosen, nothing to light up
   const spot = placing === CAFE && placeSpot(), sel = cats.find(c => c.id === selected);
   if (sel) return new Set(cats.filter(v => sel.k === CAFE ? cafeReaches(sel.x + 0.5, sel.y + 0.5, sel.reach, v) : v.k === CAFE && cafeReaches(v.x + 0.5, v.y + 0.5, v.reach, sel)).map(v => v.id));
   if (!spot || G.can_place(CAFE, ...spot) !== 1) return new Set();
@@ -1390,12 +1395,12 @@ function drawCrumbs() {   // the ground: crumbs where the bloons were hit, falli
   crumbLayer.draw();
 }
 function drawCats(cats) {
-  const helped = helpedBy(cats);
+  const helped = helpedBy(cats), hops = marks.length || scars.some(s => (s.k === CANNON || s.k === SUPER) && s.age < 0.75);   // only a hairball or a fresh blow makes cats hop; a mark that merely lies there doesn't
   for (const c of cats) {
     const n = tileOf(c.k), cx = mx(c.x + n / 2), cy = my(c.y + n / 2);
     if (helped.has(c.id)) { ctx.globalAlpha = 0.35 + 0.25 * pulse(); rbox(mx(c.x) + 2, my(c.y) + 2, n * U - 4, n * U - 4, 5, GREEN, null); ctx.globalAlpha = 1; rbox(mx(c.x) + 1.5, my(c.y) + 1.5, n * U - 3, n * U - 3, 5, null, GREEN, 2.5); }
     if (c.id === selected) { rbox(mx(c.x) + 1, my(c.y) + 1, n * U - 2, n * U - 2, 4, "rgba(255,255,255,0.35)", ROSE, 2); }
-    const up = c.k === SNIPER && shows.some(h => h.k === SNIPER && h.hit && now - h.t < 300) ? Math.sin((now - shows.find(h => h.k === SNIPER && h.hit && now - h.t < 300).t) / 300 * Math.PI) * 0.3 * U : cheer ? cheerHop(c) : nines.length ? Math.max(nineHop(c), marks.length || scars.length ? hopOf(c) : 0) : marks.length || scars.length ? hopOf(c) : 0; if (up > 1) { ctx.globalAlpha = 0.18; ell(cx, my(c.y + n) - U * 0.12, U * n * 0.3, U * n * 0.08, INK); ctx.globalAlpha = 1; }
+    const up = c.k === SNIPER && shows.some(h => h.k === SNIPER && h.hit && now - h.t < 300) ? Math.sin((now - shows.find(h => h.k === SNIPER && h.hit && now - h.t < 300).t) / 300 * Math.PI) * 0.3 * U : cheer ? cheerHop(c) : nines.length ? Math.max(nineHop(c), hops ? hopOf(c) : 0) : hops ? hopOf(c) : 0; if (up > 1) { ctx.globalAlpha = 0.18; ell(cx, my(c.y + n) - U * 0.12, U * n * 0.3, U * n * 0.08, INK); ctx.globalAlpha = 1; }
     if (attacks.has(c.id)) actingCat(cx, cy - up - U * 0.15, U * n / 44, c); else restingCat(cx, cy - up - U * 0.15, U * n / 44, c.k, c.tiers);
   }
 }
