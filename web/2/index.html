@@ -1135,7 +1135,7 @@ function giantHairball(x, y, m) {
   ctx.globalAlpha = 1; ctx.lineCap = "butt";
 }
 function drawGround() {
-  const w = MAP_C * U, h = MAP_R * U; ctx.save(); ctx.beginPath(); ctx.rect(mx(0), my(0), w, h); ctx.clip(); drawScars(); ctx.restore();
+  const w = MAP_C * U, h = MAP_R * U; ctx.save(); ctx.beginPath(); ctx.rect(mx(0), my(0), w, h); ctx.clip(); drawScars(); drawLying(); ctx.restore();
   for (const m of marks) {
     const x = Math.max(mx(0), Math.min(mx(MAP_C), mx(m.x))); if (x >= mx(MAP_C)) continue;
     ctx.save(); ctx.beginPath(); ctx.rect(x, my(0), mx(MAP_C) - x, h); ctx.clip(); ctx.globalAlpha = Math.min(1, m.left / (MARK_S * 0.7));
@@ -1201,6 +1201,48 @@ function helpedBy(cats) {
   if (sel) return new Set(cats.filter(v => sel.k === CAFE ? cafeReaches(sel.x + 0.5, sel.y + 0.5, sel.reach, v) : v.k === CAFE && cafeReaches(v.x + 0.5, v.y + 0.5, v.reach, sel)).map(v => v.id));
   if (!spot || G.can_place(CAFE, ...spot) !== 1) return new Set();
   return new Set(cats.filter(c => cafeReaches(spot[0] + 0.5, spot[1] + 0.5, G.kind_reach(CAFE), c)).map(c => c.id));
+}
+// A Fish Blimp popping (his idea, 31 Dec; animation 2 of 5), a big moment with a mark in three places: the balloon bursts (a ring and scraps of its own colour flying out, with
+// its knot and string), a soft light blooms once, and the scraps land and lie on the ground for a few seconds, fading. Drawing only: the rules already send one pop when a shell breaks.
+// Kept light for rounds with many blimps: at most 10 bursts at once, one light every 0.35 s, one pause (at 1X and 2X only) every 1.5 s, fewer scraps on a struggling device.
+const BURST_S = 0.7, LIE_S = 5; let bursts = [], litAt = 0, heldAt = 0;
+const RAINBOWS = () => TIER_COL.filter(Boolean);
+function fishPop(e) {
+  const k = e.who - FISH; if (bursts.length >= 10) bursts.shift();
+  const size = 0.85 + k * 0.07, n = saving ? 4 : 9; let q = Math.floor(e.x0 * 977 + e.y0 * 131 + k * 17) % 2147483647 + 7; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647;
+  const b = {x: e.x0, y: e.y0, t: now, k, size, rainbow: e.who === FISH + RAINBOW, col: bloonCol(e.who) || "#fff", scraps: [], light: false};
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + rnd() * 0.5; b.scraps.push({a, d: (1.2 + rnd() * 1.6) * size, up: (0.7 + rnd() * 0.7) * size, spin: (rnd() - 0.5) * 14, w: 0.22 + rnd() * 0.16, c: i}); }
+  b.knot = {a: -0.4 + rnd() * 0.8 + (rnd() < 0.5 ? Math.PI : 0), d: (0.5 + rnd() * 0.5) * size};
+  if (now - litAt > 350) { b.light = true; litAt = now; }
+  if (speed < 2 && now - heldAt > 1500) { hold = Math.max(hold, now + 70); heldAt = now; }
+  bursts.push(b);
+}
+const scrapCol = (b, c) => b.rainbow ? RAINBOWS()[c % RAINBOWS().length] : c % 3 === 0 ? "#FFFFFF" : b.col;
+function drawScrap(b, sc, x, y, rot, al) {   // a torn bit of balloon skin: a curled triangle with a pale edge
+  const u = U * sc.w; ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = al;
+  poly([[-u, u * 0.5], [u * 1.1, 0], [-u * 0.2, -u * 0.9]], scrapCol(b, sc.c), "rgba(60,50,50,0.55)", 0.8); line(-u * 0.5, u * 0.1, u * 0.5, -u * 0.1, "rgba(255,255,255,0.7)", 1); ctx.restore();
+}
+function scrapAt(b, sc, s) {   // where a scrap is s seconds after the burst: out and up, then down to the ground
+  const u = Math.min(1, s / BURST_S), out = sc.d * (1 - (1 - u) * (1 - u)), arc = 4 * sc.up * u * (1 - u);
+  return [b.x + Math.cos(sc.a) * out, b.y + Math.sin(sc.a) * out * 0.45 - arc, sc.spin * Math.min(s, BURST_S) * 0.6 + sc.a];
+}
+function drawLying() {   // the ground: scraps and the knot with its string, where they landed
+  for (const b of bursts) {
+    const age = (now - b.t) / 1000 - BURST_S; if (age < 0 || age > LIE_S) continue; const al = Math.min(1, (LIE_S - age) / 2) * 0.85;
+    for (const sc of b.scraps) { const [x, y, r] = scrapAt(b, sc, BURST_S); drawScrap(b, sc, mx(x), my(y), r, al); }
+    const kx = mx(b.x + Math.cos(b.knot.a) * b.knot.d * 0.9), ky = my(b.y + Math.sin(b.knot.a) * b.knot.d * 0.4); ctx.globalAlpha = al; line(kx, ky, kx + U * 0.5, ky + U * 0.12, "rgba(70,60,60,0.7)", 1.2); ell(kx, ky, U * 0.1, U * 0.08, b.col, "rgba(60,50,50,0.7)", 1); ctx.globalAlpha = 1;
+  }
+  bursts = bursts.filter(b => (now - b.t) / 1000 < BURST_S + LIE_S);
+}
+function drawBursts() {   // the bang itself: ring, light, flying scraps, the knot on its string
+  for (const b of bursts) {
+    const s = (now - b.t) / 1000; if (s > BURST_S) continue; const f = s / BURST_S, X = mx(b.x), Y = my(b.y) - U * 0.1;
+    if (b.light && s < 0.5) { const r = U * 3.2 * b.size, g = ctx.createRadialGradient(X, Y, 0, X, Y, r), a = 0.4 * (1 - s / 0.5) * Math.min(1, s / 0.06); g.addColorStop(0, `rgba(255,248,222,${a})`); g.addColorStop(1, "rgba(255,248,222,0)"); ctx.fillStyle = g; ctx.fillRect(X - r, Y - r, r * 2, r * 2); }
+    if (s < 0.3) { const q = s / 0.3, r = U * (0.35 + 1.5 * b.size * (1 - (1 - q) * (1 - q))); ctx.globalAlpha = 1 - q; ell(X, Y, r, r * 0.8, null, "#FFFFFF", 4 * (1 - q) + 1); ell(X, Y, r, r * 0.8, null, b.rainbow ? "#F0609A" : b.col, 2 * (1 - q) + 0.5); ctx.globalAlpha = 1; }
+    for (const sc of b.scraps) { const [x, y, r] = scrapAt(b, sc, s); drawScrap(b, sc, mx(x), my(y), r, 1); }
+    const k = b.knot, u = Math.min(1, s / BURST_S), kx = mx(b.x + Math.cos(k.a) * k.d * (1 - (1 - u) * (1 - u))), ky = my(b.y + Math.sin(k.a) * k.d * 0.4 * u - 4 * 0.9 * u * (1 - u) * b.size);
+    ctx.beginPath(); ctx.moveTo(kx, ky); ctx.quadraticCurveTo(kx + U * 0.3 * Math.sin(s * 14), ky + U * 0.35, kx + U * 0.15 * Math.sin(s * 11), ky + U * 0.7); ctx.strokeStyle = "rgba(70,60,60,0.75)"; ctx.lineWidth = 1.2; ctx.stroke(); ell(kx, ky, U * 0.1, U * 0.08, b.col, "rgba(60,50,50,0.7)", 1);
+  }
 }
 // Winning round 100 (his idea, 31 Dec; animation 1 of 5): every cat on the map hops for joy, one after another, hearts rise from them, soft warm light fills the map and
 // confetti in Erin's five colours falls and stays lying on the ground a while. It takes the card's place for 5 s and a tap ends it. No words: the comment already says "Say yes. :)".
@@ -1655,6 +1697,7 @@ function takeFx() {
     if (e.kind === 2) e.look = bombLook;
     e.life = shotLife(e); if (e.kind === 2) e.gap = bombGap; e.pace = e.kind === 1 ? 1 : shotPace(e, e.gap);
     if (e.kind === 0 && e.who === CANNON) { bombLook = e.look; bombTime = e.life / e.pace; bombPace = 1; bombGap = e.gap; } if (e.kind === 2) e.t = -bombTime * e.pace;   // each blast follows its own shot
+    if (e.kind === 1 && e.who >= FISH) { playPop(); fishPop(e); continue; }   // a Fish Blimp's shell breaks: its own bigger moment
     if (e.kind === 1) { playPop(); const spot = `${Math.round(e.x0 * 4)},${Math.round(e.y0 * 4)}`; if (popped.has(spot)) continue; popped.add(spot); }   // one star for many pops in the same spot
     fx.push(e);
   }
@@ -2557,7 +2600,7 @@ function draw(dt) {
     const top = new Set(), seen = [];   // bloons hidden exactly behind another of the same kind aren't drawn
     for (let i = bl.length - 11; i >= 0; i -= 11) { const spot = ((bl[i + 1] * 12 + 64) | 0) * 1e6 + ((bl[i + 2] * 12 + 64) | 0) * 100 + bl[i]; if (!top.has(spot)) { top.add(spot); seen.push(i); } }
     for (const i of seen.reverse()) bloonPic(mx(bl[i + 1]), my(bl[i + 2]) - r * 0.3, r, bl[i], bl[i + 3], bl[i + 4], bl[i + 5], bl[i + 6], bl[i + 7], bl[i + 8], bl[i + 9], bl[i + 10]);
-    drawMoons(dt); drawFx(dt); drawDoing(cats, bl);
+    drawMoons(dt); drawFx(dt); drawBursts(); drawDoing(cats, bl);
     drawMade(cats);
     drawPlacing();
     if (cheer) drawCheer(cats);
@@ -2606,7 +2649,7 @@ function startGame(save, mode = 0) {   // a saved game brings its own mode
   made = {t: 0, cats: []};
   G.new_game(mode);
   if (save) { const n = sendText(save); if (!G.load_save(n)) G.new_game(mode); }
-  screen = "game"; card = null; roundCard = true; playing = false; placing = -1; preview = null; selected = 0; pending = 0; armed = -1; fx = []; shows = []; tide = 0; marks = []; scars = []; hold = 0; cheer = null; attacks.clear(); over = null;
+  screen = "game"; card = null; roundCard = true; playing = false; placing = -1; preview = null; selected = 0; pending = 0; armed = -1; fx = []; shows = []; tide = 0; marks = []; scars = []; bursts = []; hold = 0; cheer = null; attacks.clear(); over = null;
   if (!save) store(SAVE_KEY, null);
 }
 
