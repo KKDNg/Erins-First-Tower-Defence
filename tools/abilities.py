@@ -11,13 +11,14 @@ CLOCK = "(() => { let q = [], t = 0; window.requestAnimationFrame = f => q.push(
 TEAM = "0:4:11:4:0:0:0:3000;1:3:8:4:0:0:0:3000;2:20:14:0:0:4:0:3000;3:5:5:0:4:0:0:5000;4:14:5:0:0:4:0:5000;4:0:0:0:0:4:0:5000;5:7:6:4:2:0:0:5000;6:20:7:0:0:4:0:5000;7:16:8:4:0:2:0:5000;8:8:10:0:0:4:0:5000;9:27:7:4:0:0:0:9000"
 # name, round, seconds before the film starts, seconds filmed after the tap
 FILMS = [("Juggernaut Hairball", 58, 14, 10.5), ("Full Moon Surge", 58, 14, 11), ("The V Word", 58, 14, 6), ("Blimp Buster", 61, 14, 7), ("Accept All Cookies", 58, 14, 6),
-         ("Nine Lives", 58, 14, 9), ("Weighted Blanket", 49, 9, 10), ("Mahapadma", 58, 14, 7), ("Amaterasu", 61, 10, 11), ("Solar Flare", 58, 14, 9.5)]
+         ("Nine Lives", 58, 14, 9), ("Weighted Blanket", 49, 9, 10), ("Mahapadma", 58, 14, 7), ("Amaterasu", 61, 10, 11), ("Solar Flare", 58, 14, 9.5),
+         ("Weighted Blanket Camo", 43, 9, 10, 6), ("Weighted Blanket Fortified", 61, 12, 10, 6)]   # a 5th number: which ability to tap, when it is not the film's own number (10 and 11: the blanket on rounds with camo and fortified bloons)
 async def main(out, kinds):
     os.makedirs(out, exist_ok=True); port = shots.serve()
     async with async_playwright() as p:
         b = await p.chromium.launch(args=["--no-sandbox"])
         for k in kinds:
-            name, rnd, wait, secs = FILMS[k]; pg = await b.new_page(viewport={"width": 832, "height": 427}, device_scale_factor=1.25); pg.on("pageerror", lambda e: print("ERR", e))
+            name, rnd, wait, secs, *ab = FILMS[k]; k = ab[0] if ab else k; pg = await b.new_page(viewport={"width": 832, "height": 427}, device_scale_factor=1.25); pg.on("pageerror", lambda e: print("ERR", e))
             await pg.add_init_script(CLOCK); await pg.goto(f"http://127.0.0.1:{port}/"); await pg.wait_for_function("window.EFTD", polling=100); await pg.evaluate("document.fonts.ready.then(() => step(5))")
             await pg.evaluate("([s, n]) => { localStorage.clear(); EFTD.startGame(s); EFTD.set({roundCard: false, speed: 0}); step(2); EFTD.act('play'); step(n); }", [f"EFTD2|{rnd - 1}|60120|2323|{TEAM}", int(wait * 60)])
             x, y = await pg.evaluate("k => { const h = EFTD.hits().find(h => h[4] === 'ability' && h[5] === k); return onScreen(h[0] + h[2] / 2, h[1] + h[3] / 2); }", k)
