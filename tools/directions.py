@@ -41,7 +41,7 @@ async def main(out, names):
                 H = round(1156 * (1 + 9 * len(rows)) / 34)
                 pg = await b.new_page(viewport={"width": 1156, "height": H}); pg.on("pageerror", lambda e: print("ERR", n, e))
                 await pg.goto(f"http://127.0.0.1:{port}/?grid=1"); await pg.wait_for_function("window.EFTD && EFTD.hits().length")
-                await pg.evaluate("c => { sideCheek = c; }", os.environ.get("CHEEK", "blend")); await pg.evaluate(SETUP, [k, f"{title} Directions: West, East, North, South ({part})", L, SECS]); d = tempfile.mkdtemp(); N = round(FPS * SECS * SLOW)
+                await pg.evaluate(SETUP, [k, f"{title} Directions: West, East, North, South ({part})", L, SECS]); d = tempfile.mkdtemp(); N = round(FPS * SECS * SLOW)
                 for i in range(2 * N):   # the first loop warms up; the second is filmed, so it repeats smoothly
                     await pg.evaluate(f"step({1 / FPS / SLOW})")
                     if i >= N: await pg.screenshot(path=f"{d}/{i - N:03d}.png")
