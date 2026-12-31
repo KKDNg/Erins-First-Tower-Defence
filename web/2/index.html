@@ -80,6 +80,7 @@ let fx = [], hover = null, flash = null;
 let drag = null;                 // a shop cat held down: {id: the finger, mouse: it is a mouse, k: the cat, box: its button, out: the finger has left the button, x, y: the finger, spot: [x, y] on the map or null, off: put back by the right button}
 let attacks = new Map();   // cats that just attacked: id -> {t: seconds since, dx, dy: which way, look, last: seconds since the latest shot}
 let shotCount = 0;
+let throwHand = 1;   // Dart Cat throws with its right paw (1), or its left (-1): his rule, 1 Jan
 let pose = null;            // the attack of the cat being drawn, for looks whose paws do something
 let puff = 0, lift = 0;     // for the cat being drawn: how far Tack Cat's hair stands up (0 to 1), how high it floats
 let roundStartSave = "";         // the setup at the start of the round being played
@@ -215,6 +216,7 @@ function bloonPic(x, y, r, t, camo, regrow, frozen, glued, shell, lightning, for
   putStamp(stamp(`b${[t, camo, regrow, frozen, glued, step, lightning, fortified, fish ? way : 0]}|${r.toFixed(2)}`, z * 2, z * 2, () => drawBloon(z, z, r, t, camo, regrow, frozen, glued, fish ? 1 : shell, lightning, fortified, way)), x - z, y - z);
   if (fish && shell < 1) fishBar(x, y, r * fishL(t), t, shell, fortified, way);
 }
+const pawSide = f => (f === 0 || f === 3 ? 1 : -1) * throwHand;   // the side of the screen the throwing paw is on: it looks East (right paw is near us, on the right), West (far side, on the left), North (back to us, right), South (facing us, left)
 const faceOf = p => !p ? 1 : Math.abs(p.dx) >= Math.abs(p.dy) ? (p.dx < 0 ? 2 : 0) : (p.dy < 0 ? 3 : 1);   // which way a cat looks while it attacks: 0 East, 1 South (towards us), 2 West, 3 North (away from us). West is between NW and SW, East between NE and SE, North between NW and NE, South between SW and SE.
 function dartTurned(cx, cy, s, face, tiers) {   // Dart Cat seen from the side (East, West) or from behind (North): body, ears, head and face
   const k = DART, look = artOf(k, tiers), path = look ? look[0] : 0, P = (x, y) => [cx + x * s, cy + y * s], F = FUR[k], D = DARK[k], I = INNER[k], fat = 1.18, sd = face === 2 ? -1 : 1, Q = (x, y) => P(x * sd, y);
@@ -226,8 +228,9 @@ function dartTurned(cx, cy, s, face, tiers) {   // Dart Cat seen from the side (
     for (const x of [-6, -3, 0, 3, 6]) line(...P(x, -13), ...P(x * 0.75, -7), D, 1.6 * s);
     for (const x of [-5, 0, 5]) line(...P(x, 7), ...P(x * 0.9, 12), D, 1.6 * s);
     for (const d of [-1, 1]) ell(...P(6.5 * d, 17.6), 4.4 * s, 2.7 * s, F, D, 1 * s);
-    ctx.beginPath(); ctx.moveTo(...P(3, 16)); ctx.bezierCurveTo(...P(13, 21), ...P(25, 14), ...P(20, 1)); ctx.strokeStyle = D; ctx.lineWidth = 6.2 * s; ctx.stroke(); ctx.strokeStyle = F; ctx.lineWidth = 4 * s; ctx.stroke();
-    for (const [x, y] of [[13, 19], [19.2, 13.6]]) line(...P(x - 1.4, y - 1.2), ...P(x + 1.4, y + 1.2), D, 1.4 * s);
+    const ts = -pawSide(3);   // the tail is on the side away from the throwing paw
+    ctx.beginPath(); ctx.moveTo(...P(3 * ts, 16)); ctx.bezierCurveTo(...P(13 * ts, 21), ...P(25 * ts, 14), ...P(20 * ts, 1)); ctx.strokeStyle = D; ctx.lineWidth = 6.2 * s; ctx.stroke(); ctx.strokeStyle = F; ctx.lineWidth = 4 * s; ctx.stroke();
+    for (const [x, y] of [[13, 19], [19.2, 13.6]]) line(...P((x - 1.4) * ts, y - 1.2), ...P((x + 1.4) * ts, y + 1.2), D, 1.4 * s);
     if (path === 2 && look[1] >= 4) {   // Dart Storm: the quiver across the back
       poly([P(-11, -6), P(-2, -10), P(11, 12), P(4, 16)], "#9A6A3E", "#4A2A12", 1.1 * s); line(...P(-9, -2), ...P(-0.6, -5.4), "#F5C342", 1.6 * s);
       for (const [x, a] of [[-11.6, -2.3], [-9.6, -2.15], [-7.6, -2.0], [-5.6, -1.9], [-3.6, -1.8]]) dartAt(cx + x * s, cy - 8 * s, a, 11 * s, s);
@@ -274,6 +277,10 @@ function drawCat(cx, cy, s, k, tiers) {
   const fat = k === DART ? 1.18 : 1;
   const turned = k === DART && pose ? faceOf(pose) : 1;   // Dart Cat turns to look at what it attacks
   if (turned !== 1) dartTurned(cx, cy, s, turned, tiers); else {
+  if (k === DART) {   // the tail curls up beside the body, on the side away from the throwing paw
+    const ts = -pawSide(1); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(...P(7 * ts, 15)); ctx.bezierCurveTo(...P(19 * ts, 19), ...P(26 * ts, 8), ...P(21 * ts, -3)); ctx.strokeStyle = DARK[k]; ctx.lineWidth = 6.2 * s; ctx.stroke(); ctx.strokeStyle = FUR[k]; ctx.lineWidth = 4 * s; ctx.stroke();
+    for (const [x, y] of [[21.1, 10.5], [22.6, 3.5]]) line(...P((x - 2.2) * ts, y + 0.4), ...P((x + 2.2) * ts, y - 0.4), DARK[k], 1.4 * s);
+  }
     ell(...P(0, 11), 11 * s * fat, 7.5 * s * fat, k === SUPER ? night ? "#3A3A46" : "#6C4BA6" : FUR[k], DARK[k], 1.2 * s);
     if (k === SUPER) { ell(...P(-0.6, 14.6), 3 * s, 1.8 * s, "#F5C342"); poly([P(1.6, 14.6), P(4.4, 12.6), P(4.4, 16.6)], "#F5C342"); }   // a fish on the chest
     for (const sd of [-1, 1]) { poly([P(13 * sd, -4), P(11 * sd, -18), P(2 * sd, -10)], FUR[k], DARK[k], 1 * s); poly([P(10.5 * sd, -7), P(9.5 * sd, -14), P(5 * sd, -10)], INNER[k]); }
@@ -465,7 +472,7 @@ function lookBehind(cx, cy, s, k, tiers) {
   };
   if (k === DART) {
     if (path === 2 && tier >= 4 && !(pose && faceOf(pose) === 3)) {   // Dart Storm: a stuffed quiver on the back (on the far side when it looks West)
-      const sq = pose && faceOf(pose) === 2 ? -1 : 1, Pq = (x, y) => P(x * sq, y);
+      const f = pose ? faceOf(pose) : 1, sq = f === 2 ? -1 : f === 1 ? pawSide(1) : 1, Pq = (x, y) => P(x * sq, y);   // on the back: the side away from the dart paw when it faces us
       for (const [x, a] of [[-21.5, -2.6], [-20.6, -2.25], [-19.4, -1.95], [-18, -1.7], [-16.4, -1.48]]) dartAt(cx + x * sq * s, cy - 3 * s, sq < 0 ? Math.PI - a : a, 12 * s, s);
       poly([Pq(-22, -4), Pq(-12, -7), Pq(-8, 14), Pq(-15, 16)], "#9A6A3E", "#4A2A12", 1.1 * s); line(...Pq(-20.8, 0), ...Pq(-11.4, -3), "#F5C342", 1.6 * s);
     }
@@ -585,13 +592,13 @@ function lookFront(cx, cy, s, k, tiers) {
     const mix = (a, b, q) => a + (b - a) * Math.max(0, Math.min(1, q)), t = pose ? pose.t : 0, resting = pose && pose.last > 0.45;
     if (path === 1) {   // a spiky hairball; then a huge one (no cheeks: his rule, 1 Jan). Attacking: lobbed from over the head, then the next is picked up off the floor
       const big = tier >= 4, R = big ? 8.4 : 4, up = !pose ? 0 : resting ? pose.fly : (t - 0.12) / 0.1, q = Math.max(0, Math.min(1, up)), thrown = pose && !resting && t < 0.08;
-      const bx = mix(18, 1, q * q) + Math.sin(Math.PI * q) * 7, by = mix(big ? 12 : 14, big ? -27 : -23, q);
+      const f = pose ? faceOf(pose) : 1, sx = pawSide(f), side = f === 1 || f === 3, bx = mix(18 * sx, 1, q * q) + Math.sin(Math.PI * q) * 7 * sx, by = mix(big ? 12 : 14, big ? -27 : -23, q);   // it picks up and throws with its right paw only; the left one holds the ball overhead, and rests at its side
       if (!thrown) hairball(cx + bx * s, cy + by * s, R * s, pose ? q * 2 : now / (big ? 700 : 500), big ? 15 : 11);
-      if (thrown) for (const d of [-5, 5]) paw(pose.dx * 13 + d, -15 + pose.dy * 9);
-      else if (pose) for (const d of [-1, 1]) paw(bx + d * (R + 0.6), by + R * 0.45);
+      if (thrown) { paw(pose.dx * 13 + sx * 5, -15 + pose.dy * 9); if (side) paw(-sx * 8, 11); }
+      else if (pose) { paw(bx + sx * (R + 0.6), by + R * 0.45); const j = Math.max(0, Math.min(1, (q - 0.5) / 0.4)); if (side || j > 0) paw(mix(-sx * 8, bx - sx * (R + 0.6), j), mix(11, by + R * 0.45, j)); }
     }
     if (path === 2) {   // a fan of darts in the paw. Attacking: that paw throws them all, dips behind the back and comes up with more
-      const sq = pose && faceOf(pose) === 2 ? -1 : 1;   // the paw with the darts is on the side it looks to
+      const sq = pawSide(pose ? faceOf(pose) : 1);   // the paw with the darts is its right one
       let x = 16.5 * sq, y = 10.5, loaded = true;
       if (pose && !resting) {
         const hx = pose.dx * 21, hy = 4 + pose.dy * 17;
@@ -1485,7 +1492,7 @@ function drawAttacker(cx, cy, s, c) {
     if (path === 3) moved(-dx * 1.6 * p, -dy * 1.2 * p, -dx * 0.05 * p);                  // the crossbow kicks
     else if (path === 1) moved(dx * 2 * p, 0, dx * 0.1 * p, 1 + 0.05 * p, 1 - 0.07 * p);   // heaves it
     else moved(dx * 2.2 * p, dy * 1.6 * p, dx * 0.12 * p);
-    pose = null; if (!path && p > 0.05) fist(12 + 9 * p, 3);   // throws
+    pose = null; if (!path && p > 0.05) { const f = faceOf(a), sx = pawSide(f), d = 12 + 9 * p; ell(cx + (dx * d + sx * (f === 1 || f === 3 ? 7 : 4)) * s, cy + (dy * d + 3 + (f === 0 ? 3 : f === 2 ? -3 : 0)) * s, 3.8 * s, 3.4 * s, FUR[k], DARK[k], 1.1 * s); }   // throws, with the right paw
   } else if (k === MAGE) {
     const g = a.fly || 0, F = (x, y, q = 1) => ell(cx + x * s, cy + y * s, 3.8 * q * s, 3.4 * q * s, FUR[k], DARK[k], 1.1 * s), v = Math.abs(dy) ** 1.5 * 14 * (dx < -0.3 ? -1 : 1), reach = d => [dx * d + v, dy * d * 0.7 + 4]; pose = a;   // paws are held out to the side when aiming up or down, clear of the face
     if (!path) {   // rides a spinning ball of air, and pushes the wind with one paw after the other
