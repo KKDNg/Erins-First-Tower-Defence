@@ -218,20 +218,21 @@ function bloonPic(x, y, r, t, camo, regrow, frozen, glued, shell, lightning, for
 }
 const pawSide = f => (f === 0 || f === 3 ? 1 : -1) * throwHand;   // the side of the screen the throwing paw is on: it looks East (right paw is near us, on the right), West (far side, on the left), North (back to us, right), South (facing us, left)
 const faceOf = p => !p ? 1 : Math.abs(p.dx) >= Math.abs(p.dy) ? (p.dx < 0 ? 2 : 0) : (p.dy < 0 ? 3 : 1);   // which way a cat looks while it attacks: 0 East, 1 South (towards us), 2 West, 3 North (away from us). West is between NW and SW, East between NE and SE, North between NW and NE, South between SW and SE.
-function dartTurned(cx, cy, s, face, tiers) {   // Dart Cat seen from the side (East, West) or from behind (North): body, ears, head and face
-  const k = DART, look = artOf(k, tiers), path = look ? look[0] : 0, P = (x, y) => [cx + x * s, cy + y * s], F = FUR[k], D = DARK[k], I = INNER[k], fat = 1.18, sd = face === 2 ? -1 : 1, Q = (x, y) => P(x * sd, y);
+function catTurned(cx, cy, s, face, k, tiers) {   // a cat seen from the side (East, West) or from behind (North): body, ears, head and face
+  const look = artOf(k, tiers), path = look ? look[0] : 0, P = (x, y) => [cx + x * s, cy + y * s], F = FUR[k], D = DARK[k], I = INNER[k], fat = k === DART ? 1.18 : 1, night = k === SUPER && look && look[0] === 3, body = k === SUPER ? night ? "#3A3A46" : "#6C4BA6" : F, ec = k === NINJA ? (look && look[0] === 2 && look[1] >= 4 ? "#FF3B3B" : "#F5A623") : k === ICE ? "#185FA5" : k === SUPER && look && look[0] === 1 && look[1] >= 4 ? "#FFB31A" : INK, sd = face === 2 ? -1 : 1, Q = (x, y) => P(x * sd, y);
   ctx.lineCap = "round"; ctx.lineJoin = "round";
   if (face === 3) {   // from behind: no face; the ears' backs, a striped head and body, two back feet and the tail curling up
-    ell(...P(0, 11), 11 * s * fat, 7.5 * s * fat, F, D, 1.2 * s);
+    ell(...P(0, 11), 11 * s * fat, 7.5 * s * fat, body, D, 1.2 * s);
     for (const d of [-1, 1]) poly([P(13 * d, -4), P(11 * d, -18), P(2 * d, -10)], F, D, 1 * s);
     ell(...P(0, -1), 15 * s, 13 * s, F, D, 1.2 * s);
-    for (const x of [-6, -3, 0, 3, 6]) line(...P(x, -13), ...P(x * 0.75, -7), D, 1.6 * s);
-    for (const x of [-5, 0, 5]) line(...P(x, 7), ...P(x * 0.9, 12), D, 1.6 * s);
+    if (k === DART) for (const x of [-6, -3, 0, 3, 6]) line(...P(x, -13), ...P(x * 0.75, -7), D, 1.6 * s);
+    if (k === DART) for (const x of [-5, 0, 5]) line(...P(x, 7), ...P(x * 0.9, 12), D, 1.6 * s);
     for (const d of [-1, 1]) ell(...P(6.5 * d, 17.6), 4.4 * s, 2.7 * s, F, D, 1 * s);
     const ts = -pawSide(3);   // the tail is on the side away from the throwing paw
     ctx.beginPath(); ctx.moveTo(...P(3 * ts, 16)); ctx.bezierCurveTo(...P(13 * ts, 21), ...P(25 * ts, 14), ...P(20 * ts, 1)); ctx.strokeStyle = D; ctx.lineWidth = 6.2 * s; ctx.stroke(); ctx.strokeStyle = F; ctx.lineWidth = 4 * s; ctx.stroke();
     for (const [x, y] of [[13, 19], [19.2, 13.6]]) line(...P((x - 1.4) * ts, y - 1.2), ...P((x + 1.4) * ts, y + 1.2), D, 1.4 * s);
-    if (path === 2 && look[1] >= 4) {   // Dart Storm: the quiver across the back
+    turnedExtras(cx, cy, s, 3, k, look, P);
+    if (k === DART && path === 2 && look[1] >= 4) {   // Dart Storm: the quiver across the back
       poly([P(-11, -6), P(-2, -10), P(11, 12), P(4, 16)], "#9A6A3E", "#4A2A12", 1.1 * s); line(...P(-9, -2), ...P(-0.6, -5.4), "#F5C342", 1.6 * s);
       for (const [x, a] of [[-11.6, -2.3], [-9.6, -2.15], [-7.6, -2.0], [-5.6, -1.9], [-3.6, -1.8]]) dartAt(cx + x * s, cy - 8 * s, a, 11 * s, s);
     }
@@ -240,17 +241,54 @@ function dartTurned(cx, cy, s, face, tiers) {   // Dart Cat seen from the side (
   ctx.beginPath(); ctx.moveTo(...Q(-10, 14)); ctx.bezierCurveTo(...Q(-22, 19), ...Q(-27, 6), ...Q(-20, -3)); ctx.strokeStyle = D; ctx.lineWidth = 6.2 * s; ctx.stroke(); ctx.strokeStyle = F; ctx.lineWidth = 4 * s; ctx.stroke();   // the tail
   for (const [x, y] of [[-24.4, 8.6], [-24.2, 2.4]]) line(...Q(x + 1.6, y - 1.4), ...Q(x - 1.6, y + 1.4), D, 1.4 * s);
   ell(...Q(-8, 17.6), 4.2 * s, 2.7 * s, F, D, 1 * s);   // the back foot
-  ell(...Q(-1.5, 11), 13.4 * s, 8.8 * s, F, D, 1.2 * s);
-  for (const x of [-4, -1, 2]) line(...Q(x - 5, 5.6), ...Q(x - 5.6, 10.6), D, 1.6 * s);
+  if (k === SUPER) { const w = Math.sin(now / 260) * 1.6; poly([Q(-6, 4), Q(-8, 6), Q(-22, 19 + w), Q(-15, 15 - w), Q(-11, 20), Q(-6, 16)], night ? "#23232C" : "#2BA39B", night ? "#0E0E12" : "#14675F", 1 * s); }   // the cape streams out behind
+  ell(...Q(-1.5, 11), 13.4 * s, 8.8 * s, body, D, 1.2 * s);
+  if (k === DART) for (const x of [-4, -1, 2]) line(...Q(x - 5, 5.6), ...Q(x - 5.6, 10.6), D, 1.6 * s);
   ell(...Q(7, 17.8), 4.4 * s, 2.8 * s, F, D, 1 * s);   // the front foot
   poly([Q(-10, -5), Q(-9, -19.5), Q(2, -11)], F, D, 1 * s);   // the ear on the far side
   poly([Q(3, -11.5), Q(11.5, -18), Q(13, -4.5)], F, D, 1 * s); poly([Q(5.4, -11.4), Q(10.8, -15), Q(11.2, -8.6)], I);   // the near ear
   ell(...Q(2, -1), 14.5 * s, 13 * s, F, D, 1.2 * s);
-  for (const x of [-4, -1, 2]) line(...Q(x, -13), ...Q(x * 0.7 + 0.8, -9), D, 1.6 * s);
-  ell(...Q(7.8, -1.2), 2.4 * s, 3.2 * s, INK); ell(...Q(8.7, -2.4), 0.9 * s, 0.9 * s, "#fff");   // the eye nearest us
-  ell(...Q(14.4, -1.2), 1.4 * s, 3 * s, INK);                                                       // and the far one, at the edge of the face
+  if (k === DART) for (const x of [-4, -1, 2]) line(...Q(x, -13), ...Q(x * 0.7 + 0.8, -9), D, 1.6 * s);
+  ell(...Q(7.8, -1.2), 2.4 * s, 3.2 * s, ec); ell(...Q(8.7, -2.4), 0.9 * s, 0.9 * s, "#fff");   // the eye nearest us
+  ell(...Q(14.4, -1.2), 1.4 * s, 3 * s, ec);                                                       // and the far one, at the edge of the face
   poly([Q(15.4, 2), Q(15.4, 5), Q(17.8, 3.4)], "#ED93B1"); line(...Q(15.2, 5.4), ...Q(12.6, 6.8), D, 1 * s);
   for (const y of [4, 6.4]) line(...Q(14, y), ...Q(21.4, y - 1.4 + (y - 4)), "rgba(133,79,11,0.55)", 0.8 * s);   // whiskers
+  turnedExtras(cx, cy, s, face, k, look, P, Q);
+}
+
+// What each cat wears, seen from the side (Q faces the way it looks) or from behind (face 3)
+function turnedExtras(cx, cy, s, face, k, look, P, Q) {
+  const D = DARK[k], night = k === SUPER && look && look[0] === 3;
+  if (face === 3) {
+    if (k === CANNON) poly([P(-16, -9), P(16, -9), P(10, -17), P(0, -21), P(-10, -17)], INK);
+    if (k === ICE) { ctx.beginPath(); ctx.moveTo(...P(-10.5, -9)); ctx.bezierCurveTo(...P(-6.5, -13), ...P(-7, -25), ...P(0, -25)); ctx.bezierCurveTo(...P(7, -25), ...P(6.5, -13), ...P(10.5, -9)); ctx.quadraticCurveTo(...P(0, -13), ...P(-10.5, -9)); ctx.closePath(); ctx.fillStyle = "#24406E"; ctx.fill(); ctx.strokeStyle = "#F5C342"; ctx.lineWidth = 1.3 * s; ctx.stroke(); }
+    if (k === NINJA) line(...P(-14.6, -6), ...P(14.6, -6), "#7A5BC0", 2.4 * s);
+    if (k === SUPER) { const w = Math.sin(now / 260) * 1.6; poly([P(-11, 4), P(11, 4), P(17, 18 + w), P(10, 16 - w), P(4, 20), P(-4, 17 + w), P(-10, 20 - w), P(-17, 17)], night ? "#23232C" : "#2BA39B", night ? "#0E0E12" : "#14675F", 1 * s); line(...P(-14, -8.6), ...P(14, -8.6), "#7A4A1E", 2.2 * s); }
+    if (k === TACK) line(...P(-14, -4), ...P(14, -4), INK, 1.2 * s);
+    if (k === MAGE) { ctx.beginPath(); ctx.moveTo(...P(-12.6, 7.4)); ctx.quadraticCurveTo(...P(0, 14.6), ...P(12.6, 7.4)); ctx.quadraticCurveTo(...P(15, 9.6), ...P(12.8, 12)); ctx.quadraticCurveTo(...P(0, 18.6), ...P(-12.8, 12)); ctx.quadraticCurveTo(...P(-15, 9.6), ...P(-12.6, 7.4)); ctx.closePath(); ctx.fillStyle = "#F28A2E"; ctx.fill(); ctx.strokeStyle = "#9A4A0E"; ctx.lineWidth = 1 * s; ctx.stroke(); }
+    return;
+  }
+  if (k === ICE) {   // gold shoulder piece, and the wide navy hat seen from the side
+    ell(...Q(-1, 9), 4.4 * s, 2 * s, "#F5C342", "#8A6000", 0.8 * s);
+    ctx.beginPath(); ctx.moveTo(...Q(-9, -9)); ctx.bezierCurveTo(...Q(-6, -13), ...Q(-7, -25), ...Q(0, -25)); ctx.bezierCurveTo(...Q(7, -25), ...Q(8, -13), ...Q(12, -9)); ctx.quadraticCurveTo(...Q(2, -12), ...Q(-9, -9)); ctx.closePath();
+    ctx.fillStyle = "#24406E"; ctx.fill(); ctx.strokeStyle = "#F5C342"; ctx.lineWidth = 1.3 * s; ctx.stroke(); snowflake(...Q(2, -17), 2.6 * s, "#FFFFFF", 0.9 * s);
+  }
+  if (k === CANNON) { poly([Q(-13, -9), Q(18, -9), Q(11, -17), Q(2, -21), Q(-8, -17)], INK); star(...Q(3, -14), 2.2 * s, "#FFFFFF"); }   // pirate hat
+  if (k === TACK) { rbox(...Q(5.4, -4.4), 7 * s, 5.6 * s, 1.5 * s, null, INK, 1 * s); line(...Q(2, -4.6), ...Q(-8, -4.6), INK, 1 * s); }   // one lens and its arm
+  if (k === MAGE) {   // the scarf round the neck, and the tuft of fur
+    ctx.beginPath(); ctx.moveTo(...Q(-8, 7)); ctx.quadraticCurveTo(...Q(1, 10), ...Q(9, 7.4)); ctx.quadraticCurveTo(...Q(12, 9.6), ...Q(9.4, 12)); ctx.quadraticCurveTo(...Q(1, 14.4), ...Q(-8, 12)); ctx.closePath(); ctx.fillStyle = "#F28A2E"; ctx.fill(); ctx.strokeStyle = "#9A4A0E"; ctx.lineWidth = 1 * s; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(...Q(-1, -13.2)); ctx.bezierCurveTo(...Q(-2, -18.6), ...Q(3, -21.6), ...Q(8, -20)); ctx.bezierCurveTo(...Q(5, -18.6), ...Q(4.6, -17.6), ...Q(8, -16.6)); ctx.bezierCurveTo(...Q(5.6, -16), ...Q(5.4, -14.8), ...Q(5, -13.2)); ctx.closePath(); ctx.fillStyle = FUR[MAGE]; ctx.fill(); ctx.strokeStyle = D; ctx.lineWidth = 0.8 * s; ctx.stroke();
+  }
+  if (k === NINJA) {   // the violet headband, tied at the back with a crow feather
+    ctx.beginPath(); ctx.moveTo(...Q(-12, -6.8)); ctx.quadraticCurveTo(...Q(2, -9), ...Q(15.6, -5.4)); ctx.lineWidth = 2.6 * s; ctx.strokeStyle = "#7A5BC0"; ctx.lineCap = "round"; ctx.stroke();
+    line(...Q(-12, -6.8), ...Q(-19, -12), "#7A5BC0", 1.6 * s); line(...Q(-12, -6.8), ...Q(-20, -5), "#7A5BC0", 1.6 * s);
+    ctx.beginPath(); ctx.moveTo(...Q(-9, -7)); ctx.bezierCurveTo(...Q(-9, -14), ...Q(-14, -20), ...Q(-21, -22)); ctx.bezierCurveTo(...Q(-21.4, -15), ...Q(-17, -8.6), ...Q(-9, -7)); ctx.closePath(); ctx.fillStyle = "#2A2640"; ctx.fill();
+  }
+  if (k === SUPER) {   // flying goggles pushed up on the forehead, and the fish on the chest
+    line(...Q(-12, -8.4), ...Q(14, -8.4), "#7A4A1E", 2.2 * s);
+    ell(...Q(5.4, -9.4), 4.3 * s, 3.3 * s, night ? "#8E8AA8" : "#9FE3F2", "#7A4A1E", 1.4 * s);
+    ell(...Q(5, 13.6), 2.6 * s, 1.6 * s, "#F5C342");
+  }
 }
 function drawCat(cx, cy, s, k, tiers) {
   const P = (x, y) => [cx + x * s, cy + y * s];
@@ -265,35 +303,36 @@ function drawCat(cx, cy, s, k, tiers) {
     line(...P(-19.6, -12), ...P(-22.4 - w * 0.4, -8), "#9A4A0E", 0.8 * s); ell(...P(-22.6 - w * 0.4, -6.8), 1.7 * s, 1.8 * s, "#F5C342", "#8A6000", 0.7 * s);
     for (const [a, b, c] of [[0, 0, "#D8711C"], [-3.4, -3.6, "#F28A2E"]]) { ctx.beginPath(); ctx.moveTo(...P(10, 7)); ctx.bezierCurveTo(...P(16, 3 + w + a), ...P(20, 12 - w + a), ...P(27 + b * 0.4, 5 + w + a)); ctx.lineTo(...P(25 + b * 0.4, 9.6 + w + a)); ctx.bezierCurveTo(...P(19, 16 - w + a), ...P(15, 8 + w + a), ...P(10, 12)); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = "#9A4A0E"; ctx.lineWidth = 0.9 * s; ctx.stroke(); }
   }
+  const turned = k !== TACK && pose ? faceOf(pose) : 1;   // a cat turns to look at what it attacks (Tack Cat shoots all round and doesn't turn)
+  if (turned === 1) {   // the tail curls up beside the body, on the side away from the throwing paw
+    const ts = -pawSide(1); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(...P(7 * ts, 15)); ctx.bezierCurveTo(...P(19 * ts, 19), ...P(26 * ts, 8), ...P(21 * ts, -3)); ctx.strokeStyle = DARK[k]; ctx.lineWidth = 6.2 * s; ctx.stroke(); ctx.strokeStyle = FUR[k]; ctx.lineWidth = 4 * s; ctx.stroke();
+    for (const [x, y] of [[21.1, 10.5], [22.6, 3.5]]) line(...P((x - 2.2) * ts, y + 0.4), ...P((x + 2.2) * ts, y - 0.4), DARK[k], 1.4 * s);
+  }
   lookBehind(cx, cy, s, k, tiers);
   const look = artOf(k, tiers), night = k === SUPER && look && look[0] === 3, spooky = k === NINJA && look && look[0] === 2 && look[1] >= 4;
-  if (k === SUPER) {   // a teal cape; a dark one, fluttering, for Black Suit
+  if (k === SUPER && turned === 1) {   // a teal cape; a dark one, fluttering, for Black Suit
     const w = Math.sin(now / 260) * 1.6, g = night ? 5 : 0;
     const whirl = night && look[1] === 3 && pose ? pose.fly || 0 : 0;   // Black Suit: the cape spins into a pinwheel of black blades
     if (whirl > 0.05) for (let i = 0; i < 6; i++) { const b = now / 75 + i * Math.PI / 3, Q = (a, d) => P(Math.cos(b + a) * d * whirl, 5 + Math.sin(b + a) * d * 0.86 * whirl); ctx.beginPath(); ctx.moveTo(...Q(-0.5, 9)); ctx.quadraticCurveTo(...Q(-0.35, 20), ...Q(0.42, 25)); ctx.quadraticCurveTo(...Q(0.3, 17), ...Q(0.55, 9)); ctx.closePath(); ctx.fillStyle = i % 2 ? "#23232C" : "#34343F"; ctx.fill(); ctx.strokeStyle = "#0E0E14"; ctx.lineWidth = 1 * s; ctx.stroke(); }
     else poly([P(-11, 4), P(11, 4), P(17 + g, 18 + w), P(10 + g, 16 - w), P(4, 20), P(-4, 17 + w), P(-10 - g, 20 - w), P(-17 - g, 17)], night ? "#23232C" : "#2BA39B", night ? "#0E0E14" : "#14655F", 1.2 * s);
   }
-  if (k === NINJA) for (let i = 0; i < 9; i++) { const a = Math.PI * (0.02 + 0.96 * i / 8), c = Math.cos(a), d = Math.sin(a); poly([P(c * 21, 5 + d * 15), P(c * 9 - d * 4, 4 + d * 7 + c * 3), P(c * 9 + d * 4, 4 + d * 7 - c * 3)], i % 2 ? "#3B3560" : "#2A2645", "#14121F", 0.8 * s); }   // a cloak of crow feathers
+  if (k === NINJA && turned !== 3) for (let i = 0; i < 9; i++) { const a = Math.PI * (0.02 + 0.96 * i / 8), c = Math.cos(a), d = Math.sin(a); poly([P(c * 21, 5 + d * 15), P(c * 9 - d * 4, 4 + d * 7 + c * 3), P(c * 9 + d * 4, 4 + d * 7 - c * 3)], i % 2 ? "#3B3560" : "#2A2645", "#14121F", 0.8 * s); }   // a cloak of crow feathers
   const fat = k === DART ? 1.18 : 1;
-  const turned = k === DART && pose ? faceOf(pose) : 1;   // Dart Cat turns to look at what it attacks
-  if (turned !== 1) dartTurned(cx, cy, s, turned, tiers); else {
-  if (k === DART) {   // the tail curls up beside the body, on the side away from the throwing paw
-    const ts = -pawSide(1); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(...P(7 * ts, 15)); ctx.bezierCurveTo(...P(19 * ts, 19), ...P(26 * ts, 8), ...P(21 * ts, -3)); ctx.strokeStyle = DARK[k]; ctx.lineWidth = 6.2 * s; ctx.stroke(); ctx.strokeStyle = FUR[k]; ctx.lineWidth = 4 * s; ctx.stroke();
-    for (const [x, y] of [[21.1, 10.5], [22.6, 3.5]]) line(...P((x - 2.2) * ts, y + 0.4), ...P((x + 2.2) * ts, y - 0.4), DARK[k], 1.4 * s);
-  }
+  if (turned !== 1) catTurned(cx, cy, s, turned, k, tiers); else {
     ell(...P(0, 11), 11 * s * fat, 7.5 * s * fat, k === SUPER ? night ? "#3A3A46" : "#6C4BA6" : FUR[k], DARK[k], 1.2 * s);
     if (k === SUPER) { ell(...P(-0.6, 14.6), 3 * s, 1.8 * s, "#F5C342"); poly([P(1.6, 14.6), P(4.4, 12.6), P(4.4, 16.6)], "#F5C342"); }   // a fish on the chest
     for (const sd of [-1, 1]) { poly([P(13 * sd, -4), P(11 * sd, -18), P(2 * sd, -10)], FUR[k], DARK[k], 1 * s); poly([P(10.5 * sd, -7), P(9.5 * sd, -14), P(5 * sd, -10)], INNER[k]); }
     ell(...P(0, -1), 15 * s, 13 * s, FUR[k], DARK[k], 1.2 * s);
     if (k === DART) for (const dx of [-3, 0, 3]) line(...P(dx, -13), ...P(dx * 0.7, -9), DARK[k], 1.6 * s);   // tabby stripes
   }
+  const inPaw = k === GLUE && pose && (!look || look[0] === 1 && look[1] === 3);   // Glue Cat points its bottle while squirting
+  if (turned === 1) {   // the front view's hats, scarves, goggles and bottle; the side and back views have their own (catTurned)
   if (k === TACK) { rbox(...P(-9, -5), 7 * s, 5 * s, 1.5 * s, null, INK, 1 * s); rbox(...P(2, -5), 7 * s, 5 * s, 1.5 * s, null, INK, 1 * s); line(...P(-2, -3), ...P(2, -3), INK, 1 * s); }   // glasses
   if (k === ICE) {   // an ice general: gold shoulder pieces and a wide navy hat with a snowflake
     for (const d of [-1, 1]) { for (let i = 0; i < 4; i++) line(...P((9 + i * 1.9) * d, 12), ...P((9.4 + i * 2) * d, 15.4), "#C99A1E", 1.1 * s); ell(...P(12 * d, 11), 4.6 * s, 2 * s, "#F5C342", "#8A6000", 0.8 * s); }
     ctx.beginPath(); ctx.moveTo(...P(-10.5, -9)); ctx.bezierCurveTo(...P(-6.5, -13), ...P(-7, -25), ...P(0, -25)); ctx.bezierCurveTo(...P(7, -25), ...P(6.5, -13), ...P(10.5, -9)); ctx.quadraticCurveTo(...P(0, -13), ...P(-10.5, -9)); ctx.closePath();
     ctx.fillStyle = "#24406E"; ctx.fill(); ctx.lineJoin = "round"; ctx.strokeStyle = "#F5C342"; ctx.lineWidth = 1.3 * s; ctx.stroke(); snowflake(...P(0, -17), 3.2 * s, "#FFFFFF", 1 * s);
   }
-  const inPaw = k === GLUE && pose && (!look || look[0] === 1 && look[1] === 3);   // Glue Cat points its bottle while squirting
   if (k === GLUE && !inPaw && !(look && look[0] >= 2)) { poly([P(10, 4), P(17, 4), P(16, 16), P(11, 16)], "#FFFFFF", "#A0915E", 1 * s); poly([P(12, 0), P(15, 0), P(14.5, 4), P(12.5, 4)], ORANGE); }   // a glue bottle
   if (k === CANNON) { poly([P(-16, -9), P(16, -9), P(10, -17), P(0, -21), P(-10, -17)], INK); star(...P(0, -14), 2.6 * s, "#FFFFFF"); }   // pirate hat
   if (k === MAGE && !(look && look[0] === 2 && look[1] >= 4)) {   // an airbender: a scarf round the neck and a tuft of fur blown sideways (the staff and the scarf's tail are behind)
@@ -304,6 +343,7 @@ function drawCat(cx, cy, s, k, tiers) {
   if (k === NINJA) { poly([P(-14.6, -8), P(14.6, -8), P(14.9, -4.6), P(-14.9, -4.6)], "#7A5BC0", "#3C2A6E", 0.7 * s); ctx.beginPath(); ctx.moveTo(...P(13.4, -6)); ctx.bezierCurveTo(...P(12.4, -14), ...P(17, -20), ...P(23.5, -22)); ctx.bezierCurveTo(...P(24, -15), ...P(20.4, -8.6), ...P(13.4, -6)); ctx.closePath(); ctx.fillStyle = "#3B3560"; ctx.fill(); ctx.strokeStyle = "#14121F"; ctx.lineWidth = 0.9 * s; ctx.stroke();
     line(...P(13.4, -6), ...P(21.4, -19.6), "#8A80C4", 0.7 * s); for (const [a, b, c, d] of [[21.8, -14.4, 18.4, -14], [19, -10.4, 16, -10.4]]) line(...P(a, b), ...P(c, d), "#14121F", 0.9 * s); }   // a violet headband with a crow feather in it
   if (k === SUPER) { line(...P(-14, -8.6), ...P(14, -8.6), "#7A4A1E", 2.2 * s); for (const d of [-1, 1]) { ell(...P(4.8 * d, -9.6), 4.3 * s, 3.3 * s, night ? "#8E8AA8" : "#9FE3F2", "#7A4A1E", 1.4 * s); line(...P(4.8 * d - 1.6, -10), ...P(4.8 * d + 0.4, -11.4), "#FFFFFF", 0.9 * s); } }   // flying goggles
+  }
   const eyes = k === NINJA ? (spooky ? ["#FF3B3B", "#FF3B3B"] : ["#F5A623", "#F5A623"]) : k === ICE ? ["#185FA5", "#185FA5"] : k === SUPER && look && look[0] === 1 && look[1] >= 4 ? ["#FFB31A", "#FFB31A"] : k === SUPER && look && look[0] === 2 ? [INK, "#F2332E"] : [INK, INK];
   if (turned === 1) for (const sd of [-1, 1]) {
     if (spooky) { const g = pose ? 1 + pose.fly * 0.2 : 1; ell(...P(6 * sd, -1), 4.2 * g * s, 4.8 * g * s, `rgba(255,59,59,${0.25 * g + 0.25 * pulse()})`); }
@@ -311,7 +351,7 @@ function drawCat(cx, cy, s, k, tiers) {
     if (spooky) moonIris(...P(6 * sd, -1), 4 * s, sd < 0 ? 0 : Math.PI);
     else if (k === NINJA) ell(...P(6 * sd, -0.6), 0.8 * s, 2.2 * s, INK);
   }
-  if (k === NINJA && look && look[0] === 3 && look[1] >= 4 && pose && pose.fly > 0.05) {   // Amaterasu: one eye shut, the other red and staring
+  if (turned === 1 && k === NINJA && look && look[0] === 3 && look[1] >= 4 && pose && pose.fly > 0.05) {   // Amaterasu: one eye shut, the other red and staring
     const g = pose.fly, sd = pose.dx < 0 ? -1 : 1, e = P(6 * sd, -1); ell(...P(-6 * sd, -1), 3.2 * s, 3.9 * s, FUR[k]); line(...P(-6 * sd - 2.6, -0.6), ...P(-6 * sd + 2.6, -0.6), "#F5A623", 1.2 * s);
     ell(...e, (5 + 2.4 * pulse()) * g * s, (5.6 + 2.4 * pulse()) * g * s, "rgba(255,59,59,0.4)"); ell(...e, 3.3 * s, 4 * s, "#FF3B3B", "#6B0F14", 0.8 * s); ell(...e, 1.3 * s, 1.5 * s, INK); ell(e[0] + 0.9 * s, e[1] - 1.5 * s, 0.8 * s, 0.8 * s, "#fff");
   }
