@@ -1276,7 +1276,20 @@ function paintLanded(b) {
   for (const sc of b.scraps) { const [x, y, r] = scrapAt(b, sc, BURST_S); drawScrap(b, sc, mx(x), my(y), r, 0.85); }
   const kx = mx(b.x + Math.cos(b.knot.a) * b.knot.d * 0.9), ky = my(b.y + Math.sin(b.knot.a) * b.knot.d * 0.4); ctx.globalAlpha = 0.85; line(kx, ky, kx + U * 0.5, ky + U * 0.12, "rgba(70,60,60,0.7)", 1.2); ell(kx, ky, U * 0.1, U * 0.08, b.col, "rgba(60,50,50,0.7)", 1); ctx.globalAlpha = 1;
 }
+// What the hairball leaves of a bloon (his idea, 31 Dec): flat bits of skin in its colour and a smear, lying on the road until the round ends. Painted once onto a ground picture, like the blimp scraps.
+const debrisLayer = new RoundLayer(d => {
+  ctx.globalAlpha = 0.35; ell(mx(d.x), my(d.y) + U * 0.05, U * 0.3, U * 0.13, d.col); ctx.globalAlpha = 0.9;   // the smear
+  for (const sc of d.bits) drawScrap(d, sc, mx(d.x + sc.dx), my(d.y + sc.dy), sc.r, 0.9);
+  ctx.globalAlpha = 1;
+});
+function squashed(e) {
+  let q = Math.floor(e.x0 * 977 + e.y0 * 131 + e.who * 17) % 2147483647 + 7; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647;
+  const d = {x: e.x0, y: e.y0, col: bloonCol(e.who) || "#fff", rainbow: e.who === RAINBOW, bits: []};
+  for (let i = 0; i < (saving ? 2 : 4); i++) d.bits.push({dx: (rnd() - 0.5) * 0.7, dy: (rnd() - 0.5) * 0.3, r: rnd() * 6.28, w: 0.1 + rnd() * 0.08, c: i});
+  debrisLayer.add(d);
+}
 function drawLying() {
+  debrisLayer.draw();
   for (const b of bursts) if ((now - b.t) / 1000 >= BURST_S && !b.down) { b.down = true; scrapLayer.add(b); }
   keepIf(bursts, b => !b.down);
   scrapLayer.draw();
@@ -1816,6 +1829,7 @@ function takeFx() {
     e.life = shotLife(e); if (e.kind === 2) e.gap = bombGap; e.pace = e.kind === 1 ? 1 : shotPace(e, e.gap);
     if (e.kind === 0 && e.who === CANNON) { bombLook = e.look; bombTime = e.life / e.pace; bombPace = 1; bombGap = e.gap; } if (e.kind === 2) e.t = -bombTime * e.pace;   // each blast follows its own shot
     if (e.kind === 1 && e.who >= FISH) { playPop(); fishPop(e); continue; }   // a Fish Blimp's shell breaks: its own bigger moment
+    if (e.kind === 1 && e.who < FISH && marks.some(m => m.on && Math.hypot(e.x0 - m.x, e.y0 - MAP_R / 2) < MAP_R / 2 + 0.5)) squashed(e);   // the hairball rolled over it: what is left stays on the road
     if (e.kind === 1) { playPop(); const spot = `${Math.round(e.x0 * 4)},${Math.round(e.y0 * 4)}`; if (popped.has(spot)) continue; popped.add(spot); }   // one star for many pops in the same spot
     fx.push(e);
   }
@@ -2746,7 +2760,7 @@ function say(s) { flash = {s, t: now}; }
 // ---- rounds ----
 function autosave() { if (G.lives() > 0 && G.rounds_played() < G.total_rounds()) store(SAVE_KEY, text(G.save_text())); }
 function roundEnded() {
-  scrapLayer.end(); crumbLayer.end(); shedLayer.end();   // what lay on the ground all round now fades
+  scrapLayer.end(); crumbLayer.end(); shedLayer.end(); debrisLayer.end();   // what lay on the ground all round now fades
   for (const s of scars) if (s.keep && s.on) { s.on = false; s.end = s.age; }   // so does a Blimp Buster's dent
   takeFx(); fx = fx.filter(e => e.kind !== 0);
   pending = 0;
@@ -2773,7 +2787,7 @@ function startGame(save, mode = 0) {   // a saved game brings its own mode
   made = {t: 0, cats: []};
   G.new_game(mode);
   if (save) { const n = sendText(save); if (!G.load_save(n)) G.new_game(mode); }
-  screen = "game"; card = null; roundCard = true; playing = false; placing = -1; preview = null; selected = 0; pending = 0; armed = -1; fx = []; shows = []; tide = 0; marks = []; scars = []; crumbs = []; crumbLayer.reset(); sheds = []; shedLayer.reset(); nines = []; bursts = []; scrapLayer.reset(); hold = 0; cheer = null; attacks.clear(); over = null;
+  screen = "game"; card = null; roundCard = true; playing = false; placing = -1; preview = null; selected = 0; pending = 0; armed = -1; fx = []; shows = []; tide = 0; marks = []; scars = []; crumbs = []; crumbLayer.reset(); sheds = []; shedLayer.reset(); nines = []; bursts = []; scrapLayer.reset(); debrisLayer.reset(); hold = 0; cheer = null; attacks.clear(); over = null;
   if (!save) store(SAVE_KEY, null);
 }
 
