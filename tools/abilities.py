@@ -11,7 +11,7 @@ CLOCK = "(() => { let q = [], t = 0; window.requestAnimationFrame = f => q.push(
 TEAM = "0:4:11:4:0:0:0:3000;1:3:8:4:0:0:0:3000;2:20:14:0:0:4:0:3000;3:5:5:0:4:0:0:5000;4:14:5:0:0:4:0:5000;4:0:0:0:0:4:0:5000;5:7:6:4:2:0:0:5000;6:20:7:0:0:4:0:5000;7:16:8:4:0:2:0:5000;8:8:10:0:0:4:0:5000;9:27:7:4:0:0:0:9000"
 # name, round, seconds before the film starts, seconds filmed after the tap
 FILMS = [("Juggernaut Hairball", 58, 14, 10.5), ("Full Moon Surge", 58, 14, 11), ("The V Word", 58, 14, 6), ("Blimp Buster", 61, 14, 7), ("Accept All Cookies", 58, 14, 3),
-         ("Nine Lives", 58, 14, 6), ("Weighted Blanket", 61, 3, 4), ("Mahapadma", 58, 14, 6), ("Amaterasu", 61, 10, 11), ("Solar Flare", 58, 14, 9.5)]
+         ("Nine Lives", 58, 14, 6), ("Weighted Blanket", 49, 9, 6), ("Mahapadma", 58, 14, 6), ("Amaterasu", 61, 10, 11), ("Solar Flare", 58, 14, 9.5)]
 async def main(out, kinds):
     os.makedirs(out, exist_ok=True); port = shots.serve()
     async with async_playwright() as p:

@@ -1044,6 +1044,9 @@ function leaveScars(d, sec) {
   // Full Moon Surge: puddles where the wave has been
   let sea = scars.find(s => s.k === MAGE && s.on); if (waves && !sea) { scar(MAGE, W + 3, 0, 7, {on: true}); sea = scars[scars.length - 1]; }
   if (sea) { if (waves) { const at = 9 + (balls + walls + d[5]) * 2; sea.x = Math.min(sea.x, ...Array.from({length: waves}, (_, i) => d[at + i * 2])); } else { sea.on = false; sea.age = 0; sea.x = -9; } }
+  // Weighted Blanket: the ground it has covered stays quilted while it sweeps, and a few seconds after
+  let quilt = scars.find(s => s.k === GLUE && s.on), nb = d[7]; if (nb && !quilt) { scar(GLUE, W + 7, 0, 6, {on: true}); quilt = scars[scars.length - 1]; }
+  if (quilt) { if (nb) { const at = 9 + (balls + walls + d[5] + waves) * 2; quilt.x = Math.min(quilt.x, ...Array.from({length: nb}, (_, i) => d[at + i * 2])); } else { quilt.on = false; quilt.age = 0; } }
   scars = scars.filter(s => s.on || s.age < s.life);   // a mark that is still being made stays
 }
 const FROST_S = 4.5;
@@ -1075,9 +1078,17 @@ function drawScars() {
     } else if (s.k === MAGE) {   // Full Moon Surge: puddles that dry up, the small ones first
       for (const [a, b, z] of POOLS) { if (a < s.x + 1) continue; const q = s.on ? 1 : Math.max(0, Math.min(1, (z + 0.35 - p * 1.9) / 0.6)); if (q <= 0) continue; const X = mx(a), Y = my(b), r = U * z * q; ctx.globalAlpha = 0.62;
         ell(X, Y, r, r * 0.62, "#6FBDE8"); ell(X + r * 0.7, Y + r * 0.25, r * 0.5, r * 0.32, "#6FBDE8"); ctx.globalAlpha = 0.8; ell(X - r * 0.3, Y - r * 0.2, r * 0.3, r * 0.1, "#FFFFFF"); }
+    } else if (s.k === GLUE) {   // Weighted Blanket: the covered ground is quilted: a soft pink wash, stitched squares and little hearts
+      const x0 = Math.max(mx(0), x), w = mx(MAP_C) - x0; if (w > 0) { ctx.save(); ctx.beginPath(); ctx.rect(x0, my(0), w, MAP_R * U); ctx.clip(); ctx.fillStyle = "rgba(251,182,211,0.2)"; ctx.fillRect(x0, my(0), w, MAP_R * U); ctx.globalAlpha = fade * 0.9; putStamp(stamp(`quilt${MAP_C}`, MAP_C * U, MAP_R * U, quiltPattern), mx(0), my(0)); ctx.restore(); }
     }
   }
   ctx.globalAlpha = 1;
+}
+function quiltPattern() {   // squares of two cells, stitched, a small heart in every third
+  ctx.strokeStyle = "rgba(217,102,143,0.45)"; ctx.lineWidth = U * 0.07; ctx.setLineDash([U * 0.25, U * 0.18]);
+  for (let c = 0; c <= MAP_C; c += 2) { ctx.beginPath(); ctx.moveTo(c * U, 0); ctx.lineTo(c * U, MAP_R * U); ctx.stroke(); }
+  for (let r = 0; r <= MAP_R; r += 2) { ctx.beginPath(); ctx.moveTo(0, r * U); ctx.lineTo(MAP_C * U, r * U); ctx.stroke(); }
+  ctx.setLineDash([]); for (let c = 0; c < MAP_C / 2; c++) for (let r = 0; r < MAP_R / 2; r++) if ((c + r * 2) % 3 === 0) poly(heartPts(c * 2 * U + U, r * 2 * U + U, U * 0.2), "rgba(233,67,123,0.4)");
 }
 const sunny = s => s.k === SUPER && s.age < 0.9;
 function longShadows(cats, bl) {   // the moment the sun goes off, everything throws a long shadow away from it
@@ -1318,6 +1329,27 @@ function drawNineMarks() {   // the ground: a ring of nine small hearts under ea
   for (const n of nines) {
     const age = (now - n.t) / 1000 - 0.3; if (age < 0) continue; const al = Math.min(1, age / 0.4) * Math.min(1, (NINE_RING_S - 0.3 - age) / 2.5) * 0.8; if (al <= 0) continue;
     for (const c of n.cats) { const m = tileOf(c.k), R = U * (m * 0.5 + 0.45); ctx.globalAlpha = al; putStamp(stamp(`nine${Math.round(R)}`, R * 2 + U * 0.6, R * 1.2 + U * 0.5, () => { for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 - Math.PI / 2; poly(heartPts(R + U * 0.3 + Math.cos(a) * R, R * 0.6 + U * 0.25 + Math.sin(a) * R * 0.6, U * 0.15), "#F9A3C7", "#E0457F", 0.8); } }), mx(c.x + m / 2) - R - U * 0.3, my(c.y + m / 2) + U * 0.1 - R * 0.6 - U * 0.25); }
+  }
+  ctx.globalAlpha = 1;
+}
+// Weighted Blanket (his idea, 31 Dec; animation 4 of 5): the blanket's front carries a soft warm light, what it passes lets go of its powers (camo flakes, a steel casing's plates, a regrow heart,
+// a lightning spark) and the covered ground stays quilted for a few seconds after. Drawing only. Bits fall, lie a moment and fade; fewer on a struggling device.
+const SHED_S = 3.2; let sheds = [];
+function shedOff(b, q) {
+  const x = b[q + 1], y = b[q + 2], seed = Math.floor(x * 91 + y * 37 + q);
+  for (const k of [b[q + 3] ? 0 : -1, b[q + 4] ? 1 : -1, b[q + 8] ? 2 : -1, b[q + 9] ? 3 : -1]) { if (k < 0) continue;
+    for (let i = 0; i < (k === 3 ? 2 : k === 0 ? (saving ? 2 : 4) : 1); i++) sheds.push({t: now, x, y, k, a: ((seed * 7 + i * 13 + k * 5) % 100) / 100, i}); }
+  if (sheds.length > (saving ? 120 : 500)) sheds.splice(0, sheds.length - (saving ? 120 : 500));
+}
+function drawSheds() {
+  sheds = sheds.filter(h => (now - h.t) / 1000 < SHED_S);
+  for (const h of sheds) {
+    const s = (now - h.t) / 1000, fall = Math.min(1, s / 0.55), fade = Math.min(1, (SHED_S - s) / 1.2), dir = (h.a - 0.5) * 2, X = mx(h.x) + dir * U * (0.2 + 0.9 * (1 - (1 - fall) * (1 - fall))) * (h.i % 2 ? 1 : -1), r = U * 0.15;
+    ctx.globalAlpha = fade;
+    if (h.k === 0) { const Y = my(h.y) - U * 0.2 + U * 0.55 * fall * fall; ctx.save(); ctx.translate(X, Y); ctx.rotate(h.a * 6 + s * 5 * (1 - fall)); poly([[-r, 0], [0, -r * 0.7], [r, 0], [0, r * 0.7]], h.i % 2 ? "#6B7F3A" : "#8FA85A", "rgba(40,50,20,0.6)", 0.7); ctx.restore(); }   // camo: flakes of leaf
+    else if (h.k === 1) { const up = Math.min(1, s / 1.4), Y = my(h.y) - U * (0.3 + 0.9 * up); ctx.globalAlpha = fade * (1 - up * 0.6); poly(heartPts(X, Y, U * 0.2), "#F9A3C7", "#E0457F", 0.9); }   // regrow: its little heart floats off
+    else if (h.k === 2) { const q = Math.min(1, s / 0.5); ctx.globalAlpha = (1 - q) * fade; const Y = my(h.y) - U * 0.2; line(X - U * 0.2, Y - U * 0.3, X + U * 0.05, Y - U * 0.05, "#F5C342", U * 0.09); line(X + U * 0.05, Y - U * 0.05, X - U * 0.1, Y + U * 0.05, "#F5C342", U * 0.09); line(X - U * 0.1, Y + U * 0.05, X + U * 0.2, Y + U * 0.35, "#F5C342", U * 0.09); }   // lightning: a spark that goes out
+    else { const Y = my(h.y) - U * 0.2 + U * 0.6 * fall * fall; ctx.save(); ctx.translate(X, Y); ctx.rotate(h.a * 3 + (h.i ? 0.4 : -0.4) * (1 - fall) * 6); rbox(-r * 1.3, -r * 0.8, r * 2.6, r * 1.6, 2, "#9AA3AB", "#5C656D", 1); ell(-r * 0.6, 0, 1.2, 1.2, "#5C656D"); ell(r * 0.6, 0, 1.2, 1.2, "#5C656D"); ctx.restore(); }   // fortified: plates of the casing
   }
   ctx.globalAlpha = 1;
 }
@@ -2045,11 +2077,12 @@ function drawDoing(cats, bl) {
     for (let y = 1; y < MAP_R; y += 2) for (let c = 1 + (y % 4 === 1) * 2; c < MAP_C; c += 4) { const X = mx(c) + Math.sin(now / 300 + y) * U * 0.3; if (X > x + U * 3) { ctx.beginPath(); ctx.arc(X, my(y), U * 0.35, Math.PI * 1.15, Math.PI * 1.85); ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = U * 0.08; ctx.stroke(); } } ctx.globalAlpha = 1;
   }
   for (let i = 0; i < blankets; i++) {   // Weighted Blanket: a quilt drawn over the whole map, and what it passes comes out plain
-    const x = P(F + waves + i)[0], w = U * 6, wave = y => Math.sin(y * 0.9 + now / 220) * U * 0.22; ctx.save(); ctx.globalAlpha = 0.88; ctx.beginPath(); ctx.moveTo(x + w, my(0)); for (let y = MAP_R; y >= 0; y -= 0.5) ctx.lineTo(x + w + wave(y + 2), my(MAP_R - y)); for (let y = MAP_R; y >= 0; y -= 0.5) ctx.lineTo(x + wave(y), my(y)); ctx.closePath(); ctx.fillStyle = "#FBB6D3"; ctx.fill(); ctx.strokeStyle = "#D9668F"; ctx.lineWidth = U * 0.14; ctx.stroke(); ctx.clip();
+    const x = P(F + waves + i)[0], w = U * 6, wave = y => Math.sin(y * 0.9 + now / 220) * U * 0.22; { const g = ctx.createLinearGradient(x - U * 4, 0, x, 0); g.addColorStop(0, "rgba(255,232,206,0)"); g.addColorStop(1, "rgba(255,232,206,0.34)"); ctx.fillStyle = g; ctx.fillRect(Math.max(mx(0), x - U * 4), my(0), Math.min(U * 4, x - mx(0)), MAP_R * U); }   // a soft, warm light just ahead of it
+    ctx.save(); ctx.globalAlpha = 0.88; ctx.beginPath(); ctx.moveTo(x + w, my(0)); for (let y = MAP_R; y >= 0; y -= 0.5) ctx.lineTo(x + w + wave(y + 2), my(MAP_R - y)); for (let y = MAP_R; y >= 0; y -= 0.5) ctx.lineTo(x + wave(y), my(y)); ctx.closePath(); ctx.fillStyle = "#FBB6D3"; ctx.fill(); ctx.strokeStyle = "#D9668F"; ctx.lineWidth = U * 0.14; ctx.stroke(); ctx.clip();
     ctx.strokeStyle = "#F48FB8"; ctx.lineWidth = U * 0.09; ctx.setLineDash([U * 0.3, U * 0.2]); for (let a = -MAP_R - 6; a < MAP_R + 6; a += 3) { ctx.beginPath(); ctx.moveTo(x - U, my(a)); ctx.lineTo(x + w + U, my(a + 8)); ctx.moveTo(x - U, my(a + 8)); ctx.lineTo(x + w + U, my(a)); ctx.stroke(); } ctx.setLineDash([]);
     for (let y = 1.5; y < MAP_R; y += 3) { const X = x + w * 0.5, Y = my(y + 0.5), h = U * 0.42; ctx.beginPath(); ctx.moveTo(X, Y + h); ctx.bezierCurveTo(X - h * 1.7, Y - h * 0.1, X - h * 0.8, Y - h * 1.2, X, Y - h * 0.35); ctx.bezierCurveTo(X + h * 0.8, Y - h * 1.2, X + h * 1.7, Y - h * 0.1, X, Y + h); ctx.fillStyle = "#E9437B"; ctx.fill(); }
     ctx.fillStyle = "#FFF3F8"; ctx.beginPath(); ctx.moveTo(x - U, my(0)); for (let y = 0; y <= MAP_R; y += 0.5) ctx.lineTo(x + U * 0.8 + wave(y), my(y)); ctx.lineTo(x - U, my(MAP_R)); ctx.closePath(); ctx.fill(); ctx.restore();
-    for (let q = 0; q < bl.length; q += 11) if ((bl[q + 3] || bl[q + 4] || bl[q + 8] || bl[q + 9]) && Math.abs(mx(bl[q + 1]) - x) < U * 0.8) for (let j = 0; j < 5; j++) { const a = j * TAU / 5 + now / 200, X = mx(bl[q + 1]), Y = my(bl[q + 2]); ell(X + Math.cos(a) * U * 0.6, Y + Math.sin(a) * U * 0.6, U * 0.1, U * 0.1, "#fff", "#D9668F", 1); }   // it comes off
+    for (let q = 0; q < lastBloons.length; q += 11) if ((lastBloons[q + 3] || lastBloons[q + 4] || lastBloons[q + 8] || lastBloons[q + 9]) && mx(lastBloons[q + 1]) >= x) shedOff(lastBloons, q);   // what the front has just passed gives up its powers
   }
   for (let i = 0; i < balls; i++) giantHairball(...P(i), marks.filter(m => m.on)[i]);   // Juggernaut Hairball: as tall as the map, rolling from right to left (his request, 28 Dec)
   for (let i = 0; i < tunas; i++) {   // Blimp Buster: on its way from the cat to its Fish Blimp, then three bites out of it (his pick, 30 Dec)
@@ -2644,7 +2677,7 @@ function draw(dt) {
     const top = new Set(), seen = [];   // bloons hidden exactly behind another of the same kind aren't drawn
     for (let i = bl.length - 11; i >= 0; i -= 11) { const spot = ((bl[i + 1] * 12 + 64) | 0) * 1e6 + ((bl[i + 2] * 12 + 64) | 0) * 100 + bl[i]; if (!top.has(spot)) { top.add(spot); seen.push(i); } }
     for (const i of seen.reverse()) bloonPic(mx(bl[i + 1]), my(bl[i + 2]) - r * 0.3, r, bl[i], bl[i + 3], bl[i + 4], bl[i + 5], bl[i + 6], bl[i + 7], bl[i + 8], bl[i + 9], bl[i + 10]);
-    drawMoons(dt); drawFx(dt); drawBursts(); drawDoing(cats, bl);
+    drawMoons(dt); drawFx(dt); drawBursts(); drawDoing(cats, bl); drawSheds();
     drawMade(cats);
     drawPlacing();
     if (cheer) drawCheer(cats);
@@ -2694,7 +2727,7 @@ function startGame(save, mode = 0) {   // a saved game brings its own mode
   made = {t: 0, cats: []};
   G.new_game(mode);
   if (save) { const n = sendText(save); if (!G.load_save(n)) G.new_game(mode); }
-  screen = "game"; card = null; roundCard = true; playing = false; placing = -1; preview = null; selected = 0; pending = 0; armed = -1; fx = []; shows = []; tide = 0; marks = []; scars = []; nines = []; bursts = []; lying = []; sweep = 0; hold = 0; cheer = null; attacks.clear(); over = null;
+  screen = "game"; card = null; roundCard = true; playing = false; placing = -1; preview = null; selected = 0; pending = 0; armed = -1; fx = []; shows = []; tide = 0; marks = []; scars = []; sheds = []; nines = []; bursts = []; lying = []; sweep = 0; hold = 0; cheer = null; attacks.clear(); over = null;
   if (!save) store(SAVE_KEY, null);
 }
 
