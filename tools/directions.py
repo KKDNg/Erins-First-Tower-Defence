@@ -34,17 +34,18 @@ async def main(out, names):
             aps = lambda q, t: float(CATS[n][3]) + sum(float(up(q, i)[6]) for i in range(1, t + 1)) if q else float(CATS[n][3])
             count = lambda v: max(1, round(v * SECS))
             looks = [("No Upgrades", [0, 0, 0], count(aps(0, 0)))] + [(f"{up(q, t)[-1]} (Tier {t})", [t * (q == i) for i in (1, 2, 3)], count(aps(q, t))) for t in (3, 4) for q in (1, 2, 3)]
+            if os.environ.get("LOOKS"): looks = [l for l in looks if any(w in l[0] for w in os.environ["LOOKS"].split(","))]   # LOOKS="Spiky,Juggernaut" films only those looks
             title = {"Sniper": "Sniper Cookie", "Cafe": "Cat Cafe"}.get(n, n + " Cat")
             for part, rows in [(f"Part {i // 2 + 1}", looks[i:i + 2]) for i in range(0, len(looks), 2)]:   # two looks a sheet, so the layout grid covers the whole page
                 L = [(f"{r[0].split(' (')[0]}: {d}", r[1], r[2], d[0]) for r in rows for d in ("West", "East", "North", "South")]
                 H = round(1156 * (1 + 9 * len(rows)) / 34)
                 pg = await b.new_page(viewport={"width": 1156, "height": H}); pg.on("pageerror", lambda e: print("ERR", n, e))
                 await pg.goto(f"http://127.0.0.1:{port}/?grid=1"); await pg.wait_for_function("window.EFTD && EFTD.hits().length")
-                await pg.evaluate(SETUP, [k, f"{title} Directions: West, East, North, South ({part})", L, SECS]); d = tempfile.mkdtemp(); N = round(FPS * SECS * SLOW)
+                await pg.evaluate("c => { sideCheek = c; }", os.environ.get("CHEEK", "blend")); await pg.evaluate(SETUP, [k, f"{title} Directions: West, East, North, South ({part})", L, SECS]); d = tempfile.mkdtemp(); N = round(FPS * SECS * SLOW)
                 for i in range(2 * N):   # the first loop warms up; the second is filmed, so it repeats smoothly
                     await pg.evaluate(f"step({1 / FPS / SLOW})")
                     if i >= N: await pg.screenshot(path=f"{d}/{i - N:03d}.png")
-                f = os.path.join(out, f"{title} Directions ({part}).gif")
+                f = os.path.join(out, f"{title} Directions ({part}){os.environ.get('TAG', '')}.gif")
                 subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", f"{d}/%03d.png", "-vf", "split[a][b];[a]palettegen=max_colors=200:stats_mode=full[p];[b][p]paletteuse=dither=none", "-loop", "0", f], check=True)
                 print(f, os.path.getsize(f) // 1024, "KB"); shutil.rmtree(d); await pg.close()
         await b.close()

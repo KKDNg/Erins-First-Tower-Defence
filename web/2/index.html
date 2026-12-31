@@ -80,6 +80,7 @@ let fx = [], hover = null, flash = null;
 let drag = null;                 // a shop cat held down: {id: the finger, mouse: it is a mouse, k: the cat, box: its button, out: the finger has left the button, x, y: the finger, spot: [x, y] on the map or null, off: put back by the right button}
 let attacks = new Map();   // cats that just attacked: id -> {t: seconds since, dx, dy: which way, look, last: seconds since the latest shot}
 let shotCount = 0;
+let sideCheek = "blend";   // Dart Cat's puffed cheek (Spiky Hairball) seen from the side: "blend" (it bulges out of the face) or "none"
 let pose = null;            // the attack of the cat being drawn, for looks whose paws do something
 let puff = 0, lift = 0;     // for the cat being drawn: how far Tack Cat's hair stands up (0 to 1), how high it floats
 let roundStartSave = "";         // the setup at the start of the round being played
@@ -242,9 +243,11 @@ function dartTurned(cx, cy, s, face, tiers) {   // Dart Cat seen from the side (
   ell(...Q(7, 17.8), 4.4 * s, 2.8 * s, F, D, 1 * s);   // the front foot
   poly([Q(-10, -5), Q(-9, -19.5), Q(2, -11)], F, D, 1 * s);   // the ear on the far side
   poly([Q(3, -11.5), Q(11.5, -18), Q(13, -4.5)], F, D, 1 * s); poly([Q(5.4, -11.4), Q(10.8, -15), Q(11.2, -8.6)], I);   // the near ear
+  const cheek = path === 1 && sideCheek === "blend";   // a puffed cheek: drawn first, so the face's outline can be hidden where they meet
+  if (cheek) ell(...Q(9.6, 7), 5 * s, 3.9 * s, F, D, 1.1 * s);
   ell(...Q(2, -1), 14.5 * s, 13 * s, F, D, 1.2 * s);
   for (const x of [-4, -1, 2]) line(...Q(x, -13), ...Q(x * 0.7 + 0.8, -9), D, 1.6 * s);
-  if (path === 1) { ell(...Q(9.4, 7), 5 * s, 3.9 * s, F, D, 1 * s); ell(...Q(9.7, 7.2), 2.3 * s, 1.5 * s, "#F28B6B"); }   // a puffed cheek
+  if (cheek) { ell(...Q(9.6, 7), 4.5 * s, 3.4 * s, F); ell(...Q(9.9, 7.2), 2.3 * s, 1.5 * s, "#F28B6B"); }
   ell(...Q(7.8, -1.2), 2.4 * s, 3.2 * s, INK); ell(...Q(8.7, -2.4), 0.9 * s, 0.9 * s, "#fff");   // the eye nearest us
   ell(...Q(14.4, -1.2), 1.4 * s, 3 * s, INK);                                                       // and the far one, at the edge of the face
   poly([Q(15.4, 2), Q(15.4, 5), Q(17.8, 3.4)], "#ED93B1"); line(...Q(15.2, 5.4), ...Q(12.6, 6.8), D, 1 * s);
