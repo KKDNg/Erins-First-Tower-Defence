@@ -11,32 +11,36 @@ pub const ABILITY: [(u8, f32); 10] = [
     (3, 45.0),  // Accept All Cookies: every Sniper Cookie shoots every bloon once
     (1, 90.0),  // Nine Lives: nine lives for each cat on the map
     (3, 30.0),  // Weighted Blanket: sweeps the map from right to left, and what it passes loses its special powers for good
-    (1, 120.0),  // Mahapadma: freezes everything on the map, Fish Blimps too, for a second
+    (1, 120.0),  // Mahapadma: freezes everything on the map, Fish Blimps too, for 2.3 s
     (3, 30.0),  // Amaterasu: a wall of black flames beside the cat for the rest of the round
-    (1, 120.0),  // Solar Flare: naps, then pops every ordinary bloon and halves every Fish Blimp
+    (1, 120.0),  // Solar Flare: naps, then hits every bloon on the map for 230
 ];
 /// What a hairball does to every ordinary bloon it passes (his number, 31 Dec): a Rainbow's whole shell, so a Fortified one survives with half.
 const HAIRBALL_HIT: u32 = 23;
 /// A hairball crosses the map in this many seconds. It is as tall as the map.
-const HAIRBALL_S: f32 = 4.0;
+const HAIRBALL_S: f32 = 2.3;
 /// Seconds the wave and the blanket take from the right edge to the left.
-const SURGE_S: f32 = 4.0;
-const BLANKET_S: f32 = 3.0;
+const SURGE_S: f32 = 2.3;
+const BLANKET_S: f32 = 2.3;
 /// The tuna's speed, in cells a second.
-const TUNA: f32 = 14.0;
+const TUNA: f32 = 11.5;
 /// What its three bites do together, and what the splash does to every other Fish Blimp it reaches (his number, 30 Dec): a whole shell without a casing.
 const TUNA_HIT: u32 = 230;
 /// Seconds between its bites, and how far the splash of the last one reaches, in cells.
-pub const BITE_S: f32 = 0.35;
-pub const SPLASH: f32 = 3.5;
+pub const BITE_S: f32 = 0.23;
+pub const SPLASH: f32 = 2.3;
 /// Accept All Cookies: seconds of aiming before every cookie shoots.
-pub const AIM_S: f32 = 0.9;
-const PANIC_S: f32 = 10.0;
+pub const AIM_S: f32 = 2.3;
+const PANIC_S: f32 = 23.0;
+/// The V Word: how many times as fast every cat attacks while it lasts.
+pub const PANIC_X: f32 = 2.3;
 const NINE: i64 = 9;
-const STOP_S: f32 = 1.0;
+const STOP_S: f32 = 2.3;
 /// Amaterasu: a burning bloon, and everything inside it, takes 1 damage this often until it is gone (his number).
 const BLACK_S: f32 = 1.0;
-const NAP_S: f32 = 3.0;
+const NAP_S: f32 = 2.3;
+/// What Solar Flare does to everything on the map when its nap ends (his number, 31 Dec): a Rainbow's shell ten times over.
+const FLARE_HIT: u32 = 230;
 
 /// Where a tuna is, which way it flies, whose it is; then its bites so far, seconds to the next one, and what they still have to take.
 #[derive(Debug, Clone, Copy)]
@@ -226,20 +230,6 @@ impl Game {
         }
     }
 
-    /// Pop an ordinary bloon and everything inside it, paid like any other pop.
-    fn flatten(&mut self, i: usize) {
-        let b = &self.bloons[i];
-        let mine = bloons::layers(b.t) - if b.fortified { 0 } else { bloons::hits(b.t) - b.hp };
-        let pays = if b.t <= b.lowest { mine } else { bloons::layers(b.lowest) };   // layers that grew back pay nothing
-        let (t, p, by) = (b.t, self.pos(b.d), self.payer);
-        self.cats[by].dealt += (mine + b.armour) as u64;
-        self.pay(i, pays);
-        self.bloons[i].alive = false;
-        if self.record {
-            self.fx.push(Fx { kind: FX_POP, who: t as u8, x0: p.0, y0: p.1, x1: 0.0, y1: 0.0 });
-        }
-    }
-
     /// The end of Solar Flare's nap.
     pub(super) fn flare(&mut self, ci: usize) {
         self.payer = ci;
@@ -249,12 +239,7 @@ impl Game {
             if !self.bloons[i].alive {
                 continue;
             }
-            if bloons::is_fish(self.bloons[i].t) {
-                let n = (self.bloons[i].hp + self.bloons[i].armour).div_ceil(2);
-                self.damage(i, n, Dmg::Purrfect);
-            } else {
-                self.flatten(i);
-            }
+            self.damage(i, FLARE_HIT, Dmg::Purrfect);
         }
     }
 
@@ -478,9 +463,9 @@ mod tests {
         g.cats[0].eff.aps = 0.0;
         let cash = g.money;
         g.use_ability(Kind::Dart);
-        run(&mut g, 2.0);
+        run(&mut g, 1.1);
         assert!(g.bloons.len() > 20 && g.bloons.iter().all(|b| b.t > 0 || g.pos(b.d).0 < 26.0), "it comes from the right");
-        run(&mut g, 2.1);
+        run(&mut g, 1.4);
         assert!(g.bloons.len() == 1 && g.bloons[0].hp == 230 && g.doing.balls.is_empty(), "{:?}", g.bloons);
         assert_eq!((g.money - cash, g.cats[0].dealt), (n as u64 - 1, n as u64 - 1));
     }
@@ -511,14 +496,14 @@ mod tests {
         let red = bloons::by_name("Rainbow Fish Blimp").unwrap();   // a quarter of a cell a second
         g.bloons = [right, down, left].iter().map(|&d| Bloon::new(red, d, false, None)).collect();
         g.use_ability(Kind::Mage);
-        run(&mut g, 3.8);
+        run(&mut g, 2.2);
         let d: Vec<f32> = g.bloons.iter().map(|b| b.d).collect();
         assert!(d[0] < right - 1.5 && g.heading(d[0]) != 2, "{d:?} {right}");
         for (now, was) in [(d[1], down), (d[2], left)] {
             let caught = (1.0 - g.pos(was).0 / g.map.width as f32) * SURGE_S * 0.25;
             assert!(now >= was && now - was < caught + 0.1, "stands still once it is caught: {now} {was}");
         }
-        run(&mut g, 2.3);
+        run(&mut g, 2.0);
         assert!(g.bloons[1].d > d[1] + 0.4 && !g.bloons[1].held, "and goes on when the wave is gone");
     }
 
@@ -530,13 +515,13 @@ mod tests {
         g.use_ability(Kind::Glue);
         run(&mut g, 0.3);
         assert!(g.bloons[0].camo, "it hasn't come that far yet");
-        run(&mut g, 2.8);
+        run(&mut g, 2.2);
         assert!((g.bloons[0].fortified, g.bloons[0].armour, g.bloons[0].camo, g.bloons[0].lightning) == (false, 0, false, false) && g.doing.blankets.is_empty());
         let mut g = play(Kind::Ice, &[("Red Fish Blimp", 60.0), ("Black", 70.0)]);
         g.cats[0].eff.aps = 0.0;
         g.use_ability(Kind::Ice);
-        run(&mut g, 0.95);
-        assert_eq!((g.bloons[0].d, g.bloons[1].d), (60.0, 70.0), "everything stands still for a second, Fish Blimps too");
+        run(&mut g, 2.25);
+        assert_eq!((g.bloons[0].d, g.bloons[1].d), (60.0, 70.0), "everything stands still for 2.3 seconds, Fish Blimps too");
         run(&mut g, 1.0);
         assert!(g.bloons[0].d > 61.5);
         assert!(g.bloons[1].d > 73.0);
@@ -600,21 +585,21 @@ mod tests {
         assert!(!g.can_use_ability(Kind::Cannon) && !g.use_ability(Kind::Cannon), "no Fish Blimp, no tuna");
         let mut g = play(Kind::Super, &[("Rainbow", 60.0), ("Red Fish Blimp", 50.0)]);
         g.use_ability(Kind::Super);
-        run(&mut g, 2.9);
+        run(&mut g, 2.2);
         assert!(g.bloons.len() == 2 && g.bloons[1].hp == 230, "still asleep");
         g.cats[0].eff.aps = 0.0;
         run(&mut g, 0.2);
-        assert_eq!((g.bloons.len(), g.bloons[0].hp), (1, 115));
+        assert!(g.bloons.iter().all(|b| !bloons::is_fish(b.t)) && g.bloons.iter().filter(|b| b.t == bloons::RAINBOW).count() == 10, "230 to everything: the Fish Blimp's shell is gone and its ten Rainbows come out; the Rainbow lost only its own shell {:?}", g.bloons.iter().map(|b| b.t).collect::<Vec<_>>());
         let mut g = play(Kind::Sniper, &[("Black", 60.0), ("Red Fish Blimp", 50.0), ("Red", 9.0)]);
         g.cats[0].eff.aps = 0.0;
         g.use_ability(Kind::Sniper);
-        run(&mut g, 0.5);
+        run(&mut g, 2.0);
         assert_eq!(g.bloons.len(), 3, "still aiming");
         run(&mut g, 0.5);
         assert_eq!((g.bloons[1].hp, g.bloons.len()), (228, 2), "2 damage each, so the Red is gone");
         let mut g = play(Kind::Tack, &[("Rainbow Fish Blimp", 60.0)]);
         g.use_ability(Kind::Tack);
-        run(&mut g, 9.0);
+        run(&mut g, 22.0);
         assert!(g.doing.panic > 0.9 && g.doing.panic < 1.1);
     }
 }

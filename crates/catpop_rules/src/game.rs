@@ -1021,7 +1021,7 @@ impl Game {
         }
 
         let aps = attack_speed(&e);
-        self.cats[ci].cd -= if self.doing.panic > 0.0 { 2.0 * DT } else { DT };   // The V Word: every cat twice as fast
+        self.cats[ci].cd -= if self.doing.panic > 0.0 { abilities::PANIC_X * DT } else { DT };   // The V Word: every cat 2.3 times as fast
         // A cat with many Cat Cafes attacks more than once in a step (30 a second), so nothing limits its speed. The screen draws one attack a step.
         let show = self.record;
         while self.cats[ci].cd <= 0.0 && aps > 0.0 {
