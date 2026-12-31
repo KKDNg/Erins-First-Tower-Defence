@@ -80,7 +80,7 @@ let fx = [], hover = null, flash = null;
 let drag = null;                 // a shop cat held down: {id: the finger, mouse: it is a mouse, k: the cat, box: its button, out: the finger has left the button, x, y: the finger, spot: [x, y] on the map or null, off: put back by the right button}
 let attacks = new Map();   // cats that just attacked: id -> {t: seconds since, dx, dy: which way, look, last: seconds since the latest shot}
 let shotCount = 0;
-let sideCheek = "blend";   // Dart Cat's puffed cheek (Spiky Hairball) seen from the side: "blend" (it bulges out of the face) or "none"
+let sideCheek = "none";   // Dart Cat's puffed cheek (Spiky Hairball) seen from the side: "blend" (it bulges out of the face) or "none"
 let pose = null;            // the attack of the cat being drawn, for looks whose paws do something
 let puff = 0, lift = 0;     // for the cat being drawn: how far Tack Cat's hair stands up (0 to 1), how high it floats
 let roundStartSave = "";         // the setup at the start of the round being played
@@ -588,7 +588,7 @@ function lookFront(cx, cy, s, k, tiers) {
   if (k === DART) {
     const mix = (a, b, q) => a + (b - a) * Math.max(0, Math.min(1, q)), t = pose ? pose.t : 0, resting = pose && pose.last > 0.45;
     if (path === 1) {   // puffed cheeks and a spiky hairball; then a huge one. Attacking: lobbed from over the head, then the next is picked up off the floor
-      if (!pose || faceOf(pose) === 1) for (const d of [-1, 1]) { ell(...P(10 * d, 6.6), 5 * s, 3.9 * s, FUR[k], DARK[k], 1 * s); ell(...P(10.3 * d, 6.8), 2.3 * s, 1.5 * s, "#F28B6B"); }
+      if (!pose) for (const d of [-1, 1]) { ell(...P(10 * d, 6.6), 5 * s, 3.9 * s, FUR[k], DARK[k], 1 * s); ell(...P(10.3 * d, 6.8), 2.3 * s, 1.5 * s, "#F28B6B"); }   // the puffed cheeks show only while it rests (his pick, 1 Jan: none while it attacks, from any side)
       const big = tier >= 4, R = big ? 8.4 : 4, up = !pose ? 0 : resting ? pose.fly : (t - 0.12) / 0.1, q = Math.max(0, Math.min(1, up)), thrown = pose && !resting && t < 0.08;
       const bx = mix(18, 1, q * q) + Math.sin(Math.PI * q) * 7, by = mix(big ? 12 : 14, big ? -27 : -23, q);
       if (!thrown) hairball(cx + bx * s, cy + by * s, R * s, pose ? q * 2 : now / (big ? 700 : 500), big ? 15 : 11);
