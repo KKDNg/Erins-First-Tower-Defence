@@ -188,7 +188,8 @@ let waiting = [], oldest = 0, turns = 10;   // only a few moving pictures are re
 const myTurn = age => { waiting.push(age); return age >= oldest && turns-- > 0; };
 function shareOut() { const n = busy < 19 ? 10 : busy < 26 ? 8 : busy < 40 ? 6 : 4; turns = n; waiting.sort((a, b) => b - a); oldest = waiting.length > n ? waiting[n - 1] : 0; waiting = []; }
 function stamp(key, w, h, draw, ttl = Infinity) {   // a picture w by h (in page units), drawn again after `ttl` milliseconds if it moves
-  const size = `${U}|${DPR}`; if (size !== stampAt || stamps.size > 600) { stamps.clear(); stampAt = size; }
+  const size = `${U}|${DPR}`; if (size !== stampAt) { stamps.clear(); stampAt = size; }
+  else if (stamps.size > 600) { let drop = 150; for (const k of stamps.keys()) { stamps.delete(k); if (--drop === 0) break; } }   // the oldest quarter goes (a Map keeps the order things were made in), not everything at once
   let p = stamps.get(key); if (p && now >= p.t && (now - p.t < ttl || !myTurn((now - p.t) * 0.4))) return p.cv;   // fighting cats go before resting ones
   if (!p) { const c = document.createElement("canvas"); c.width = Math.ceil(w * DPR); c.height = Math.ceil(h * DPR); p = {cv: c, ctx: c.getContext("2d")}; stamps.set(key, p); }
   const keep = ctx, had = pose; ctx = p.ctx; pose = null; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, p.cv.width, p.cv.height); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.globalAlpha = 1;
@@ -975,10 +976,10 @@ function fishBar(x, y, l, t, shell, fortified, way = 0) {   // a hurt Fish Blimp
   const bh = Math.max(8, l * 0.3), w = l * (way % 2 ? 0.8 : 1), by = y - l * (way === 1 ? 1.1 : way === 3 ? 0.9 : 0.95) - bh;
   ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillRect(x - w, by, w * 2, bh);
   ctx.fillStyle = RED; ctx.fillRect(x - w, by, w * 2 * shell, bh);
-  const n = Math.max(1, Math.round(shell * (G.bloon_hits(t) + (fortified ? 230 : 0))));
-  ctx.font = `700 ${Math.round(bh * 0.95)}px ${MONO}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.strokeText(String(n), x, by + bh / 2); ctx.fillStyle = "#fff"; ctx.fillText(String(n), x, by + bh / 2);
+  const n = Math.max(1, Math.round(shell * (hitsOf(t) + (fortified ? 230 : 0)))), px = Math.round(bh * 0.95), tw = px * 0.62 * String(n).length + 8, th = px + 8;   // the number is a ready-made picture: text is the dearest thing a canvas draws
+  putStamp(stamp(`hp${n}|${px}`, tw, th, () => { ctx.font = `700 ${px}px ${MONO}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.strokeText(String(n), tw / 2, th / 2); ctx.fillStyle = "#fff"; ctx.fillText(String(n), tw / 2, th / 2); }), x - tw / 2, by + bh / 2 - th / 2);
 }
+const hitsMemo = new Map(); const hitsOf = t => { let v = hitsMemo.get(t); if (v === undefined) { v = G.bloon_hits(t); hitsMemo.set(t, v); } return v; };   // a kind's health never changes during a game: ask the rules once
 
 // ---- the map ----
 let route = [], cellKinds = [], decor = [];
@@ -1214,24 +1215,27 @@ function helpedBy(cats) {
   if (!spot || G.can_place(CAFE, ...spot) !== 1) return new Set();
   return new Set(cats.filter(c => cafeReaches(spot[0] + 0.5, spot[1] + 0.5, G.kind_reach(CAFE), c)).map(c => c.id));
 }
-// Things that lie on the ground until the round ends, then fade (his rule, 31 Dec; no limit on how many): each is painted once, as it lands, onto one picture of the map's ground, so any number cost
-// the same each frame. `list` keeps the data, to paint the picture again if the screen changes size.
+function keepIf(a, f) { let j = 0; for (let i = 0; i < a.length; i++) if (f(a[i])) a[j++] = a[i]; a.length = j; }   // drop from a list in place: no new list each frame
+// Things that lie on the ground until the round ends, then fade (his rule, 31 Dec; no limit on how many): each is painted once, as it lands, onto one picture of the map's ground, then forgotten.
+// So any number of them cost the same each frame, and the same memory: the picture only (one map's size). If the screen changes size, the picture itself is scaled.
 class RoundLayer {
-  constructor(paint) { this.paint = paint; this.list = []; this.sweep = 0; this.cv = null; this.key = ""; this.done = 0; }
-  add(item) { if (!this.sweep) this.list.push(item); }
-  end() { if (this.list.length) this.sweep = now; }   // the round is over: it fades
-  reset() { this.list = []; this.sweep = 0; this.done = 0; }
+  constructor(paint) { this.paint = paint; this.reset(); }
+  reset() { this.pending = []; this.count = 0; this.sweep = 0; this.cv = null; this.key = ""; }
+  add(item) { if (!this.sweep) { this.pending.push(item); this.count++; } }
+  end() { if (this.count) this.sweep = now; }   // the round is over: it fades
   draw() {
     const gone = this.sweep ? (now - this.sweep) / 1000 / SWEEP_S : 0; if (gone >= 1) this.reset();
-    if (!this.list.length) { this.done = 0; return; }
-    const key = `${U}|${DPR}|${MAP_C}`, w = MAP_C * U, h = MAP_R * U;
-    if (!this.cv || key !== this.key) { this.cv = document.createElement("canvas"); this.cv.width = Math.ceil(w * DPR); this.cv.height = Math.ceil(h * DPR); this.key = key; this.done = 0; }
-    const lc = this.cv.getContext("2d");
-    if (this.done === 0) { lc.setTransform(1, 0, 0, 1, 0, 0); lc.clearRect(0, 0, this.cv.width, this.cv.height); }
-    if (this.done < this.list.length) {
-      const keep = ctx; ctx = lc; ctx.setTransform(DPR, 0, 0, DPR, -mx(0) * DPR, -my(0) * DPR);
-      for (; this.done < this.list.length; this.done++) this.paint(this.list[this.done]);
-      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx = keep;
+    if (!this.count) return;
+    const key = `${U}|${DPR}|${MAP_C}`;
+    if (!this.cv || key !== this.key) {
+      const cv = document.createElement("canvas"); cv.width = Math.ceil(MAP_C * U * DPR); cv.height = Math.ceil(MAP_R * U * DPR);
+      if (this.cv) cv.getContext("2d").drawImage(this.cv, 0, 0, cv.width, cv.height);
+      this.cv = cv; this.key = key;
+    }
+    if (this.pending.length) {
+      const keep = ctx; ctx = this.cv.getContext("2d"); ctx.setTransform(DPR, 0, 0, DPR, -mx(0) * DPR, -my(0) * DPR);
+      for (const item of this.pending) this.paint(item);
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx = keep; this.pending = [];
     }
     ctx.globalAlpha = 1 - gone; putStamp(this.cv, mx(0), my(0)); ctx.globalAlpha = 1;
   }
@@ -1268,7 +1272,7 @@ function paintLanded(b) {
 }
 function drawLying() {
   for (const b of bursts) if ((now - b.t) / 1000 >= BURST_S && !b.down) { b.down = true; scrapLayer.add(b); }
-  bursts = bursts.filter(b => !b.down);
+  keepIf(bursts, b => !b.down);
   scrapLayer.draw();
 }
 function drawBursts() {   // the bang itself: ring, light, flying scraps, the knot on its string
@@ -1324,7 +1328,7 @@ function nineHop(c) { let up = 0; for (const n of nines) { const t = (now - n.t)
 function nineWaiting() { let w = 0; for (const n of nines) { const t = (now - n.t) / 1000; if (t < 4) for (const a of n.arrive) if (t < a) w++; } return w * 9; }
 function nineBump() { let b = 0; for (const n of nines) { const t = (now - n.t) / 1000; if (t > 4) continue; for (const a of n.arrive) { const d = t - a; if (d > 0 && d < 0.25) b = Math.max(b, 1 - d / 0.25); } } return b; }
 function drawNineHearts() {
-  nines = nines.filter(n => (now - n.t) / 1000 < NINE_RING_S);
+  keepIf(nines, n => (now - n.t) / 1000 < NINE_RING_S);
   const X1 = gx(COLS - 0.5), Y1 = gy(MONEY_ROW + 1.5);
   for (const n of nines) { const t = (now - n.t) / 1000; if (t > 3) continue;
     n.cats.forEach((c, i) => {
@@ -1360,7 +1364,7 @@ function drawShed(h, X, Y, rot, al) {   // a flake of camo leaf or a plate of th
 }
 function drawSheds() {
   for (const h of sheds) if ((h.k === 0 || h.k === 3) && now - h.t >= 550 && !h.down) { h.down = true; shedLayer.add(h); }
-  sheds = sheds.filter(h => !h.down && (now - h.t) / 1000 < SHED_S);
+  keepIf(sheds, h => !h.down && (now - h.t) / 1000 < SHED_S);
   for (const h of sheds) {
     const s = (now - h.t) / 1000, fall = Math.min(1, s / 0.55), fade = Math.min(1, (SHED_S - s) / 1.2), dir = (h.a - 0.5) * 2, X = mx(h.x) + dir * U * (0.2 + 0.9 * (1 - (1 - fall) * (1 - fall))) * (h.i % 2 ? 1 : -1);
     if (h.k === 0) drawShed(h, X, my(h.y) - U * 0.2 + U * 0.55 * fall * fall, h.a * 6 + s * 5 * (1 - fall), 1);   // camo: flakes of leaf fall
@@ -1375,13 +1379,14 @@ function drawSheds() {
 let crumbs = []; const crumbLayer = new RoundLayer(c => { for (const [x, y, col] of crumbBits(c)) ell(x, y, U * 0.075, U * 0.06, col); });
 function crumbUp() {   // one crumb spot for each place where bloons were hit (bloons packed within two thirds of a cell share one)
   const b = lastBloons, seen = new Set(); let q = Math.floor(now) % 1000 + 7;
-  for (let i = 0; i < b.length; i += 11) { const k = `${Math.round(b[i + 1] * 1.5)}|${Math.round(b[i + 2] * 1.5)}`; if (seen.has(k)) continue; seen.add(k); q = (q * 16807) % 2147483647; crumbs.push({t: now, x: b[i + 1], y: b[i + 2], a: q % 100 / 100}); }
+  for (let i = 0; i < b.length; i += 11) { const k = Math.round(b[i + 1] * 1.5) * 1000 + Math.round(b[i + 2] * 1.5);   // one whole number for the spot, not a text each time
+    if (seen.has(k)) continue; seen.add(k); q = (q * 16807) % 2147483647; crumbs.push({t: now, x: b[i + 1], y: b[i + 2], a: q % 100 / 100}); }
 }
 const crumbBits = c => [0, 1, 2].map(j => { const ang = (c.a + j / 3) * 6.28, d = U * 0.65 * (0.6 + j * 0.3); return [mx(c.x) + Math.cos(ang) * d, my(c.y) + Math.sin(ang) * d * 0.5 + U * 0.1, j % 2 ? "#D8A05A" : "#6B4423"]; });
 function drawCrumbs() {   // the ground: crumbs where the bloons were hit, falling first, then lying until the round ends
   for (const c of crumbs) if (now - c.t >= 450 && !c.down) { c.down = true; crumbLayer.add(c); }
   for (const c of crumbs) if (!c.down) { const f = (now - c.t) / 450; for (let j = 0; j < 3; j++) { const ang = (c.a + j / 3) * 6.28, d = U * (0.15 + 0.5 * (1 - (1 - f) * (1 - f))) * (0.6 + j * 0.3); ell(mx(c.x) + Math.cos(ang) * d, my(c.y) + Math.sin(ang) * d * 0.5 + U * 0.1 - U * 0.5 * Math.sin(f * Math.PI) * (1 - f), U * 0.075, U * 0.06, j % 2 ? "#D8A05A" : "#6B4423"); } }
-  crumbs = crumbs.filter(c => !c.down);
+  keepIf(crumbs, c => !c.down);
   crumbLayer.draw();
 }
 function drawCats(cats) {
