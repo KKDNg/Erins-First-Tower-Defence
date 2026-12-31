@@ -39,7 +39,7 @@ const STOP_S: f32 = 2.3;
 /// Amaterasu: a burning bloon, and everything inside it, takes 1 damage this often until it is gone (his number).
 const BLACK_S: f32 = 1.0;
 const NAP_S: f32 = 2.3;
-/// What Solar Flare does to everything on the map when its nap ends (his number, 31 Dec): a Rainbow's shell ten times over.
+/// What Solar Flare does to everything on the map when its nap ends (his number, 31 Dec): a Rainbow's shell ten times over; it hits again whatever comes out of a shell, until nothing is left.
 const FLARE_HIT: u32 = 230;
 
 /// Where a tuna is, which way it flies, whose it is; then its bites so far, seconds to the next one, and what they still have to take.
@@ -235,11 +235,18 @@ impl Game {
         self.payer = ci;
         let c = self.cats[ci].centre(1);
         self.show(FX_ABILITY, Kind::Super, c);
-        for i in 0..self.bloons.len() {
-            if !self.bloons[i].alive {
-                continue;
+        // Everything on the map takes 230, and so does whatever comes out of a shell, until nothing is left (his answer, 31 Dec, 6:43 pm).
+        for _ in 0..40 {
+            for i in 0..self.bloons.len() {
+                if self.bloons[i].alive {
+                    self.damage(i, FLARE_HIT, Dmg::Purrfect);
+                }
             }
-            self.damage(i, FLARE_HIT, Dmg::Purrfect);
+            self.bloons.retain(|b| b.alive);
+            self.bloons.append(&mut self.born);
+            if self.bloons.is_empty() {
+                break;
+            }
         }
     }
 
@@ -589,7 +596,7 @@ mod tests {
         assert!(g.bloons.len() == 2 && g.bloons[1].hp == 230, "still asleep");
         g.cats[0].eff.aps = 0.0;
         run(&mut g, 0.2);
-        assert!(g.bloons.iter().all(|b| !bloons::is_fish(b.t)) && g.bloons.iter().filter(|b| b.t == bloons::RAINBOW).count() == 10, "230 to everything: the Fish Blimp's shell is gone and its ten Rainbows come out; the Rainbow lost only its own shell {:?}", g.bloons.iter().map(|b| b.t).collect::<Vec<_>>());
+        assert!(g.bloons.is_empty(), "230 to everything, and again to what comes out: nothing is left {:?}", g.bloons.iter().map(|b| b.t).collect::<Vec<_>>());
         let mut g = play(Kind::Sniper, &[("Black", 60.0), ("Red Fish Blimp", 50.0), ("Red", 9.0)]);
         g.cats[0].eff.aps = 0.0;
         g.use_ability(Kind::Sniper);
