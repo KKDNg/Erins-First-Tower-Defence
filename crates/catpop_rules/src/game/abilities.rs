@@ -4,7 +4,7 @@ use super::*;
 
 /// The path whose tier 4 has the ability, and its cooldown in seconds, in the shop's order.
 pub const ABILITY: [(u8, f32); 10] = [
-    (1, 90.0),  // Juggernaut Hairball: as tall as the map, rolls across it from right to left and flattens every ordinary bloon
+    (1, 90.0),  // Juggernaut Hairball: as tall as the map, rolls across it from right to left and hits every ordinary bloon it passes for 23
     (1, 60.0),  // Full Moon Surge: a wave crosses the map from right to left; bloons it reaches ride it where left is backwards, and stand still where it isn't, until it is gone
     (3, 120.0),  // The V Word: every cat attacks twice as fast for a while
     (2, 45.0),  // Blimp Buster: the cat launches a tuna at the first, last or strongest Fish Blimp (its Target); it takes three bites, 230 damage together, and the last one splashes the Fish Blimps close by for 230 each
@@ -15,6 +15,8 @@ pub const ABILITY: [(u8, f32); 10] = [
     (3, 30.0),  // Amaterasu: a wall of black flames beside the cat for the rest of the round
     (1, 120.0),  // Solar Flare: naps, then pops every ordinary bloon and halves every Fish Blimp
 ];
+/// What a hairball does to every ordinary bloon it passes (his number, 31 Dec): a Rainbow's whole shell, so a Fortified one survives with half.
+const HAIRBALL_HIT: u32 = 23;
 /// A hairball crosses the map in this many seconds. It is as tall as the map.
 const HAIRBALL_S: f32 = 4.0;
 /// Seconds the wave and the blanket take from the right edge to the left.
@@ -341,8 +343,14 @@ impl Game {
             for i in 0..self.bloons.len() {
                 let b = &self.bloons[i];
                 let p = self.pos(b.d);
-                if b.alive && !bloons::is_fish(b.t) && (p.0 - x).hypot(p.1 - y) <= y + 0.3 {
-                    self.flatten(i);
+                let bit = 1u64 << (by & 63);
+                if b.alive && !bloons::is_fish(b.t) && b.rolled & bit == 0 && (p.0 - x).hypot(p.1 - y) <= y + 0.3 {
+                    let before = self.bloons[i].t;
+                    self.bloons[i].rolled |= bit;
+                    self.damage(i, HAIRBALL_HIT, Dmg::Purrfect);   // once to each bloon it passes, and to what comes out of it while it is still over it
+                    if self.bloons[i].alive && self.bloons[i].t != before {
+                        self.bloons[i].rolled &= !bit;   // a new bloon came out of the shell: it gets its own hit on the next step
+                    }
                 }
             }
         }
@@ -462,7 +470,7 @@ mod tests {
     }
 
     #[test]
-    fn hairball_flattens_ordinary_bloons_only() {
+    fn hairball_hits_ordinary_bloons_once_for_23() {
         // Standing still all along the path, so in every row of the map.
         let mut g = play(Kind::Dart, &[]);
         let n = g.len as usize;
@@ -475,6 +483,23 @@ mod tests {
         run(&mut g, 2.1);
         assert!(g.bloons.len() == 1 && g.bloons[0].hp == 230 && g.doing.balls.is_empty(), "{:?}", g.bloons);
         assert_eq!((g.money - cash, g.cats[0].dealt), (n as u64 - 1, n as u64 - 1));
+    }
+
+    #[test]
+    fn the_hairball_hits_each_bloon_once_for_23() {
+        let mut g = play(Kind::Dart, &[]);
+        g.cats[0].eff.aps = 0.0;
+        let rainbow = bloons::by_name("Rainbow").unwrap();
+        let mut plain = Bloon::new(rainbow, 20.5, false, None);
+        let mut strong = Bloon::new(rainbow, 22.5, false, None);
+        (strong.fortified, strong.armour) = (true, 23);
+        (plain.frozen, strong.frozen) = (99.0, 99.0);
+        g.bloons = vec![plain, strong];
+        g.use_ability(Kind::Dart);
+        run(&mut g, 8.0);
+        assert!(g.doing.balls.is_empty());
+        assert_eq!(g.bloons.len(), 1, "the plain Rainbow is gone: {:?}", g.bloons);
+        assert_eq!((g.bloons[0].armour, g.bloons[0].hp), (0, 23), "the Fortified one lost its casing, once, and nothing more");
     }
 
     #[test]

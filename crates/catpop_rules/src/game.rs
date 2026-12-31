@@ -51,6 +51,8 @@ pub struct Bloon {
     glue: f32,
     glue_t: f32,
     perma_t: f32,
+    /// Hairballs that have already hit it (the ball's cat id, 0 to 63, as a bit): a ball hits each bloon once as it passes.
+    rolled: u64,
     stun: f32,
     zone: bool,
     alive: bool,
@@ -75,7 +77,7 @@ impl Bloon {
         Bloon {
             lightning: false, fortified: false, armour: 0, off: 0, jar: 0,
             t, d, hp: bloons::hits(t), camo, regrow_to, regrow_t: 0.0, lowest: t,
-            frozen: 0.0, guard: 0.0, glue: 0.0, glue_t: 0.0, perma_t: 0.0, stun: 0.0, zone: false, alive: true,
+            frozen: 0.0, guard: 0.0, glue: 0.0, glue_t: 0.0, perma_t: 0.0, rolled: 0, stun: 0.0, zone: false, alive: true,
             burn_t: 0.0, burn_p: 1.0, burn_cd: 0.0, burn_by: 0, vuln: false, thaw_slow: false, brittle: false,
             held: false, black_by: 0, bitten: 0, black_cd: 0.0,
         }
