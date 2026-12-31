@@ -215,6 +215,41 @@ function bloonPic(x, y, r, t, camo, regrow, frozen, glued, shell, lightning, for
   putStamp(stamp(`b${[t, camo, regrow, frozen, glued, step, lightning, fortified, fish ? way : 0]}|${r.toFixed(2)}`, z * 2, z * 2, () => drawBloon(z, z, r, t, camo, regrow, frozen, glued, fish ? 1 : shell, lightning, fortified, way)), x - z, y - z);
   if (fish && shell < 1) fishBar(x, y, r * fishL(t), t, shell, fortified, way);
 }
+const faceOf = p => !p ? 1 : Math.abs(p.dx) >= Math.abs(p.dy) ? (p.dx < 0 ? 2 : 0) : (p.dy < 0 ? 3 : 1);   // which way a cat looks while it attacks: 0 East, 1 South (towards us), 2 West, 3 North (away from us). West is between NW and SW, East between NE and SE, North between NW and NE, South between SW and SE.
+function dartTurned(cx, cy, s, face, tiers) {   // Dart Cat seen from the side (East, West) or from behind (North): body, ears, head and face
+  const k = DART, look = artOf(k, tiers), path = look ? look[0] : 0, P = (x, y) => [cx + x * s, cy + y * s], F = FUR[k], D = DARK[k], I = INNER[k], fat = 1.18, sd = face === 2 ? -1 : 1, Q = (x, y) => P(x * sd, y);
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  if (face === 3) {   // from behind: no face; the ears' backs, a striped head and body, two back feet and the tail curling up
+    ell(...P(0, 11), 11 * s * fat, 7.5 * s * fat, F, D, 1.2 * s);
+    for (const d of [-1, 1]) poly([P(13 * d, -4), P(11 * d, -18), P(2 * d, -10)], F, D, 1 * s);
+    ell(...P(0, -1), 15 * s, 13 * s, F, D, 1.2 * s);
+    for (const x of [-6, -3, 0, 3, 6]) line(...P(x, -13), ...P(x * 0.75, -7), D, 1.6 * s);
+    for (const x of [-5, 0, 5]) line(...P(x, 7), ...P(x * 0.9, 12), D, 1.6 * s);
+    for (const d of [-1, 1]) ell(...P(6.5 * d, 17.6), 4.4 * s, 2.7 * s, F, D, 1 * s);
+    ctx.beginPath(); ctx.moveTo(...P(3, 16)); ctx.bezierCurveTo(...P(13, 21), ...P(25, 14), ...P(20, 1)); ctx.strokeStyle = D; ctx.lineWidth = 6.2 * s; ctx.stroke(); ctx.strokeStyle = F; ctx.lineWidth = 4 * s; ctx.stroke();
+    for (const [x, y] of [[13, 19], [19.2, 13.6]]) line(...P(x - 1.4, y - 1.2), ...P(x + 1.4, y + 1.2), D, 1.4 * s);
+    if (path === 2 && look[1] >= 4) {   // Dart Storm: the quiver across the back
+      poly([P(-11, -6), P(-2, -10), P(11, 12), P(4, 16)], "#9A6A3E", "#4A2A12", 1.1 * s); line(...P(-9, -2), ...P(-0.6, -5.4), "#F5C342", 1.6 * s);
+      for (const [x, a] of [[-11.6, -2.3], [-9.6, -2.15], [-7.6, -2.0], [-5.6, -1.9], [-3.6, -1.8]]) dartAt(cx + x * s, cy - 8 * s, a, 11 * s, s);
+    }
+    return;
+  }
+  ctx.beginPath(); ctx.moveTo(...Q(-10, 14)); ctx.bezierCurveTo(...Q(-22, 19), ...Q(-27, 6), ...Q(-20, -3)); ctx.strokeStyle = D; ctx.lineWidth = 6.2 * s; ctx.stroke(); ctx.strokeStyle = F; ctx.lineWidth = 4 * s; ctx.stroke();   // the tail
+  for (const [x, y] of [[-24.4, 8.6], [-24.2, 2.4]]) line(...Q(x + 1.6, y - 1.4), ...Q(x - 1.6, y + 1.4), D, 1.4 * s);
+  ell(...Q(-8, 17.6), 4.2 * s, 2.7 * s, F, D, 1 * s);   // the back foot
+  ell(...Q(-1.5, 11), 13.4 * s, 8.8 * s, F, D, 1.2 * s);
+  for (const x of [-4, -1, 2]) line(...Q(x - 5, 5.6), ...Q(x - 5.6, 10.6), D, 1.6 * s);
+  ell(...Q(7, 17.8), 4.4 * s, 2.8 * s, F, D, 1 * s);   // the front foot
+  poly([Q(-10, -5), Q(-9, -19.5), Q(2, -11)], F, D, 1 * s);   // the ear on the far side
+  poly([Q(3, -11.5), Q(11.5, -18), Q(13, -4.5)], F, D, 1 * s); poly([Q(5.4, -11.4), Q(10.8, -15), Q(11.2, -8.6)], I);   // the near ear
+  ell(...Q(2, -1), 14.5 * s, 13 * s, F, D, 1.2 * s);
+  for (const x of [-4, -1, 2]) line(...Q(x, -13), ...Q(x * 0.7 + 0.8, -9), D, 1.6 * s);
+  if (path === 1) { ell(...Q(9.4, 7), 5 * s, 3.9 * s, F, D, 1 * s); ell(...Q(9.7, 7.2), 2.3 * s, 1.5 * s, "#F28B6B"); }   // a puffed cheek
+  ell(...Q(7.8, -1.2), 2.4 * s, 3.2 * s, INK); ell(...Q(8.7, -2.4), 0.9 * s, 0.9 * s, "#fff");   // the eye nearest us
+  ell(...Q(14.4, -1.2), 1.4 * s, 3 * s, INK);                                                       // and the far one, at the edge of the face
+  poly([Q(15.4, 2), Q(15.4, 5), Q(17.8, 3.4)], "#ED93B1"); line(...Q(15.2, 5.4), ...Q(12.6, 6.8), D, 1 * s);
+  for (const y of [4, 6.4]) line(...Q(14, y), ...Q(21.4, y - 1.4 + (y - 4)), "rgba(133,79,11,0.55)", 0.8 * s);   // whiskers
+}
 function drawCat(cx, cy, s, k, tiers) {
   const P = (x, y) => [cx + x * s, cy + y * s];
   if (k === SNIPER) { drawCookie(cx, cy, s, tiers); return; }
@@ -238,11 +273,14 @@ function drawCat(cx, cy, s, k, tiers) {
   }
   if (k === NINJA) for (let i = 0; i < 9; i++) { const a = Math.PI * (0.02 + 0.96 * i / 8), c = Math.cos(a), d = Math.sin(a); poly([P(c * 21, 5 + d * 15), P(c * 9 - d * 4, 4 + d * 7 + c * 3), P(c * 9 + d * 4, 4 + d * 7 - c * 3)], i % 2 ? "#3B3560" : "#2A2645", "#14121F", 0.8 * s); }   // a cloak of crow feathers
   const fat = k === DART ? 1.18 : 1;
-  ell(...P(0, 11), 11 * s * fat, 7.5 * s * fat, k === SUPER ? night ? "#3A3A46" : "#6C4BA6" : FUR[k], DARK[k], 1.2 * s);
-  if (k === SUPER) { ell(...P(-0.6, 14.6), 3 * s, 1.8 * s, "#F5C342"); poly([P(1.6, 14.6), P(4.4, 12.6), P(4.4, 16.6)], "#F5C342"); }   // a fish on the chest
-  for (const sd of [-1, 1]) { poly([P(13 * sd, -4), P(11 * sd, -18), P(2 * sd, -10)], FUR[k], DARK[k], 1 * s); poly([P(10.5 * sd, -7), P(9.5 * sd, -14), P(5 * sd, -10)], INNER[k]); }
-  ell(...P(0, -1), 15 * s, 13 * s, FUR[k], DARK[k], 1.2 * s);
-  if (k === DART) for (const dx of [-3, 0, 3]) line(...P(dx, -13), ...P(dx * 0.7, -9), DARK[k], 1.6 * s);   // tabby stripes
+  const turned = k === DART && pose ? faceOf(pose) : 1;   // Dart Cat turns to look at what it attacks
+  if (turned !== 1) dartTurned(cx, cy, s, turned, tiers); else {
+    ell(...P(0, 11), 11 * s * fat, 7.5 * s * fat, k === SUPER ? night ? "#3A3A46" : "#6C4BA6" : FUR[k], DARK[k], 1.2 * s);
+    if (k === SUPER) { ell(...P(-0.6, 14.6), 3 * s, 1.8 * s, "#F5C342"); poly([P(1.6, 14.6), P(4.4, 12.6), P(4.4, 16.6)], "#F5C342"); }   // a fish on the chest
+    for (const sd of [-1, 1]) { poly([P(13 * sd, -4), P(11 * sd, -18), P(2 * sd, -10)], FUR[k], DARK[k], 1 * s); poly([P(10.5 * sd, -7), P(9.5 * sd, -14), P(5 * sd, -10)], INNER[k]); }
+    ell(...P(0, -1), 15 * s, 13 * s, FUR[k], DARK[k], 1.2 * s);
+    if (k === DART) for (const dx of [-3, 0, 3]) line(...P(dx, -13), ...P(dx * 0.7, -9), DARK[k], 1.6 * s);   // tabby stripes
+  }
   if (k === TACK) { rbox(...P(-9, -5), 7 * s, 5 * s, 1.5 * s, null, INK, 1 * s); rbox(...P(2, -5), 7 * s, 5 * s, 1.5 * s, null, INK, 1 * s); line(...P(-2, -3), ...P(2, -3), INK, 1 * s); }   // glasses
   if (k === ICE) {   // an ice general: gold shoulder pieces and a wide navy hat with a snowflake
     for (const d of [-1, 1]) { for (let i = 0; i < 4; i++) line(...P((9 + i * 1.9) * d, 12), ...P((9.4 + i * 2) * d, 15.4), "#C99A1E", 1.1 * s); ell(...P(12 * d, 11), 4.6 * s, 2 * s, "#F5C342", "#8A6000", 0.8 * s); }
@@ -261,7 +299,7 @@ function drawCat(cx, cy, s, k, tiers) {
     line(...P(13.4, -6), ...P(21.4, -19.6), "#8A80C4", 0.7 * s); for (const [a, b, c, d] of [[21.8, -14.4, 18.4, -14], [19, -10.4, 16, -10.4]]) line(...P(a, b), ...P(c, d), "#14121F", 0.9 * s); }   // a violet headband with a crow feather in it
   if (k === SUPER) { line(...P(-14, -8.6), ...P(14, -8.6), "#7A4A1E", 2.2 * s); for (const d of [-1, 1]) { ell(...P(4.8 * d, -9.6), 4.3 * s, 3.3 * s, night ? "#8E8AA8" : "#9FE3F2", "#7A4A1E", 1.4 * s); line(...P(4.8 * d - 1.6, -10), ...P(4.8 * d + 0.4, -11.4), "#FFFFFF", 0.9 * s); } }   // flying goggles
   const eyes = k === NINJA ? (spooky ? ["#FF3B3B", "#FF3B3B"] : ["#F5A623", "#F5A623"]) : k === ICE ? ["#185FA5", "#185FA5"] : k === SUPER && look && look[0] === 1 && look[1] >= 4 ? ["#FFB31A", "#FFB31A"] : k === SUPER && look && look[0] === 2 ? [INK, "#F2332E"] : [INK, INK];
-  for (const sd of [-1, 1]) {
+  if (turned === 1) for (const sd of [-1, 1]) {
     if (spooky) { const g = pose ? 1 + pose.fly * 0.2 : 1; ell(...P(6 * sd, -1), 4.2 * g * s, 4.8 * g * s, `rgba(255,59,59,${0.25 * g + 0.25 * pulse()})`); }
     ell(...P(6 * sd, -1), 2.4 * s, 3.2 * s, eyes[sd < 0 ? 0 : 1], null); ell(...P(6 * sd + 0.8, -2.2), 0.9 * s, 0.9 * s, "#fff");
     if (spooky) moonIris(...P(6 * sd, -1), 4 * s, sd < 0 ? 0 : Math.PI);
@@ -271,7 +309,7 @@ function drawCat(cx, cy, s, k, tiers) {
     const g = pose.fly, sd = pose.dx < 0 ? -1 : 1, e = P(6 * sd, -1); ell(...P(-6 * sd, -1), 3.2 * s, 3.9 * s, FUR[k]); line(...P(-6 * sd - 2.6, -0.6), ...P(-6 * sd + 2.6, -0.6), "#F5A623", 1.2 * s);
     ell(...e, (5 + 2.4 * pulse()) * g * s, (5.6 + 2.4 * pulse()) * g * s, "rgba(255,59,59,0.4)"); ell(...e, 3.3 * s, 4 * s, "#FF3B3B", "#6B0F14", 0.8 * s); ell(...e, 1.3 * s, 1.5 * s, INK); ell(e[0] + 0.9 * s, e[1] - 1.5 * s, 0.8 * s, 0.8 * s, "#fff");
   }
-  poly([P(-1.5, 3.5), P(1.5, 3.5), P(0, 5.2)], "#ED93B1");
+  if (turned === 1) poly([P(-1.5, 3.5), P(1.5, 3.5), P(0, 5.2)], "#ED93B1");
   if (puff && !look) scaredFace(cx, cy, s, 0.5);
   lookFront(cx, cy, s, k, tiers);
   if (inPaw) { const g = Math.atan2(pose.dy, pose.dx), sq = pose.last <= 0.45 ? Math.max(0, 1 - pose.t / 0.16) : 0; const v = Math.abs(pose.dy) ** 1.5, sd = pose.dx < -0.3 ? -1 : 1;   // held out to the side when aiming up or down, clear of the face
@@ -427,9 +465,10 @@ function lookBehind(cx, cy, s, k, tiers) {
       poly([P(c * to, 2 + d * to), P(c * from - d * w, 2 + d * from + c * w), P(c * from + d * w, 2 + d * from - c * w)], col, edge, 0.6 * s); }
   };
   if (k === DART) {
-    if (path === 2 && tier >= 4) {   // Dart Storm: a stuffed quiver on the back
-      for (const [x, a] of [[-21.5, -2.6], [-20.6, -2.25], [-19.4, -1.95], [-18, -1.7], [-16.4, -1.48]]) dartAt(cx + x * s, cy - 3 * s, a, 12 * s, s);
-      poly([P(-22, -4), P(-12, -7), P(-8, 14), P(-15, 16)], "#9A6A3E", "#4A2A12", 1.1 * s); line(...P(-20.8, 0), ...P(-11.4, -3), "#F5C342", 1.6 * s);
+    if (path === 2 && tier >= 4 && !(pose && faceOf(pose) === 3)) {   // Dart Storm: a stuffed quiver on the back (on the far side when it looks West)
+      const sq = pose && faceOf(pose) === 2 ? -1 : 1, Pq = (x, y) => P(x * sq, y);
+      for (const [x, a] of [[-21.5, -2.6], [-20.6, -2.25], [-19.4, -1.95], [-18, -1.7], [-16.4, -1.48]]) dartAt(cx + x * sq * s, cy - 3 * s, sq < 0 ? Math.PI - a : a, 12 * s, s);
+      poly([Pq(-22, -4), Pq(-12, -7), Pq(-8, 14), Pq(-15, 16)], "#9A6A3E", "#4A2A12", 1.1 * s); line(...Pq(-20.8, 0), ...Pq(-11.4, -3), "#F5C342", 1.6 * s);
     }
     if (path === 3 && !pose) {   // Crossbow Cat: a crossbow strapped to the back
       line(...P(-15, 15), ...P(20, -17), "#4A2A12", 4.4 * s); line(...P(-15, 15), ...P(20, -17), "#9A6A3E", 2.8 * s);
@@ -546,7 +585,7 @@ function lookFront(cx, cy, s, k, tiers) {
   if (k === DART) {
     const mix = (a, b, q) => a + (b - a) * Math.max(0, Math.min(1, q)), t = pose ? pose.t : 0, resting = pose && pose.last > 0.45;
     if (path === 1) {   // puffed cheeks and a spiky hairball; then a huge one. Attacking: lobbed from over the head, then the next is picked up off the floor
-      for (const d of [-1, 1]) { ell(...P(10 * d, 6.6), 5 * s, 3.9 * s, FUR[k], DARK[k], 1 * s); ell(...P(10.3 * d, 6.8), 2.3 * s, 1.5 * s, "#F28B6B"); }
+      if (!pose || faceOf(pose) === 1) for (const d of [-1, 1]) { ell(...P(10 * d, 6.6), 5 * s, 3.9 * s, FUR[k], DARK[k], 1 * s); ell(...P(10.3 * d, 6.8), 2.3 * s, 1.5 * s, "#F28B6B"); }
       const big = tier >= 4, R = big ? 8.4 : 4, up = !pose ? 0 : resting ? pose.fly : (t - 0.12) / 0.1, q = Math.max(0, Math.min(1, up)), thrown = pose && !resting && t < 0.08;
       const bx = mix(18, 1, q * q) + Math.sin(Math.PI * q) * 7, by = mix(big ? 12 : 14, big ? -27 : -23, q);
       if (!thrown) hairball(cx + bx * s, cy + by * s, R * s, pose ? q * 2 : now / (big ? 700 : 500), big ? 15 : 11);
@@ -554,12 +593,13 @@ function lookFront(cx, cy, s, k, tiers) {
       else if (pose) for (const d of [-1, 1]) paw(bx + d * (R + 0.6), by + R * 0.45);
     }
     if (path === 2) {   // a fan of darts in the paw. Attacking: that paw throws them all, dips behind the back and comes up with more
-      let x = 16.5, y = 10.5, loaded = true;
+      const sq = pose && faceOf(pose) === 2 ? -1 : 1;   // the paw with the darts is on the side it looks to
+      let x = 16.5 * sq, y = 10.5, loaded = true;
       if (pose && !resting) {
         const hx = pose.dx * 21, hy = 4 + pose.dy * 17;
-        if (t < 0.09) { x = hx; y = hy; loaded = false; } else if (t < 0.16) { x = mix(hx, 14, (t - 0.09) / 0.07); y = mix(hy, 15, (t - 0.09) / 0.07); loaded = false; } else { x = mix(14, 16.5, (t - 0.16) / 0.06); y = mix(15, 10.5, (t - 0.16) / 0.06); }
+        if (t < 0.09) { x = hx; y = hy; loaded = false; } else if (t < 0.16) { x = mix(hx, 14 * sq, (t - 0.09) / 0.07); y = mix(hy, 15, (t - 0.09) / 0.07); loaded = false; } else { x = mix(14 * sq, 16.5 * sq, (t - 0.16) / 0.06); y = mix(15, 10.5, (t - 0.16) / 0.06); }
       }
-      if (loaded) for (const a of tier >= 4 ? [-1.9, -1.5, -1.1, -0.7, -0.3] : [-1.75, -1.25, -0.75]) dartAt(cx + (x + 0.5) * s, cy + (y - 0.5) * s, a, 13 * s, s);
+      if (loaded) for (const a of tier >= 4 ? [-1.9, -1.5, -1.1, -0.7, -0.3] : [-1.75, -1.25, -0.75]) dartAt(cx + (x + 0.5 * sq) * s, cy + (y - 0.5) * s, sq < 0 ? Math.PI - a : a, 13 * s, s);
       paw(x, y);
     }
     if (path === 3) {
