@@ -1205,7 +1205,7 @@ function helpedBy(cats) {
 // A Fish Blimp popping (his idea, 31 Dec; animation 2 of 5), a big moment with a mark in three places: the balloon bursts (a ring and scraps of its own colour flying out, with
 // its knot and string), a soft light blooms once, and the scraps land and lie on the ground for a few seconds, fading. Drawing only: the rules already send one pop when a shell breaks.
 // Kept light for rounds with many blimps: at most 10 bursts at once, one light every 0.35 s, one pause (at 1X and 2X only) every 1.5 s, fewer scraps on a struggling device.
-const BURST_S = 0.7, LIE_S = 5; let bursts = [], litAt = 0, heldAt = 0;
+const BURST_S = 0.7, SWEEP_S = 2.2, LIE_MAX = 40; let bursts = [], lying = [], sweep = 0, litAt = 0, heldAt = 0;   // the scraps lie until the round ends (his idea, 31 Dec), then fade; at most 40 bursts of them (20 on a struggling device)
 const RAINBOWS = () => TIER_COL.filter(Boolean);
 function fishPop(e) {
   const k = e.who - FISH; if (bursts.length >= 10) bursts.shift();
@@ -1227,12 +1227,14 @@ function scrapAt(b, sc, s) {   // where a scrap is s seconds after the burst: ou
   return [b.x + Math.cos(sc.a) * out, b.y + Math.sin(sc.a) * out * 0.45 - arc, sc.spin * Math.min(s, BURST_S) * 0.6 + sc.a];
 }
 function drawLying() {   // the ground: scraps and the knot with its string, where they landed
-  for (const b of bursts) {
-    const age = (now - b.t) / 1000 - BURST_S; if (age < 0 || age > LIE_S) continue; const al = Math.min(1, (LIE_S - age) / 2) * 0.85;
+  for (const b of bursts) if ((now - b.t) / 1000 >= BURST_S && !b.down) { b.down = true; if (!sweep) { lying.push(b); if (lying.length > (saving ? LIE_MAX / 2 : LIE_MAX)) lying.shift(); } }
+  bursts = bursts.filter(b => !b.down);
+  const gone = sweep ? (now - sweep) / 1000 / SWEEP_S : 0; if (gone >= 1) { lying = []; sweep = 0; return; }
+  for (const b of lying) {
+    const al = (1 - gone) * 0.85;
     for (const sc of b.scraps) { const [x, y, r] = scrapAt(b, sc, BURST_S); drawScrap(b, sc, mx(x), my(y), r, al); }
     const kx = mx(b.x + Math.cos(b.knot.a) * b.knot.d * 0.9), ky = my(b.y + Math.sin(b.knot.a) * b.knot.d * 0.4); ctx.globalAlpha = al; line(kx, ky, kx + U * 0.5, ky + U * 0.12, "rgba(70,60,60,0.7)", 1.2); ell(kx, ky, U * 0.1, U * 0.08, b.col, "rgba(60,50,50,0.7)", 1); ctx.globalAlpha = 1;
   }
-  bursts = bursts.filter(b => (now - b.t) / 1000 < BURST_S + LIE_S);
 }
 function drawBursts() {   // the bang itself: ring, light, flying scraps, the knot on its string
   for (const b of bursts) {
@@ -2624,6 +2626,7 @@ function say(s) { flash = {s, t: now}; }
 // ---- rounds ----
 function autosave() { if (G.lives() > 0 && G.rounds_played() < G.total_rounds()) store(SAVE_KEY, text(G.save_text())); }
 function roundEnded() {
+  if (lying.length) sweep = now;   // what lay on the ground all round now fades
   takeFx(); fx = fx.filter(e => e.kind !== 0);
   pending = 0;
   const won = G.lives() > 0 && G.rounds_played() >= G.total_rounds();
@@ -2649,7 +2652,7 @@ function startGame(save, mode = 0) {   // a saved game brings its own mode
   made = {t: 0, cats: []};
   G.new_game(mode);
   if (save) { const n = sendText(save); if (!G.load_save(n)) G.new_game(mode); }
-  screen = "game"; card = null; roundCard = true; playing = false; placing = -1; preview = null; selected = 0; pending = 0; armed = -1; fx = []; shows = []; tide = 0; marks = []; scars = []; bursts = []; hold = 0; cheer = null; attacks.clear(); over = null;
+  screen = "game"; card = null; roundCard = true; playing = false; placing = -1; preview = null; selected = 0; pending = 0; armed = -1; fx = []; shows = []; tide = 0; marks = []; scars = []; bursts = []; lying = []; sweep = 0; hold = 0; cheer = null; attacks.clear(); over = null;
   if (!save) store(SAVE_KEY, null);
 }
 
