@@ -1202,13 +1202,46 @@ function helpedBy(cats) {
   if (!spot || G.can_place(CAFE, ...spot) !== 1) return new Set();
   return new Set(cats.filter(c => cafeReaches(spot[0] + 0.5, spot[1] + 0.5, G.kind_reach(CAFE), c)).map(c => c.id));
 }
+// Winning round 100 (his idea, 31 Dec; animation 1 of 5): every cat on the map hops for joy, one after another, hearts rise from them, soft warm light fills the map and
+// confetti in Erin's five colours falls and stays lying on the ground a while. It takes the card's place for 5 s and a tap ends it. No words: the comment already says "Say yes. :)".
+const CHEER_MS = 5000; let cheer = null;
+function endCheer() { cheer = null; card = "over"; }
+const cheerLate = c => ((c.x * 0.37 + c.y * 0.61) % 1) * 0.9;   // each cat starts a little after the one before
+function cheerHop(c) {
+  const t = (now - cheer.t) / 1000 - 0.3 - cheerLate(c); if (t < 0 || t > 3.6) return 0;
+  return Math.abs(Math.sin(t * Math.PI * 1.7)) * 0.5 * Math.min(1, (3.6 - t) / 0.8) * U;
+}
+const CONFETTI = Array.from({length: 240}, (_, i) => { const r = k => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); }; return {x: r(1), late: r(2) * 1.1, fall: 0.9 + r(3) * 0.9, sway: 0.3 + r(4) * 0.7, spin: 3 + r(5) * 6, size: 0.2 + r(6) * 0.16, col: [PINK, MINT, GREEN, TEAL, "#fff6c8"][i % 5], end: 0.3 + r(7) * (MAP_R - 0.6)}; });
+function drawCheer(cats) {
+  const t = (now - cheer.t) / 1000, TAU = Math.PI * 2, w = MAP_C * U, h = MAP_R * U;
+  const ease = Math.min(1, t / 0.6) * Math.min(1, (CHEER_MS / 1000 - t) / 1.2);
+  ctx.save(); ctx.beginPath(); ctx.rect(mx(0), my(0), w, h); ctx.clip();
+  // light: warm and soft, no flashing; it swells once and settles
+  const g = ctx.createRadialGradient(mx(MAP_C / 2), my(MAP_R / 2), U, mx(MAP_C / 2), my(MAP_R / 2), w * 0.62); g.addColorStop(0, `rgba(255,246,214,${0.5 * ease})`); g.addColorStop(1, `rgba(252,196,220,${0.2 * ease})`);
+  ctx.fillStyle = g; ctx.fillRect(mx(0), my(0), w, h);
+  // confetti: falls, sways, then lies on the ground until the end
+  for (const c of CONFETTI) {
+    const a = t - c.late; if (a < 0) continue; const f = Math.min(1, a / c.fall), x = mx(c.x * MAP_C) + Math.sin(a * 3 * c.sway + c.x * 20) * U * 0.6 * (1 - f), y = my(-0.5 + (c.end + 0.5) * f);
+    const u = U * c.size; ctx.globalAlpha = Math.min(1, (CHEER_MS / 1000 - t) / 0.8);
+    if (f < 1) { const s = Math.abs(Math.sin(a * c.spin)); ctx.save(); ctx.translate(x, y); ctx.rotate(a * c.sway * 4); ctx.fillStyle = c.col; ctx.fillRect(-u, -u * 0.5 * s, u * 2, u * s + 1); ctx.restore(); }
+    else { ctx.save(); ctx.translate(x, y); ctx.rotate(c.x * 9); ctx.fillStyle = c.col; ctx.fillRect(-u, -u * 0.3, u * 2, u * 0.6); ctx.restore(); }
+  }
+  ctx.globalAlpha = 1;
+  // hearts rise from every cat as it hops
+  for (const c of cats) {
+    const n = tileOf(c.k), a = t - 0.3 - cheerLate(c) - 0.25; if (a < 0 || a > 2.2) continue;
+    const x = mx(c.x + n / 2) + Math.sin(a * 3 + c.x) * U * 0.25, y = my(c.y) - a * U * 1.15, r = U * 0.3 * Math.min(1, a * 4);
+    ctx.globalAlpha = Math.min(1, (2.2 - a) / 0.8) * 0.95; poly(heartPts(x, y, r), c.id % 2 ? PINK : "#fff", ROSE, 1.2);
+  }
+  ctx.globalAlpha = 1; ctx.restore();
+}
 function drawCats(cats) {
   const helped = helpedBy(cats);
   for (const c of cats) {
     const n = tileOf(c.k), cx = mx(c.x + n / 2), cy = my(c.y + n / 2);
     if (helped.has(c.id)) { ctx.globalAlpha = 0.35 + 0.25 * pulse(); rbox(mx(c.x) + 2, my(c.y) + 2, n * U - 4, n * U - 4, 5, GREEN, null); ctx.globalAlpha = 1; rbox(mx(c.x) + 1.5, my(c.y) + 1.5, n * U - 3, n * U - 3, 5, null, GREEN, 2.5); }
     if (c.id === selected) { rbox(mx(c.x) + 1, my(c.y) + 1, n * U - 2, n * U - 2, 4, "rgba(255,255,255,0.35)", ROSE, 2); }
-    const up = marks.length || scars.length ? hopOf(c) : 0; if (up > 1) { ctx.globalAlpha = 0.18; ell(cx, my(c.y + n) - U * 0.12, U * n * 0.3, U * n * 0.08, INK); ctx.globalAlpha = 1; }
+    const up = cheer ? cheerHop(c) : marks.length || scars.length ? hopOf(c) : 0; if (up > 1) { ctx.globalAlpha = 0.18; ell(cx, my(c.y + n) - U * 0.12, U * n * 0.3, U * n * 0.08, INK); ctx.globalAlpha = 1; }
     if (attacks.has(c.id)) actingCat(cx, cy - up - U * 0.15, U * n / 44, c); else restingCat(cx, cy - up - U * 0.15, U * n / 44, c.k, c.tiers);
   }
 }
@@ -2492,6 +2525,7 @@ function frame(t) {
     if (!G.in_round()) { playing = false; roundEnded(); }
   }
   for (const [id, a] of attacks) { a.t += dt * movePace(a.k, a.own, a.gap, SPEEDS[speed]); a.last += dt; a.fly = Math.max(0, Math.min(1, (a.fly || 0) + (a.last < 0.45 ? dt * 7 : -dt * 4))); if (a.t > 0.34 && a.last > 0.45 && !a.fly) attacks.delete(id); }
+  if (cheer && now - cheer.t > CHEER_MS) endCheer();
   draw(dt);
   requestAnimationFrame(frame);
 }
@@ -2526,6 +2560,7 @@ function draw(dt) {
     drawMoons(dt); drawFx(dt); drawDoing(cats, bl);
     drawMade(cats);
     drawPlacing();
+    if (cheer) drawCheer(cats);
     drawAbilities(); drawBar(); drawStrip(); drawPanel(); drawReady();
     if (card === "settings") { hits = hits.filter(h => h[4] === "settings"); drawSettings(); }
     else if (card === "bank") { hits = []; drawBank(); }
@@ -2560,7 +2595,8 @@ function roundEnded() {
       row = best.indexOf(run); if (row >= BEST_MAX) row = BEST_MAX;
       store(BEST_KEY, JSON.stringify([...allBest().filter(b => (b.mode || 0) !== G.mode()), ...best.slice(0, BEST_MAX)]));
     }
-    over = {won, row, run, star}; card = "over"; selected = 0; placing = -1; preview = null;
+    over = {won, row, run, star}; selected = 0; placing = -1; preview = null;
+    if (won) cheer = {t: now}; else card = "over";   // a win is celebrated first (the card follows)
     return;
   }
   const m = floats(G.cafe_money()); made = {t: now, cats: []}; for (let i = 0; i < m.length; i += 2) made.cats.push([m[i], m[i + 1]]);
@@ -2570,7 +2606,7 @@ function startGame(save, mode = 0) {   // a saved game brings its own mode
   made = {t: 0, cats: []};
   G.new_game(mode);
   if (save) { const n = sendText(save); if (!G.load_save(n)) G.new_game(mode); }
-  screen = "game"; card = null; roundCard = true; playing = false; placing = -1; preview = null; selected = 0; pending = 0; armed = -1; fx = []; shows = []; tide = 0; marks = []; scars = []; hold = 0; attacks.clear(); over = null;
+  screen = "game"; card = null; roundCard = true; playing = false; placing = -1; preview = null; selected = 0; pending = 0; armed = -1; fx = []; shows = []; tide = 0; marks = []; scars = []; hold = 0; cheer = null; attacks.clear(); over = null;
   if (!save) store(SAVE_KEY, null);
 }
 
@@ -2667,6 +2703,7 @@ function tapMap(x, y) {
 }
 const letGo = () => { placing = -1; preview = null; hover = null; selected = 0; pending = 0; armed = -1; };   // put the cat down, and close any cat's card
 function onTap(px, py) {
+  if (cheer) { endCheer(); return; }   // a tap ends the cheering early
   if (card === "setup") { card = setupView.back || null; setupView = null; showMap(false); return; }
   const cx = Math.floor((px - OX) / U), cy = Math.floor((py - OY) / U) - MAP_ROW, onMap = cx >= 0 && cx < MAP_C && cy >= 0 && cy < MAP_R;
   if (screen === "game" && !card && placing >= 0 && !onMap) { letGo(); return; }   // holding a cat, a tap anywhere off the map (buttons included) only puts it back
