@@ -18,7 +18,8 @@ async def main(out, kinds):
     async with async_playwright() as p:
         b = await p.chromium.launch(args=["--no-sandbox"])
         for k in kinds:
-            name, rnd, wait, secs, *ab = FILMS[k]; k = ab[0] if ab else k; pg = await b.new_page(viewport={"width": 832, "height": 427}, device_scale_factor=1.25); pg.on("pageerror", lambda e: print("ERR", e))
+            name, rnd, wait, secs, *ab = FILMS[k]; secs = float(os.environ.get('SECS', secs));   # SECS=34 films longer (to see how long a mark on the ground lasts)
+            k = ab[0] if ab else k; pg = await b.new_page(viewport={"width": 832, "height": 427}, device_scale_factor=1.25); pg.on("pageerror", lambda e: print("ERR", e))
             await pg.add_init_script(CLOCK); await pg.goto(f"http://127.0.0.1:{port}/"); await pg.wait_for_function("window.EFTD", polling=100); await pg.evaluate("document.fonts.ready.then(() => step(5))")
             await pg.evaluate("([s, n]) => { localStorage.clear(); EFTD.startGame(s); EFTD.set({roundCard: false, speed: 0}); step(2); EFTD.act('play'); step(n); }", [f"EFTD2|{rnd - 1}|60120|2323|{TEAM}", int(wait * 60)])
             x, y = await pg.evaluate("k => { const h = EFTD.hits().find(h => h[4] === 'ability' && h[5] === k); return onScreen(h[0] + h[2] / 2, h[1] + h[3] / 2); }", k)
