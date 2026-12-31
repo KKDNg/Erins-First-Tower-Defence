@@ -1205,10 +1205,10 @@ function helpedBy(cats) {
 // A Fish Blimp popping (his idea, 31 Dec; animation 2 of 5), a big moment with a mark in three places: the balloon bursts (a ring and scraps of its own colour flying out, with
 // its knot and string), a soft light blooms once, and the scraps land and lie on the ground for a few seconds, fading. Drawing only: the rules already send one pop when a shell breaks.
 // Kept light for rounds with many blimps: at most 10 bursts at once, one light every 0.35 s, one pause (at 1X and 2X only) every 1.5 s, fewer scraps on a struggling device.
-const BURST_S = 0.7, SWEEP_S = 2.2, LIE_MAX = 40; let bursts = [], lying = [], sweep = 0, litAt = 0, heldAt = 0;   // the scraps lie until the round ends (his idea, 31 Dec), then fade; at most 40 bursts of them (20 on a struggling device)
+const BURST_S = 0.7, SWEEP_S = 2.2; let bursts = [], lying = [], sweep = 0, litAt = 0, heldAt = 0;   // the scraps lie until the round ends (his idea, 31 Dec), then fade; no limit on how many (his rule, 31 Dec)
 const RAINBOWS = () => TIER_COL.filter(Boolean);
 function fishPop(e) {
-  const k = e.who - FISH; if (bursts.length >= 10) bursts.shift();
+  const k = e.who - FISH; if (bursts.length >= 10) { const o = bursts.shift(); o.down = true; if (!sweep) lying.push(o); }   // one still in the air lands at once
   const size = 0.85 + k * 0.07, n = saving ? 4 : 9; let q = Math.floor(e.x0 * 977 + e.y0 * 131 + k * 17) % 2147483647 + 7; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647;
   const b = {x: e.x0, y: e.y0, t: now, k, size, rainbow: e.who === FISH + RAINBOW, col: bloonCol(e.who) || "#fff", scraps: [], light: false};
   for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + rnd() * 0.5; b.scraps.push({a, d: (1.2 + rnd() * 1.6) * size, up: (0.7 + rnd() * 0.7) * size, spin: (rnd() - 0.5) * 14, w: 0.22 + rnd() * 0.16, c: i}); }
@@ -1226,15 +1226,29 @@ function scrapAt(b, sc, s) {   // where a scrap is s seconds after the burst: ou
   const u = Math.min(1, s / BURST_S), out = sc.d * (1 - (1 - u) * (1 - u)), arc = 4 * sc.up * u * (1 - u);
   return [b.x + Math.cos(sc.a) * out, b.y + Math.sin(sc.a) * out * 0.45 - arc, sc.spin * Math.min(s, BURST_S) * 0.6 + sc.a];
 }
-function drawLying() {   // the ground: scraps and the knot with its string, where they landed
-  for (const b of bursts) if ((now - b.t) / 1000 >= BURST_S && !b.down) { b.down = true; if (!sweep) { lying.push(b); if (lying.length > (saving ? LIE_MAX / 2 : LIE_MAX)) lying.shift(); } }
+// The ground: every scrap that has landed is painted once, as it lands, onto one picture of the map's ground, so any number of them cost the same each frame (his rule, 31 Dec: no cap).
+// `lying` only keeps the data, to paint the picture again if the screen changes size.
+let layer = null, layerKey = "", layerDone = 0;
+function paintLanded(b) {
+  for (const sc of b.scraps) { const [x, y, r] = scrapAt(b, sc, BURST_S); drawScrap(b, sc, mx(x), my(y), r, 0.85); }
+  const kx = mx(b.x + Math.cos(b.knot.a) * b.knot.d * 0.9), ky = my(b.y + Math.sin(b.knot.a) * b.knot.d * 0.4); ctx.globalAlpha = 0.85; line(kx, ky, kx + U * 0.5, ky + U * 0.12, "rgba(70,60,60,0.7)", 1.2); ell(kx, ky, U * 0.1, U * 0.08, b.col, "rgba(60,50,50,0.7)", 1); ctx.globalAlpha = 1;
+}
+function drawLying() {
+  for (const b of bursts) if ((now - b.t) / 1000 >= BURST_S && !b.down) { b.down = true; if (!sweep) lying.push(b); }
   bursts = bursts.filter(b => !b.down);
-  const gone = sweep ? (now - sweep) / 1000 / SWEEP_S : 0; if (gone >= 1) { lying = []; sweep = 0; return; }
-  for (const b of lying) {
-    const al = (1 - gone) * 0.85;
-    for (const sc of b.scraps) { const [x, y, r] = scrapAt(b, sc, BURST_S); drawScrap(b, sc, mx(x), my(y), r, al); }
-    const kx = mx(b.x + Math.cos(b.knot.a) * b.knot.d * 0.9), ky = my(b.y + Math.sin(b.knot.a) * b.knot.d * 0.4); ctx.globalAlpha = al; line(kx, ky, kx + U * 0.5, ky + U * 0.12, "rgba(70,60,60,0.7)", 1.2); ell(kx, ky, U * 0.1, U * 0.08, b.col, "rgba(60,50,50,0.7)", 1); ctx.globalAlpha = 1;
+  const gone = sweep ? (now - sweep) / 1000 / SWEEP_S : 0;
+  if (gone >= 1) { lying = []; sweep = 0; }
+  if (!lying.length) { layerDone = 0; return; }
+  const key = `${U}|${DPR}|${MAP_C}`, w = MAP_C * U, h = MAP_R * U;
+  if (!layer || key !== layerKey) { layer = document.createElement("canvas"); layer.width = Math.ceil(w * DPR); layer.height = Math.ceil(h * DPR); layerKey = key; layerDone = 0; }
+  const lc = layer.getContext("2d");
+  if (layerDone === 0) { lc.setTransform(1, 0, 0, 1, 0, 0); lc.clearRect(0, 0, layer.width, layer.height); }
+  if (layerDone < lying.length) {
+    const keep = ctx; ctx = lc; ctx.setTransform(DPR, 0, 0, DPR, -mx(0) * DPR, -my(0) * DPR);
+    for (; layerDone < lying.length; layerDone++) paintLanded(lying[layerDone]);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx = keep;
   }
+  ctx.globalAlpha = 1 - gone; putStamp(layer, mx(0), my(0)); ctx.globalAlpha = 1;
 }
 function drawBursts() {   // the bang itself: ring, light, flying scraps, the knot on its string
   for (const b of bursts) {
