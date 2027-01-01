@@ -66,7 +66,7 @@ let G = null, mem = null;
 // The Cat Wiki (his design, 1 Jan): a second copy of the rules holds one free cat in the middle of a looping road; the same card, shop tab and attack pictures as in the game.
 // While it is open `G` and `mem` point at that copy, and `mainG`/`mainMem` keep the real game's until she leaves.
 let wasmModule = null, wiki = null, wikiInst = null, mainG = null, mainMem = null;
-const WIKI_BLOONS = [["Red", 0, 0], ["Lightning", 2, 4], ["Violet", 6, 0], ["Black", 7, 0], ["White", 8, 0], ["Rainbow", 9, 0], ["Camo", 4, 1], ["Regrow", 3, 2], ["Fortified", 9, 8], ["Fish Blimp", FISH, 0]];   // name, tier, what it has (1 camo, 2 regrow, 4 lightning, 8 fortified)
+const WIKI_BLOONS = ["Red", "Orange", "Yellow", "Green", "Blue", "Indigo", "Violet", "Black", "White", "Rainbow"].map((n, t) => [n, t, 0]);   // name, tier, what it has
 let U = 20, SAFE = 0, OX = 0, OY = 0, DPR = 1, W = 0, H = 0, turned = false;
 
 // ---- state ----
@@ -2535,10 +2535,6 @@ function drawCatCard() {   // only for a cat on the map; placing shows no card
     txt(maxed ? "Maxed" : blocked ? "Locked" : wiki ? "Free" : String(price), X(CARD_W - 0.5), Y(top + 0.5), U * 0.68, off ? MUTED : afford ? INK : RED, "right", true, 0, true);
     txt(does, X(1), Y(top + 1.5), U * CARD_TEXT, off ? MUTED : INK, "left"); txt(joke, X(1), Y(top + 2.5), U * CARD_TEXT, MUTED, "left");   // never shrunk: tools/check_text.py checks that every line fits
     if (!off) hit(r, "up", p);
-    if (wiki && have > 0) {   // one step back on this path, a minus in the corner of its name row
-      const mb = R(CARD_W - 4.2, top + 0.1, 1.2, 0.8); rbox(...mb, 5, "#FFFFFF", ROSE, 1.5); line(mb[0] + mb[2] * 0.3, mb[1] + mb[3] / 2, mb[0] + mb[2] * 0.7, mb[1] + mb[3] / 2, ROSE, U * 0.12);
-      hit([mb[0] - U * 0.2, mb[1] - U * 0.1, mb[2] + U * 0.4, mb[3] + U * 0.2], "down", p);
-    }
   }
   for (const [b, round] of glows) glow(b, round, HOT_GREEN, 0.45);
   if (hot) glow(...hot);   // waiting for the second tap
@@ -3042,7 +3038,6 @@ function act(a, arg) {
     case "wikiExit": exitWiki(); return;
     case "wikiAuto": wiki.auto = !wiki.auto; wiki.next = 0; return;
     case "send": wiki.pick = arg; wikiSend(); return;   // the bloon to send, and one goes from the side she used last
-    case "down": G.wiki_tier(arg, 0); pending = 0; return;
     case "reset": G.wiki_set(0, 0, 0); pending = 0; return;
     case "shut": selected = 0; return;   // the cat card's cross
     case "settings": selected = 0; card = card === "settings" ? null : "settings"; return;

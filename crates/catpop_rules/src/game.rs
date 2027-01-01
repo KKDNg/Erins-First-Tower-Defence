@@ -16,12 +16,12 @@ pub const TRACK: &str = include_str!("../../../data/v2/map.txt");
 
 pub const DT: f32 = 1.0 / 30.0;
 
-/// The Cat Wiki's map for a cat whose tile is `n` cells wide, standing in the middle of the left half: its cells (`#` is road), the route
+/// The Cat Wiki's map, the same for every cat (his choice, 1 Jan): the roads meet a 2 x 2 block (`n` = 2) in the middle of the left half, and a cat with a one-cell tile stands in its top left cell. Its cells: its cells (`#` is road), the route
 /// (four roads one after the other: left, up, right, down, each running up to the cat), each road's first and last place in that route,
 /// and where the cat stands.
 pub fn wiki_crossroads(n: i32) -> (String, Vec<GridPos>, Vec<(f32, f32)>, GridPos) {
     let (w, h, x0) = (33usize, 17usize, 7i32);
-    let y0 = if n == 1 { 8 } else { 7 };
+    let y0 = 7;
     let roads: [Vec<(i32, i32)>; 4] = [
         (0..x0).map(|x| (x, y0)).collect(),
         (0..y0).map(|y| (x0, y)).collect(),
@@ -380,7 +380,7 @@ impl Game {
     /// many that they never run out.
     pub fn wiki(k: Kind) -> Game {
         let data = Data::load();
-        let (cells, route, arms, at) = wiki_crossroads(data.base(k).tile);
+        let (cells, route, arms, at) = wiki_crossroads(2);
         let map = Map::from_ascii_loose(&cells, route).expect("wiki map");
         let mut g = Game::with_map(data, rounds::load(), map);
         (g.wiki, g.live, g.record, g.lives, g.money, g.arms) = (true, true, true, 1 << 30, 1 << 30, arms);
