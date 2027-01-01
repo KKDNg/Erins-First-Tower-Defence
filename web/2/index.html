@@ -1611,7 +1611,7 @@ function drawAttacker(cx, cy, s, c) {
     else if (path === 2) moved(0, -1.5 * g, 0, 1 + 0.04 * g, 1 + 0.04 * g);                       // stands still and stares
     else if (path === 3 && look[1] >= 4) moved(dx * 2 * g, 0, dx * 0.05 * g);
     else if (path === 3) { const b = Math.max(0, 1 - t / 0.08); moved(-dx * 3 * b + dx * 2.5 * p, 0, -dx * 0.1 * b + dx * 0.08 * p, 1 + 0.12 * b, 1 + 0.06 * b); }   // breathes in, then blows
-    else { moved(dx * 2.4 * p, dy * 1.4 * p, dx * 0.12 * p); if (g > 0.05) { const v = Math.abs(dy) ** 1.5 * 15 * (dx < -0.3 ? -1 : 1), h = [cx + (dx * (11 + 10 * p) + v) * s, cy + (dy * (5 + 6 * p) + 3) * s]; ell(...h, 3.8 * s, 3.4 * s, FUR[k], DARK[k], 1.1 * s); if (t > 0.13) star(h[0] + 3 * dx * s, h[1] - 4 * s, 4.4 * s, "#444441", 4, 0.35, now / 60); } }   // flicks one, and takes the next
+    else { moved(dx * 2.4 * p, dy * 1.4 * p, dx * 0.12 * p); if (g > 0.05) { const v = Math.abs(dy) ** 1.5 * 15 * pawSide(faceOf(a)), h = [cx + (dx * (11 + 10 * p) + v) * s, cy + (dy * (5 + 6 * p) + 3) * s]; ell(...h, 3.8 * s, 3.4 * s, FUR[k], DARK[k], 1.1 * s); if (t > 0.13) star(h[0] + 3 * dx * s, h[1] - 4 * s, 4.4 * s, "#444441", 4, 0.35, now / 60); } }   // flicks one, and takes the next
     pose = null;
   } else if (k === SUPER) {   // flies, one fist out, for as long as it keeps shooting
     const f = a.fly || 0, d = (17 + 5 * p) * f, suit = path === 3 ? "#3A3A46" : "#6C4BA6"; pose = a;
@@ -1999,7 +1999,7 @@ function drawFx(dt) {
       else if (is(DART, 3, 4)) crownAt(px, py, U / 22, now / 50);
       else if (is(DART, 3)) dartAt(px - Math.cos(ang) * U * 0.6, py - Math.sin(ang) * U * 0.6, ang, U * 0.8, U / 18, "#8A8478");
       else if (k === CANNON && !is(CANNON, 2) && !is(CANNON, 3, 4)) {   // thrown in an arc: a small bomb, a huge one, a glowing one or a bunch
-        const hs = pawSide(faceOf({dx: Math.cos(ang), dy: Math.sin(ang)})), y = py - (L ? (1 - f) * U * 0.7 : -(1 - f) * U * 0.07) - Math.sin(Math.PI * f) * U * 0.55; ctx.save(); ctx.translate(px + hs * U * (L ? 0.18 : 0.36) * (1 - f), y);   // it leaves the right paw ctx.rotate(f * 5 * (Math.cos(ang) < 0 ? -1 : 1));
+        const hs = pawSide(faceOf({dx: Math.cos(ang), dy: Math.sin(ang)})), y = py - (L ? (1 - f) * U * 0.7 : -(1 - f) * U * 0.07) - Math.sin(Math.PI * f) * U * 0.55; ctx.save(); ctx.translate(px + hs * U * (L ? 0.18 : 0.36) * (1 - f), y); ctx.rotate(f * 5 * (Math.cos(ang) < 0 ? -1 : 1));   // it leaves the right paw
         if (is(CANNON, 1)) ringedBomb(0, 0, U * 0.24, L[1] >= 4); else if (is(CANNON, 3)) bombBunch(0, 0, U * 0.19); else bomb(0, 0, U * 0.15); ctx.restore(); }
       else if (is(CANNON, 2)) fishRocket(px, py, ang, U * (L[1] >= 4 ? 0.039 : 0.035), L[1] >= 4);
       else if (is(TACK, 1, 4)) fireRing(X, Y, (0.5 + ((e.reach || 1.5) - 0.62) * Math.sqrt(f)) * U, f);   // Ring Of Fire: one circle of fire, no separate shots
@@ -2039,7 +2039,7 @@ function drawFx(dt) {
       }
       else if (is(CANNON, 3)) for (const [u, v, q] of [[0, 0, 0.17], [-0.3, -0.2, 0.11], [-0.28, 0.22, 0.11], [-0.55, 0.02, 0.11], [0.1, -0.3, 0.1], [0.1, 0.3, 0.1]]) bomb(px + (Math.cos(ang) * u - Math.sin(ang) * v) * U, py + (Math.sin(ang) * u + Math.cos(ang) * v) * U, U * q, q > 0.15);
 
-      else if (k === NINJA) star(px, py, U * 0.2, "#444441", 4, 0.35, now / 60);
+      else if (k === NINJA) star(px + pawSide(faceOf({dx: Math.cos(ang), dy: Math.sin(ang)})) * Math.abs(Math.sin(ang)) ** 1.5 * U * 0.34 * (1 - f), py, U * 0.2, "#444441", 4, 0.35, now / 60);   // leaves the right paw
       else { line(px - Math.cos(ang) * U * 0.35, py - Math.sin(ang) * U * 0.35, px, py, "#5F5E5A", 2); poly([[px + Math.cos(ang) * 4, py + Math.sin(ang) * 4], [px - Math.sin(ang) * 2, py + Math.cos(ang) * 2], [px + Math.sin(ang) * 2, py - Math.cos(ang) * 2]], INK); }
       };
       // upgrades that throw more than one: a fan 
