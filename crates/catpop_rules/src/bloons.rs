@@ -74,11 +74,6 @@ pub fn hits(t: usize) -> u32 {
     table()[t].1
 }
 
-/// Every hit it takes to clear it and everything inside it.
-pub fn total_hits(t: usize) -> u32 {
-    hits(t) + children(t).iter().map(|&k| total_hits(k)).sum::<u32>()
-}
-
 /// What it pops into. The first child carries on as the same bloon.
 pub fn children(t: usize) -> &'static [usize] {
     const C: [&[usize]; N] = [

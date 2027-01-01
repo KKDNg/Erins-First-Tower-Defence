@@ -16,7 +16,7 @@ pub const TRACK: &str = include_str!("../../../data/v2/map.txt");
 
 pub const DT: f32 = 1.0 / 30.0;
 
-/// The Cat Wiki's map, the same for every cat (his choice, 1 Jan): the roads meet a 2 x 2 block (`n` = 2) in the middle of the left half, and a cat with a one-cell tile stands in its top left cell. Its cells: its cells (`#` is road), the route
+/// The Cat Wiki's map, the same for every cat (his choice, 1 Jan): the roads meet a 2 x 2 block (`n` = 2) in the middle of the left half, and a cat with a one-cell tile stands in its top left cell. Its cells (`#` is road), the route
 /// (four roads one after the other: left, up, right, down, each running up to the cat), each road's first and last place in that route,
 /// and where the cat stands.
 pub fn wiki_crossroads(n: i32) -> (String, Vec<GridPos>, Vec<(f32, f32)>, GridPos) {
@@ -64,7 +64,7 @@ pub struct Bloon {
     /// Fortified: hits its casing still takes, before its own.
     pub armour: u32,
     /// What a Cat Cafe's circle switches off right now (cats::NO_...), and the Moneymaker (its id) it is in, or 0.
-    off: u64,
+    off: u16,
     jar: u32,
     regrow_t: f32,
     /// Lowest tier it has been: layers above it grew back and pay nothing.
@@ -86,7 +86,6 @@ pub struct Bloon {
     /// Hairballs that have already hit it (the ball's cat id, 0 to 63, as a bit): a ball hits each bloon once as it passes.
     rolled: u64,
     stun: f32,
-    zone: bool,
     alive: bool,
     burn_t: f32,
     burn_p: f32,
@@ -105,11 +104,22 @@ pub struct Bloon {
 }
 
 impl Bloon {
+    /// Whether a Cat Cafe's circle has switched this off (cats::NO_...) where the bloon is now.
+    fn lacks(&self, what: u64) -> bool {
+        self.off as u64 & what != 0
+    }
+
+    /// One coming in at the start of a road, as the round lists it.
+    fn entering(it: &rounds::Item, d: f32) -> Bloon {
+        let armour = if it.fortified { rounds::fortified(it.tier) } else { 0 };
+        Bloon { lightning: it.lightning, fortified: it.fortified, armour, ..Bloon::new(it.tier, d, it.camo, it.regrow.then_some(it.tier)) }
+    }
+
     fn new(t: usize, d: f32, camo: bool, regrow_to: Option<usize>) -> Bloon {
         Bloon {
             lightning: false, fortified: false, armour: 0, off: 0, jar: 0,
             t, d, hp: bloons::hits(t), camo, regrow_to, regrow_t: 0.0, lowest: t,
-            frozen: 0.0, guard: 0.0, glue: 0.0, glue_t: 0.0, cold_t: 0.0, glue_carry: false, glue_amp: false, amp_acc: 0, perma_t: 0.0, rolled: 0, stun: 0.0, zone: false, alive: true,
+            frozen: 0.0, guard: 0.0, glue: 0.0, glue_t: 0.0, cold_t: 0.0, glue_carry: false, glue_amp: false, amp_acc: 0, perma_t: 0.0, rolled: 0, stun: 0.0, alive: true,
             burn_t: 0.0, burn_p: 1.0, burn_cd: 0.0, burn_by: 0, vuln: false, thaw_slow: false, brittle: false,
             held: false, black_by: 0, bitten: 0, black_cd: 0.0,
         }
@@ -209,6 +219,8 @@ struct Scratch {
     /// A key for each bloon (see `key`), sorted: furthest along first. Only good while `sorted`.
     order: Vec<u64>,
     sorted: bool,
+    /// For the acid puddles: the next place in `order` still to look at.
+    skip: Vec<u32>,
     /// The most any bloon has been knocked back since `snap`.
     knocked: f32,
     /// The bloons by map cell (a linked list for each), built when first needed.
@@ -231,6 +243,21 @@ fn key(d: f32, i: usize) -> u64 {
     let b = d.to_bits();
     let up = b ^ if b >> 31 == 1 { u32::MAX } else { 1 << 31 };
     ((!up as u64) << 32) | i as u64
+}
+
+/// Like `key`, with the strongest tier before everything: 5 bits for the tier, 32 for the distance, 27 for the place in the list.
+fn strength(b: &Bloon, i: usize) -> u64 {
+    ((bloons::N - 1 - b.t) as u64) << 59 | key(b.d, 0) >> 5 | i as u64
+}
+const PLACE: u64 = (1 << 27) - 1;
+
+/// The first place from `k` on that leads to itself; the ones passed on the way are pointed further along for next time.
+fn unlit(skip: &mut [u32], mut k: usize) -> usize {
+    while skip[k] as usize != k {
+        skip[k] = skip[skip[k] as usize];
+        k = skip[k] as usize;
+    }
+    k
 }
 
 /// Something for the screen to draw: an attack, a pop, a blast.
@@ -304,7 +331,9 @@ pub struct Game {
     /// The cat the pops are credited to.
     payer: usize,
     /// What Cat Cafes do to bloons along the track, every 1/32 of a cell: (switched off, Moneymaker's id). Empty without such a Cafe.
-    zones: std::sync::Arc<Vec<(u64, u32)>>,
+    zones: std::sync::Arc<Vec<(u16, u32)>>,
+    /// The Cafes `zones` was worked out for.
+    zoned: Vec<Circle>,
     /// Bloons that popped while glued (Weighted Blanket): which one, while it is still the same step, and where.
     party_pops: Vec<(Option<usize>, (f32, f32))>,
     /// Acid puddles on the track: (distance, seconds left, cat that made it).
@@ -326,7 +355,7 @@ pub struct Game {
     pub fx: Vec<Fx>,
     /// What got through this round, when asked for (the one-cat test): the bloon and the lives it took.
     pub leaks: Option<Vec<(Bloon, i64)>>,
-    /// The Cat Wiki's game (his design, 1 Jan): one cat on a small looping road, nothing costs anything and no round ever ends.
+    /// The Cat Wiki's game (his design, 1 Jan): one cat where four short roads meet, nothing costs anything and no round ever ends.
     pub wiki: bool,
     /// The wiki's four roads, each as its first and last cell along the route: a bloon stops on the last one, in front of the cat.
     pub arms: Vec<(f32, f32)>,
@@ -370,7 +399,7 @@ impl Game {
         let len = pts.len() as f32;
         Game {
             data, map, pts, len, rounds, mode: 0, round: 0, money: 0, lives: 0,
-            cats: vec![], bloons: vec![], born: vec![], next_id: 1, clock: 0.0, payer: 0, zones: Default::default(), party_pops: vec![], puddles: vec![], scratch: Scratch::default(), doing: Doing::default(), owed: vec![],
+            cats: vec![], bloons: vec![], born: vec![], next_id: 1, clock: 0.0, payer: 0, zones: Default::default(), zoned: vec![], party_pops: vec![], puddles: vec![], scratch: Scratch::default(), doing: Doing::default(), owed: vec![],
             spawns: vec![], time: 0.0, live: false, start: (0, 0), last: None, record: false, fx: vec![], leaks: None, wiki: false, arms: vec![],
         }
     }
@@ -391,40 +420,26 @@ impl Game {
 
     /// Send a bloon in from one of the four sides (0 left, 1 up, 2 right, 3 down).
     pub fn wiki_send(&mut self, it: rounds::Item, side: usize) {
-        let Some(&(first, _)) = self.arms.get(side % 4) else { return };
-        let mut b = Bloon::new(it.tier, first + 0.5, it.camo, it.regrow.then_some(it.tier));
-        b.lightning = it.lightning;
-        b.fortified = it.fortified;
-        b.armour = if it.fortified { rounds::fortified(it.tier) } else { 0 };
-        self.bloons.push(b);
+        let Some(&(first, last)) = self.arms.get(side % 4) else { return };
+        // Some cats pop nothing, or not every colour, and no bloon ever leaves: past a dozen on one road the one that has waited longest goes.
+        let mut here = self.bloons.iter().enumerate().filter(|(_, b)| b.d >= first && b.d < last + 1.0).map(|(i, _)| i);
+        if let (Some(oldest), true) = (here.next(), here.count() + 1 >= WIKI_ROAD_MAX) {
+            self.bloons.remove(oldest);
+        }
+        self.bloons.push(Bloon::entering(&it, first + 0.5));
     }
 
-    /// One more tier on a path, for nothing (false if it can't go further), or one less.
-    pub fn wiki_tier(&mut self, path: u8, up: bool) -> bool {
-        let Some(c) = self.cats.first_mut() else { return false };
-        let p = path as usize - 1;
-        if up && can_buy(c.bought, path) {
-            c.bought[p] += 1;
-        } else if !up && path >= 1 && path <= 3 && c.bought[p] > 0 {
-            c.bought[p] -= 1;
-        } else {
-            return false;
-        }
+    /// One more tier on a path, for nothing; false if it can't go further.
+    pub fn wiki_up(&mut self, path: u8) -> bool {
+        let Some(c) = self.cats.first_mut().filter(|c| can_buy(c.bought, path)) else { return false };
+        c.bought[path as usize - 1] += 1;
         self.refresh();
         true
     }
 
-    /// Exactly these tiers (as many as the rules allow, a path at a time), for the presets.
-    pub fn wiki_set(&mut self, want: [u8; 3]) {
-        let Some(c) = self.cats.first_mut() else { return };
-        c.bought = [0; 3];
-        let mut order = [0usize, 1, 2];
-        order.sort_by_key(|&i| std::cmp::Reverse(want[i]));
-        for i in order {
-            while c.bought[i] < want[i] && can_buy(c.bought, i as u8 + 1) {
-                c.bought[i] += 1;
-            }
-        }
+    /// Every upgrade taken back (the Reset button; he wanted no other way down, 1 Jan).
+    pub fn wiki_reset(&mut self) {
+        self.cats.iter_mut().for_each(|c| c.bought = [0; 3]);
         self.refresh();
     }
 
@@ -461,7 +476,7 @@ impl Game {
     }
 
     /// How far a cat reaches from its centre.
-    pub fn reach(&self, k: Kind, e: &Eff) -> f32 {
+    pub fn reach(&self, _: Kind, e: &Eff) -> f32 {
         e.range
     }
 
@@ -589,10 +604,13 @@ impl Game {
         refresh_cats(&self.data, &mut self.cats);
         // Where on the track Cat Cafes do something to the bloons themselves.
         const HERE: u64 = cats::NO_REGROW | cats::NO_CAMO | cats::NO_LIGHTNING | cats::NO_FORTIFIED;
-        let cafes: Vec<((f32, f32), f32, u64, u32)> = self.cats.iter()
+        let cafes: Vec<Circle> = self.cats.iter()
             .filter(|c| c.kind == Kind::Cafe && c.eff.sp & (HERE | cats::MONEYMAKER) != 0)
-            .map(|c| (c.centre(self.tile(Kind::Cafe)), c.eff.range, c.eff.sp & HERE, if c.eff.has(cats::MONEYMAKER) { c.id } else { 0 }))
+            .map(|c| (c.centre(self.tile(Kind::Cafe)), c.eff.range, (c.eff.sp & HERE) as u16, if c.eff.has(cats::MONEYMAKER) { c.id } else { 0 }))
             .collect();
+        if cafes == self.zoned {
+            return;   // only another cat was bought or upgraded: the circles are where they were
+        }
         let zones = if cafes.is_empty() {
             vec![]
         } else {
@@ -601,7 +619,7 @@ impl Game {
                 cafes.iter().filter(|c| (p.0 - c.0.0).hypot(p.1 - c.0.1) <= c.1).fold((0, 0), |z, c| (z.0 | c.2, if z.1 > 0 { z.1 } else { c.3 }))
             }).collect()
         };
-        self.zones = std::sync::Arc::new(zones);
+        (self.zones, self.zoned) = (std::sync::Arc::new(zones), cafes);
     }
 
     // ---- Playing --------------------------------------------------------
@@ -661,11 +679,7 @@ impl Game {
         }
         while self.spawns.last().is_some_and(|s| s.0 <= self.time) {
             let it = self.spawns.pop().unwrap().1;
-            let mut b = Bloon::new(it.tier, 0.0, it.camo, it.regrow.then_some(it.tier));
-            b.lightning = it.lightning;
-            b.fortified = it.fortified;
-            b.armour = if it.fortified { rounds::fortified(it.tier) } else { 0 };
-            self.bloons.push(b);
+            self.bloons.push(Bloon::entering(&it, 0.0));
         }
         self.tick();
         self.time += DT;
@@ -783,7 +797,7 @@ impl Game {
         self.bloons.iter().map(|b| {
             let (x, y) = self.pos(b.d);
             // In a Cat Cafe's circle it looks as if it had lost what the Cafe switches off.
-            let on = |s: u64| b.off & s == 0;
+            let on = |s: u64| !b.lacks(s);
             let cased = b.fortified && on(cats::NO_FORTIFIED);
             let (left, full) = if cased { (b.hp + b.armour, bloons::hits(b.t) + rounds::fortified(b.t)) } else { (b.hp, bloons::hits(b.t)) };
             (b.t, x, y, b.camo && on(cats::NO_CAMO), b.regrow_to.is_some() && on(cats::NO_REGROW), b.frozen > 0.0, b.glue_t > 0.0, left as f32 / full.max(1) as f32, b.lightning && on(cats::NO_LIGHTNING), cased, self.heading(b.d))
@@ -814,7 +828,7 @@ impl Game {
                 continue;
             }
             let mut v = bloons::speed(b.t);
-            if b.lightning && b.off & cats::NO_LIGHTNING == 0 {
+            if b.lightning && !b.lacks(cats::NO_LIGHTNING) {
                 v *= LIGHTNING;
             }
             // Glue, the Ice Cat's cold aura and its slow after a thaw add up (his rule, 1 Jan), to 90% at most.
@@ -832,11 +846,8 @@ impl Game {
                 slow += 0.5;
             }
             v *= 1.0 - f32::min(slow, 0.9);
-            if b.zone {
-                v *= 0.5;
-            }
             b.d += v * DT;
-            if let Some(top) = b.regrow_to.filter(|_| b.off & cats::NO_REGROW == 0) {
+            if let Some(top) = b.regrow_to.filter(|_| !b.lacks(cats::NO_REGROW)) {
                 b.regrow_t += DT;
                 if b.regrow_t >= REGROW_S && b.t < top {
                     b.regrow_t = 0.0;
@@ -848,9 +859,8 @@ impl Game {
             }
         }
         if !self.arms.is_empty() {   // the wiki's bloons stop where their road ends
-            let arms = self.arms.clone();
             for b in &mut self.bloons {
-                if let Some(a) = arms.iter().find(|a| b.d >= a.0 && b.d < a.1 + 1.0) {
+                if let Some(a) = road(&self.arms, b.d) {
                     b.d = b.d.min(a.1 + 0.5);
                 }
             }
@@ -875,7 +885,6 @@ impl Game {
         });
         self.lives -= lost;
         for b in &mut self.bloons {
-            b.zone = false;
             (b.off, b.jar) = self.zones.get((b.d * ZONE) as usize).copied().unwrap_or_default();
         }
         self.abilities();
@@ -884,22 +893,28 @@ impl Game {
         self.puddles.retain(|p| p.1 > 0.0);
         if !self.puddles.is_empty() {
             self.sort_bloons();
-            for &(d, _, by) in &self.puddles {
-                let from = self.scratch.order.partition_point(|&k| self.bloons[k as u32 as usize].d - d >= 0.5);
-                for &k in &self.scratch.order[from..] {
-                    let b = &mut self.bloons[k as u32 as usize];
+            // The newest puddle a bloon is in lights it, so they are gone through newest first and every bloon is looked at once, however many
+            // puddles lie on top of each other: `skip` leads from a place in the order to the next bloon that isn't lit yet.
+            let Scratch { order, skip, .. } = &mut self.scratch;
+            skip.clear();
+            skip.extend(0..=order.len() as u32);
+            for &(d, _, by) in self.puddles.iter().rev() {
+                let mut k = unlit(skip, order.partition_point(|&k| self.bloons[k as u32 as usize].d - d >= 0.5));
+                while k < order.len() {
+                    let b = &mut self.bloons[order[k] as u32 as usize];
                     if d - b.d >= 0.5 {
                         break;
                     }
-                    if !b.alive {
-                        continue;
+                    if b.alive {
+                        if b.burn_t <= 0.0 {
+                            b.burn_cd = 0.0;
+                        }
+                        b.burn_t = b.burn_t.max(1.5);
+                        b.burn_p = 1.0;
+                        b.burn_by = by;
                     }
-                    if b.burn_t <= 0.0 {
-                        b.burn_cd = 0.0;
-                    }
-                    b.burn_t = b.burn_t.max(1.5);
-                    b.burn_p = 1.0;
-                    b.burn_by = by;
+                    skip[k] = k as u32 + 1;
+                    k = unlit(skip, k + 1);
                 }
             }
         }
@@ -972,7 +987,7 @@ impl Game {
     /// Bloons a cat attacks. That includes the ones immune to its damage (Black to Magical, White to Physical): it
     /// tries anyway, the hit does nothing, and it uses up the shot's Pierce (the owner's rule, 24 Dec).
     fn can_attack(&self, e: &Eff, b: &Bloon) -> bool {
-        if !b.alive || (b.camo && !e.camo && b.off & cats::NO_CAMO == 0) {
+        if !b.alive || (b.camo && !e.camo && !b.lacks(cats::NO_CAMO)) {
             return false;
         }
         if e.dmg == Dmg::Stall {
@@ -986,8 +1001,8 @@ impl Game {
         self.can_attack(e, b) && (e.dmg == Dmg::Stall || !bloons::immune(b.t, e.dmg))
     }
 
-    /// Bloons cat `ci` would attack within `r` of `c`, furthest along first.
-    fn targets(&mut self, ci: usize, e: &Eff, pos: &[(f32, f32)], c: (f32, f32), r: f32) -> Vec<usize> {
+    /// The first `most` bloons cat `ci` would attack within `r` of `c`, furthest along first.
+    fn targets(&mut self, ci: usize, e: &Eff, pos: &[(f32, f32)], c: (f32, f32), r: f32, most: usize) -> Vec<usize> {
         if self.bloons.is_empty() {
             return Vec::new();
         }
@@ -1011,6 +1026,9 @@ impl Game {
                 let p = pos[i];
                 if (p.0 - c.0).powi(2) + (p.1 - c.1).powi(2) <= r * r && self.can_attack(e, &bloons[i]) {
                     v.push(i);
+                    if v.len() == most {
+                        return v;
+                    }
                 }
                 k += 1;
             }
@@ -1086,7 +1104,7 @@ impl Game {
         self.payer = ci;
         // Always-on: Cold Aura slows everything in range a little.
         if e.x.cold_aura {
-            for i in self.targets(ci, &e, pos, c, reach) {
+            for i in self.targets(ci, &e, pos, c, reach, usize::MAX) {
                 let b = &mut self.bloons[i];
                 b.cold_t = b.cold_t.max(0.2);
             }
@@ -1095,7 +1113,7 @@ impl Game {
         if e.x.decoy {
             self.cats[ci].timer += DT;
             if self.cats[ci].timer >= 8.0 {
-                let mut ts = self.targets(ci, &e, pos, c, reach);
+                let mut ts = self.targets(ci, &e, pos, c, reach, usize::MAX);
                 ts.retain(|&i| self.can_affect(&e, &self.bloons[i]));
                 if let Some(&first) = ts.first() {
                     self.cats[ci].timer = 0.0;
@@ -1109,7 +1127,7 @@ impl Game {
                         }
                         if !bloons::is_fish(b.t) {
                             let from = b.d;
-                            b.d = (from - 1.0).max(0.0);
+                            b.d = (from - 1.0).max(road_start(&self.arms, from));
                             self.pushed(i, from);
                         }
                     }
@@ -1120,7 +1138,7 @@ impl Game {
         if e.x.amaterasu {
             self.cats[ci].timer += DT;
             if self.cats[ci].timer >= 3.5 {
-                let mut ts = self.targets(ci, &e, pos, c, reach);
+                let mut ts = self.targets(ci, &e, pos, c, reach, usize::MAX);
                 ts.retain(|&i| self.can_affect(&e, &self.bloons[i]));
                 let pick = ts.iter().copied().max_by_key(|&i| (bloons::is_fish(self.bloons[i].t), self.bloons[i].t));
                 if let Some(i) = pick {
@@ -1147,7 +1165,16 @@ impl Game {
     /// One attack; false if there is nothing to attack.
     fn attack(&mut self, ci: usize, mut e: Eff, aps: f32, pos: &[(f32, f32)], c: (f32, f32), reach: f32) -> bool {
         let k = self.cats[ci].kind;
-        let mut ts = self.targets(ci, &e, pos, c, reach);
+        // How many targets the attack looks at, so a cat in front of thousands of bloons doesn't list them all to hit one.
+        let shots = e.projectiles.max(1) as usize;
+        let want = match k {
+            Kind::Dart | Kind::Mage | Kind::Ninja | Kind::Super | Kind::Cannon => shots.max(if e.x.crows { 4 } else { 1 }),
+            Kind::Sniper => 1,
+            Kind::Tack if e.x.fire_ring => e.pierce.max(1) as usize,
+            _ => usize::MAX,
+        };
+        let aim = self.cats[ci].target;
+        let mut ts = self.targets(ci, &e, pos, c, reach, if aim == 0 { want } else { usize::MAX });
         if k == Kind::Ice {
             ts.retain(|&i| Self::can_freeze(&e, &self.bloons[i]));   // it waits for something it can freeze
         }
@@ -1161,9 +1188,23 @@ impl Game {
         if e.x.crit_every > 0 && count % e.x.crit_every == 0 {
             e.damage *= 2;
         }
-        match self.cats[ci].target {
+        match aim {
             1 => ts.reverse(),
-            2 => ts.sort_by(|&a, &b| self.bloons[b].t.cmp(&self.bloons[a].t).then(self.bloons[b].d.total_cmp(&self.bloons[a].d))),
+            2 => {
+                // Only the ones it will shoot at are put in order: a few are picked out one by one, many are sorted.
+                let mut v: Vec<u64> = ts.iter().map(|&i| strength(&self.bloons[i], i)).collect();
+                let n = want.min(v.len());
+                if n < 8 {
+                    for k in 0..n {
+                        let best = (k..v.len()).min_by_key(|&j| v[j]).unwrap();
+                        v.swap(k, best);
+                    }
+                } else {
+                    v.sort_unstable();
+                }
+                ts.clear();
+                ts.extend(v[..n].iter().map(|&k| (k & PLACE) as usize));
+            }
             _ => {}
         }
         let first = ts[0];
@@ -1178,7 +1219,6 @@ impl Game {
             self.fx.push(Fx { kind, who: k.i() as u8, x0: c.0, y0: c.1, x1, y1 });
         }
 
-        let shots = e.projectiles.max(1) as usize;
         match k {
             Kind::Dart | Kind::Mage | Kind::Ninja | Kind::Super => {
                 // Each projectile flies at a different bloon and pops `pierce` bloons.
@@ -1221,21 +1261,21 @@ impl Game {
                 }
             }
             Kind::Glue => {
-                let fresh: Vec<usize> = ts
-                    .iter()
-                    .copied()
-                    .filter(|&i| self.bloons[i].glue_t <= 1.0 || self.bloons[i].glue < e.slow)
-                    .collect();
+                let thin = |b: &Bloon| b.glue_t <= 1.0 || b.glue < e.slow;   // not glued yet, nearly dry, or glued by something weaker
                 // Pierce is the layers it glues, as for Ice Cat. A blast (Money Shot, Size Queen) glues the bloons round the
                 // one aimed at instead, with 4 more layers for each cell of blast, as a Cannon Cat's bomb does.
                 let id = self.cats[ci].id;
-                let caught = match fresh.first().copied().filter(|_| e.blast > 0.0) {
+                ts.retain(|&i| thin(&self.bloons[i]));
+                let caught = match ts.first().copied().filter(|_| e.blast > 0.0) {
                     Some(f) => {
-                        let mut cand = vec![f];
-                        cand.extend(self.near(&e, pos, pos[f], e.blast, usize::MAX, &[f]).into_iter().filter(|j| fresh.contains(j)));
+                        // `near` gives only bloons this cat can attack, so what is left to ask is whether they are in its own reach too.
+                        let mine = |j: usize| (pos[j].0 - c.0).powi(2) + (pos[j].1 - c.1).powi(2) <= reach * reach;
+                        let mut cand = self.near(&e, pos, pos[f], e.blast, usize::MAX, &[f]);
+                        cand.retain(|&j| mine(j) && thin(&self.bloons[j]));
+                        cand.insert(0, f);
                         self.within_pierce(&cand, e.pierce.max(1) + (4.0 * e.blast).round() as u32)
                     }
-                    None => self.within_pierce(&fresh, e.pierce.max(1)),
+                    None => self.within_pierce(&ts, e.pierce.max(1)),
                 };
                 for i in caught {
                     let b = &mut self.bloons[i];
@@ -1347,7 +1387,7 @@ impl Game {
                 self.hit(i, e.damage, e.dmg);
             }
         }
-        if e.blast > 0.0 && first_cleaver(e) {
+        if e.blast > 0.0 {
             // Susanoo's swords cleave: each one also hits the bloons beside the one it struck (up to 3 more).
             let mut skip = vec![first];
             skip.extend(self.near(e, pos, pos[first], spread, n.saturating_sub(1), &[first]));
@@ -1434,7 +1474,7 @@ impl Game {
             if !fish {
                 if e.x.knock > 0.0 {
                     knocked_from = Some(b.d);
-                    b.d = (b.d - e.x.knock).max(0.0);
+                    b.d = (b.d - e.x.knock).max(road_start(&self.arms, b.d));
                 }
                 if e.x.stun_hit > 0.0 {
                     b.stun = b.stun.max(e.x.stun_hit);
@@ -1466,7 +1506,7 @@ impl Game {
                 return;
             }
             // Fortified: the casing takes hits first, unless a Can Opener's circle has it off.
-            if b.armour > 0 && b.off & cats::NO_FORTIFIED == 0 {
+            if b.armour > 0 && !b.lacks(cats::NO_FORTIFIED) {
                 let take = left.min(b.armour);
                 b.armour -= take;
                 left -= take;
@@ -1510,16 +1550,14 @@ impl Game {
                 self.fx.push(Fx { kind: FX_POP, who: bt as u8, x0: p.0, y0: p.1, x1: 0.0, y1: 0.0 });
             }
             let b = &mut self.bloons[i];
-            // One shot can't do more than a Rainbow's or Fish Blimp's shell has left (Mechanics: Damage).
             // One hit can't do more than a Rainbow's or Fish Blimp's shell has left, unless it could take everything inside as well:
             // then the whole bloon is deleted, like the Sniper's hit (his rule, 31 Dec, 6:59 pm).
             let kids = bloons::children(b.t);
-            let doomed = (b.t == bloons::RAINBOW || bloons::is_fish(b.t)) && !kids.is_empty() && left >= kids.iter().map(|&k| bloons::total_hits(k)).sum::<u32>();
+            let shell = b.t == bloons::RAINBOW || bloons::is_fish(b.t);
+            let doomed = shell && left >= bloons::layers(b.t) - bloons::hits(b.t);
             let spare = left;
-            if b.t == bloons::RAINBOW || bloons::is_fish(b.t) {
-                if !doomed {
-                    left = 0;
-                }
+            if shell && !doomed {
+                left = 0;
             }
             if kids.is_empty() {
                 b.alive = false;
@@ -1527,8 +1565,9 @@ impl Game {
             }
             let before = self.born.len();
             let b = &mut self.bloons[i];
+            let start = road_start(&self.arms, b.d);
             for (n, &k) in kids.iter().enumerate().skip(1) {
-                let mut nb = Bloon::new(k, (b.d - 0.2 * n as f32).max(0.0), b.camo, b.regrow_to);
+                let mut nb = Bloon::new(k, (b.d - 0.2 * n as f32).max(start), b.camo, b.regrow_to);
                 nb.guard = if b.frozen > 0.0 { THAW_GUARD_S } else { b.guard };   // what was inside the ice comes out free (his rule, 29 Dec)
                 nb.lightning = b.lightning;
                 if b.glue_carry && b.glue_t > 0.0 {
@@ -1567,6 +1606,22 @@ pub fn touches(c: (f32, f32), r: f32, at: GridPos, n: f32) -> bool {
     let y = c.1.clamp(at.y as f32, at.y as f32 + n);
     (x - c.0).hypot(y - c.1) <= r
 }
+
+/// The wiki's road that holds the place `d` (first and last cell); none in the game, which has one road for everything.
+fn road(arms: &[(f32, f32)], d: f32) -> Option<(f32, f32)> {
+    arms.iter().copied().find(|a| d >= a.0 && d < a.1 + 1.0)
+}
+
+/// As far back as a bloon at `d` can be pushed: the start of its own road.
+fn road_start(arms: &[(f32, f32)], d: f32) -> f32 {
+    road(arms, d).map_or(0.0, |a| a.0 + 0.5)
+}
+
+/// The most bloons waiting on one of the wiki's roads.
+const WIKI_ROAD_MAX: usize = 12;
+
+/// A Cat Cafe that does something to bloons: its middle, how far it reaches, what it switches off, and its id if it is a Moneymaker.
+type Circle = ((f32, f32), f32, u16, u32);
 
 /// Entries a cell in `Game::zones`.
 const ZONE: f32 = 32.0;
@@ -2454,8 +2509,6 @@ mod live_tests {
 }
 
 /// Only Ninja Cat's Susanoo has a blast among the cats that throw volleys.
-fn first_cleaver(e: &Eff) -> bool { e.blast > 0.0 }
-
 #[cfg(test)]
 mod wiki_tests {
     use super::*;
@@ -2500,16 +2553,43 @@ mod wiki_tests {
     }
 
     #[test]
-    fn tiers_go_up_and_down_for_nothing_and_keep_the_rule() {
+    fn upgrades_cost_nothing_keep_the_rule_and_reset_takes_them_all_back() {
         let mut g = Game::wiki(Kind::Dart);
-        assert!(g.wiki_tier(1, true) && g.wiki_tier(1, true) && g.wiki_tier(1, true) && g.wiki_tier(1, true));
-        assert!(!g.wiki_tier(1, true), "tier 4 is the top");
-        assert!(g.wiki_tier(2, true) && g.wiki_tier(2, true) && !g.wiki_tier(2, true), "the others stop at tier 2");
-        assert!(g.wiki_tier(1, false) && g.wiki_tier(1, false), "two back: path 1 is at 2");
-        assert!(g.wiki_tier(3, true) && g.wiki_tier(3, true) && g.wiki_tier(3, true), "path 3 can now pass tier 2 once path 1 is down to 2");
-        assert_eq!(g.cats[0].bought, [2, 2, 3]);
-        g.wiki_set([4, 2, 2]);
-        assert_eq!(g.cats[0].bought, [4, 2, 2]);
-        assert_eq!(g.money, 1 << 30, "nothing was spent");
+        assert!((0..4).all(|_| g.wiki_up(1)) && !g.wiki_up(1), "tier 4 is the top");
+        assert!(g.wiki_up(2) && g.wiki_up(2) && !g.wiki_up(2), "the others stop at tier 2");
+        assert_eq!((g.cats[0].bought, g.money), ([4, 2, 0], 1 << 30), "nothing was spent");
+        let strong = g.cats[0].eff.clone();
+        g.wiki_reset();
+        assert!(g.cats[0].bought == [0; 3] && g.cats[0].eff != strong);
+    }
+
+    #[test]
+    fn bloons_that_cant_be_popped_dont_pile_up_for_ever() {
+        let mut g = Game::wiki(Kind::Cafe);
+        for n in 0..400 {
+            g.wiki_send(rounds::Item { tier: n % 10, camo: false, regrow: false, lightning: false, fortified: false }, n % 4);
+            g.step();
+        }
+        assert_eq!(g.bloons.len(), 4 * WIKI_ROAD_MAX);
+        for a in &g.arms {
+            assert_eq!(g.bloons.iter().filter(|b| b.d >= a.0 && b.d < a.1 + 1.0).count(), WIKI_ROAD_MAX);
+        }
+    }
+
+    /// A cat that pushes bloons back (Super Cat's paths 2 and 3 here) must not push one on to the road before its own.
+    #[test]
+    fn a_bloon_that_is_pushed_back_stays_on_its_own_road() {
+        for side in 0..4 {
+            let mut g = Game::wiki(Kind::Super);
+            assert!([2, 2, 2, 2, 3, 3].iter().all(|&p| g.wiki_up(p)));   // the longest reach, the fastest shots and the push
+            g.wiki_send(rounds::Item { tier: bloons::FISH + 9, camo: false, regrow: false, lightning: false, fortified: false }, side);
+            g.bloons[0].t = bloons::RAINBOW;
+            g.bloons[0].hp = 100_000;
+            let a = g.arms[side];
+            for _ in 0..30 * 30 {
+                g.step();
+                assert!(g.bloons.iter().all(|b| b.d >= a.0 + 0.5 && b.d < a.1 + 1.0), "side {side}: {}", g.bloons[0].d);
+            }
+        }
     }
 }

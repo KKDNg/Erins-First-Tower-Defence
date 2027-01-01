@@ -65,8 +65,8 @@ const cv = document.getElementById("c"); let ctx = cv.getContext("2d");
 let G = null, mem = null;
 // The Cat Wiki (his design, 1 Jan): a second copy of the rules holds one free cat in the middle of a looping road; the same card, shop tab and attack pictures as in the game.
 // While it is open `G` and `mem` point at that copy, and `mainG`/`mainMem` keep the real game's until she leaves.
-let wasmModule = null, wiki = null, wikiInst = null, mainG = null, mainMem = null;
-const WIKI_BLOONS = ["Red", "Orange", "Yellow", "Green", "Blue", "Indigo", "Violet", "Black", "White", "Rainbow"].map((n, t) => [n, t, 0]);   // name, tier, what it has
+let wasmModule = null, wiki = null, mainG = null, mainMem = null;
+const WIKI_BLOONS = ["Red", "Orange", "Yellow", "Green", "Blue", "Indigo", "Violet", "Black", "White", "Rainbow"];   // his list, 1 Jan, in the order of the rules
 let U = 20, SAFE = 0, OX = 0, OY = 0, DPR = 1, W = 0, H = 0, turned = false;
 
 // ---- state ----
@@ -147,7 +147,7 @@ const cell = (c, r, w = 1, h = 1) => [gx(c), gy(r), w * U, h * U];
 
 // ---- drawing helpers ----
 function ell(x, y, rx, ry, fill, stroke, w) { ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, Math.PI * 2); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = w || 1; ctx.stroke(); } }
-function poly(pts, fill, stroke, w) { ctx.beginPath(); ctx.moveTo(...pts[0]); for (const p of pts.slice(1)) ctx.lineTo(...p); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = w || 1; ctx.stroke(); } }
+function poly(pts, fill, stroke, w) { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = w || 1; ctx.stroke(); } }
 function line(x1, y1, x2, y2, col, w) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = "round"; ctx.stroke(); }
 function rbox(x, y, w, h, r, fill, stroke, sw) {
   ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
@@ -188,12 +188,12 @@ function hit(r, action, arg) { hits.push([...r, action, arg]); }
 // ---- cats ----
 // A cat drawn centred at (cx, cy); s = 1 for a cat about 40px wide.
 // ---- ready-made pictures: anything that looks the same from one frame to the next is drawn once and reused, so busy rounds stay smooth ----
-const stamps = new Map(); let stampAt = "", busy = 16, saving = false, calm = 0;   // `busy`: how long a frame takes lately, in milliseconds
+const stamps = new Map(); let stampU = 0, stampDPR = 0, busy = 16, saving = false, calm = 0;   // `busy`: how long a frame takes lately, in milliseconds
 let waiting = [], oldest = 0, turns = 10;   // only a few moving pictures are redrawn in each frame, fewer when it struggles; the ones that have waited longest go first
 const myTurn = age => { waiting.push(age); return age >= oldest && turns-- > 0; };
 function shareOut() { const n = busy < 19 ? 10 : busy < 26 ? 8 : busy < 40 ? 6 : 4; turns = n; waiting.sort((a, b) => b - a); oldest = waiting.length > n ? waiting[n - 1] : 0; waiting = []; }
 function stamp(key, w, h, draw, ttl = Infinity) {   // a picture w by h (in page units), drawn again after `ttl` milliseconds if it moves
-  const size = `${U}|${DPR}`; if (size !== stampAt) { stamps.clear(); stampAt = size; }
+  if (U !== stampU || DPR !== stampDPR) { stamps.clear(); stampU = U; stampDPR = DPR; }
   else if (stamps.size > 600) { let drop = 150; for (const k of stamps.keys()) { stamps.delete(k); if (--drop === 0) break; } }   // the oldest quarter goes (a Map keeps the order things were made in), not everything at once
   let p = stamps.get(key); if (p && now >= p.t && (now - p.t < ttl || !myTurn((now - p.t) * 0.4))) return p.cv;   // fighting cats go before resting ones
   if (!p) { const c = document.createElement("canvas"); c.width = Math.ceil(w * DPR); c.height = Math.ceil(h * DPR); p = {cv: c, ctx: c.getContext("2d")}; stamps.set(key, p); }
@@ -202,11 +202,23 @@ function stamp(key, w, h, draw, ttl = Infinity) {   // a picture w by h (in page
 }
 const sharp = v => Math.round(v * DPR) / DPR;   // whole screen pixels keep a ready-made picture crisp
 function putStamp(cv, x, y) { ctx.drawImage(cv, sharp(x), sharp(y), cv.width / DPR, cv.height / DPR); }
+// A part of the screen that stays the same for many frames (the map, the bar, the comment): drawn once at its own place, with the very same pixels, and only the latest one is kept.
+const stills = new Map();
+function still(place, key, x, y, w, h, draw) {
+  const X = Math.floor(x * DPR) / DPR, Y = Math.floor(y * DPR) / DPR, k = `${key}|${U}|${DPR}|${x}|${y}|${w}|${h}`; let p = stills.get(place); if (!p) { p = {cv: document.createElement("canvas"), k: ""}; stills.set(place, p); }
+  if (p.k !== k) { p.k = k; p.cv.width = Math.ceil((x - X + w) * DPR); p.cv.height = Math.ceil((y - Y + h) * DPR); const keep = ctx; ctx = p.cv.getContext("2d"); ctx.setTransform(DPR, 0, 0, DPR, -X * DPR, -Y * DPR); draw(); ctx = keep; }
+  ctx.drawImage(p.cv, X, Y, p.cv.width / DPR, p.cv.height / DPR);
+}
+if (document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => { stills.clear(); stamps.clear(); });   // a slow connection: what was drawn before the letters arrived is drawn again with them
 const restLook = new Map();   // what a resting cat looks like depends only on its kind, upgrades and size: worked out once, not for every cat every frame
+// The looks with nothing in them that moves, by cat: they are made once, not 14 times a second (tools/check_pictures.py checks the list).
+// Made means drawn twice: the second time the corners of its lines are as round as those of the cats that move.
+const STILL = {[DART]: "2,3 2,4 3,3", [CANNON]: "2,3 2,4", [SNIPER]: "1,4 3,3", [CAFE]: "null 1,3 2,3 2,4 3,3 3,4", [GLUE]: "1,3", [ICE]: "1,3 1,4", [NINJA]: "2,3"};
+const isStill = (k, look) => (STILL[k] || "").split(" ").includes(String(look));
 function restingCat(cx, cy, s, k, tiers = [0, 0, 0]) {   // a cat that isn't attacking; its flames, crows and glows move 14 times a second
   const id = ((k * 10 + tiers[0]) * 10 + tiers[1]) * 10 + tiers[2]; let r = restLook.get(id);
-  if (!r || r.s !== s) { const look = artOf(k, tiers); r = {s, look, z: 48 * s, key: `cat${k}|${look || ""}|${s.toFixed(3)}`, ttl: look || k === CAFE ? 70 : Infinity}; if (restLook.size > 400) restLook.clear(); restLook.set(id, r); }
-  const z = r.z; putStamp(stamp(r.key, z * 2, z * 2, () => drawCat(z, z, s, k, tiers), r.ttl), cx - z, cy - z);
+  if (!r || r.s !== s) { const look = artOf(k, tiers); const still = isStill(k, look); r = {s, still, z: 48 * s, key: `cat${k}|${look || ""}|${s.toFixed(3)}`, ttl: look && !still ? 70 : Infinity}; if (restLook.size > 400) restLook.clear(); restLook.set(id, r); }
+  const z = r.z; putStamp(stamp(r.key, z * 2, z * 2, () => { drawCat(z, z, s, k, tiers); if (r.still) { ctx.clearRect(0, 0, z * 2, z * 2); drawCat(z, z, s, k, tiers); } }, r.ttl), cx - z, cy - z);
 }
 const actors = new Map();   // attacking cats' pictures, only used while the game is struggling
 function actingCat(cx, cy, s, c) {   // smooth when it can be; on a slow device or in a packed round, attacking cats move at most 30 times a second instead
@@ -217,7 +229,8 @@ function actingCat(cx, cy, s, c) {   // smooth when it can be; on a slow device 
 }
 function bloonPic(x, y, r, t, camo, regrow, frozen, glued, shell, lightning, fortified, way = 0) {   // a bloon on the map; `way` it is going: 0 right, 1 down, 2 left, 3 up
   const fish = t >= FISH, step = t === RAINBOW ? Math.ceil((1 - shell) * 4) : 0, z = fish ? r * fishL(t) * 1.6 + 3 : r * 2.4;
-  putStamp(stamp(`b${[t, camo, regrow, frozen, glued, step, lightning, fortified, fish ? way : 0]}|${r.toFixed(2)}`, z * 2, z * 2, () => drawBloon(z, z, r, t, camo, regrow, frozen, glued, fish ? 1 : shell, lightning, fortified, way)), x - z, y - z);
+  const look = (((((((t * 2 + !!camo) * 2 + !!regrow) * 2 + !!frozen) * 2 + !!glued) * 2 + !!lightning) * 2 + !!fortified) * 5 + step) * 4 + (fish ? way : 0);
+  putStamp(stamp(look * 1e5 + Math.round(r * 100), z * 2, z * 2, () => drawBloon(z, z, r, t, camo, regrow, frozen, glued, fish ? 1 : shell, lightning, fortified, way)), x - z, y - z);
   if (fish && shell < 1) fishBar(x, y, r * fishL(t), t, shell, fortified, way);
 }
 const pawSide = f => (f === 0 || f === 3 ? 1 : -1) * throwHand;   // the side of the screen the throwing paw is on: it looks East (right paw is near us, on the right), West (far side, on the left), North (back to us, right), South (facing us, left)
@@ -1095,7 +1108,7 @@ function fishBar(x, y, l, t, shell, fortified, way = 0) {   // a hurt Fish Blimp
   ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillRect(x - w, by, w * 2, bh);
   ctx.fillStyle = RED; ctx.fillRect(x - w, by, w * 2 * shell, bh);
   const n = Math.max(1, Math.round(shell * (hitsOf(t) + (fortified ? 230 : 0)))), px = Math.round(bh * 0.95), tw = px * 0.62 * String(n).length + 8, th = px + 8;   // the number is a ready-made picture: text is the dearest thing a canvas draws
-  putStamp(stamp(`hp${n}|${px}`, tw, th, () => { ctx.font = `700 ${px}px ${MONO}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.strokeText(String(n), tw / 2, th / 2); ctx.fillStyle = "#fff"; ctx.fillText(String(n), tw / 2, th / 2); }), x - tw / 2, by + bh / 2 - th / 2);
+  putStamp(stamp(-(n * 1000 + px), tw, th, () => { ctx.font = `700 ${px}px ${MONO}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.strokeText(String(n), tw / 2, th / 2); ctx.fillStyle = "#fff"; ctx.fillText(String(n), tw / 2, th / 2); }), x - tw / 2, by + bh / 2 - th / 2);
 }
 const hitsMemo = new Map(); const hitsOf = t => { let v = hitsMemo.get(t); if (v === undefined) { v = G.bloon_hits(t); hitsMemo.set(t, v); } return v; };   // a kind's health never changes during a game: ask the rules once
 
@@ -1285,7 +1298,7 @@ function loom(x) {   // the light goes as it comes: its shadow falls ahead of it
   const g = ctx.createLinearGradient(x - r - U * 5, 0, k, 0); g.addColorStop(0, "rgba(38,26,14,0)"); g.addColorStop(1, "rgba(38,26,14,0.34)");
   ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(a, my(0)); ctx.lineTo(b, my(0)); ctx.arc(x, my(MAP_R / 2), r * 0.98, -Math.PI * 0.53, -Math.PI * 1.47, true); ctx.lineTo(a, my(MAP_R)); ctx.closePath(); ctx.fill();
 }
-function putMap() { ctx.drawImage(stamp(`map${mapC}${placing >= 0}${wiki ? "w" + wiki.kind : ""}|${W}|${H}|${OX}|${OY}`, W, H, drawMap), 0, 0, Math.ceil(W * DPR) / DPR, Math.ceil(H * DPR) / DPR); }
+function putMap() { still("map", `${mapC}${placing >= 0}${!!wiki}|${OX}|${OY}`, 0, 0, W, H, drawMap); }   // one picture as big as the screen, never one for each look
 function drawMap() {
   ctx.fillStyle = MINT; ctx.fillRect(...cell(mapX(), MAP_ROW, mapC, MAP_R));
   ctx.fillStyle = "#B6F3D7";
@@ -1943,10 +1956,19 @@ const shotPace = (e, gap) => Math.max(1, e.life / Math.max(gap - 0.02, e.who ===
 const moveTime = (k, look) => k === ICE ? 0.34 + iceLead(look) : k === MAGE && look && look[0] === 2 && look[1] >= 4 ? 0.4 : 0.34;   // seconds the cat's own movement lasts at its normal pace
 const movePace = (k, look, gap, game) => Math.min(moveTime(k, look) / 0.15, game * Math.max(1, moveTime(k, look) / gap));   // never quicker than 0.15 s for one movement, or it would only be a blur
 let bombLook = null, bombPace = 1, bombTime = 0, bombGap = 9;
+const ownerKey = (k, x, y) => (Math.round(x * 2) * 100 + Math.round(y * 2)) * 10 + k;   // a cat by its kind and its middle, which is always on a half cell
+function nearest(b, x, y, from, to, n) {   // the `n` bloons nearest a spot, further than `from` and no further than `to`: [x, y, distance], nearest first. One look at each bloon, without sorting them all
+  const v = [];
+  for (let i = 0; i < b.length; i += 11) {
+    const d = Math.hypot(b[i + 1] - x, b[i + 2] - y); if (!(d > from && d <= to) || v.length === n && d >= v[n - 1][2]) continue;
+    let j = v.length === n ? n - 1 : v.length; for (; j > 0 && v[j - 1][2] > d; j--) v[j] = v[j - 1]; v[j] = [b[i + 1], b[i + 2], d];
+  }
+  return v;
+}
 function takeFx() {
   const f = floats(G.take_fx()), popped = new Set(); let bombed = false;
   // Looked up once for all the effects of this frame: the cats, the bloons (only if an effect asks) and the tinks showing.
-  const owners = f.length ? catList() : [];
+  const owners = new Map(); if (f.length) for (const c of catList()) owners.set(ownerKey(c.k, c.x + tileOf(c.k) / 2, c.y + tileOf(c.k) / 2), c);
   let found = null; const bloonsNow = () => found || (found = floats(G.bloons()));
   const tinks = fx.filter(o => o.kind === 6);
   for (let i = 0; i < f.length; i += 6) {
@@ -1961,18 +1983,15 @@ function takeFx() {
     }
     if (e.kind !== 1) bombed = e.kind === 2;
     if (e.kind === 0 || e.kind >= 3) {
-      const c = owners.find(c => c.k === e.who && Math.abs(c.x + tileOf(c.k) / 2 - e.x0) < 0.1 && Math.abs(c.y + tileOf(c.k) / 2 - e.y0) < 0.1); e.look = c ? artOf(c.k, c.tiers) : null; e.reach = c ? c.reach : 0; e.gap = c ? c.gap : 9;
-      if (e.kind === 3) {   // Ice Cat: the bloons in range, nearest first
-        const b = bloonsNow(), v = []; for (let i = 0; i < b.length; i += 11) { const d = Math.hypot(b[i + 1] - e.x0, b[i + 2] - e.y0); if (d <= e.x1 + 0.2) v.push([b[i + 1], b[i + 2], d]); }
-        e.at = v.sort((p, q) => p[2] - q[2]).slice(0, 14);
-      }
+      const c = owners.get(ownerKey(e.who, e.x0, e.y0)); e.look = c ? artOf(c.k, c.tiers) : null; e.reach = c ? c.reach : 0; e.gap = c ? c.gap : 9;
+      if (e.kind === 3) e.at = nearest(bloonsNow(), e.x0, e.y0, -1, e.x1 + 0.2, 14);   // Ice Cat: the bloons in range, nearest first
       const tx = e.kind === 3 ? (e.at[0] || [e.x0, e.y0 - 1])[0] : e.x1, ty = e.kind === 3 ? (e.at[0] || [e.x0, e.y0 - 1])[1] : e.y1;
       if (c) {   // start the cat's attack movement, unless it is still in the middle of one
         const m = Math.hypot(tx - e.x0, ty - e.y0) || 1, a = attacks.get(c.id), d = {dx: (tx - e.x0) / m, dy: (ty - e.y0) / m};
         const M = moveTime(c.k, e.look); if (!a || a.t > M * 0.9) attacks.set(c.id, {t: 0, last: 0, fly: a ? a.fly : 0, k: c.k, own: e.look, gap: c.gap, ...d}); else a.last = 0;   // a movement is always finished before the next one starts
         if (c.k === SUPER) { const b = attacks.get(c.id); Object.assign(b, d); e.n = b.n = shotCount++; }   // shoots so fast that it re-aims with every shot
         if (c.k === MAGE) { const b = attacks.get(c.id); Object.assign(b, d); b.hits = e.hits = (a && a.hits || 0) + 1; b.n = e.n = shotCount++;
-          if (e.look && e.look[0] === 3 && e.look[1] >= 4) { const q = bloonsNow(), v = []; for (let i = 0; i < q.length; i += 11) { const m = Math.hypot(q[i + 1] - e.x1, q[i + 2] - e.y1); if (m > 0.15 && m <= 2.5) v.push([q[i + 1], q[i + 2], m]); } e.chain = v.sort((p, q) => p[2] - q[2]).slice(0, 4); } }   // the bloons its lightning jumps to
+          if (e.look && e.look[0] === 3 && e.look[1] >= 4) e.chain = nearest(bloonsNow(), e.x1, e.y1, 0.15, 2.5, 4); }   // the bloons its lightning jumps to
         if (c.k === NINJA) { const b = attacks.get(c.id); b.look = e.look; b.to = [tx, ty]; b.moon = a && a.moon; b.hits = e.hits = (a && a.hits || 0) + 1; e.n = shotCount++; }
       }
     }
@@ -1981,7 +2000,7 @@ function takeFx() {
     if (e.kind === 0 && e.who === CANNON) { bombLook = e.look; bombTime = e.life / e.pace; bombPace = 1; bombGap = e.gap; } if (e.kind === 2) e.t = -bombTime * e.pace;   // each blast follows its own shot
     if (e.kind === 1 && e.who >= FISH) { playPop(); fishPop(e); continue; }   // a Fish Blimp's shell breaks: its own bigger moment
     if (e.kind === 1 && e.who < FISH && marks.some(m => m.on && Math.hypot(e.x0 - m.x, e.y0 - MAP_R / 2) < MAP_R / 2 + 0.5)) squashed(e);   // the hairball rolled over it: what is left stays on the road
-    if (e.kind === 1) { playPop(); const spot = `${Math.round(e.x0 * 4)},${Math.round(e.y0 * 4)}`; if (popped.has(spot)) continue; popped.add(spot); }   // one star for many pops in the same spot
+    if (e.kind === 1) { playPop(); const spot = Math.round(e.x0 * 4) * 1000 + Math.round(e.y0 * 4); if (popped.has(spot)) continue; popped.add(spot); }   // one star for many pops in the same spot
     fx.push(e);
   }
   if (fx.length > 500) fx.splice(0, fx.length - 500);
@@ -1996,10 +2015,9 @@ function tink(x, y, f, e) {
   ctx.restore();
 }
 function drawFx(dt) {
-  const keep = [];
+  keepIf(fx, e => (e.t += dt * Math.min(SPEEDS[speed] * (e.pace || 1), Math.max(4, e.life / 0.06))) < e.life);   // at 8X a shot still gets a few frames, or it would never be seen
   for (const e of fx) {
-    e.t += dt * Math.min(SPEEDS[speed] * (e.pace || 1), Math.max(4, e.life / 0.06));   // at 8X a shot still gets a few frames, or it would never be seen
-    if (e.t >= e.life) continue; keep.push(e); if (e.t < 0) continue;   // still to come: a blast waits for its bomb to land
+    if (e.t < 0) continue;   // still to come: a blast waits for its bomb to land
     const f = e.t / e.life, a = 1 - f;
     const X = mx(e.x0), Y = my(e.y0);
     if (e.kind === 6) { if (e.ring) { e.ring = false; playTink(); } tink(X, Y - U * 0.12, f, e); continue; }
@@ -2078,7 +2096,6 @@ function drawFx(dt) {
 
     }
   }
-  fx = keep;
 }
 
 // ---- sound: a short synthesised pop ----
@@ -2242,14 +2259,14 @@ function drawWikiArrows() {   // where each road begins: an arrow that says a ta
     ctx.globalAlpha = on ? 1 : 0.85; poly([[cx + ux * z * 1.2, cy + uy * z * 1.2], [cx - ux * z * 0.6 - uy * z, cy - uy * z * 0.6 + ux * z], [cx - ux * z * 0.6 + uy * z, cy - uy * z * 0.6 - ux * z]], on ? GREEN : "#fff", ROSE, 1.5); ctx.globalAlpha = 1;
   });
 }
-function drawWikiPicker() {   // in the ability panel's place: a bloon to send along the road, one tap each
+function drawWikiPicker() {   // in the ability panel's place: a bloon to send along the road, one tap each: its picture in the first row, its name in the second
   rbox(...cell(-LEFT, 0, LEFT, ROWS), 0, PAPER2, null); line(gx(0), gy(0), gx(0), gy(ROWS), EDGE, 1);
-  WIKI_BLOONS.forEach(([name, t, f], k) => {
-    const r = cell(-LEFT, k * 2, LEFT, 2), p = U * 0.09, b = [r[0] + p, r[1] + p, r[2] - 2 * p, r[3] - 2 * p], on = wiki.pick === k;
-    rbox(...b, 6, on ? PINK : "#FFFFFF", on ? TEAL : EDGE, on ? 2 : 1);
-    drawBloon(r[0] + r[2] / 2, r[1] + r[3] * 0.42, U * (t >= FISH ? 0.27 / fishL(t) : 0.3), t, f & 1, f & 2, false, false, 1, f & 4, f & 8);
-    txt(name, r[0] + r[2] / 2, r[1] + r[3] * 0.86, U * 0.34, INK, "center", true, r[2] - U * 0.2);
-    hit(r, "send", k);
+  WIKI_BLOONS.forEach((name, t) => {
+    const r = cell(-LEFT, t * 2, LEFT, 2), p = U * 0.09, x = r[0] + U, on = wiki.pick === t;
+    rbox(r[0] + p, r[1] + p, r[2] - 2 * p, r[3] - 2 * p, 6, on ? PINK : "#FFFFFF", on ? TEAL : EDGE, on ? 2 : 1);
+    bloonPic(x, r[1] + U * 0.74, U * 0.3, t, 0, 0, 0, 0, 1, 0, 0);
+    txt(name, x, r[1] + U * 1.5, U * 0.36, INK, "center", true, r[2] - U * 0.2);
+    hit(r, "send", t);
   });
 }
 function drawAbilities() {
@@ -2361,14 +2378,17 @@ function drawDoing(cats, bl) {
   ctx.restore(); ctx.globalAlpha = 1; lastBloons = bl;
 }
 function drawBar() {
+  const n = wiki ? 0 : setupView ? setupView.round : Math.min(curRound(), G.total_rounds());
+  still("bar", n, gx(0), gy(0), U * MAP_C + 1, U * 2 + 1, () => barArt(n));
+}
+function barArt(n) {
   if (wiki) {
     rbox(...cell(0, 0, MAP_C, 2), 0, PAPER, null); line(gx(0), gy(2), gx(MAP_C), gy(2), EDGE, 1);
-    txt("Cat Wiki", gx(MAP_C / 2), gy(0.75), U * 0.95, INK, "center", true);
-    txt("Pick A Cat On The Right, Try Its Upgrades, Tap A Road To Send A Bloon From That Side.", gx(MAP_C / 2), gy(1.55), U * 0.5, MUTED, "center", false, U * (MAP_C - 2)); return;
+    txt("Cat Wiki", gx(MAP_C / 2), gy(0.5), U * 0.8, INK, "center", true);
+    txt("Pick A Cat On The Right, Try Its Upgrades, Tap A Road To Send A Bloon From That Side.", gx(MAP_C / 2), gy(1.5), U * 0.5, MUTED, "center", false, U * (MAP_C - 2)); return;
   }
   rbox(...cell(0, 0, MAP_C, 2), 0, PAPER, null);
   line(gx(0), gy(2), gx(MAP_C), gy(2), EDGE, 1);
-  const n = setupView ? setupView.round : Math.min(curRound(), G.total_rounds());
   // row 1: Round centred in cells 1-4, Upcoming in 6-28; row 2: the number, then the bloons, left to right from cell 6
   txt("Round", gx(2), gy(0.5), U * 0.55, MUTED, "center", true);
   txt("Upcoming", gx((MAP_C + 4) / 2), gy(0.5), U * 0.55, MUTED, "center", true);
@@ -2384,22 +2404,21 @@ function drawBar() {
 }
 
 // ---- the comment strip (row 19) ----
-function drawStrip() {
-  if (wiki) {
-    rbox(...cell(0, ROWS - 1, MAP_C, 1), 0, PAPER, null); line(gx(0), gy(ROWS - 1), gx(MAP_C), gy(ROWS - 1), EDGE, 1);
-    txt("Tap A Road To Send A Bloon From That Side.", gx(1), gy(ROWS - 0.5), U * 0.55, INK, "left", true, U * (MAP_C - 2)); return;
-  }
-  rbox(...cell(0, ROWS - 1, MAP_C, 1), 0, PAPER, null);
-  line(gx(0), gy(ROWS - 1), gx(MAP_C), gy(ROWS - 1), EDGE, 1);
-  if (setupView) { txt(`Setup At The Start Of Round ${setupView.round}. Tap Anywhere To Close.`, gx(1), gy(ROWS - 0.5), U * 0.55, INK, "left", true, U * (MAP_C - 2)); return; }   // in place of the round's comment (his request, 28 Dec)
+function stripText() {   // what the line under the map says now: the words, their colour, bold or not, and how wide they may be
+  if (wiki) return ["Tap A Road To Send A Bloon From That Side.", INK, true, MAP_C - 2];
+  if (setupView) return [`Setup At The Start Of Round ${setupView.round}. Tap Anywhere To Close.`, INK, true, MAP_C - 2];   // in place of the round's comment (his request, 28 Dec)
   if (placing >= 0) {   // no card while placing: this line says what to do
     const spot = placeSpot(), open = spot && G.can_place(placing, ...spot) === 1, cost = open ? G.place_cost(placing, ...spot) : G.kind_cost(placing), poor = G.money() < cost;   // cheaper beside some Cat Cafes
-    txt(`${kindName(placing)}: ${poor ? "Not Enough Money Yet." : drag && drag.out ? (open ? "Let Go To Buy." : spot ? "Drag It To An Open Spot." : "Drag It To The Map.") : preview ? "Tap The Pink Square Again To Buy." : "Tap The Map To Choose A Spot."}`, gx(1), gy(ROWS - 0.5), U * 0.55, poor ? RED : INK, "left", true, U * (MAP_C - 2));
-    return;
+    return [`${kindName(placing)}: ${poor ? "Not Enough Money Yet." : drag && drag.out ? (open ? "Let Go To Buy." : spot ? "Drag It To An Open Spot." : "Drag It To The Map.") : preview ? "Tap The Pink Square Again To Buy." : "Tap The Map To Choose A Spot."}`, poor ? RED : INK, true, MAP_C - 2];
   }
-  if (armed >= 0) { txt(`${text(G.up_name(armed, abilityList()[armed].path, 4))}: Tap Again To Use It.`, gx(1), gy(ROWS - 0.5), U * 0.55, INK, "left", true); return; }
-  const n = Math.min(curRound(), G.total_rounds());
-  txt(text(G.comment(n)), gx(1), gy(ROWS - 0.5), U * 0.55, INK, "left", false, U * (MAP_C - 1.4));
+  if (armed >= 0) return [`${text(G.up_name(armed, abilityList()[armed].path, 4))}: Tap Again To Use It.`, INK, true, 0];
+  return [text(G.comment(Math.min(curRound(), G.total_rounds()))), INK, false, MAP_C - 1.4];
+}
+function drawStrip() {
+  const [s, col, bold, most] = stripText();
+  still("strip", `${s}|${col}`, gx(0), gy(ROWS - 1) - 1, U * MAP_C + 1, U + 2, () => {
+    rbox(...cell(0, ROWS - 1, MAP_C, 1), 0, PAPER, null); line(gx(0), gy(ROWS - 1), gx(MAP_C), gy(ROWS - 1), EDGE, 1); txt(s, gx(1), gy(ROWS - 0.5), U * 0.55, col, "left", bold, U * most);
+  });
 }
 
 // ---- the panel (cols 30-33) ----
@@ -2954,7 +2973,8 @@ function draw(dt) {
 function wikiClear() { fx = []; shows = []; tide = 0; marks = []; scars = []; crumbs = []; crumbLayer.reset(); sheds = []; shedLayer.reset(); nines = []; bursts = []; scrapLayer.reset(); debrisLayer.reset(); attacks.clear(); armed = -1; pending = 0; placing = -1; preview = null; selected = 0; card = null; made = {t: 0, cats: []}; }
 function enterWiki() {
   if (!wasmModule) return;
-  mainG = G; mainMem = mem; wikiInst = wikiInst || new WebAssembly.Instance(wasmModule, {}); G = wikiInst.exports; mem = G.memory;
+  mainG = G; mainMem = mem; G = new WebAssembly.Instance(wasmModule, {}).exports;   // made anew each time, so its memory is free again after she leaves
+  mem = G.memory;
   wiki = {kind: DART, pick: 0, side: 0, auto: true, next: 0, speed, last: 0};
   speed = 0; screen = "game"; playing = true; roundCard = false; wikiClear(); wikiPick(DART);
 }
@@ -2962,13 +2982,13 @@ function exitWiki() {
   speed = wiki.speed; wiki = null; G = mainG; mem = mainMem; screen = "menu"; playing = false; wikiClear(); loadMap();
 }
 function wikiPick(k) {   // a cat from the shop tab: it goes in the middle, for nothing, in place of the one before
-  wikiClear(); wiki.kind = k; selected = G.wiki_new(k); tiles.length = 0; loadMap(); wiki.next = now + 600;
+  wikiClear(); wiki.kind = k; selected = G.wiki_new(k); loadMap(); wiki.next = now + 600;
 }
 function wikiArms() {   // the road's points as indexes, one list for each road: a jump of more than a cell starts the next one
   const out = [[]]; for (let i = 0; i < route.length / 2; i++) { if (i && Math.hypot(route[i * 2] - route[i * 2 - 2], route[i * 2 + 1] - route[i * 2 - 1]) > 1.5) out.push([]); out[out.length - 1].push(i); } return out;
 }
 const wikiSide = (cx, cy) => wikiArms().findIndex(a => a.some(i => Math.floor(route[i * 2]) === cx && Math.floor(route[i * 2 + 1]) === cy));
-function wikiSend(side = wiki.side) { const [, t, f] = WIKI_BLOONS[wiki.pick]; wiki.side = side; wiki.last = now; G.wiki_send(t, f, side); }
+function wikiSend(side = wiki.side) { wiki.side = side; wiki.last = now; G.wiki_send(wiki.pick, 0, side); }
 function say(s) { flash = {s, t: now}; }
 
 // ---- rounds ----
@@ -3039,7 +3059,7 @@ function act(a, arg) {
     case "wikiExit": exitWiki(); return;
     case "wikiAuto": wiki.auto = !wiki.auto; wiki.next = 0; return;
     case "send": wiki.pick = arg; wikiSend(); return;   // the bloon to send, and one goes from the side she used last
-    case "reset": G.wiki_set(0, 0, 0); pending = 0; return;
+    case "reset": G.wiki_reset(); pending = 0; return;
     case "shut": selected = 0; return;   // the cat card's cross
     case "settings": selected = 0; card = card === "settings" ? null : "settings"; return;
     case "speed":
@@ -3064,7 +3084,7 @@ function act(a, arg) {
       placing = placing === arg ? -1 : arg; roundCard = false; return;
     case "up":
       if (pending !== arg) { pending = arg; return; }
-      if (wiki ? G.wiki_tier(arg, 1) : G.upgrade(selected, arg)) pending = 0; else say("Not Enough Money Yet.");
+      if (wiki ? G.wiki_up(arg) : G.upgrade(selected, arg)) pending = 0; else say("Not Enough Money Yet.");
       return;
     case "bank": card = "bank"; amount = ""; return;
     case "bankShut": card = null; return;   // back to the Cafe's card

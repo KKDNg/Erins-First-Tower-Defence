@@ -6,7 +6,7 @@ import asyncio, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import shots
 src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "screens.py")).read().rsplit("asyncio.run(main", 1)[0]; ns = {"__file__": __file__}; exec(compile(src, "screens.py", "exec"), ns)
 from playwright.async_api import async_playwright
-HOOK = """() => { window.REC = []; const P = CanvasRenderingContext2D.prototype, f = P.fillText; P.fillText = function (s, x, y, ...r) {
+HOOK = """() => { window.REC = []; still = (place, key, x, y, w, h, draw) => draw(); const P = CanvasRenderingContext2D.prototype, f = P.fillText; P.fillText = function (s, x, y, ...r) {
   if (window.ON && this.canvas === cv) { const m = this.getTransform(), k = this.measureText(/^[0-9+\\-.×/ ]+$/.test(s) ? '0' : 'H'), z = m.d / DPR; REC.push([String(s), (m.a * x + m.e) / DPR, (m.d * (y - (k.actualBoundingBoxAscent - k.actualBoundingBoxDescent) / 2) + m.f) / DPR, parseFloat(this.font.match(/([\\d.]+)px/)[1]) * z]); }
   return f.call(this, s, x, y, ...r); }; }"""
 READ = """() => { const out = []; const y0 = typeof GRID0 === 'function' ? GRID0() : gy(0); for (const [s, x, y, z] of REC) { const r = (y - y0) / U; out.push([s, (x - gx(0)) / U + 1, r + 1, z / U]); } return out; }"""

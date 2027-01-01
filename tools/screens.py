@@ -50,6 +50,8 @@ S = [  # name, JS, seconds to wait
     ("Game Over, One Of The Best Runs", best(RUNS) + "EFTD.startGame('EFTD2|60|1587|40|'+TEAM);EFTD.act('play');EFTD.G.advance(400000)", .7),
     ("Game Over, Not One Of The Best", best(RUNS) + "EFTD.startGame('EFTD2|40|1587|40|');EFTD.act('play');EFTD.G.advance(400000)", .7),
     ("Winning Round 100", best([(100, 2101, 151234)] + RUNS[:4]) + "EFTD.startGame('EFTD2|99|0|2323|');EFTD.set({over:{won:true,row:0,run:JSON.parse(localStorage.getItem('eftd-v2-best'))[0]},card:'over',roundCard:false})", .7),
+    ("Cat Wiki", "EFTD.act('home');EFTD.act('wiki')", 2.5), ("Cat Wiki, An Upgraded Cat", "EFTD.act('shop',1);for(let i=0;i<8;i++)EFTD.act('up',1)", 2.5),
+    ("Back From The Wiki", "EFTD.act('wikiExit')", .3),
 ]
 ONE = [  # the original game
     ("Main Menu", "localStorage.clear();checkSave()", .4), ("Settings", "act('settings')", .3), ("Best Runs", "act('close_settings');act('best')", .3),

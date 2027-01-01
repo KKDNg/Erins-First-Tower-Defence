@@ -255,28 +255,30 @@ impl Game {
         let wide = self.map.width as f32;
         self.doing.waves.iter_mut().for_each(|x| *x -= wide / SURGE_S * DT);
         self.doing.waves.retain(|&x| x > 0.0);
-        for i in 0..self.bloons.len() {
-            let mut d = self.bloons[i].d;
-            let mut held = false;
-            for &front in &self.doing.waves {
-                if self.pos(d).0 < front {
-                    continue;
+        if self.doing.waves.is_empty() {
+            self.bloons.iter_mut().for_each(|b| b.held = false);
+        } else {
+            for i in 0..self.bloons.len() {
+                let mut d = self.bloons[i].d;
+                for &front in &self.doing.waves {
+                    if self.pos(d).0 < front {
+                        continue;
+                    }
+                    self.bloons[i].held = true;   // what was caught by a wave stays caught while there is one, also when its front has gone past
+                    while d > 0.55 && self.pos(d).0 > front && self.pos(d - 0.05).0 < self.pos(d).0 - 0.01 {
+                        d -= 0.05;
+                    }
                 }
-                held = true;
-                while d > 0.55 && self.pos(d).0 > front && self.pos(d - 0.05).0 < self.pos(d).0 - 0.01 {
-                    d -= 0.05;
-                }
+                self.bloons[i].d = d;
             }
-            // What was caught by a wave stays caught while there is one, also when its front has gone past.
-            let b = &mut self.bloons[i];
-            (b.d, b.held) = (d, held || b.held && !self.doing.waves.is_empty());
         }
         self.doing.blankets.iter_mut().for_each(|x| *x -= wide / BLANKET_S * DT);
-        for i in 0..self.bloons.len() {
-            let x = self.pos(self.bloons[i].d).0;
-            if self.doing.blankets.iter().any(|&front| x >= front) {
-                let b = &mut self.bloons[i];
-                (b.camo, b.regrow_to, b.lightning, b.fortified, b.armour) = (false, None, false, false, 0);
+        if let Some(front) = self.doing.blankets.iter().copied().reduce(f32::min) {   // the one that has come furthest
+            for i in 0..self.bloons.len() {
+                if self.pos(self.bloons[i].d).0 >= front {
+                    let b = &mut self.bloons[i];
+                    (b.camo, b.regrow_to, b.lightning, b.fortified, b.armour) = (false, None, false, false, 0);
+                }
             }
         }
         self.doing.blankets.retain(|&x| x > 0.0);

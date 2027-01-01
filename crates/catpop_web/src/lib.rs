@@ -31,14 +31,22 @@ fn with<R>(f: impl FnOnce(&mut Game) -> R) -> R {
     GAME.with(|g| f(&mut g.borrow_mut()))
 }
 
-fn put_floats(v: Vec<f32>) -> u32 {
-    let n = v.len() as u32;
-    FLOATS.with(|b| *b.borrow_mut() = v);
-    n
+/// Both lists go into the same room every time, so a busy round doesn't ask for new memory in every frame.
+fn put_floats(v: impl IntoIterator<Item = f32>) -> u32 {
+    FLOATS.with(|b| {
+        let mut b = b.borrow_mut();
+        b.clear();
+        b.extend(v);
+        b.len() as u32
+    })
 }
 
 fn put_text(s: &str) -> u32 {
-    BYTES.with(|b| *b.borrow_mut() = s.as_bytes().to_vec());
+    BYTES.with(|b| {
+        let mut b = b.borrow_mut();
+        b.clear();
+        b.extend_from_slice(s.as_bytes());
+    });
     s.len() as u32
 }
 
@@ -108,7 +116,7 @@ pub extern "C" fn text_in(n: u32) -> *mut u8 {
 }
 
 // ---- The Cat Wiki (his design, 1 Jan) ----
-// A second copy of this module holds the wiki's game: one cat in the middle of a small looping road, with nothing to pay and no rounds.
+// A second copy of this module holds the wiki's game: one cat where four short roads meet, with nothing to pay and no rounds.
 // Everything else (cats, bloons, take_fx, cat_card...) is asked the same way as in the real game.
 
 /// Start over with one cat of this kind standing in the middle of the wiki's map; its id.
@@ -121,16 +129,16 @@ pub extern "C" fn wiki_new(k: i32) -> i32 {
     })
 }
 
-/// One more tier on a path (up is 1), or one less (0), for nothing; 1 if it happened.
+/// One more tier on a path, for nothing; 1 if it happened.
 #[unsafe(no_mangle)]
-pub extern "C" fn wiki_tier(path: i32, up: i32) -> i32 {
-    with(|g| g.wiki_tier(path as u8, up != 0)) as i32
+pub extern "C" fn wiki_up(path: i32) -> i32 {
+    with(|g| g.wiki_up(path as u8)) as i32
 }
 
-/// Exactly these tiers, as far as the rules allow.
+/// Take every upgrade back.
 #[unsafe(no_mangle)]
-pub extern "C" fn wiki_set(a: i32, b: i32, c: i32) {
-    with(|g| g.wiki_set([a as u8, b as u8, c as u8]));
+pub extern "C" fn wiki_reset() {
+    with(|g| g.wiki_reset());
 }
 
 /// Send a bloon of this tier in from a side (0 left, 1 up, 2 right, 3 down); flags 1 camo, 2 regrow, 4 lightning, 8 fortified.
@@ -165,7 +173,7 @@ pub extern "C" fn mode() -> i32 {
 /// Money and lives at the start of each mode, two numbers a mode, in the order of the New Game card.
 #[unsafe(no_mangle)]
 pub extern "C" fn modes() -> u32 {
-    put_floats(modes::all().iter().flat_map(|m| [m.money as f32, m.lives as f32]).collect())
+    put_floats(modes::all().iter().flat_map(|m| [m.money as f32, m.lives as f32]))
 }
 
 #[unsafe(no_mangle)]
@@ -290,8 +298,7 @@ pub extern "C" fn map_height() -> i32 {
 /// Track centre points as x, y pairs, entrance first.
 #[unsafe(no_mangle)]
 pub extern "C" fn route() -> u32 {
-    let v = with(|g| g.pts.iter().flat_map(|p| [p.0, p.1]).collect());
-    put_floats(v)
+    with(|g| put_floats(g.pts.iter().flat_map(|p| [p.0, p.1])))
 }
 
 /// One number per cell, row by row: 0 grass you can build on, 1 track, 2 neither.
@@ -352,15 +359,13 @@ pub extern "C" fn kind_reach(k: i32) -> f32 {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn up_name(k: i32, path: i32, tier: i32) -> u32 {
-    let s = kind(k).map_or(String::new(), |k| with(|g| g.data.up(k, path as u8, tier as u8).map_or(String::new(), |u| u.name.clone())));
-    put_text(&s)
+    kind(k).map_or(0, |k| with(|g| put_text(g.data.up(k, path as u8, tier as u8).map_or("", |u| &u.name))))
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn up_desc(k: i32, path: i32, tier: i32) -> u32 {
     let i = k as usize * 12 + (path as usize - 1) * 4 + (tier as usize - 1);
-    let s = UPGRADE_TEXT.lines().filter(|l| !l.starts_with('#')).nth(i).unwrap_or("");
-    put_text(s)
+    put_text(UPGRADE_TEXT.lines().filter(|l| !l.starts_with('#')).nth(i).unwrap_or(""))
 }
 
 // ---- Placing and the cats on the map ----
@@ -398,23 +403,18 @@ pub extern "C" fn cat_at(x: i32, y: i32) -> i32 {
 /// Every cat: id, kind, x, y, tier on paths 1-3, targeting, reach (10 numbers each).
 #[unsafe(no_mangle)]
 pub extern "C" fn cats() -> u32 {
-    let v = with(|g| {
-        g.cats
-            .iter()
-            .flat_map(|c| {
-                let r = if c.kind == Kind::Sniper { 99.0 } else { g.reach(c.kind, &c.eff) };
-                [c.id as f32, c.kind.i() as f32, c.at.x as f32, c.at.y as f32, c.bought[0] as f32, c.bought[1] as f32, c.bought[2] as f32, c.target as f32, r, game::attack_speed(&c.eff)]
-            })
-            .collect()
-    });
-    put_floats(v)
+    with(|g| {
+        put_floats(g.cats.iter().flat_map(|c| {
+            let r = if c.kind == Kind::Sniper { 99.0 } else { g.reach(c.kind, &c.eff) };
+            [c.id as f32, c.kind.i() as f32, c.at.x as f32, c.at.y as f32, c.bought[0] as f32, c.bought[1] as f32, c.bought[2] as f32, c.target as f32, r, game::attack_speed(&c.eff)]
+        }))
+    })
 }
 
 /// The left panel: for each cat in the shop's order, how many have the ability, how many are ready, the shortest wait, the whole cooldown, its path.
 #[unsafe(no_mangle)]
 pub extern "C" fn abilities() -> u32 {
-    let v = with(|g| Kind::ALL.iter().flat_map(|&k| { let (n, ready, wait) = g.ability(k); let (path, full) = game::ABILITY[k.i()]; [n as f32, ready as f32, wait, full, path as f32] }).collect());
-    put_floats(v)
+    with(|g| put_floats(Kind::ALL.iter().flat_map(|&k| { let (n, ready, wait) = g.ability(k); let (path, full) = game::ABILITY[k.i()]; [n as f32, ready as f32, wait, full, path as f32] })))
 }
 
 /// 1 if this cat's ability could be used right now.
@@ -448,8 +448,7 @@ pub extern "C" fn doing() -> u32 {
 /// The bloons burning in black flames: x, y, tier.
 #[unsafe(no_mangle)]
 pub extern "C" fn burning() -> u32 {
-    let v = with(|g| g.bloons.iter().filter(|b| b.black_by > 0).flat_map(|b| { let p = g.pos(b.d); [p.0, p.1, b.t as f32] }).collect());
-    put_floats(v)
+    with(|g| put_floats(g.bloons.iter().filter(|b| b.black_by > 0).flat_map(|b| { let p = g.pos(b.d); [p.0, p.1, b.t as f32] })))
 }
 
 /// The V.I.Purr: kind, x, y, tiers 1-3, pops; nothing if no cat has popped anything.
@@ -462,8 +461,7 @@ pub extern "C" fn star() -> u32 {
 /// What each Cat Cafe made in the round just played: id, money.
 #[unsafe(no_mangle)]
 pub extern "C" fn cafe_money() -> u32 {
-    let v = with(|g| g.cats.iter().filter(|c| c.made > 0).flat_map(|c| [c.id as f32, c.made as f32]).collect());
-    put_floats(v)
+    with(|g| put_floats(g.cats.iter().filter(|c| c.made > 0).flat_map(|c| [c.id as f32, c.made as f32])))
 }
 
 /// One cat for its card: kind, damage type, points (damage, blimp bonus, pierce, speed, range, camo),
@@ -557,21 +555,17 @@ pub extern "C" fn target_name(t: i32) -> u32 {
 /// lightning, fortified, way it is going (11 each).
 #[unsafe(no_mangle)]
 pub extern "C" fn bloons() -> u32 {
-    let v = with(|g| {
-        g.bloon_view()
-            .flat_map(|(t, x, y, camo, regrow, frozen, glued, shell, lightning, fortified, way)| {
-                [t as f32, x, y, camo as u8 as f32, regrow as u8 as f32, frozen as u8 as f32, glued as u8 as f32, shell, lightning as u8 as f32, fortified as u8 as f32, way as f32]
-            })
-            .collect()
-    });
-    put_floats(v)
+    with(|g| {
+        put_floats(g.bloon_view().flat_map(|(t, x, y, camo, regrow, frozen, glued, shell, lightning, fortified, way)| {
+            [t as f32, x, y, camo as u8 as f32, regrow as u8 as f32, frozen as u8 as f32, glued as u8 as f32, shell, lightning as u8 as f32, fortified as u8 as f32, way as f32]
+        }))
+    })
 }
 
 /// Effects since the last call: kind, who, x0, y0, x1, y1 (6 each). See `game::FX_*`.
 #[unsafe(no_mangle)]
 pub extern "C" fn take_fx() -> u32 {
-    let v = with(|g| g.fx.drain(..).flat_map(|f| [f.kind as f32, f.who as f32, f.x0, f.y0, f.x1, f.y1]).collect());
-    put_floats(v)
+    with(|g| put_floats(g.fx.drain(..).flat_map(|f| [f.kind as f32, f.who as f32, f.x0, f.y0, f.x1, f.y1])))
 }
 
 #[unsafe(no_mangle)]
@@ -613,22 +607,19 @@ pub extern "C" fn bloon_layers(t: i32) -> i32 {
 /// Round `n`'s pre-round comment (rounds count from 1).
 #[unsafe(no_mangle)]
 pub extern "C" fn comment(n: i32) -> u32 {
-    let s = COMMENTS.with(|c| c.get(n as usize - 1).map_or(String::new(), |x| x.1.clone()));
-    put_text(&s)
+    COMMENTS.with(|c| put_text(c.get(n as usize - 1).map_or("", |x| &x.1)))
 }
 
 /// The extra line on round `n`'s card ("" if none).
 #[unsafe(no_mangle)]
 pub extern "C" fn round_note(n: i32) -> u32 {
-    let s = COMMENTS.with(|c| c.get(n as usize - 1).map_or(String::new(), |x| x.2.clone()));
-    put_text(&s)
+    COMMENTS.with(|c| put_text(c.get(n as usize - 1).map_or("", |x| &x.2)))
 }
 
 /// The new bloon or property round `n` introduces ("" if none).
 #[unsafe(no_mangle)]
 pub extern "C" fn new_bloon(n: i32) -> u32 {
-    let s = COMMENTS.with(|c| c.get(n as usize - 1).map_or(String::new(), |x| x.0.clone()));
-    put_text(&s)
+    COMMENTS.with(|c| put_text(c.get(n as usize - 1).map_or("", |x| &x.0)))
 }
 
 /// Round `n`'s groups, in order: tier, camo, regrow, count, lightning, fortified
