@@ -2082,7 +2082,7 @@ function drawFx(dt) {
 }
 
 // ---- sound: a short synthesised pop ----
-let audio = null, lastPop = 0, lastTink = 0;
+let audio = null, lastPop = -1, lastTink = -1;
 function playTink() {   // a tiny, quiet ting
   if (!prefs.sound || !audio) return;
   const t = audio.currentTime; if (t - lastTink < 0.18) return; lastTink = t;
@@ -3011,7 +3011,7 @@ function autoFull() { if (canFull() && prefs.full !== false && matchMedia("(poin
 function act(a, arg) {
   if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
   if (audio && audio.state !== "running" && audio.resume) audio.resume().catch(() => {});   // phones pause it when the game is out of sight
-  if (screen === "menu" && ["continue", "new", "best", "settings", "wiki", "games"].includes(a)) playPop();   // a pop when a button on the main menu is tapped (his request, 2 Jan)
+  if (screen === "menu" && ["continue", "new", "best", "settings", "wiki", "games", "mode", "bestMode"].includes(a)) playPop();   // a pop when a button on the main menu is tapped (his request, 2 Jan)
   if (a !== "up" && a !== "sell") pending = 0;
   if (a !== "ability") armed = -1;
   if (a !== "mode" && a !== "bestMode") pickMode = -1;
