@@ -25,6 +25,8 @@ async def main():
                     if name == "phone": pics.append((g, save, await ruler.grab(pg)))
                     else: await pg.screenshot(path=f"/tmp/menus-{name}-{save}-{g}.png")
                     await c.close()
+                wk = got[2].pop("wiki", None)   # game 2 alone has the Cat Wiki button (his request, 1 Jan), which shares the last line: Best Runs and Settings share its last line and are narrower there, so they are left out; the card, New Game, Continue and Choose Game are still compared
+                for k in (("best", "settings") if wk else ()): got[1].pop(k, None); got[2].pop(k, None)
                 off = max(abs(x - y) for k in got[1] for x, y in zip(got[1][k], got[2].get(k, [9e9] * 4))) if got[1].keys() == got[2].keys() else 9e9; worst = max(worst, off)
                 print(name, "with a saved game" if save else "no saved game", sorted(got[1]), f"furthest apart {off:.2f} px")
         await b.close()

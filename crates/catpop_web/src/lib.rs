@@ -107,6 +107,40 @@ pub extern "C" fn text_in(n: u32) -> *mut u8 {
     })
 }
 
+// ---- The Cat Wiki (his design, 1 Jan) ----
+// A second copy of this module holds the wiki's game: one cat in the middle of a small looping road, with nothing to pay and no rounds.
+// Everything else (cats, bloons, take_fx, cat_card...) is asked the same way as in the real game.
+
+/// Start over with one cat of this kind standing in the middle of the wiki's map; its id.
+#[unsafe(no_mangle)]
+pub extern "C" fn wiki_new(k: i32) -> i32 {
+    let Some(k) = kind(k) else { return 0 };
+    with(|g| {
+        *g = Game::wiki(k);
+        g.cats.first().map_or(0, |c| c.id as i32)
+    })
+}
+
+/// One more tier on a path (up is 1), or one less (0), for nothing; 1 if it happened.
+#[unsafe(no_mangle)]
+pub extern "C" fn wiki_tier(path: i32, up: i32) -> i32 {
+    with(|g| g.wiki_tier(path as u8, up != 0)) as i32
+}
+
+/// Exactly these tiers, as far as the rules allow.
+#[unsafe(no_mangle)]
+pub extern "C" fn wiki_set(a: i32, b: i32, c: i32) {
+    with(|g| g.wiki_set([a as u8, b as u8, c as u8]));
+}
+
+/// Send a bloon of this tier now; flags 1 camo, 2 regrow, 4 lightning, 8 fortified.
+#[unsafe(no_mangle)]
+pub extern "C" fn wiki_send(tier: i32, flags: i32) {
+    with(|g| {
+        g.wiki_send(rounds::Item { tier: tier.max(0) as usize, camo: flags & 1 != 0, regrow: flags & 2 != 0, lightning: flags & 4 != 0, fortified: flags & 8 != 0 })
+    });
+}
+
 // ---- Game ----
 
 #[unsafe(no_mangle)]

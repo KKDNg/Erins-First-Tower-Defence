@@ -63,6 +63,10 @@ const SAVE_KEY = "eftd-v2-save", BEST_KEY = "eftd-v2-best", PREFS_KEY = "eftd-v2
 
 const cv = document.getElementById("c"); let ctx = cv.getContext("2d");
 let G = null, mem = null;
+// The Cat Wiki (his design, 1 Jan): a second copy of the rules holds one free cat in the middle of a looping road; the same card, shop tab and attack pictures as in the game.
+// While it is open `G` and `mem` point at that copy, and `mainG`/`mainMem` keep the real game's until she leaves.
+let wasmModule = null, wiki = null, wikiInst = null, mainG = null, mainMem = null;
+const WIKI_BLOONS = [["Red", 0, 0], ["Lightning", 2, 4], ["Violet", 6, 0], ["Black", 7, 0], ["White", 8, 0], ["Rainbow", 9, 0], ["Camo", 4, 1], ["Regrow", 3, 2], ["Fortified", 9, 8], ["Fish Blimp", FISH, 0]];   // name, tier, what it has (1 camo, 2 regrow, 4 lightning, 8 fortified)
 let U = 20, SAFE = 0, OX = 0, OY = 0, DPR = 1, W = 0, H = 0, turned = false;
 
 // ---- state ----
@@ -1281,7 +1285,7 @@ function loom(x) {   // the light goes as it comes: its shadow falls ahead of it
   const g = ctx.createLinearGradient(x - r - U * 5, 0, k, 0); g.addColorStop(0, "rgba(38,26,14,0)"); g.addColorStop(1, "rgba(38,26,14,0.34)");
   ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(a, my(0)); ctx.lineTo(b, my(0)); ctx.arc(x, my(MAP_R / 2), r * 0.98, -Math.PI * 0.53, -Math.PI * 1.47, true); ctx.lineTo(a, my(MAP_R)); ctx.closePath(); ctx.fill();
 }
-function putMap() { ctx.drawImage(stamp(`map${mapC}${placing >= 0}|${W}|${H}|${OX}|${OY}`, W, H, drawMap), 0, 0, Math.ceil(W * DPR) / DPR, Math.ceil(H * DPR) / DPR); }
+function putMap() { ctx.drawImage(stamp(`map${mapC}${placing >= 0}${wiki ? "w" : ""}|${W}|${H}|${OX}|${OY}`, W, H, drawMap), 0, 0, Math.ceil(W * DPR) / DPR, Math.ceil(H * DPR) / DPR); }
 function drawMap() {
   ctx.fillStyle = MINT; ctx.fillRect(...cell(mapX(), MAP_ROW, mapC, MAP_R));
   ctx.fillStyle = "#B6F3D7";
@@ -2228,7 +2232,18 @@ const iconPic = (k, x, y, z, grey) => putStamp(stamp(`ability${k}${grey}|${z.toF
   ctx = keep; ctx.globalAlpha = 0.34; ctx.drawImage(c, 0, 0, side, side); ctx.globalAlpha = 1;
 }), x - z * 26, y - z * 26);
 let readyGlow = [];
+function drawWikiPicker() {   // in the ability panel's place: a bloon to send along the road, one tap each
+  rbox(...cell(-LEFT, 0, LEFT, ROWS), 0, PAPER2, null); line(gx(0), gy(0), gx(0), gy(ROWS), EDGE, 1);
+  WIKI_BLOONS.forEach(([name, t, f], k) => {
+    const r = cell(-LEFT, k * 2, LEFT, 2), p = U * 0.09, b = [r[0] + p, r[1] + p, r[2] - 2 * p, r[3] - 2 * p], on = wiki.pick === k;
+    rbox(...b, 6, on ? PINK : "#FFFFFF", on ? TEAL : EDGE, on ? 2 : 1);
+    drawBloon(r[0] + r[2] / 2, r[1] + r[3] * 0.42, U * (t >= FISH ? 0.27 / fishL(t) : 0.3), t, f & 1, f & 2, false, false, 1, f & 4, f & 8);
+    txt(name, r[0] + r[2] / 2, r[1] + r[3] * 0.86, U * 0.34, INK, "center", true, r[2] - U * 0.2);
+    hit(r, "send", k);
+  });
+}
 function drawAbilities() {
+  if (wiki) { drawWikiPicker(); return; }
   rbox(...cell(-LEFT, 0, LEFT, ROWS), 0, PAPER2, null); line(gx(0), gy(0), gx(0), gy(ROWS), EDGE, 1); readyGlow = [];
   const live = !setupView && G.in_round(); if (armed >= 0 && !(live && G.can_use_ability(armed))) armed = -1;   // the round ended, or there is nothing to hit any more
   abilityList().forEach((q, k) => {
@@ -2336,6 +2351,11 @@ function drawDoing(cats, bl) {
   ctx.restore(); ctx.globalAlpha = 1; lastBloons = bl;
 }
 function drawBar() {
+  if (wiki) {
+    rbox(...cell(0, 0, MAP_C, 2), 0, PAPER, null); line(gx(0), gy(2), gx(MAP_C), gy(2), EDGE, 1);
+    txt("Cat Wiki", gx(MAP_C / 2), gy(0.75), U * 0.95, INK, "center", true);
+    txt("Pick A Cat On The Right, Then Try Its Upgrades. The Bloons On The Left Are Sent To Its Road.", gx(MAP_C / 2), gy(1.55), U * 0.5, MUTED, "center", false, U * (MAP_C - 2)); return;
+  }
   rbox(...cell(0, 0, MAP_C, 2), 0, PAPER, null);
   line(gx(0), gy(2), gx(MAP_C), gy(2), EDGE, 1);
   const n = setupView ? setupView.round : Math.min(curRound(), G.total_rounds());
@@ -2355,6 +2375,10 @@ function drawBar() {
 
 // ---- the comment strip (row 19) ----
 function drawStrip() {
+  if (wiki) {
+    rbox(...cell(0, ROWS - 1, MAP_C, 1), 0, PAPER, null); line(gx(0), gy(ROWS - 1), gx(MAP_C), gy(ROWS - 1), EDGE, 1);
+    txt("Tap Twice To Upgrade. Minus Takes One Back.", gx(1), gy(ROWS - 0.5), U * 0.55, INK, "left", true, U * (MAP_C - 2)); return;
+  }
   rbox(...cell(0, ROWS - 1, MAP_C, 1), 0, PAPER, null);
   line(gx(0), gy(ROWS - 1), gx(MAP_C), gy(ROWS - 1), EDGE, 1);
   if (setupView) { txt(`Setup At The Start Of Round ${setupView.round}. Tap Anywhere To Close.`, gx(1), gy(ROWS - 0.5), U * 0.55, INK, "left", true, U * (MAP_C - 2)); return; }   // in place of the round's comment (his request, 28 Dec)
@@ -2373,11 +2397,20 @@ function drawPanel() {
   rbox(...cell(PANEL, 0, PANEL_W, ROWS), 0, PAPER2, null);
   line(gx(PANEL), gy(0), gx(PANEL), gy(ROWS), EDGE, 1);
   // money and lives: icons in the last column, numbers right-aligned beside them
+  if (wiki) { txt("Cat", gx(PANEL + PANEL_W / 2), gy(MONEY_ROW + 0.5), U * 0.8, INK, "center", true); txt("Wiki", gx(PANEL + PANEL_W / 2), gy(MONEY_ROW + 1.5), U * 0.8, INK, "center", true); }
+  else {
   ell(gx(COLS - 0.5), gy(MONEY_ROW + 0.5), U * 0.32, U * 0.32, "#F5C342", "#B8860B", 1.2); txt("$", gx(COLS - 0.5), gy(MONEY_ROW + 0.5), U * 0.4, "#8A6000", "center", true);
   txt(String(setupView ? setupView.money : G.money()), gx(COLS - 1.05), gy(MONEY_ROW + 0.5), U * 0.7, INK, "right", true, U * (PANEL_W - 1.2), true);
   poly(heartPts(gx(COLS - 0.5), gy(MONEY_ROW + 1.5), U * 0.3 * (1 + 0.55 * nineBump())), RED);
   txt(String(setupView ? setupView.lives : G.lives() - nineWaiting()), gx(COLS - 1.05), gy(MONEY_ROW + 1.5), U * 0.7, INK, "right", true, U * (PANEL_W - 1.2), true);
-  // Play and Settings (the same size as the cats' buttons)
+  }
+  // Play and Settings (the same size as the cats' buttons); in the wiki, Back and Auto
+  if (wiki) {
+    for (const [i, label, on, a] of [[0, "Back", false, "wikiExit"], [1, "Auto", wiki.auto, "wikiAuto"]]) {
+      const r = cell(PANEL + i * BTN, PLAY_ROW, BTN, PLAY_H); rbox(r[0] + 3, r[1] + 3, r[2] - 6, r[3] - 6, 8, on ? GREEN : i ? TEAL : INK, null);
+      txt(label, r[0] + r[2] / 2, r[1] + r[3] / 2, U * 0.6, "#fff", "center", true, r[2] - U * 0.3); hit(r, a);
+    }
+  } else {
   const inR = !setupView && G.in_round();
   const pr = cell(PANEL, PLAY_ROW, BTN, PLAY_H);
   rbox(pr[0] + 3, pr[1] + 3, pr[2] - 6, pr[3] - 6, 8, inR ? PINK : GREEN, null);
@@ -2394,15 +2427,16 @@ function drawPanel() {
   rbox(sr[0] + 3, sr[1] + 3, sr[2] - 6, sr[3] - 6, 8, card === "settings" ? INK : TEAL, null);
   cog(sr[0] + sr[2] / 2, sr[1] + sr[3] / 2, U * (PLAY_H < 3 ? 0.58 : 0.66));
   hit(sr, "settings");
+  }
   // ten cats, each with its price underneath
   const money = setupView ? setupView.money : G.money();
   for (let k = 0; k < 10; k++) {
     const r = cell(PANEL + (k % PER_ROW) * BTN, SHOP_ROW + Math.floor(k / PER_ROW) * BTN_H, BTN, BTN_H), cost = G.kind_cost(k), afford = money >= cost;
-    const on = placing === k;
+    const on = wiki ? wiki.kind === k : placing === k;
     rbox(r[0] + 2, r[1] + 2, r[2] - 4, r[3] - 4, 6, on ? PINK : PAPER, on ? TEAL : EDGE, on ? 2.5 : 1);
     ctx.globalAlpha = afford ? 1 : 0.4;
     restingCat(r[0] + r[2] / 2, r[1] + U * (k === CAFE ? 1.42 : 1.28), U * (k === CAFE ? 1.3 : k === MAGE || k === SNIPER ? 1.1 : 1.45) / 44, k);   // the wide ones a little smaller
-    txt(String(cost), r[0] + r[2] / 2, r[1] + r[3] - U * 0.5, U * 0.52, afford ? INK : RED, "center", true, r[2] - U * 0.2, true);
+    txt(wiki ? "Free" : String(cost), r[0] + r[2] / 2, r[1] + r[3] - U * 0.5, U * 0.52, afford ? INK : RED, "center", true, r[2] - U * 0.2, true);
     ctx.globalAlpha = 1;
     hit(r, "shop", k);
   }
@@ -2475,10 +2509,12 @@ function drawCatCard() {   // only for a cat on the map; placing shows no card
     txt("Savings", X(15), Y(3.5), U * 0.6, GREEN, "center", true); txt(String(G.saved(selected)), X(15), Y(5), U * 1.15, INK, "center", true, U * 3.55);   // the same size as Sell's (his request, 28 Dec)
     hit(b, "bank");
   }
-  const sl = R(13, 6, 4, 3), sure = pending === -1;
-  rbox(sl[0] + 5, sl[1] + 2, sl[2] - 10, sl[3] - 4, 6, sure ? `rgba(226,75,74,${0.7 + 0.3 * pulse()})` : PINK, sure ? RED : ROSE, 1.5); let hot = sure ? [[sl[0] + 5, sl[1] + 2, sl[2] - 10, sl[3] - 4], 6, HOT_RED] : null;
+  let hot = null; const sl = R(13, 6, 4, 3), sure = !wiki && pending === -1;
+  if (wiki) { rbox(sl[0] + 5, sl[1] + 2, sl[2] - 10, sl[3] - 4, 6, PINK, ROSE, 1.5); txt("Reset", X(15), Y(7.5), U * 0.8, ROSE, "center", true); hit(sl, "reset"); } else {
+  rbox(sl[0] + 5, sl[1] + 2, sl[2] - 10, sl[3] - 4, 6, sure ? `rgba(226,75,74,${0.7 + 0.3 * pulse()})` : PINK, sure ? RED : ROSE, 1.5); hot = sure ? [[sl[0] + 5, sl[1] + 2, sl[2] - 10, sl[3] - 4], 6, HOT_RED] : null;
   txt(sure ? "Tap Again" : "Sell", X(15), Y(6.5), U * 0.6, sure ? "#fff" : ROSE, "center", true); txt(String(sell), X(15), Y(8), U * 1.15, sure ? "#fff" : ROSE, "center", true, U * 3.55);   // the value is centred in rows 10-11, as big as fits five digits, the most it can be
   hit(sl, "sell");
+  }
   // three upgrades, three rows each
   for (let p = 1; p <= 3; p++) {
     const top = 9 + (p - 1) * 3, r = R(0.5, top, CARD_W - 0.5, 3), have = tiers[p - 1], price = f[12 + p], maxed = have >= 4, blocked = price < 0 && !maxed, off = maxed || blocked;
@@ -2486,9 +2522,13 @@ function drawCatCard() {   // only for a cat on the map; placing shows no card
     rbox(r[0] + 2.5, r[1] + 2, r[2] - 7.5, r[3] - 4, 6, isPend ? `rgba(252,176,210,${0.3 + 0.7 * pulse()})` : "#FFFFFF", isPend ? null : EDGE, 1); if (isPend) hot = [[r[0] + 2.5, r[1] + 2, r[2] - 7.5, r[3] - 4], 6];
     for (let t = 0; t < 4; t++) rbox(X(0.7), Y(top + 0.42 + t * 0.56), U * 0.17, U * 0.48, 1.5, t < have ? GREEN : "rgba(44,44,42,0.15)", null);
     txt(text(G.up_name(k, p, show)), X(1), Y(top + 0.5), U * 0.68, off ? MUTED : INK, "left", true);
-    txt(maxed ? "Maxed" : blocked ? "Locked" : String(price), X(CARD_W - 0.5), Y(top + 0.5), U * 0.68, off ? MUTED : afford ? INK : RED, "right", true, 0, true);
+    txt(maxed ? "Maxed" : blocked ? "Locked" : wiki ? "Free" : String(price), X(CARD_W - 0.5), Y(top + 0.5), U * 0.68, off ? MUTED : afford ? INK : RED, "right", true, 0, true);
     txt(does, X(1), Y(top + 1.5), U * CARD_TEXT, off ? MUTED : INK, "left"); txt(joke, X(1), Y(top + 2.5), U * CARD_TEXT, MUTED, "left");   // never shrunk: tools/check_text.py checks that every line fits
     if (!off) hit(r, "up", p);
+    if (wiki && have > 0) {   // one step back on this path, a minus in the corner of its name row
+      const mb = R(CARD_W - 4.2, top + 0.1, 1.2, 0.8); rbox(...mb, 5, "#FFFFFF", ROSE, 1.5); line(mb[0] + mb[2] * 0.3, mb[1] + mb[3] / 2, mb[0] + mb[2] * 0.7, mb[1] + mb[3] / 2, ROSE, U * 0.12);
+      hit([mb[0] - U * 0.2, mb[1] - U * 0.1, mb[2] + U * 0.4, mb[3] + U * 0.2], "down", p);
+    }
   }
   for (const [b, round] of glows) glow(b, round, HOT_GREEN, 0.45);
   if (hot) glow(...hot);   // waiting for the second tap
@@ -2815,8 +2855,8 @@ function drawModes(runs) {
 function drawMenu() {
   menuMap();
   const save = fetchStore(SAVE_KEY), lines = [];
-  if (save) lines.push([[`Continue (${modeName(Number(save.split("|")[0].split(":")[1]) || 0).replace(" Mode", "")}, Round ${Number(save.split("|")[1]) + 1})`, "continue"]], [["New Game", "new"]], [["Best Runs", "best"], ["Settings", "settings"]]);
-  else lines.push([["New Game", "new"]], [["Best Runs", "best"]], [["Settings", "settings"]]);
+  if (save) lines.push([[`Continue (${modeName(Number(save.split("|")[0].split(":")[1]) || 0).replace(" Mode", "")}, Round ${Number(save.split("|")[1]) + 1})`, "continue"]], [["New Game", "new"]], [["Best Runs", "best"], ["Settings", "settings"], ["Wiki", "wiki"]]);
+  else lines.push([["New Game", "new"]], [["Best Runs", "best"]], [["Settings", "settings"], ["Wiki", "wiki"]]);
   const left = midC(MENU_W), top = Math.floor((ROWS - MENU_H) / 2), r = cell(left, top, MENU_W, MENU_H), all = cell(left - 0.5, top - 0.5, MENU_W + 1, MENU_H + 1), mid = r[0] + r[2] / 2, at = n => gy(top + n);
   rbox(all[0], all[1] + U * 0.15, all[2], all[3], 14, "rgba(0,0,0,0.12)", null); rbox(...all, 14, "#FFFFFF", EDGE, 1.5);
   txt("Erin's First Tower Defence", mid, at(0.5), U * 0.7, MUTED, "center", true);   // both games share the name; this one is 2 (his answer, 25 Dec)
@@ -2852,6 +2892,7 @@ function frame(t) {
     if (!G.in_round()) { playing = false; roundEnded(); }
   }
   for (const [id, a] of attacks) { a.t += dt * movePace(a.k, a.own, a.gap, SPEEDS[speed]); a.last += dt; a.fly = Math.max(0, Math.min(1, (a.fly || 0) + (a.last < 0.45 ? dt * 7 : -dt * 4))); if (a.t > 0.34 && a.last > 0.45 && !a.fly) attacks.delete(id); }
+  if (wiki && wiki.auto && now >= wiki.next) { wikiSend(); wiki.next = now + 2200; }
   if (cheer && now - cheer.t > CHEER_MS) endCheer();
   draw(dt);
   requestAnimationFrame(frame);
@@ -2893,7 +2934,7 @@ function draw(dt) {
     else if (card === "bank") { hits = []; drawBank(); }
     else if (card === "over") { hits = []; drawBest(); }
     else {
-      if (!G.in_round() && roundCard && (!made.cats.length || now - made.t > MADE_MS) && placing < 0) drawRoundCard();   // closes a cat's card that stayed open through the round
+      if (!wiki && !G.in_round() && roundCard && (!made.cats.length || now - made.t > MADE_MS) && placing < 0) drawRoundCard();   // closes a cat's card that stayed open through the round
       drawCatCard(); drawCarried();
     }
     if (flash && now - flash.t < 1400) {
@@ -2903,6 +2944,21 @@ function draw(dt) {
   }
   if (showGrid) drawGrid();
 }
+// ---- the Cat Wiki ----
+function wikiClear() { fx = []; shows = []; tide = 0; marks = []; scars = []; crumbs = []; crumbLayer.reset(); sheds = []; shedLayer.reset(); nines = []; bursts = []; scrapLayer.reset(); debrisLayer.reset(); attacks.clear(); armed = -1; pending = 0; placing = -1; preview = null; selected = 0; card = null; made = {t: 0, cats: []}; }
+function enterWiki() {
+  if (!wasmModule) return;
+  mainG = G; mainMem = mem; wikiInst = wikiInst || new WebAssembly.Instance(wasmModule, {}); G = wikiInst.exports; mem = G.memory;
+  wiki = {kind: DART, pick: 0, auto: true, next: 0, speed};
+  speed = 0; screen = "game"; playing = true; roundCard = false; wikiClear(); wikiPick(DART);
+}
+function exitWiki() {
+  speed = wiki.speed; wiki = null; G = mainG; mem = mainMem; screen = "menu"; playing = false; wikiClear(); loadMap();
+}
+function wikiPick(k) {   // a cat from the shop tab: it goes in the middle, for nothing, in place of the one before
+  wikiClear(); wiki.kind = k; selected = G.wiki_new(k); tiles.length = 0; loadMap(); wiki.next = now + 600;
+}
+function wikiSend() { const [, t, f] = WIKI_BLOONS[wiki.pick]; G.wiki_send(t, f); }
 function say(s) { flash = {s, t: now}; }
 
 // ---- rounds ----
@@ -2968,6 +3024,12 @@ function act(a, arg) {
       else if (G.use_ability(arg) && arg !== SUPER && arg !== SNIPER) { shows.push({k: arg, t: now}); if (arg === CAFE) nineUp(); if (arg === ICE) { scars = scars.filter(s => s.k !== ICE); scar(ICE, 0, 0, FROST_S, {t: now}); } }
       return;
     }
+    case "wiki": enterWiki(); return;
+    case "wikiExit": exitWiki(); return;
+    case "wikiAuto": wiki.auto = !wiki.auto; wiki.next = 0; return;
+    case "send": wiki.pick = arg; wikiSend(); return;
+    case "down": G.wiki_tier(arg, 0); pending = 0; return;
+    case "reset": G.wiki_set(0, 0, 0); pending = 0; return;
     case "shut": selected = 0; return;   // the cat card's cross
     case "settings": selected = 0; card = card === "settings" ? null : "settings"; return;
     case "speed":
@@ -2987,11 +3049,12 @@ function act(a, arg) {
     case "close": card = null; return;
     case "view": setupView = {...parseSetup(arg.setup), star: arg.star, back: card}; card = "setup"; showMap(!arg.map); return;
     case "shop":
+      if (wiki) { wikiPick(arg); return; }
       selected = 0; preview = null;
       placing = placing === arg ? -1 : arg; roundCard = false; return;
     case "up":
       if (pending !== arg) { pending = arg; return; }
-      if (G.upgrade(selected, arg)) pending = 0; else say("Not Enough Money Yet.");
+      if (wiki ? G.wiki_tier(arg, 1) : G.upgrade(selected, arg)) pending = 0; else say("Not Enough Money Yet.");
       return;
     case "bank": card = "bank"; amount = ""; return;
     case "bankShut": card = null; return;   // back to the Cafe's card
@@ -3069,7 +3132,7 @@ for (const e of ["fullscreenchange", "webkitfullscreenchange"]) document.addEven
   try {
     const res = await fetch(`eftd.wasm?v=${VERSION}`);
     if (!res.ok) throw new Error(`eftd.wasm: ${res.status}`);
-    const { instance } = await WebAssembly.instantiate(await res.arrayBuffer(), {});
+    const { instance, module } = await WebAssembly.instantiate(await res.arrayBuffer(), {}); wasmModule = module;
     G = instance.exports; mem = G.memory;
   } catch (e) { document.getElementById("msg").textContent = "Couldn't load the game. " + e.message; return; }
   try { Object.assign(prefs, JSON.parse(fetchStore(PREFS_KEY) || "{}")); } catch (e) {}

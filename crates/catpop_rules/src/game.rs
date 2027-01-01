@@ -16,6 +16,36 @@ pub const TRACK: &str = include_str!("../../../data/v2/map.txt");
 
 pub const DT: f32 = 1.0 / 30.0;
 
+/// The Cat Wiki's map for a cat whose tile is `n` cells wide, and where the cat stands. The road comes in from the left along the row
+/// just above the cat's bottom side, goes once round the cat (left, top, right, bottom) touching it, and leaves to the right.
+pub fn wiki_track(n: i32) -> (String, GridPos) {
+    let (w, h, x0) = (33usize, 17usize, 7i32);
+    let y0 = if n == 1 { 8 } else { 7 };
+    let (l, r, t, b) = (x0 - 1, x0 + n, y0 - 1, y0 + n);
+    let mut route: Vec<(i32, i32)> = vec![];
+    route.extend((0..l).map(|x| (x, b - 1)));
+    route.extend((t..b).rev().map(|y| (l, y)));
+    route.extend((l + 1..=r).map(|x| (x, t)));
+    route.extend((t + 1..=b).map(|y| (r, y)));
+    route.extend((l..r).rev().map(|x| (x, b)));
+    route.extend((l..=15).map(|x| (x, b + 1)));
+    let mut rows = vec![vec!['.'; w]; h];
+    for (i, &(x, y)) in route.iter().enumerate() {
+        rows[y as usize][x as usize] = match route.get(i + 1) {
+            None => 'E',
+            _ if i == 0 => 'S',
+            Some(&(nx, ny)) => match (nx - x, ny - y) {
+                (1, _) => '>',
+                (-1, _) => '<',
+                (_, 1) => 'v',
+                _ => '^',
+            },
+        };
+    }
+    (rows.iter().map(|r| r.iter().collect::<String>()).collect::<Vec<_>>().join("\n"), GridPos::new(x0, y0))
+}
+
+
 /// Money for clearing a round (Round Bonus column of the Rounds tab):
 /// $100 after round 1, $1 less each round after.
 pub fn round_bonus(round: u32) -> u64 {
@@ -301,6 +331,8 @@ pub struct Game {
     pub fx: Vec<Fx>,
     /// What got through this round, when asked for (the one-cat test): the bloon and the lives it took.
     pub leaks: Option<Vec<(Bloon, i64)>>,
+    /// The Cat Wiki's game (his design, 1 Jan): one cat on a small looping road, nothing costs anything and no round ever ends.
+    pub wiki: bool,
 }
 
 impl Default for Game {
@@ -329,14 +361,64 @@ impl Game {
     }
 
     fn new(data: Data, rounds: Vec<Round>) -> Game {
-        let map = Map::from_ascii(TRACK).expect("track");
+        Game::with_track(data, rounds, TRACK)
+    }
+
+    fn with_track(data: Data, rounds: Vec<Round>, track: &str) -> Game {
+        let map = Map::from_ascii(track).expect("track");
         let pts: Vec<(f32, f32)> = map.route.iter().map(|p| (p.x as f32 + 0.5, p.y as f32 + 0.5)).collect();
         let len = pts.len() as f32;
         Game {
             data, map, pts, len, rounds, mode: 0, round: 0, money: 0, lives: 0,
             cats: vec![], bloons: vec![], born: vec![], next_id: 1, clock: 0.0, payer: 0, zones: Default::default(), party_pops: vec![], puddles: vec![], scratch: Scratch::default(), doing: Doing::default(), owed: vec![],
-            spawns: vec![], time: 0.0, live: false, start: (0, 0), last: None, record: false, fx: vec![], leaks: None,
+            spawns: vec![], time: 0.0, live: false, start: (0, 0), last: None, record: false, fx: vec![], leaks: None, wiki: false,
         }
+    }
+
+    /// The Cat Wiki's game: a kind of cat alone in the middle of the left half of a 33 x 17 map, with the road going once round it
+    /// (right beside it, so every cat can reach it). Money and lives are so many that they never run out.
+    pub fn wiki(k: Kind) -> Game {
+        let data = Data::load();
+        let (track, at) = wiki_track(data.base(k).tile);
+        let mut g = Game::with_track(data, rounds::load(), &track);
+        (g.wiki, g.live, g.record, g.lives, g.money) = (true, true, true, 1 << 30, 1 << 30);
+        g.place(k, at);
+        g.money = 1 << 30;   // what the cat cost comes back
+        g
+    }
+
+    /// Send a bloon along the road now.
+    pub fn wiki_send(&mut self, it: rounds::Item) {
+        self.spawns.push((self.time, it));
+    }
+
+    /// One more tier on a path, for nothing (false if it can't go further), or one less.
+    pub fn wiki_tier(&mut self, path: u8, up: bool) -> bool {
+        let Some(c) = self.cats.first_mut() else { return false };
+        let p = path as usize - 1;
+        if up && can_buy(c.bought, path) {
+            c.bought[p] += 1;
+        } else if !up && path >= 1 && path <= 3 && c.bought[p] > 0 {
+            c.bought[p] -= 1;
+        } else {
+            return false;
+        }
+        self.refresh();
+        true
+    }
+
+    /// Exactly these tiers (as many as the rules allow, a path at a time), for the presets.
+    pub fn wiki_set(&mut self, want: [u8; 3]) {
+        let Some(c) = self.cats.first_mut() else { return };
+        c.bought = [0; 3];
+        let mut order = [0usize, 1, 2];
+        order.sort_by_key(|&i| std::cmp::Reverse(want[i]));
+        for i in order {
+            while c.bought[i] < want[i] && can_buy(c.bought, i as u8 + 1) {
+                c.bought[i] += 1;
+            }
+        }
+        self.refresh();
     }
 
     pub fn is_over(&self) -> bool {
@@ -580,7 +662,7 @@ impl Game {
         }
         self.tick();
         self.time += DT;
-        if (self.spawns.is_empty() && self.bloons.is_empty()) || self.time >= 1200.0 || self.lives <= 0 {
+        if !self.wiki && ((self.spawns.is_empty() && self.bloons.is_empty()) || self.time >= 1200.0 || self.lives <= 0) {
             self.finish_round();
         }
     }
@@ -2358,3 +2440,43 @@ mod live_tests {
 
 /// Only Ninja Cat's Susanoo has a blast among the cats that throw volleys.
 fn first_cleaver(e: &Eff) -> bool { e.blast > 0.0 }
+
+#[cfg(test)]
+mod wiki_tests {
+    use super::*;
+
+    #[test]
+    fn the_wiki_road_goes_once_round_every_cat_and_each_can_pop_a_red_bloon() {
+        for k in Kind::ALL {
+            let mut g = Game::wiki(k);
+            assert_eq!(g.cats.len(), 1, "{k:?} stands in the middle");
+            assert!(g.wiki && g.live);
+            if k == Kind::Cafe {
+                continue;
+            }
+            for _ in 0..3 {
+                g.wiki_send(rounds::Item { tier: 0, camo: false, regrow: false, lightning: false, fortified: false });
+            }
+            for _ in 0..(30 * 40) {
+                g.step();
+            }
+            let dealt = g.cats[0].dealt;
+            assert!(dealt > 0 || matches!(k, Kind::Glue | Kind::Ice), "{k:?} popped nothing (dealt {dealt})");
+            assert!(g.live, "the wiki's round never ends");
+        }
+    }
+
+    #[test]
+    fn tiers_go_up_and_down_for_nothing_and_keep_the_rule() {
+        let mut g = Game::wiki(Kind::Dart);
+        assert!(g.wiki_tier(1, true) && g.wiki_tier(1, true) && g.wiki_tier(1, true) && g.wiki_tier(1, true));
+        assert!(!g.wiki_tier(1, true), "tier 4 is the top");
+        assert!(g.wiki_tier(2, true) && g.wiki_tier(2, true) && !g.wiki_tier(2, true), "the others stop at tier 2");
+        assert!(g.wiki_tier(1, false) && g.wiki_tier(1, false), "two back: path 1 is at 2");
+        assert!(g.wiki_tier(3, true) && g.wiki_tier(3, true) && g.wiki_tier(3, true), "path 3 can now pass tier 2 once path 1 is down to 2");
+        assert_eq!(g.cats[0].bought, [2, 2, 3]);
+        g.wiki_set([4, 2, 2]);
+        assert_eq!(g.cats[0].bought, [4, 2, 2]);
+        assert_eq!(g.money, 1 << 30, "nothing was spent");
+    }
+}
