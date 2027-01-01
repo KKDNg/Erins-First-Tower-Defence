@@ -790,7 +790,7 @@ function lookFront(cx, cy, s, k, tiers) {
     }
     if (path === 2 && tier === 3) {   // Big Toy: as big as the cat
       ctx.save(); if (tilt < 0) { ctx.translate(2 * cx, 0); ctx.scale(-1, 1); }
-      if (pose) { ctx.translate(...P(20, 0)); ctx.rotate(Math.atan2(pose.dy, Math.abs(pose.dx))); const buzz = shut ? 1 : 0.3; ctx.translate((Math.sin(now / 9) * 0.9 * buzz - (shut ? Math.max(0, 1 - t / 0.12) * 3 : 0)) * s, Math.cos(now / 7) * 0.7 * buzz * s); ctx.translate(-(cx + 20 * s), -cy);   // turns to aim, buzzing
+      if (pose) { const side = Math.abs(pose.dy) > Math.abs(pose.dx); ctx.translate(...P(side ? 27 : 20, side ? 3 : 0)); ctx.rotate(side ? (pose.dy < 0 ? -0.75 : 0.75) : Math.atan2(pose.dy, Math.abs(pose.dx))); const buzz = shut ? 1 : 0.3; ctx.translate((Math.sin(now / 9) * 0.9 * buzz - (shut ? Math.max(0, 1 - t / 0.12) * 3 : 0)) * s, Math.cos(now / 7) * 0.7 * buzz * s); ctx.translate(-(cx + (side ? 27 : 20) * s), -(cy + (side ? 3 : 0) * s));   // turns to aim, buzzing; held out beside it and tipped up or down when aiming that way
         for (const [u, v, a] of [[16, -9, -2], [26, -10, -1.2], [30, 7, 0.6]]) for (const o of [0, 2.6]) { ctx.beginPath(); ctx.arc(cx + (u + 4) * s, cy + v * s, (3 + o) * s, a - 0.6, a + 0.6); ctx.strokeStyle = `rgba(255,255,255,${0.35 + 0.5 * pulse()})`; ctx.lineWidth = 1.1 * s; ctx.stroke(); } }
       ctx.translate(5.5 * s, 3 * s);
       ctx.beginPath(); ctx.moveTo(...P(8, -8)); ctx.lineTo(...P(24, -8)); ctx.lineTo(...P(24, 0)); ctx.lineTo(...P(18, 1)); ctx.lineTo(...P(17, 18)); ctx.lineTo(...P(9.5, 18)); ctx.lineTo(...P(9, 1)); ctx.closePath(); ctx.fillStyle = "#EF9F27"; ctx.fill(); ctx.strokeStyle = "#7A4A0E"; ctx.lineWidth = 1.3 * s; ctx.lineJoin = "round"; ctx.stroke();
@@ -1834,12 +1834,23 @@ function splat(x, y, r, f, c1, c2, n = 7) {   // glue landing: a blot with drops
   ctx.lineJoin = "round"; poly(p, c2, c1, 1.4); ell(x - r * 0.25 * g, y - r * 0.2 * g, r * 0.2 * g, r * 0.1 * g, "rgba(255,255,255,0.8)");
   for (let i = 0; i < n; i++) { const a = i * Math.PI * 2 / n + 0.4, d = r * (0.6 + 1.1 * f); ell(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.8 - Math.sin(Math.PI * f) * r * 0.5, r * 0.13, r * 0.13, c2, c1, 0.8); } ctx.restore();
 }
+function glueNozzles(X, Y, x, y, L) {   // the tips of the bottle, gun or hose, wherever the cat holds them (mirrors what drawCat draws)
+  const [p, tier] = L, far = Math.hypot(x - X, y - Y) || 1, dx = (x - X) / far, dy = (y - Y) / far, ga = Math.atan2(dy, dx), v = Math.abs(dy) ** 1.5, sd = pawSide(faceOf({dx, dy})), mir = Math.abs(dy) > Math.abs(dx) ? sd < 0 : dx < 0, sc = U / 44, cy = Y - U * 0.15;
+  const W = (u, w) => [X + u * sc, cy + w * sc], bottle = (o, reach) => W(dx * 15 - Math.sin(ga) * o * 7.5 * (1 - v) + (o || sd) * 17 * v + Math.cos(ga) * reach, 5 + dy * (13 - 6 * v) + Math.cos(ga) * o * 7.5 * (1 - v) + Math.sin(ga) * reach);
+  if (!p) return [bottle(0, 10)];
+  if (p === 2 && tier === 3) return [bottle(-1, 8.5), bottle(1, 8.5)];   // Double Team
+  if (p === 1 && tier === 3) { const th = Math.abs(dy) > Math.abs(dx) ? (dy < 0 ? -0.75 : 0.75) : Math.atan2(dy, Math.abs(dx)), side = Math.abs(dy) > Math.abs(dx), u = (side ? 27 : 20) + 15.5 * Math.cos(th) + Math.sin(th); return [W(mir ? -u : u, (side ? 3 : 0) + 15.5 * Math.sin(th) - Math.cos(th))]; }   // Big Toy
+  if (p === 2 && tier >= 4) { const r = ga + 0.66, u = (mir ? -20 : 17) + 10.6 * Math.cos(r) + 9 * Math.sin(r); return [W(u, 8 + 10.6 * Math.sin(r) - 9 * Math.cos(r))]; }   // the hose's nozzle
+  if (p === 3 && tier === 3) return [W(dx * 14 + (mir ? -1 : 1) * 18 * v + Math.cos(ga) * 12.5, 5 + dy * (13 - 7 * v) + Math.sin(ga) * 12.5)];   // Size Queen's bottle
+  return null;
+}
 function gluing(X, Y, x, y, f, L) {   // Glue Cat's shots, from the nozzle to the bloon
+  const X0 = X, Y0 = Y, org = glueNozzles(X0, Y0, x, y, L);   // where each nozzle is, as the cat is holding it
   const [p, tier] = L, up = Math.abs(Math.sin(Math.atan2(y - Y, x - X))) ** 1.5; if (!p || p === 3 && tier === 3) X += pawSide(faceOf({dx: x - X, dy: y - Y})) * up * U * 0.39;   // the bottle is held out to the side when aiming up or down
   const g = Math.atan2(y - Y, x - X), far = Math.hypot(x - X, y - Y), half = Math.min(1, f * 2), after = Math.max(0, f * 2 - 1), CREAM = ["#C9B25A", "#F9EFBF"], WHITE = ["#A0915E", "#FFFDF3"], BLUE = ["#144A80", "#378ADD"];
   const start = d => { const e = Math.min(d * U, far * 0.6); return [X + Math.cos(g) * e, Y + Math.sin(g) * e]; };
-  const squirt = (off, w, cols, wob, from = off) => {   // a stream of glue; it lets go of the nozzle at the end
-    const [a, b] = start(0.72), head = Math.min(1, f * 3.5), tail = Math.max(0, (f - 0.6) / 0.4), n = 14, pts = [], u = -Math.sin(g), v = Math.cos(g);
+  const squirt = (off, w, cols, wob, from = off, o = null) => {   // a stream of glue; it lets go of the nozzle at the end
+    const [a, b] = o || start(0.72), head = Math.min(1, f * 3.5), tail = Math.max(0, (f - 0.6) / 0.4), n = 14, pts = [], u = -Math.sin(g), v = Math.cos(g);
     for (let i = 0; i <= n; i++) { const q = tail + (head - tail) * i / n, k = from + (off - from) * q + Math.sin(q * 9 - now / 40) * wob * Math.sin(Math.PI * q); pts.push([a + (x - a) * q + u * k * U, b + (y - b) * q + v * k * U - Math.sin(Math.PI * q) * U * 0.12]); }
     ctx.lineCap = ctx.lineJoin = "round"; for (const [c, m] of [[cols[0], 1.5], [cols[1], 1]]) { ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(...q) : ctx.moveTo(...q)); ctx.strokeStyle = c; ctx.lineWidth = U * w * m; ctx.stroke(); }
     if (f > 0.28) splat(x + u * off * U, y + v * off * U, U * (0.24 + w), (f - 0.28) / 0.72, ...cols);
@@ -1847,17 +1858,18 @@ function gluing(X, Y, x, y, f, L) {   // Glue Cat's shots, from the nozzle to th
   if (p === 1 && tier >= 4) {   // Money Shot: one big blob from the pot, and a puddle
     const a = X, b = Y - U * 0.75; if (!after) { const u = a + (x - a) * half, v = b + (y - b) * half - Math.sin(Math.PI * half) * U * 0.5; for (const [d, q] of [[0.34, 0.12], [0.2, 0.17], [0, 0.29]]) { const h = Math.max(0, half - d * 0.5); ell(a + (x - a) * h, b + (y - b) * h - Math.sin(Math.PI * h) * U * 0.5, U * q * (1 + 0.1 * Math.sin(now / 30)), U * q, WHITE[1], WHITE[0], 1.3); } ell(u - U * 0.09, v - U * 0.1, U * 0.07, U * 0.05, "#FFFFFF"); }
     else splat(x, y + U * 0.1, U * 0.72, after, ...WHITE, 10);
-  } else if (p === 1) for (const o of [-0.17, 0.17]) squirt(o, 0.075, WHITE, 0.03, o * (1 + 1.3 * up));   // Double Team
-  else if (p === 2) squirt(0, tier >= 4 ? 0.2 : 0.14, CREAM, tier >= 4 ? 0.22 : 0.05);   // Big Toy, then the hose
+  } else if (p === 1) squirt(0, 0.14, CREAM, 0.05, 0, org && org[0]);   // Big Toy: one thick stream from the gun
+  else if (p === 2 && tier < 4) [-0.17, 0.17].forEach((o, i) => squirt(o, 0.075, WHITE, 0.03, 0, org && org[i]));   // Double Team: a thin one from each bottle
+  else if (p === 2) squirt(0, 0.2, CREAM, 0.22, 0, org && org[0]);   // the hose
   else if (p === 3 && tier >= 4) {   // Weighted Blanket: a pink blanket, thrown over the bloon
     const cloth = (pts) => { const edge = () => { ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(...q) : ctx.moveTo(...q)); ctx.closePath(); }; ctx.save(); edge(); ctx.fillStyle = "#F2A3BD"; ctx.fill(); ctx.save(); ctx.clip(); const [a, b] = pts[0]; for (let i = -3; i < 7; i++) { line(a + i * U * 0.24, b - U, a + i * U * 0.24, b + U * 1.4, "rgba(255,255,255,0.55)", U * 0.06); line(a - U, b + i * U * 0.24, a + U * 1.6, b + i * U * 0.24, "rgba(190,70,110,0.4)", U * 0.06); } ctx.restore(); edge(); ctx.lineJoin = "round"; ctx.strokeStyle = "#8E3A5A"; ctx.lineWidth = 1.4; ctx.stroke(); ctx.restore(); };
     if (!after) { const [a, b] = start(0.6), u = a + (x - a) * half, v = b + (y - b) * half - Math.sin(Math.PI * half) * U * 0.6, z = half * 4, m = U * (0.2 + 0.24 * half); cloth([[-1, -0.8], [0, -0.6 + 0.3 * Math.sin(z * 2)], [1, -0.8], [0.8 + 0.2 * Math.cos(z), 0], [1, 0.8], [0, 0.6 + 0.3 * Math.cos(z * 2)], [-1, 0.8], [-0.8, 0]].map(([c, d]) => [u + (Math.cos(z * 0.5) * c - Math.sin(z * 0.5) * d) * m, v + (Math.sin(z * 0.5) * c + Math.cos(z * 0.5) * d) * m])); }
     else { ctx.save(); ctx.globalAlpha = after < 0.6 ? 1 : (1 - after) / 0.4; const m = U * 0.46, w = [[-1.05, 0.7], [-0.95, 0]]; for (let i = 0; i <= 10; i++) { const a = Math.PI + Math.PI * i / 10; w.push([Math.cos(a) * 0.92, -0.15 + Math.sin(a) * 0.95]); } w.push([0.95, 0], [1.05, 0.7]); for (let i = 1; i < 6; i++) w.push([1.05 - i * 0.35, i % 2 ? 0.92 : 0.66]); cloth(w.map(([c, d]) => [x + c * m, y - U * 0.1 + d * m]));
       for (let i = 0; i < 4; i++) poly(heartPts(x + (i - 1.5) * U * 0.3 + Math.sin(after * 6 + i) * U * 0.06, y - U * (0.5 + after * (0.5 + 0.12 * (i % 2))), U * (0.1 + 0.03 * (i % 2))), "#F0609A", "#8E1F4A", 0.8); ctx.restore(); }
   } else if (p === 3) {   // Size Queen: one huge blue drop
-    const [a, b] = start(0.85); if (!after) { const m = U * (0.14 + 0.16 * Math.min(1, half * 2)), u = a + (x - a) * half, v = b + (y - b) * half; ctx.save(); ctx.translate(u, v); ctx.rotate(g); ctx.beginPath(); ctx.moveTo(-m * 1.9, 0); ctx.quadraticCurveTo(-m * 0.6, -m * 0.5, 0, -m); ctx.arc(0, 0, m, -Math.PI / 2, Math.PI / 2); ctx.quadraticCurveTo(-m * 0.6, m * 0.5, -m * 1.9, 0); ctx.closePath(); ctx.fillStyle = BLUE[1]; ctx.fill(); ctx.strokeStyle = BLUE[0]; ctx.lineWidth = 1.5; ctx.stroke(); ell(m * 0.3, -m * 0.4, m * 0.22, m * 0.14, "rgba(255,255,255,0.8)"); ctx.restore(); }
+    const [a, b] = org ? org[0] : start(0.85); if (!after) { const m = U * (0.14 + 0.16 * Math.min(1, half * 2)), u = a + (x - a) * half, v = b + (y - b) * half; ctx.save(); ctx.translate(u, v); ctx.rotate(g); ctx.beginPath(); ctx.moveTo(-m * 1.9, 0); ctx.quadraticCurveTo(-m * 0.6, -m * 0.5, 0, -m); ctx.arc(0, 0, m, -Math.PI / 2, Math.PI / 2); ctx.quadraticCurveTo(-m * 0.6, m * 0.5, -m * 1.9, 0); ctx.closePath(); ctx.fillStyle = BLUE[1]; ctx.fill(); ctx.strokeStyle = BLUE[0]; ctx.lineWidth = 1.5; ctx.stroke(); ell(m * 0.3, -m * 0.4, m * 0.22, m * 0.14, "rgba(255,255,255,0.8)"); ctx.restore(); }
     else splat(x, y, U * 0.68, after, ...BLUE, 9);
-  } else squirt(0, 0.085, CREAM, 0.03);
+  } else squirt(0, 0.085, CREAM, 0.03, 0, org && org[0]);
 }
 function fireRing(x, y, r, f) {   // an unbroken circle of fire, burning outwards; f from 0 to 1 is its life
   const TAU = Math.PI * 2, n = 72, w = U * (0.3 - 0.12 * f);
