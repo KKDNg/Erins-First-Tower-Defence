@@ -264,6 +264,8 @@ pub struct Sp {
     pub quake: bool,
     /// Susanoo: every 4th swing of the sword is a giant one (3 more bloons, pierce 6).
     pub crows: bool,
+    /// Susanoo: each sword also hits up to 3 bloons beside the one it struck, as far as its Blast reaches.
+    pub cleave: bool,
     /// Every 4th attack throws an explosive tag.
     pub bomb: bool,
     /// Every 3.5 s the strongest bloon is tagged and blasted.
@@ -389,7 +391,7 @@ impl Eff {
             (Kind::Ice, 1, 4) => x.brittle = true,
             (Kind::Ice, 2, 2) => x.cold_aura = true,
             (Kind::Ice, 2, 4) => x.rethaw = true,
-            (Kind::Ninja, 1, 4) => x.crows = true,
+            (Kind::Ninja, 1, 4) => (x.crows, x.cleave) = (true, true),
             (Kind::Ninja, 2, 2) => x.strip_regrow = true,
             (Kind::Ninja, 2, 4) => x.vuln = true,
             (Kind::Ninja, 3, 2) => x.bomb = true,

@@ -1382,16 +1382,14 @@ impl Game {
     /// Hit `first`, then the bloons nearest it, `n` bloons in all.
     fn volley(&mut self, e: &Eff, pos: &[(f32, f32)], first: usize, n: usize, spread: f32) {
         self.hit(first, e.damage, e.dmg);
-        if n > 1 {
-            for i in self.near(e, pos, pos[first], spread, n - 1, &[first]) {
-                self.hit(i, e.damage, e.dmg);
-            }
+        let mut struck = self.near(e, pos, pos[first], spread, n - 1, &[first]);
+        for &i in &struck {
+            self.hit(i, e.damage, e.dmg);
         }
-        if e.blast > 0.0 {
-            // Susanoo's swords cleave: each one also hits the bloons beside the one it struck (up to 3 more).
-            let mut skip = vec![first];
-            skip.extend(self.near(e, pos, pos[first], spread, n.saturating_sub(1), &[first]));
-            for i in self.near(e, pos, pos[first], e.blast, 3, &skip) {
+        if e.x.cleave {
+            // Susanoo's swords cleave: each one also hits up to 3 more bloons beside the one it struck, the nearest it hasn't hit yet.
+            struck.push(first);
+            for i in self.near(e, pos, pos[first], e.blast, 3, &struck) {
                 self.hit(i, e.damage, e.dmg);
             }
         }
@@ -1721,6 +1719,36 @@ mod tests {
             g.bloons.append(&mut g.born);
             g.bloons.retain(|b| b.alive);
             assert_eq!(g.bloons.len(), left, "{hit}");
+        }
+    }
+
+    /// Which of a row of bloons, a tenth of a cell apart, one attack of a Ninja Cat's first projectile hits.
+    fn one_sword(build: [u8; 3], tier: usize, n: usize) -> (Vec<usize>, u32) {
+        let mut g = Game::wiki(Kind::Ninja);
+        (1..=3u8).for_each(|p| (0..build[p as usize - 1]).for_each(|_| assert!(g.wiki_up(p))));
+        let e = g.cats[0].eff.clone();
+        g.bloons = (0..n).map(|i| Bloon::new(tier, 6.5 - 0.1 * i as f32, false, None)).collect();
+        let pos: Vec<_> = g.bloons.iter().map(|b| g.pos(b.d)).collect();
+        g.volley(&e, &pos, 0, e.pierce as usize, 1.0);
+        ((0..n).filter(|&i| !g.bloons[i].alive || g.bloons[i].hp < bloons::hits(tier)).collect(), e.pierce)
+    }
+
+    #[test]
+    fn susanoo_cleaves_the_bloons_right_beside_what_it_struck() {
+        // Whether the sword pops what it hits (Reds) or not (Fish Blimps), the next three in the row are cleaved, none skipped.
+        for tier in [0, bloons::FISH] {
+            for n in [3, 5, 7, 12] {
+                let (hit, pierce) = one_sword([4, 0, 0], tier, n);
+                assert_eq!(hit, (0..n.min(pierce as usize + 3)).collect::<Vec<_>>(), "tier {tier}, {n} in a row");
+            }
+        }
+    }
+
+    #[test]
+    fn only_susanoo_cleaves() {
+        for build in [[0, 0, 0], [3, 2, 2], [0, 0, 2], [2, 2, 4], [2, 4, 2]] {
+            let (hit, pierce) = one_sword(build, bloons::FISH, 12);
+            assert_eq!(hit.len(), pierce as usize, "{build:?}");   // Exploding Clone's Blast is for its tag
         }
     }
 
