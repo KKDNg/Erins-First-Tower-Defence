@@ -377,7 +377,7 @@ function drawCat(cx, cy, s, k, tiers) {
   if (puff && !look) scaredFace(cx, cy, s, 0.5);
   if (k === MAGE && !(tiers && tiers[1] >= 4)) drawStaff(cx, cy, s, pose);
   lookFront(cx, cy, s, k, tiers);
-  if (inPaw) { const g = Math.atan2(pose.dy, pose.dx), sq = pose.last <= 0.45 ? Math.max(0, 1 - pose.t / 0.16) : 0; const v = Math.abs(pose.dy) ** 1.5, sd = pose.dx < -0.3 ? -1 : 1;   // held out to the side when aiming up or down, clear of the face
+  if (inPaw) { const g = Math.atan2(pose.dy, pose.dx), sq = pose.last <= 0.45 ? Math.max(0, 1 - pose.t / 0.16) : 0; const v = Math.abs(pose.dy) ** 1.5, sd = pawSide(faceOf(pose));   // held out to the side when aiming up or down, clear of the face
     for (const o of look ? [-1, 1] : [0]) heldBottle(...P(pose.dx * 15 - Math.sin(g) * o * 7.5 * (1 - v) + (o || sd) * 17 * v, 5 + pose.dy * (13 - 6 * v) + Math.cos(g) * o * 7.5 * (1 - v)), g, (look ? 8 : 9.5) * s, (look ? 14 : 16) * s, sq, s); }
 }
 // ---- tier 3 and 4 looks (the sheet's Visual Change column) ----
@@ -773,7 +773,7 @@ function lookFront(cx, cy, s, k, tiers) {
     else { line(...P(10, 13), ...P(17, 10), "#22262B", 5.8 * s); line(...P(10, 13), ...P(17, 10), "#AEB6BF", 4.2 * s); armCannon(P, s, 17, 10, 25, 3, 2.7, "#F2332E"); joint(11, 12.6, 2.8); joint(17.4, 9.6, 2.6); }
   }
   if (k === GLUE) {
-    const shut = pose && pose.last <= 0.45, t = pose ? pose.t : 9, tilt = pose && pose.dx < -0.2 ? -1 : 1;
+    const shut = pose && pose.last <= 0.45, t = pose ? pose.t : 9, tilt = pose ? (Math.abs(pose.dy) > Math.abs(pose.dx) ? pawSide(faceOf(pose)) : pose.dx < 0 ? -1 : 1) : pawSide(1);   // the big things are on its right paw's side
     if (path === 1 && tier === 3 && !pose) { line(...P(-10, 6), ...P(8, 15), "#8A5A33", 1.8 * s); glueBottle(cx - 14 * s, cy + 16 * s, 7 * s, 12 * s); }   // a second bottle, strapped on
     if (path === 1 && tier >= 4) {   // Money Shot: a bubbling pot on the head
       const over = shut ? Math.max(0, 1 - t / 0.26) : 0; ctx.save(); ctx.translate(...P(0, -13)); ctx.rotate(0.75 * over * tilt); ctx.translate(-cx, -(cy - 13 * s));   // tipped forward to fling the glue
@@ -789,8 +789,8 @@ function lookFront(cx, cy, s, k, tiers) {
       if (pose) for (const d of [-1, 1]) paw(11.5 * d + (shut && t < 0.2 ? 3 * tilt : 0), -15);   // both paws on the pot
     }
     if (path === 2 && tier === 3) {   // Big Toy: as big as the cat
-      ctx.save();
-      if (pose) { if (tilt < 0) { ctx.translate(2 * cx, 0); ctx.scale(-1, 1); } ctx.translate(...P(20, 0)); ctx.rotate(Math.atan2(pose.dy, Math.abs(pose.dx))); const buzz = shut ? 1 : 0.3; ctx.translate((Math.sin(now / 9) * 0.9 * buzz - (shut ? Math.max(0, 1 - t / 0.12) * 3 : 0)) * s, Math.cos(now / 7) * 0.7 * buzz * s); ctx.translate(-(cx + 20 * s), -cy);   // turns to aim, buzzing
+      ctx.save(); if (tilt < 0) { ctx.translate(2 * cx, 0); ctx.scale(-1, 1); }
+      if (pose) { ctx.translate(...P(20, 0)); ctx.rotate(Math.atan2(pose.dy, Math.abs(pose.dx))); const buzz = shut ? 1 : 0.3; ctx.translate((Math.sin(now / 9) * 0.9 * buzz - (shut ? Math.max(0, 1 - t / 0.12) * 3 : 0)) * s, Math.cos(now / 7) * 0.7 * buzz * s); ctx.translate(-(cx + 20 * s), -cy);   // turns to aim, buzzing
         for (const [u, v, a] of [[16, -9, -2], [26, -10, -1.2], [30, 7, 0.6]]) for (const o of [0, 2.6]) { ctx.beginPath(); ctx.arc(cx + (u + 4) * s, cy + v * s, (3 + o) * s, a - 0.6, a + 0.6); ctx.strokeStyle = `rgba(255,255,255,${0.35 + 0.5 * pulse()})`; ctx.lineWidth = 1.1 * s; ctx.stroke(); } }
       ctx.translate(5.5 * s, 3 * s);
       ctx.beginPath(); ctx.moveTo(...P(8, -8)); ctx.lineTo(...P(24, -8)); ctx.lineTo(...P(24, 0)); ctx.lineTo(...P(18, 1)); ctx.lineTo(...P(17, 18)); ctx.lineTo(...P(9.5, 18)); ctx.lineTo(...P(9, 1)); ctx.closePath(); ctx.fillStyle = "#EF9F27"; ctx.fill(); ctx.strokeStyle = "#7A4A0E"; ctx.lineWidth = 1.3 * s; ctx.lineJoin = "round"; ctx.stroke();
@@ -800,7 +800,7 @@ function lookFront(cx, cy, s, k, tiers) {
     }
     if (path === 2 && tier >= 4) {   // the hose, round to the paw
       ctx.lineCap = "round"; for (const [c, l] of [["#1F5C33", 4], ["#3E9B5B", 2.4]]) { ctx.beginPath(); ctx.moveTo(...P(-17, 13)); if (tilt < 0) ctx.bezierCurveTo(...P(-14, 25), ...P(-34, 22), ...P(-20, 9)); else { ctx.bezierCurveTo(...P(-16, 24), ...P(6, 24), ...P(9, 16)); ctx.bezierCurveTo(...P(11, 11), ...P(14, 12), ...P(17, 8)); } ctx.strokeStyle = c; ctx.lineWidth = l * s; ctx.stroke(); }
-      ctx.save(); if (pose) { ctx.translate(...P(tilt < 0 ? -20 : 17, 8)); ctx.rotate(Math.atan2(pose.dy, pose.dx) + 0.66 + Math.sin(now / 45) * 0.07); ctx.translate(-(cx + 17 * s), -(cy + 8 * s)); }   // the nozzle aims, wobbling with the pressure
+      ctx.save(); if (pose || tilt < 0) { ctx.translate(...P(tilt < 0 ? -20 : 17, 8)); ctx.rotate(pose ? Math.atan2(pose.dy, pose.dx) + 0.66 + Math.sin(now / 45) * 0.07 : Math.PI + 0.66); ctx.translate(-(cx + 17 * s), -(cy + 8 * s)); }   // the nozzle aims, wobbling with the pressure
       poly([P(15, 6), P(24, -1), P(27, 2.4), P(18.6, 9.6)], "#F5C342", "#8A6000", 1 * s); ell(...P(27.6, -1 + pulse()), 1.5 * s, 1.5 * s, "#F3E6A8", "#C9B25A", 0.5 * s); paw(16, 9.5); ctx.restore();
     }
     if (path === 3 && tier >= 4) {   // Weighted Blanket: the blanket wrapped round the front, and a mug of cocoa
@@ -813,9 +813,11 @@ function lookFront(cx, cy, s, k, tiers) {
     if (path === 3 && tier === 3 && pose) {   // hugged tight, and squeezed
       const g = Math.atan2(pose.dy, pose.dx), sq = shut ? Math.max(0, 1 - t / 0.2) : 0, v = Math.abs(pose.dy) ** 1.5, x = cx + (pose.dx * 14 + tilt * 18 * v) * s, y = cy + (5 + pose.dy * (13 - 7 * v)) * s; heldBottle(x, y, g, 13 * s, 21 * s, sq, s, "#378ADD", "#144A80", "#F5C342"); star(x, y, 3.4 * s, "#F5C342", 5, 0.45);
     } else if (path === 3) {   // Size Queen: a big blue bottle with a sparkly label
+      ctx.save(); if (tilt < 0) { ctx.translate(2 * cx, 0); ctx.scale(-1, 1); }
       glueBottle(cx + 17.5 * s, cy + 18 * s, 13 * s, 21 * s, "#378ADD", "#144A80", "#F5C342");
       rbox(...P(12.8, 5), 9.6 * s, 8 * s, 1.4 * s, "#FFFFFF", "#144A80", 0.7 * s); star(...P(17.6, 9), 3.2 * s, "#F5C342", 5, 0.45);
       for (const [x, y, o] of [[13, 3, 0], [23, 6, 2], [21.6, 14.6, 4]]) star(...P(x, y), (1 + 1.1 * (0.5 + 0.5 * Math.sin(now / 200 + o))) * s, "#FFFFFF", 4, 0.3);
+      ctx.restore();
     }
     if (path === 3 && tier >= 4 && shut && t < 0.16) for (const d of [-5, 5]) paw(pose.dx * 17 + d, -4 + pose.dy * 13);   // throws a blanket
   }
@@ -1833,7 +1835,7 @@ function splat(x, y, r, f, c1, c2, n = 7) {   // glue landing: a blot with drops
   for (let i = 0; i < n; i++) { const a = i * Math.PI * 2 / n + 0.4, d = r * (0.6 + 1.1 * f); ell(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.8 - Math.sin(Math.PI * f) * r * 0.5, r * 0.13, r * 0.13, c2, c1, 0.8); } ctx.restore();
 }
 function gluing(X, Y, x, y, f, L) {   // Glue Cat's shots, from the nozzle to the bloon
-  const [p, tier] = L, up = Math.abs(Math.sin(Math.atan2(y - Y, x - X))) ** 1.5; if (!p || p === 3 && tier === 3) X += (x - X < -0.3 * Math.hypot(x - X, y - Y) ? -1 : 1) * up * U * 0.39;   // the bottle is held out to the side when aiming up or down
+  const [p, tier] = L, up = Math.abs(Math.sin(Math.atan2(y - Y, x - X))) ** 1.5; if (!p || p === 3 && tier === 3) X += pawSide(faceOf({dx: x - X, dy: y - Y})) * up * U * 0.39;   // the bottle is held out to the side when aiming up or down
   const g = Math.atan2(y - Y, x - X), far = Math.hypot(x - X, y - Y), half = Math.min(1, f * 2), after = Math.max(0, f * 2 - 1), CREAM = ["#C9B25A", "#F9EFBF"], WHITE = ["#A0915E", "#FFFDF3"], BLUE = ["#144A80", "#378ADD"];
   const start = d => { const e = Math.min(d * U, far * 0.6); return [X + Math.cos(g) * e, Y + Math.sin(g) * e]; };
   const squirt = (off, w, cols, wob, from = off) => {   // a stream of glue; it lets go of the nozzle at the end
