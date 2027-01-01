@@ -2016,7 +2016,7 @@ function drawFx(dt) {
       };
       // upgrades that throw more than one: a fan 
       const many = is(DART, 2, 4) ? 5 : is(DART, 2) ? 3 : 1;
-      if (is(CANNON, 2)) {   // the rocket leaves the cannon's mouth, wherever the cannon has turned to
+      if (is(CANNON, 2) || is(CANNON, 3, 4)) {   // the rocket, or the cluster, leaves the cannon's mouth, wherever the cannon has turned to
         const sc = U / 44, dx = Math.cos(aim), dy = Math.sin(aim), mir = Math.abs(dy) > Math.abs(dx) ? pawSide(faceOf({dx, dy})) < 0 : dx < 0, th = Math.atan2(dy, mir ? -dx : dx) + 0.63,
           lx = 14 + 14 * Math.cos(th) + 15.5 * Math.sin(th), ly = 15.5 + 14 * Math.sin(th) - 15.5 * Math.cos(th), Mx = X + (mir ? -lx : lx) * sc, My = Y - U * 0.15 + ly * sc,
           ex = mx(e.x1), ey = my(e.y1), ga = Math.atan2(ey - My, ex - Mx); shot(Mx + (ex - Mx) * f, My + (ey - My) * f, ga);
