@@ -757,8 +757,8 @@ function lookFront(cx, cy, s, k, tiers) {
     }
     if (path === 2) crow(cx + 20 * s, cy + 11 * s, 1.05 * s, -1, null);   // Crow Illusion: the crow that was him all along
     if (path === 3) {   // Fireball Jutsu: breathing fire; Amaterasu: black flames all round
-      if (tier === 3 && pose && pose.last <= 0.45) { const g = Math.atan2(pose.dy, pose.dx); if (pose.dy > -0.35) for (const [d, q] of [[6, 8], [11, 12]]) flame(...P(pose.dx * d, 6 + pose.dy * d * 0.8), q * s, g); ell(...P(pose.dx * 1.5, 6.4), 2.6 * s, 2.2 * s, "#3A1420", INK, 0.8 * s); }   // blowing the fireball
-      else if (tier === 3) { for (const [x, y, q] of [[8, 7.4, 5], [13, 8.4, 9], [19, 9.6, 14]]) flame(...P(x, y), q * s, 0.12); for (const [o, x] of [[0, 14], [0.5, 21]]) { const f = (now / 1300 + o) % 1; ctx.globalAlpha = 0.5 * (1 - f); ell(...P(x + f * 4, -2 - f * 14), (2 + f * 2.6) * s, (2 + f * 2.6) * s, "#6B665E"); ctx.globalAlpha = 1; } }
+      if (tier === 3 && pose && pose.last <= 0.45) { const g = Math.atan2(pose.dy, pose.dx); if (pose.dy > -0.35) ell(...P(pose.dx * 1.5, 6.4), 2.6 * s, 2.2 * s, "#3A1420", INK, 0.8 * s); }   // blowing the fireball
+      else if (tier === 3) { for (const [o, x] of [[0, 14], [0.5, 21]]) { const f = (now / 1300 + o) % 1; ctx.globalAlpha = 0.5 * (1 - f); ell(...P(x + f * 4, -2 - f * 14), (2 + f * 2.6) * s, (2 + f * 2.6) * s, "#6B665E"); ctx.globalAlpha = 1; } }
       else for (let i = 0; i < 9; i++) { const x = -22 + i * 5.5; flame(...P(x, 19 - Math.abs(i - 4) * 0.9), (i % 2 ? 10 : 7.5) * s, -Math.PI / 2, BLACK_FIRE); }
     }
   }
@@ -1700,9 +1700,11 @@ function mageShot(X, Y, x, y, f, L, n, hits, chain) {   // Mage Cat bends the fo
   ctx.globalAlpha = 1;
 }
 let ninjaPic = null, ninjaPicU = 0;
-function ninjaCopy(x, y, s) {   // Ninja Cat without upgrades, as one ready-made picture, so many copies stay quick and can be see-through
-  if (!ninjaPic || ninjaPicU !== U) { const q = 6, keep = ctx, had = pose; ninjaPic = document.createElement("canvas"); ninjaPic.width = ninjaPic.height = 64 * q; ninjaPicU = U; ctx = ninjaPic.getContext("2d"); pose = null; drawCat(32 * q, 36 * q, q, NINJA, [0, 0, 0]); ctx = keep; pose = had; }
-  ctx.drawImage(ninjaPic, x - 32 * s, y - 36 * s, 64 * s, 64 * s);
+const ninjaPics = [];   // the ready-made clone, one for each way it can face
+function ninjaCopy(x, y, s, face = -1) {   // Ninja Cat without upgrades, as one ready-made picture, so many copies stay quick and can be see-through
+  if (ninjaPicU !== U) { ninjaPics.length = 0; ninjaPicU = U; }
+  if (!ninjaPics[face + 1]) { const q = 6, keep = ctx, had = pose, pic = document.createElement("canvas"); pic.width = pic.height = 64 * q; ctx = pic.getContext("2d"); pose = face < 0 ? null : {dx: [1, 0, -1, 0][face], dy: [0, 1, 0, -1][face], t: 9, last: 9, fly: 0, n: 0}; drawCat(32 * q, 36 * q, q, NINJA, [0, 0, 0]); ctx = keep; pose = had; ninjaPics[face + 1] = pic; }
+  ctx.drawImage(ninjaPics[face + 1], x - 32 * s, y - 36 * s, 64 * s, 64 * s);
 }
 function feather(x, y, r, ang) { const c = Math.cos(ang), d = Math.sin(ang), Q = (u, v) => [x + (c * u - d * v) * r, y + (d * u + c * v) * r]; poly([Q(-1, 0), Q(-0.2, -0.34), Q(0.7, -0.24), Q(1.1, 0), Q(0.7, 0.24), Q(-0.2, 0.34)], "#3B3560", "#14121F", r * 0.12); line(...Q(-1.3, 0), ...Q(0.7, 0), "#8A80C4", r * 0.1); }
 function wrapped(x, y, s) { ell(x, y, 4.8 * s, 4.4 * s, "#F6F0E2", "#6B6252", 1 * s); for (const q of [-1.8, 0.4, 2.4]) line(x - 4 * s, y + (q + 0.8) * s, x + 4 * s, y + (q - 0.8) * s, "#B9AE96", 0.8 * s); }
@@ -1717,7 +1719,7 @@ function ninja(X, Y, x, y, f, L, n, hits = 1) {   // Ninja Cat's upgraded attack
   const hump = (from, to) => f <= from || f >= to ? 0 : Math.sin(Math.PI * (f - from) / (to - from));
   if (L[0] === 1 && tier < 4) {   // Two-Paw Combo: there beside the bloon; left, right, gone
     const hx = x + sd * U * 0.98, hy = y - U * 0.08, l = hump(0.08, 0.5), q = hump(0.46, 0.92), lean = Math.max(l, q); ctx.globalAlpha = Math.min(1, f * 12, a * 7);
-    ninjaCopy(hx - sd * lean * U * 0.1, hy, s);
+    ninjaCopy(hx - sd * lean * U * 0.1, hy, s, faceOf({dx: Math.cos(ang), dy: Math.sin(ang)}));   // facing the way it fights
     for (const [g, v] of [[l, -5], [q, 6]]) { const px = hx - sd * (13 + 21 * g) * s, py = hy + (6 + (v - 6) * g) * s; if (g > 0.05) { line(hx - sd * 8 * s, hy + 9 * s, px, py, "#1E1E1C", 6.2 * s); line(hx - sd * 8 * s, hy + 9 * s, px, py, FUR[NINJA], 4.6 * s); } wrapped(px, py, s); if (g > 0.55) star(px - sd * 7 * s, py, 8 * g * s, "#FFE27A", 7, 0.45, 0.3); }
     if (f < 0.25) for (let i = 0; i < 5; i++) { const b = i * TAU / 5, d = (10 + 60 * f) * s; ctx.globalAlpha = 0.7 * (1 - f * 4); ell(hx + Math.cos(b) * d, hy + Math.sin(b) * d * 0.8, 6 * s, 5 * s, "#D9D4E6"); }
   } else if (L[0] === 1) {   // Susanoo: the ghost's sword sweeps through the bloons, back and forth; every fourth swing is a bigger one (kept small: the owner asked)
