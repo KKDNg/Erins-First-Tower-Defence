@@ -1285,7 +1285,7 @@ function loom(x) {   // the light goes as it comes: its shadow falls ahead of it
   const g = ctx.createLinearGradient(x - r - U * 5, 0, k, 0); g.addColorStop(0, "rgba(38,26,14,0)"); g.addColorStop(1, "rgba(38,26,14,0.34)");
   ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(a, my(0)); ctx.lineTo(b, my(0)); ctx.arc(x, my(MAP_R / 2), r * 0.98, -Math.PI * 0.53, -Math.PI * 1.47, true); ctx.lineTo(a, my(MAP_R)); ctx.closePath(); ctx.fill();
 }
-function putMap() { ctx.drawImage(stamp(`map${mapC}${placing >= 0}${wiki ? "w" : ""}|${W}|${H}|${OX}|${OY}`, W, H, drawMap), 0, 0, Math.ceil(W * DPR) / DPR, Math.ceil(H * DPR) / DPR); }
+function putMap() { ctx.drawImage(stamp(`map${mapC}${placing >= 0}${wiki ? "w" + wiki.kind : ""}|${W}|${H}|${OX}|${OY}`, W, H, drawMap), 0, 0, Math.ceil(W * DPR) / DPR, Math.ceil(H * DPR) / DPR); }
 function drawMap() {
   ctx.fillStyle = MINT; ctx.fillRect(...cell(mapX(), MAP_ROW, mapC, MAP_R));
   ctx.fillStyle = "#B6F3D7";
@@ -1297,14 +1297,18 @@ function drawMap() {
     else if (k === 1) { for (let i = 0; i < 5; i++) { const a = Math.PI * 2 * i / 5; ell(cx + Math.cos(a) * 2.4 * s, cy + Math.sin(a) * 2.4 * s, 1.7 * s, 1.7 * s, "#FF9FC6"); } ell(cx, cy, 1.4 * s, 1.4 * s, "#FFF6B8"); }
     else ell(cx + s, cy + 2 * s, 3.2 * s, 2.2 * s, "#9CC5C6", TEAL, 1);
   }
-  const pts = [[mx(route[0]), my(route[1] - 1)]];
-  for (let i = 0; i < route.length; i += 2) pts.push([mx(route[i]), my(route[i + 1])]);
-  const L = route.length;   // carry the track off the edge the way it was heading
-  pts.push([mx(2 * route[L - 2] - route[L - 4]), my(2 * route[L - 1] - route[L - 3])]);
+  const roads = [];   // the wiki has four short roads, each coming in from an edge and ending in front of the cat; the game has one
+  if (wiki) for (const a of wikiArms()) { const q = a.map(i => [mx(route[i * 2]), my(route[i * 2 + 1])]), e = [2 * route[a[0] * 2] - route[a[0] * 2 + 2], 2 * route[a[0] * 2 + 1] - route[a[0] * 2 + 3]]; roads.push([[mx(e[0]), my(e[1])], ...q]); }
+  else {
+    const pts = [[mx(route[0]), my(route[1] - 1)]];
+    for (let i = 0; i < route.length; i += 2) pts.push([mx(route[i]), my(route[i + 1])]);
+    const L = route.length;   // carry the track off the edge the way it was heading
+    pts.push([mx(2 * route[L - 2] - route[L - 4]), my(2 * route[L - 1] - route[L - 3])]); roads.push(pts);
+  }
   ctx.save(); ctx.beginPath(); ctx.rect(...cell(mapX(), MAP_ROW, mapC, MAP_R)); ctx.clip();
   // each path keeps inside its own cells, so two that touch have a clear line between them
   for (const [col, lw] of [[SAGE, 1.13], [PINK, 0.87], ["#FDD2E4", 0.42]]) {
-    ctx.beginPath(); ctx.moveTo(...pts[0]); for (const p of pts.slice(1)) ctx.lineTo(...p);
+    ctx.beginPath(); for (const pts of roads) { ctx.moveTo(...pts[0]); for (const p of pts.slice(1)) ctx.lineTo(...p); }
     ctx.strokeStyle = col; ctx.lineWidth = lw * U; ctx.lineJoin = "miter"; ctx.lineCap = "butt"; ctx.stroke();
   }
   ctx.restore();
@@ -2232,6 +2236,12 @@ const iconPic = (k, x, y, z, grey) => putStamp(stamp(`ability${k}${grey}|${z.toF
   ctx = keep; ctx.globalAlpha = 0.34; ctx.drawImage(c, 0, 0, side, side); ctx.globalAlpha = 1;
 }), x - z * 26, y - z * 26);
 let readyGlow = [];
+function drawWikiArrows() {   // where each road begins: an arrow that says a tap sends a bloon from there
+  wikiArms().forEach((a, side) => {
+    const i = a[0] + (a.length > 2 ? 1 : 0), x = route[i * 2], y = route[i * 2 + 1], dx = route[i * 2 + 2] - route[i * 2] || 0, dy = route[i * 2 + 3] - route[i * 2 + 1] || 0, m = Math.hypot(dx, dy) || 1, ux = dx / m, uy = dy / m, cx = mx(x), cy = my(y), z = U * 0.3, on = wiki.side === side && now - wiki.last < 700;
+    ctx.globalAlpha = on ? 1 : 0.85; poly([[cx + ux * z * 1.2, cy + uy * z * 1.2], [cx - ux * z * 0.6 - uy * z, cy - uy * z * 0.6 + ux * z], [cx - ux * z * 0.6 + uy * z, cy - uy * z * 0.6 - ux * z]], on ? GREEN : "#fff", ROSE, 1.5); ctx.globalAlpha = 1;
+  });
+}
 function drawWikiPicker() {   // in the ability panel's place: a bloon to send along the road, one tap each
   rbox(...cell(-LEFT, 0, LEFT, ROWS), 0, PAPER2, null); line(gx(0), gy(0), gx(0), gy(ROWS), EDGE, 1);
   WIKI_BLOONS.forEach(([name, t, f], k) => {
@@ -2354,7 +2364,7 @@ function drawBar() {
   if (wiki) {
     rbox(...cell(0, 0, MAP_C, 2), 0, PAPER, null); line(gx(0), gy(2), gx(MAP_C), gy(2), EDGE, 1);
     txt("Cat Wiki", gx(MAP_C / 2), gy(0.75), U * 0.95, INK, "center", true);
-    txt("Pick A Cat On The Right, Then Try Its Upgrades. The Bloons On The Left Are Sent To Its Road.", gx(MAP_C / 2), gy(1.55), U * 0.5, MUTED, "center", false, U * (MAP_C - 2)); return;
+    txt("Pick A Cat On The Right, Try Its Upgrades, Tap A Road To Send A Bloon From That Side.", gx(MAP_C / 2), gy(1.55), U * 0.5, MUTED, "center", false, U * (MAP_C - 2)); return;
   }
   rbox(...cell(0, 0, MAP_C, 2), 0, PAPER, null);
   line(gx(0), gy(2), gx(MAP_C), gy(2), EDGE, 1);
@@ -2377,7 +2387,7 @@ function drawBar() {
 function drawStrip() {
   if (wiki) {
     rbox(...cell(0, ROWS - 1, MAP_C, 1), 0, PAPER, null); line(gx(0), gy(ROWS - 1), gx(MAP_C), gy(ROWS - 1), EDGE, 1);
-    txt("Tap Twice To Upgrade. Minus Takes One Back.", gx(1), gy(ROWS - 0.5), U * 0.55, INK, "left", true, U * (MAP_C - 2)); return;
+    txt("Tap A Road To Send A Bloon From That Side.", gx(1), gy(ROWS - 0.5), U * 0.55, INK, "left", true, U * (MAP_C - 2)); return;
   }
   rbox(...cell(0, ROWS - 1, MAP_C, 1), 0, PAPER, null);
   line(gx(0), gy(ROWS - 1), gx(MAP_C), gy(ROWS - 1), EDGE, 1);
@@ -2892,7 +2902,7 @@ function frame(t) {
     if (!G.in_round()) { playing = false; roundEnded(); }
   }
   for (const [id, a] of attacks) { a.t += dt * movePace(a.k, a.own, a.gap, SPEEDS[speed]); a.last += dt; a.fly = Math.max(0, Math.min(1, (a.fly || 0) + (a.last < 0.45 ? dt * 7 : -dt * 4))); if (a.t > 0.34 && a.last > 0.45 && !a.fly) attacks.delete(id); }
-  if (wiki && wiki.auto && now >= wiki.next) { wikiSend(); wiki.next = now + 2200; }
+  if (wiki && wiki.auto && now >= wiki.next) { wikiSend((wiki.side + 1) % 4); wiki.next = now + 1800; }   // round and round: left, up, right, down
   if (cheer && now - cheer.t > CHEER_MS) endCheer();
   draw(dt);
   requestAnimationFrame(frame);
@@ -2926,7 +2936,7 @@ function draw(dt) {
     for (let i = bl.length - 11; i >= 0; i -= 11) { const spot = ((bl[i + 1] * 12 + 64) | 0) * 1e6 + ((bl[i + 2] * 12 + 64) | 0) * 100 + bl[i]; if (!top.has(spot)) { top.add(spot); seen.push(i); } }
     for (const i of seen.reverse()) bloonPic(mx(bl[i + 1]), my(bl[i + 2]) - r * 0.3, r, bl[i], bl[i + 3], bl[i + 4], bl[i + 5], bl[i + 6], bl[i + 7], bl[i + 8], bl[i + 9], bl[i + 10]);
     drawMoons(dt); drawFx(dt); drawBursts(); drawDoing(cats, bl); drawSheds();
-    drawMade(cats);
+    drawMade(cats); if (wiki) drawWikiArrows();
     drawPlacing();
     if (cheer) drawCheer(cats);
     drawAbilities(); drawBar(); drawStrip(); drawPanel(); drawReady(); drawNineHearts();
@@ -2949,7 +2959,7 @@ function wikiClear() { fx = []; shows = []; tide = 0; marks = []; scars = []; cr
 function enterWiki() {
   if (!wasmModule) return;
   mainG = G; mainMem = mem; wikiInst = wikiInst || new WebAssembly.Instance(wasmModule, {}); G = wikiInst.exports; mem = G.memory;
-  wiki = {kind: DART, pick: 0, auto: true, next: 0, speed};
+  wiki = {kind: DART, pick: 0, side: 0, auto: true, next: 0, speed, last: 0};
   speed = 0; screen = "game"; playing = true; roundCard = false; wikiClear(); wikiPick(DART);
 }
 function exitWiki() {
@@ -2958,7 +2968,11 @@ function exitWiki() {
 function wikiPick(k) {   // a cat from the shop tab: it goes in the middle, for nothing, in place of the one before
   wikiClear(); wiki.kind = k; selected = G.wiki_new(k); tiles.length = 0; loadMap(); wiki.next = now + 600;
 }
-function wikiSend() { const [, t, f] = WIKI_BLOONS[wiki.pick]; G.wiki_send(t, f); }
+function wikiArms() {   // the road's points as indexes, one list for each road: a jump of more than a cell starts the next one
+  const out = [[]]; for (let i = 0; i < route.length / 2; i++) { if (i && Math.hypot(route[i * 2] - route[i * 2 - 2], route[i * 2 + 1] - route[i * 2 - 1]) > 1.5) out.push([]); out[out.length - 1].push(i); } return out;
+}
+const wikiSide = (cx, cy) => wikiArms().findIndex(a => a.some(i => Math.floor(route[i * 2]) === cx && Math.floor(route[i * 2 + 1]) === cy));
+function wikiSend(side = wiki.side) { const [, t, f] = WIKI_BLOONS[wiki.pick]; wiki.side = side; wiki.last = now; G.wiki_send(t, f, side); }
 function say(s) { flash = {s, t: now}; }
 
 // ---- rounds ----
@@ -3027,7 +3041,7 @@ function act(a, arg) {
     case "wiki": enterWiki(); return;
     case "wikiExit": exitWiki(); return;
     case "wikiAuto": wiki.auto = !wiki.auto; wiki.next = 0; return;
-    case "send": wiki.pick = arg; wikiSend(); return;
+    case "send": wiki.pick = arg; wikiSend(); return;   // the bloon to send, and one goes from the side she used last
     case "down": G.wiki_tier(arg, 0); pending = 0; return;
     case "reset": G.wiki_set(0, 0, 0); pending = 0; return;
     case "shut": selected = 0; return;   // the cat card's cross
@@ -3089,6 +3103,7 @@ function tapMap(x, y) {
     if (G.can_place(placing, px, py)) preview = [px, py]; else { preview = null; say("A Cat Can't Go There."); }
     return;
   }
+  if (wiki) { const side = wikiSide(x, y); if (side >= 0) { wikiSend(side); return; } }   // a tap on any road sends a bloon in from that side
   const id = G.cat_at(x, y);
   selected = id && id !== selected ? id : 0; pending = 0; armed = -1;
   roundCard = false;

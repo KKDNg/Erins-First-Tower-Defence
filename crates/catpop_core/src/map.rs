@@ -64,6 +64,22 @@ pub struct Map {
 
 impl Map {
     pub fn from_ascii(src: &str) -> Result<Self, MapError> {
+        let (mut map, start, exit) = Map::parse(src)?;
+        let start = start.ok_or(MapError::MissingEntrance)?;
+        let exit = exit.ok_or(MapError::MissingExit)?;
+        map.route = map.trace_route(start, exit)?;
+        Ok(map)
+    }
+
+    /// Only the cells (`#` is a path cell here); the route is left empty for the caller to fill in. For the Cat Wiki's crossroads,
+    /// which has four short roads and no single way through.
+    pub fn from_ascii_loose(src: &str, route: Vec<GridPos>) -> Result<Self, MapError> {
+        let (mut map, _, _) = Map::parse(src)?;
+        map.route = route;
+        Ok(map)
+    }
+
+    fn parse(src: &str) -> Result<(Self, Option<GridPos>, Option<GridPos>), MapError> {
         let rows: Vec<&str> = src
             .lines()
             .map(str::trim)
@@ -108,17 +124,14 @@ impl Map {
             }
         }
 
-        let mut map = Map {
+        let map = Map {
             width: width as i32,
             height: height as i32,
             cells,
             ways,
             route: Vec::new(),
         };
-        let start = start.ok_or(MapError::MissingEntrance)?;
-        let exit = exit.ok_or(MapError::MissingExit)?;
-        map.route = map.trace_route(start, exit)?;
-        Ok(map)
+        Ok((map, start, exit))
     }
 
     pub fn cell(&self, p: GridPos) -> Option<Cell> {

@@ -16,33 +16,28 @@ pub const TRACK: &str = include_str!("../../../data/v2/map.txt");
 
 pub const DT: f32 = 1.0 / 30.0;
 
-/// The Cat Wiki's map for a cat whose tile is `n` cells wide, and where the cat stands. The road comes in from the left along the row
-/// just above the cat's bottom side, goes once round the cat (left, top, right, bottom) touching it, and leaves to the right.
-pub fn wiki_track(n: i32) -> (String, GridPos) {
+/// The Cat Wiki's map for a cat whose tile is `n` cells wide, standing in the middle of the left half: its cells (`#` is road), the route
+/// (four roads one after the other: left, up, right, down, each running up to the cat), each road's first and last place in that route,
+/// and where the cat stands.
+pub fn wiki_crossroads(n: i32) -> (String, Vec<GridPos>, Vec<(f32, f32)>, GridPos) {
     let (w, h, x0) = (33usize, 17usize, 7i32);
     let y0 = if n == 1 { 8 } else { 7 };
-    let (l, r, t, b) = (x0 - 1, x0 + n, y0 - 1, y0 + n);
-    let mut route: Vec<(i32, i32)> = vec![];
-    route.extend((0..l).map(|x| (x, b - 1)));
-    route.extend((t..b).rev().map(|y| (l, y)));
-    route.extend((l + 1..=r).map(|x| (x, t)));
-    route.extend((t + 1..=b).map(|y| (r, y)));
-    route.extend((l..r).rev().map(|x| (x, b)));
-    route.extend((l..=15).map(|x| (x, b + 1)));
+    let roads: [Vec<(i32, i32)>; 4] = [
+        (0..x0).map(|x| (x, y0)).collect(),
+        (0..y0).map(|y| (x0, y)).collect(),
+        (x0 + n..=15).rev().map(|x| (x, y0)).collect(),
+        (y0 + n..h as i32).rev().map(|y| (x0, y)).collect(),
+    ];
     let mut rows = vec![vec!['.'; w]; h];
-    for (i, &(x, y)) in route.iter().enumerate() {
-        rows[y as usize][x as usize] = match route.get(i + 1) {
-            None => 'E',
-            _ if i == 0 => 'S',
-            Some(&(nx, ny)) => match (nx - x, ny - y) {
-                (1, _) => '>',
-                (-1, _) => '<',
-                (_, 1) => 'v',
-                _ => '^',
-            },
-        };
+    let (mut route, mut arms) = (vec![], vec![]);
+    for r in &roads {
+        arms.push((route.len() as f32, (route.len() + r.len() - 1) as f32));
+        for &(x, y) in r {
+            rows[y as usize][x as usize] = '#';
+            route.push(GridPos::new(x, y));
+        }
     }
-    (rows.iter().map(|r| r.iter().collect::<String>()).collect::<Vec<_>>().join("\n"), GridPos::new(x0, y0))
+    (rows.iter().map(|r| r.iter().collect::<String>()).collect::<Vec<_>>().join("\n"), route, arms, GridPos::new(x0, y0))
 }
 
 
@@ -333,6 +328,8 @@ pub struct Game {
     pub leaks: Option<Vec<(Bloon, i64)>>,
     /// The Cat Wiki's game (his design, 1 Jan): one cat on a small looping road, nothing costs anything and no round ever ends.
     pub wiki: bool,
+    /// The wiki's four roads, each as its first and last cell along the route: a bloon stops on the last one, in front of the cat.
+    pub arms: Vec<(f32, f32)>,
 }
 
 impl Default for Game {
@@ -365,31 +362,41 @@ impl Game {
     }
 
     fn with_track(data: Data, rounds: Vec<Round>, track: &str) -> Game {
-        let map = Map::from_ascii(track).expect("track");
+        Game::with_map(data, rounds, Map::from_ascii(track).expect("track"))
+    }
+
+    fn with_map(data: Data, rounds: Vec<Round>, map: Map) -> Game {
         let pts: Vec<(f32, f32)> = map.route.iter().map(|p| (p.x as f32 + 0.5, p.y as f32 + 0.5)).collect();
         let len = pts.len() as f32;
         Game {
             data, map, pts, len, rounds, mode: 0, round: 0, money: 0, lives: 0,
             cats: vec![], bloons: vec![], born: vec![], next_id: 1, clock: 0.0, payer: 0, zones: Default::default(), party_pops: vec![], puddles: vec![], scratch: Scratch::default(), doing: Doing::default(), owed: vec![],
-            spawns: vec![], time: 0.0, live: false, start: (0, 0), last: None, record: false, fx: vec![], leaks: None, wiki: false,
+            spawns: vec![], time: 0.0, live: false, start: (0, 0), last: None, record: false, fx: vec![], leaks: None, wiki: false, arms: vec![],
         }
     }
 
-    /// The Cat Wiki's game: a kind of cat alone in the middle of the left half of a 33 x 17 map, with the road going once round it
-    /// (right beside it, so every cat can reach it). Money and lives are so many that they never run out.
+    /// The Cat Wiki's game: a kind of cat alone in the middle of the left half of a 33 x 17 map, with a short road coming in from each side
+    /// (left, up, right, down) and stopping right beside it. A bloon stays where its road ends, in front of the cat. Money and lives are so
+    /// many that they never run out.
     pub fn wiki(k: Kind) -> Game {
         let data = Data::load();
-        let (track, at) = wiki_track(data.base(k).tile);
-        let mut g = Game::with_track(data, rounds::load(), &track);
-        (g.wiki, g.live, g.record, g.lives, g.money) = (true, true, true, 1 << 30, 1 << 30);
+        let (cells, route, arms, at) = wiki_crossroads(data.base(k).tile);
+        let map = Map::from_ascii_loose(&cells, route).expect("wiki map");
+        let mut g = Game::with_map(data, rounds::load(), map);
+        (g.wiki, g.live, g.record, g.lives, g.money, g.arms) = (true, true, true, 1 << 30, 1 << 30, arms);
         g.place(k, at);
         g.money = 1 << 30;   // what the cat cost comes back
         g
     }
 
-    /// Send a bloon along the road now.
-    pub fn wiki_send(&mut self, it: rounds::Item) {
-        self.spawns.push((self.time, it));
+    /// Send a bloon in from one of the four sides (0 left, 1 up, 2 right, 3 down).
+    pub fn wiki_send(&mut self, it: rounds::Item, side: usize) {
+        let Some(&(first, _)) = self.arms.get(side % 4) else { return };
+        let mut b = Bloon::new(it.tier, first + 0.5, it.camo, it.regrow.then_some(it.tier));
+        b.lightning = it.lightning;
+        b.fortified = it.fortified;
+        b.armour = if it.fortified { rounds::fortified(it.tier) } else { 0 };
+        self.bloons.push(b);
     }
 
     /// One more tier on a path, for nothing (false if it can't go further), or one less.
@@ -837,6 +844,14 @@ impl Game {
                         b.t = up;
                         b.hp = bloons::hits(up);
                     }
+                }
+            }
+        }
+        if !self.arms.is_empty() {   // the wiki's bloons stop where their road ends
+            let arms = self.arms.clone();
+            for b in &mut self.bloons {
+                if let Some(a) = arms.iter().find(|a| b.d >= a.0 && b.d < a.1 + 1.0) {
+                    b.d = b.d.min(a.1 + 0.5);
                 }
             }
         }
@@ -2454,8 +2469,8 @@ mod wiki_tests {
             if k == Kind::Cafe {
                 continue;
             }
-            for _ in 0..3 {
-                g.wiki_send(rounds::Item { tier: 0, camo: false, regrow: false, lightning: false, fortified: false });
+            for _i in 0..4 {
+                g.wiki_send(rounds::Item { tier: 0, camo: false, regrow: false, lightning: false, fortified: false }, _i);
             }
             for _ in 0..(30 * 40) {
                 g.step();
@@ -2463,6 +2478,24 @@ mod wiki_tests {
             let dealt = g.cats[0].dealt;
             assert!(dealt > 0 || matches!(k, Kind::Glue | Kind::Ice), "{k:?} popped nothing (dealt {dealt})");
             assert!(g.live, "the wiki's round never ends");
+        }
+    }
+
+    #[test]
+    fn a_bloon_stops_where_its_road_ends_in_front_of_the_cat() {
+        for k in [Kind::Cafe, Kind::Dart] {
+            let mut g = Game::wiki(k);
+            let it = rounds::Item { tier: 9, camo: false, regrow: false, lightning: false, fortified: true };
+            for side in 0..4 { g.wiki_send(it, side); }
+            if k == Kind::Dart { g.cats[0].target = 0; }
+            for _ in 0..30 * 60 { if k == Kind::Cafe { g.step(); } else { break; } }
+            if k == Kind::Cafe {
+                assert_eq!(g.bloons.len(), 4, "nothing leaves");
+                for b in &g.bloons {
+                    let end = g.arms.iter().find(|a| b.d >= a.0 && b.d < a.1 + 1.0).unwrap().1 + 0.5;
+                    assert!((b.d - end).abs() < 0.01, "stopped at {} of {end}", b.d);
+                }
+            }
         }
     }
 

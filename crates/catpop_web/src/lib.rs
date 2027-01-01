@@ -133,11 +133,11 @@ pub extern "C" fn wiki_set(a: i32, b: i32, c: i32) {
     with(|g| g.wiki_set([a as u8, b as u8, c as u8]));
 }
 
-/// Send a bloon of this tier now; flags 1 camo, 2 regrow, 4 lightning, 8 fortified.
+/// Send a bloon of this tier in from a side (0 left, 1 up, 2 right, 3 down); flags 1 camo, 2 regrow, 4 lightning, 8 fortified.
 #[unsafe(no_mangle)]
-pub extern "C" fn wiki_send(tier: i32, flags: i32) {
+pub extern "C" fn wiki_send(tier: i32, flags: i32, side: i32) {
     with(|g| {
-        g.wiki_send(rounds::Item { tier: tier.max(0) as usize, camo: flags & 1 != 0, regrow: flags & 2 != 0, lightning: flags & 4 != 0, fortified: flags & 8 != 0 })
+        g.wiki_send(rounds::Item { tier: tier.max(0) as usize, camo: flags & 1 != 0, regrow: flags & 2 != 0, lightning: flags & 4 != 0, fortified: flags & 8 != 0 }, side.max(0) as usize)
     });
 }
 
