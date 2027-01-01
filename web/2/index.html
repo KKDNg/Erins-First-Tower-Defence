@@ -342,6 +342,7 @@ function drawCat(cx, cy, s, k, tiers) {
     ell(...P(0, -1), 15 * s, 13 * s, FUR[k], DARK[k], 1.2 * s);
     if (k === DART) for (const dx of [-3, 0, 3]) line(...P(dx, -13), ...P(dx * 0.7, -9), DARK[k], 1.6 * s);   // tabby stripes
   }
+  tipKey = null; if (k === GLUE && pose) { tipKey = Math.round(cx / 2); glueTips.set(tipKey, {at: now, cy, cx, inv: ctx.getTransform().inverse(), pts: []}); }
   const inPaw = k === GLUE && pose && (!look || look[0] === 1 && look[1] === 3);   // Glue Cat points its bottle while squirting
   if (turned === 1) {   // the front view's hats, scarves, goggles and bottle; the side and back views have their own (catTurned)
   if (k === TACK) { rbox(...P(-9, -5), 7 * s, 5 * s, 1.5 * s, null, INK, 1 * s); rbox(...P(2, -5), 7 * s, 5 * s, 1.5 * s, null, INK, 1 * s); line(...P(-2, -3), ...P(2, -3), INK, 1 * s); }   // glasses
@@ -518,8 +519,10 @@ function bristle(cx, cy, s, k) {   // a fright: every hair on end, and a tail li
   }
   poly(fur, FUR[k], DARK[k], 1.1 * s);
 }
+let tipKey = null; const glueTips = new Map();   // where each squirting Glue Cat's nozzle really is on screen, noted as the cat is drawn
+function noteTip(lx, ly) { const r = tipKey !== null && glueTips.get(tipKey); if (!r) return; const q = r.inv.transformPoint(ctx.getTransform().transformPoint(new DOMPoint(lx, ly))); r.pts.push([q.x - r.cx, q.y - r.cy]); }   // kept as the distance from the cat's middle, as the cat itself is drawn (before its lunge)
 function heldBottle(x, y, ang, w, h, sq, s, col, edge, cap) {   // a glue bottle pointed along `ang` and squeezed (sq 0 to 1), a paw on each side
-  ctx.save(); ctx.translate(x, y); ctx.rotate(ang + Math.PI / 2); ctx.save(); ctx.scale(1 - 0.3 * sq, 1 + 0.1 * sq); glueBottle(0, h / 2, w, h, col, edge, cap); ctx.restore();
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang + Math.PI / 2); ctx.save(); ctx.scale(1 - 0.3 * sq, 1 + 0.1 * sq); glueBottle(0, h / 2, w, h, col, edge, cap); noteTip(0, h / 2 - h * 1.28); ctx.restore();
   for (const d of [-1, 1]) ell(d * w * (0.62 - 0.16 * sq), h * 0.3, 3 * s, 2.7 * s, FUR[GLUE], DARK[GLUE], 1 * s); ctx.restore();
 }
 function lookBehind(cx, cy, s, k, tiers) {
@@ -794,7 +797,7 @@ function lookFront(cx, cy, s, k, tiers) {
         for (const [u, v, a] of [[16, -9, -2], [26, -10, -1.2], [30, 7, 0.6]]) for (const o of [0, 2.6]) { ctx.beginPath(); ctx.arc(cx + (u + 4) * s, cy + v * s, (3 + o) * s, a - 0.6, a + 0.6); ctx.strokeStyle = `rgba(255,255,255,${0.35 + 0.5 * pulse()})`; ctx.lineWidth = 1.1 * s; ctx.stroke(); } }
       ctx.translate(5.5 * s, 3 * s);
       ctx.beginPath(); ctx.moveTo(...P(8, -8)); ctx.lineTo(...P(24, -8)); ctx.lineTo(...P(24, 0)); ctx.lineTo(...P(18, 1)); ctx.lineTo(...P(17, 18)); ctx.lineTo(...P(9.5, 18)); ctx.lineTo(...P(9, 1)); ctx.closePath(); ctx.fillStyle = "#EF9F27"; ctx.fill(); ctx.strokeStyle = "#7A4A0E"; ctx.lineWidth = 1.3 * s; ctx.lineJoin = "round"; ctx.stroke();
-      poly([P(24, -7), P(30, -5), P(30, -3), P(24, -1)], "#5A6169", INK, 0.9 * s); rbox(...P(4.5, -6.6), 4 * s, 4.6 * s, 2 * s, "#FFF9E2", "#A0915E", 0.9 * s);   // nozzle and glue stick
+      poly([P(24, -7), P(30, -5), P(30, -3), P(24, -1)], "#5A6169", INK, 0.9 * s); noteTip(...P(30, -4)); rbox(...P(4.5, -6.6), 4 * s, 4.6 * s, 2 * s, "#FFF9E2", "#A0915E", 0.9 * s);   // nozzle and glue stick
       ctx.beginPath(); ctx.arc(cx + 20.5 * s, cy + 3.4 * s, 2.6 * s, -1.2, 1.9); ctx.strokeStyle = "#7A4A0E"; ctx.lineWidth = 1.4 * s; ctx.stroke(); line(...P(12, -5.4), ...P(20, -5.4), "#FFD08A", 1.3 * s);
       ell(...P(30.6, -2.4 + pulse() * 0.8), 1.3 * s, 1.9 * s, "#F3E6A8", "#C9B25A", 0.5 * s); paw(12.5, 9); ctx.restore();
     }
@@ -1840,7 +1843,9 @@ const glueMoves = new Map();   // how each Glue Cat is moving as it squirts, so 
 function glueNozzles(X, Y, x, y, L) {   // the tips of the bottle, gun or hose, wherever the cat holds them (mirrors what drawCat draws)
   const [p, tier] = L, far = Math.hypot(x - X, y - Y) || 1, dx = (x - X) / far, dy = (y - Y) / far, ga = Math.atan2(dy, dx), v = Math.abs(dy) ** 1.5, sd = pawSide(faceOf({dx, dy})), mir = Math.abs(dy) > Math.abs(dx) ? sd < 0 : dx < 0, sc = U / 44, cy = Y - U * 0.15;
   const W = (u, w) => [X + u * sc, cy + w * sc], bottle = (o, reach) => W(dx * 15 - Math.sin(ga) * o * 7.5 * (1 - v) + (o || sd) * 17 * v + Math.cos(ga) * reach, 5 + dy * (13 - 6 * v) + Math.cos(ga) * o * 7.5 * (1 - v) + Math.sin(ga) * reach);
-  const res = glueNozzlesAt(W, bottle, p, tier, dx, dy, ga, mir, sd, v);
+  let res0 = null; const tr = glueTips.get(Math.round(X / 2)), want = !p || tier === 3 ? (p === 2 ? 2 : 1) : 0;
+  if (tr && want && tr.pts.length === want && now - tr.at < 150 && Math.abs(tr.cy - cy) < U * 0.6) res0 = tr.pts.map(([u, v]) => [X + u, cy + v]);   // the nozzle as drawn, buzz included; the lunge is added below
+  const res = res0 || glueNozzlesAt(W, bottle, p, tier, dx, dy, ga, mir, sd, v);
   const gm = glueMoves.get(Math.round(X / 2));
   if (res && gm && Math.abs(gm.cy - cy) < U * 0.6) { const [mx, my, rot, sx, sy] = gm.m, s = gm.s, pv = gm.cy + 17 * s, co = Math.cos(rot), si = Math.sin(rot); return res.map(([u, v]) => { const a = (u - gm.cx) * sx, b = (v - pv) * sy; return [gm.cx + mx * s + a * co - b * si, pv + my * s + a * si + b * co]; }); }
   return res;
