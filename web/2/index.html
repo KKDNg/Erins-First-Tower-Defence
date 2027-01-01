@@ -1634,7 +1634,8 @@ function superShot(X, Y, x, y, f, L, n) {   // Super Cat's shots, from its fist,
   if (!p) {   // a golden star off its fist, trailing sparkles
     const A = [X + (dx * 22 + pawSide(faceOf({dx, dy})) * Math.abs(dy) ** 1.5 * 12) * s, cy + (dy * 22 - 4) * s]; for (let i = 3; i > 0; i--) { const g = f - i * 0.13; if (g < 0) continue; ctx.globalAlpha = 0.8 - i * 0.2; star(...mix(A, g), U * (0.13 - i * 0.02), "#FFE98C", 4, 0.35, now / 90 + i); } ctx.globalAlpha = 1; const q = mix(A, f); star(...q, U * 0.24, "#B9820F", 5, 0.5, now / 60); star(...q, U * 0.19, "#F5C342", 5, 0.5, now / 60); star(...q, U * 0.09, "#FFF3B0", 5, 0.5, now / 60);
   } else if (p === 1 && tier < 4) {   // Yellow Sun: sunbeams from both eyes
-    ctx.globalAlpha = Math.min(1, a * 2.2); const w = 1 + 0.25 * Math.sin(now / 25); for (const d of [-6, 6]) { const e = P(d, -1), t = [x + d * 0.5 * s, y]; line(...e, ...t, "rgba(242,120,30,0.55)", U * 0.13 * w); line(...e, ...t, "#FFD84A", U * 0.075 * w); line(...e, ...t, "#FFFBE0", U * 0.032); ell(...e, 3.6 * s, 3.9 * s, "#FFE98C", "#F28A1E", 1 * s); }
+    ctx.globalAlpha = Math.min(1, a * 2.2); const w = 1 + 0.25 * Math.sin(now / 25); const fc = faceOf({dx, dy}), eyes = fc === 1 ? [[-6, -1], [6, -1]] : fc === 3 ? [[-4, -8], [4, -8]] : [[(fc ? -1 : 1) * 7.8, -1.2], [(fc ? -1 : 1) * 14.4, -1.2]]; for (const [d, ey] of eyes) { const e = P(d, ey), t = [x + (fc % 2 ? d : d > 0 ? 6 : -6) * 0.5 * s, y];   // out of the eyes: both when facing us, the two the side view shows, or the top of the head from behind
+      line(...e, ...t, "rgba(242,120,30,0.55)", U * 0.13 * w); line(...e, ...t, "#FFD84A", U * 0.075 * w); line(...e, ...t, "#FFFBE0", U * 0.032); ell(...e, 3.6 * s, 3.9 * s, "#FFE98C", "#F28A1E", 1 * s); }
     star(x, y, U * (0.2 + 0.2 * f), "#FFD84A", 9, 0.5, now / 80); star(x, y, U * (0.1 + 0.1 * f), "#FFFBE0", 9, 0.5, now / 80);
   } else if (p === 1) {   // Solar Flare: one thick, burning beam of sunlight from the edge of the sun
     ctx.globalAlpha = Math.min(1, a * 2.2); const A = [X + dx * 20 * s, cy + (dy * 20 - 9) * s], len = Math.hypot(x - A[0], y - A[1]) || 1, u = (x - A[0]) / len, v = (y - A[1]) / len, N = 14;
@@ -1718,11 +1719,15 @@ function ghostSword(x, y, ang, len, w, al = 1) {   // a long, glowing, slightly 
 function ninja(X, Y, x, y, f, L, n, hits = 1) {   // Ninja Cat's upgraded attacks: from the cat (X, Y) to the bloon (x, y)
   const s = U / 44, TAU = Math.PI * 2, a = 1 - f, ang = Math.atan2(y - Y, x - X), sd = x < X ? 1 : -1, tier = L[1];
   const hump = (from, to) => f <= from || f >= to ? 0 : Math.sin(Math.PI * (f - from) / (to - from));
-  if (L[0] === 1 && tier < 4) {   // Two-Paw Combo: there beside the bloon; left, right, gone
-    const hx = x + sd * U * 0.98, hy = y - U * 0.08, l = hump(0.08, 0.5), q = hump(0.46, 0.92), lean = Math.max(l, q); ctx.globalAlpha = Math.min(1, f * 12, a * 7);
-    const face = faceOf({dx: Math.cos(ang), dy: Math.sin(ang)}), cx0 = hx - sd * lean * U * 0.1;   // facing the way it fights; its tail is on the side away from its paws
-    if ([-1, 1, 1, -1][face] === -sd) { ctx.save(); ctx.translate(2 * cx0, 0); ctx.scale(-1, 1); ninjaCopy(cx0, hy, s, face); ctx.restore(); } else ninjaCopy(cx0, hy, s, face);
-    for (const [g, v] of [[l, -5], [q, 6]]) { const px = hx - sd * (13 + 21 * g) * s, py = hy + (6 + (v - 6) * g) * s; if (g > 0.05) { line(hx - sd * 8 * s, hy + 9 * s, px, py, "#1E1E1C", 6.2 * s); line(hx - sd * 8 * s, hy + 9 * s, px, py, FUR[NINJA], 4.6 * s); } wrapped(px, py, s); if (g > 0.55) star(px - sd * 7 * s, py, 8 * g * s, "#FFE27A", 7, 0.45, 0.3); }
+  if (L[0] === 1 && tier < 4) {   // Two-Paw Combo: there beside the bloon (below it for North, above it for South); left, right, gone
+    const face = faceOf({dx: Math.cos(ang), dy: Math.sin(ang)}), vert = face === 1 || face === 3, vd = face === 3 ? -1 : 1, l = hump(0.08, 0.5), q = hump(0.46, 0.92), lean = Math.max(l, q);
+    const hx = vert ? x : x + sd * U * 0.98, hy = vert ? y - vd * U * 0.98 : y - U * 0.08; ctx.globalAlpha = Math.min(1, f * 12, a * 7);
+    const cx0 = vert ? hx : hx - sd * lean * U * 0.1, cy0 = vert ? hy + vd * lean * U * 0.1 : hy;   // facing the way it fights; its tail is on the side away from its paws
+    if (!vert && [-1, 1, 1, -1][face] === -sd) { ctx.save(); ctx.translate(2 * cx0, 0); ctx.scale(-1, 1); ninjaCopy(cx0, cy0, s, face); ctx.restore(); } else ninjaCopy(cx0, cy0, s, face);
+    for (const [g, v, o] of [[l, -5, -1], [q, 6, 1]]) {
+      const px = vert ? hx + o * 9 * s : hx - sd * (13 + 21 * g) * s, py = vert ? hy + vd * (10 + 21 * g) * s : hy + (6 + (v - 6) * g) * s, sx = vert ? hx + o * 9 * s : hx - sd * 8 * s, sy = vert ? hy + 3 * s : hy + 9 * s;
+      if (g > 0.05) { line(sx, sy, px, py, "#1E1E1C", 6.2 * s); line(sx, sy, px, py, FUR[NINJA], 4.6 * s); } wrapped(px, py, s); if (g > 0.55) star(vert ? px : px - sd * 7 * s, vert ? py + vd * 7 * s : py, 8 * g * s, "#FFE27A", 7, 0.45, 0.3);
+    }
     if (f < 0.25) for (let i = 0; i < 5; i++) { const b = i * TAU / 5, d = (10 + 60 * f) * s; ctx.globalAlpha = 0.7 * (1 - f * 4); ell(hx + Math.cos(b) * d, hy + Math.sin(b) * d * 0.8, 6 * s, 5 * s, "#D9D4E6"); }
   } else if (L[0] === 1) {   // Susanoo: the ghost's sword sweeps through the bloons, back and forth; every fourth swing is a bigger one (kept small: the owner asked)
     const big = hits % 4 === 0, PX = X, PY = Y - U * 0.3, dist = Math.hypot(x - PX, y - PY), g0 = Math.atan2(y - PY, x - PX), len = Math.max(U * 1.25, dist + U * (big ? 0.55 : 0.35)), half = Math.min(big ? 0.95 : 0.7, U * (big ? 1.15 : 0.75) / Math.max(U * 0.6, dist)), o = n % 2 ? 1 : -1;
