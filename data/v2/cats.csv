@@ -9,7 +9,7 @@ Tack,150,1.5,2,0,0,0,1,0,2,8,Physical,false,1
 Cannon,200,2,2,0,0,1,1,0,1,1,Magical,false,1
 Sniper,250,99,1,0,0,0,2,0,0,1,Physical,false,1
 Cafe,300,2,0,0,0,0,0,0,0,0,Support,false,1
-Glue,350,2,2,0.5,0.5,0,0,0,0,1,Stall,false,1
+Glue,350,2,2,0.5,0.5,0,0,0,1,1,Stall,false,1
 Ice,400,1.5,1,0.5,1,0,0,0,8,1,Stall,false,1
 Ninja,450,2.5,4,0,0,0,1,0,2,1,Physical,false,1
 Super,500,3.5,6,0,0,0,1,0,3,1,Physical,false,1

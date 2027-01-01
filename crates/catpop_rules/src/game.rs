@@ -1116,9 +1116,18 @@ impl Game {
                     .copied()
                     .filter(|&i| self.bloons[i].glue_t <= 1.0 || self.bloons[i].glue < e.slow)
                     .collect();
-                // One layer a squirt, and one more for each Pierce.
+                // Pierce is the layers it glues, as for Ice Cat. A blast (Money Shot, Size Queen) glues the bloons round the
+                // one aimed at instead, with 4 more layers for each cell of blast, as a Cannon Cat's bomb does.
                 let id = self.cats[ci].id;
-                for i in self.within_pierce(&fresh, 1 + e.pierce) {
+                let caught = match fresh.first().copied().filter(|_| e.blast > 0.0) {
+                    Some(f) => {
+                        let mut cand = vec![f];
+                        cand.extend(self.near(&e, pos, pos[f], e.blast, usize::MAX, &[f]).into_iter().filter(|j| fresh.contains(j)));
+                        self.within_pierce(&cand, e.pierce.max(1) + (4.0 * e.blast).round() as u32)
+                    }
+                    None => self.within_pierce(&fresh, e.pierce.max(1)),
+                };
+                for i in caught {
                     let b = &mut self.bloons[i];
                     b.glue = b.glue.max(e.slow);
                     b.glue_t = e.freeze_s;
@@ -1554,6 +1563,26 @@ mod tests {
             let id = g.place(Kind::Glue, spot(&g, Kind::Glue)).unwrap();
             for _ in 0..buys {
                 g.upgrade(id, 2);
+            }
+            let c = g.cats[0].centre(1);
+            let d = (0..(g.len * 10.0) as usize).map(|i| i as f32 / 10.0).find(|&d| { let p = g.pos(d); (p.0 - c.0).hypot(p.1 - c.1) < 1.2 }).unwrap();
+            for _ in 0..20 {
+                g.bloons.push(Bloon::new(0, d, false, None));
+            }
+            let pos: Vec<(f32, f32)> = g.bloons.iter().map(|b| g.pos(b.d)).collect();
+            g.act(0, &pos);
+            assert_eq!(g.bloons.iter().filter(|b| b.glue_t > 0.0).count(), glued);
+        }
+    }
+
+    #[test]
+    fn a_glue_blast_glues_the_bloons_round_the_aimed_one() {
+        for (path, buys, glued) in [(1, 4, 5), (3, 3, 7)] {
+            let mut g = Game::default();
+            g.money = 1_000_000;
+            let id = g.place(Kind::Glue, spot(&g, Kind::Glue)).unwrap();
+            for _ in 0..buys {
+                g.upgrade(id, path);
             }
             let c = g.cats[0].centre(1);
             let d = (0..(g.len * 10.0) as usize).map(|i| i as f32 / 10.0).find(|&d| { let p = g.pos(d); (p.0 - c.0).hypot(p.1 - c.1) < 1.2 }).unwrap();
