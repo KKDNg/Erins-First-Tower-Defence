@@ -1719,7 +1719,8 @@ function ninja(X, Y, x, y, f, L, n, hits = 1) {   // Ninja Cat's upgraded attack
   const hump = (from, to) => f <= from || f >= to ? 0 : Math.sin(Math.PI * (f - from) / (to - from));
   if (L[0] === 1 && tier < 4) {   // Two-Paw Combo: there beside the bloon; left, right, gone
     const hx = x + sd * U * 0.98, hy = y - U * 0.08, l = hump(0.08, 0.5), q = hump(0.46, 0.92), lean = Math.max(l, q); ctx.globalAlpha = Math.min(1, f * 12, a * 7);
-    ninjaCopy(hx - sd * lean * U * 0.1, hy, s, faceOf({dx: Math.cos(ang), dy: Math.sin(ang)}));   // facing the way it fights
+    const face = faceOf({dx: Math.cos(ang), dy: Math.sin(ang)}), cx0 = hx - sd * lean * U * 0.1;   // facing the way it fights; its tail is on the side away from its paws
+    if ([-1, 1, 1, -1][face] === -sd) { ctx.save(); ctx.translate(2 * cx0, 0); ctx.scale(-1, 1); ninjaCopy(cx0, hy, s, face); ctx.restore(); } else ninjaCopy(cx0, hy, s, face);
     for (const [g, v] of [[l, -5], [q, 6]]) { const px = hx - sd * (13 + 21 * g) * s, py = hy + (6 + (v - 6) * g) * s; if (g > 0.05) { line(hx - sd * 8 * s, hy + 9 * s, px, py, "#1E1E1C", 6.2 * s); line(hx - sd * 8 * s, hy + 9 * s, px, py, FUR[NINJA], 4.6 * s); } wrapped(px, py, s); if (g > 0.55) star(px - sd * 7 * s, py, 8 * g * s, "#FFE27A", 7, 0.45, 0.3); }
     if (f < 0.25) for (let i = 0; i < 5; i++) { const b = i * TAU / 5, d = (10 + 60 * f) * s; ctx.globalAlpha = 0.7 * (1 - f * 4); ell(hx + Math.cos(b) * d, hy + Math.sin(b) * d * 0.8, 6 * s, 5 * s, "#D9D4E6"); }
   } else if (L[0] === 1) {   // Susanoo: the ghost's sword sweeps through the bloons, back and forth; every fourth swing is a bigger one (kept small: the owner asked)
