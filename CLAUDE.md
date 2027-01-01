@@ -118,3 +118,4 @@ A Bloons TD-style tower defence game with cats, made as a gift for Erin. Rules i
 When compacting, keep: the owner's latest requests and answers, open questions, the Still To Do list, the last pushed commit, and any file paths or numbers still being worked on. Drop: tool output, screenshots already reviewed, and finished steps.
 
 - **Glue vs Ice (his answers, 1 Jan):** Glue is the blimp cat, Ice slows groups. Tied Up (Glue 2/2): glue carries on into what pops out. Weighted Blanket (Glue 3/4): glued Fish Blimps take 23% more damage (`amp`, exact hundredths). Slows add up after the thaw, at most 90% (glue, Cold Aura 23%, thaw slows).
+- **Susanoo cleaves (his request, 1 Jan):** +1 Blast; each sword also hits up to 3 bloons beside the one it struck (`volley`). Price 31000 (was 17750): the highest that still lets Ninja alone win Challenge Mode with 0 lives lost (32000 loses at round 65).

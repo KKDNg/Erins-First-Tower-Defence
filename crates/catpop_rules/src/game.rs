@@ -1250,6 +1250,14 @@ impl Game {
                 self.hit(i, e.damage, e.dmg);
             }
         }
+        if e.blast > 0.0 && first_cleaver(e) {
+            // Susanoo's swords cleave: each one also hits the bloons beside the one it struck (up to 3 more).
+            let mut skip = vec![first];
+            skip.extend(self.near(e, pos, pos[first], spread, n.saturating_sub(1), &[first]));
+            for i in self.near(e, pos, pos[first], e.blast, 3, &skip) {
+                self.hit(i, e.damage, e.dmg);
+            }
+        }
     }
 
     /// A frozen bloon can't be frozen again until it has thawed and walked for THAW_GUARD_S, so no number of Ice Cats holds one for good
@@ -2347,3 +2355,6 @@ mod live_tests {
         }
     }
 }
+
+/// Only Ninja Cat's Susanoo has a blast among the cats that throw volleys.
+fn first_cleaver(e: &Eff) -> bool { e.blast > 0.0 }
