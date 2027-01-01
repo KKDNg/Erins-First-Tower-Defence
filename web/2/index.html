@@ -703,7 +703,8 @@ function lookFront(cx, cy, s, k, tiers) {
     if (path === 3 && tier >= 4) [[-15, -2], [15.5, -3], [-9, 13], [10, 14], [-7.5, -8], [18, 8], [-18, 8]].forEach(([x, y], i) => { if ((Math.floor(now / 110) + i * 3) % 5) zap(...P(x, y), 4.4 * s); });
   }
   if (k === CANNON) {
-    const clamp = v => Math.max(0, Math.min(1, v)), t = pose ? pose.t : 9, shut = pose && pose.last <= 0.45, back = shut ? clamp((t - 0.1) / 0.14) : 1;   // back: what was fired, coming back
+    const clamp = v => Math.max(0, Math.min(1, v)), t = pose ? pose.t : 9, shut = pose && pose.last <= 0.45, back = shut ? clamp((t - 0.1) / 0.14) : 1,
+      sx = pawSide(pose ? faceOf(pose) : 1), m = pose ? (Math.abs(pose.dy) > Math.abs(pose.dx) ? sx < 0 : pose.dx < 0) : sx < 0;   // everything is on its right paw's side; m: the cannon is mirrored to the left   // back: what was fired, coming back
     // Bombs are heaved from over the head, and the next one is picked up off the ground.
     const heave = (gx0, gy0, ox, oy, half, draw) => {
       if (shut && t < 0.08) { for (const d of [-6, 6]) paw(pose.dx * 13 + d, -16 + pose.dy * 9); return; }
@@ -711,22 +712,22 @@ function lookFront(cx, cy, s, k, tiers) {
       draw(x, y); if (pose) for (const d of [-1, 1]) paw(x + d * half, y + half * 0.45);
     };
     // The cannon turns on its wheel to face the bloon (mirrored when it is on the left).
-    const aimed = f => { ctx.save(); if (pose) { if (pose.dx < -0.2) { ctx.translate(2 * cx, 0); ctx.scale(-1, 1); } ctx.translate(...P(14, 15.5)); ctx.rotate(Math.atan2(pose.dy, pose.dx < -0.2 ? -pose.dx : pose.dx) + 0.63); const kick = shut ? clamp(1 - t / 0.16) * 4 : 0; ctx.translate(-0.81 * kick * s, 0.59 * kick * s); ctx.translate(-(cx + 14 * s), -(cy + 15.5 * s)); } f(); if (pose && t < 0.07) star(...P(28, 0), 9 * s, "#FFE27A", 9, 0.4, t * 20); ctx.restore(); };
-    if (path === 1) heave(19.5, 10.5, 1, -31, 9.4, (x, y) => ringedBomb(cx + x * s, cy + y * s, 9 * s, tier >= 4));   // Huge Bombs, then Shockwave Bombs
+    const aimed = f => { ctx.save(); if (m) { ctx.translate(2 * cx, 0); ctx.scale(-1, 1); } if (pose) { ctx.translate(...P(14, 15.5)); ctx.rotate(Math.atan2(pose.dy, m ? -pose.dx : pose.dx) + 0.63); const kick = shut ? clamp(1 - t / 0.16) * 4 : 0; ctx.translate(-0.81 * kick * s, 0.59 * kick * s); ctx.translate(-(cx + 14 * s), -(cy + 15.5 * s)); } f(); if (pose && t < 0.07) star(...P(28, 0), 9 * s, "#FFE27A", 9, 0.4, t * 20); ctx.restore(); };
+    if (path === 1) heave(19.5 * sx, 10.5, 8 * sx, -31, 9.4, (x, y) => ringedBomb(cx + x * s, cy + y * s, 9 * s, tier >= 4));   // Huge Bombs, then Shockwave Bombs
     if (path === 2) {   // Blimp Mauler: a blimp dartboard on the cannon; Blimp Buster: a red nose cone, which is what it fires
       aimed(() => { gun(P, s);
         if (tier >= 4 && back > 0.05) { ctx.save(); ctx.translate(...P(24, 2.8)); ctx.rotate(-0.63); ctx.scale(back, back); ctx.beginPath(); ctx.moveTo(0, -5.8 * s); ctx.quadraticCurveTo(8 * s, -4.6 * s, 11.5 * s, 0); ctx.quadraticCurveTo(8 * s, 4.6 * s, 0, 5.8 * s); ctx.closePath(); ctx.fillStyle = "#E24B4A"; ctx.fill(); ctx.strokeStyle = "#8E1F1F"; ctx.lineWidth = 1.1 * s; ctx.stroke(); ell(4 * s, -2.4 * s, 2 * s, 0.9 * s, "rgba(255,255,255,0.6)"); ctx.restore(); }
         if (tier === 3 && pose && back > 0.2) { ctx.save(); ctx.translate(...P(24.4, 2.5)); ctx.rotate(-0.63); ctx.beginPath(); ctx.arc(0, 0, 4 * back * s, -Math.PI / 2, Math.PI / 2); ctx.fillStyle = "#7CC0F2"; ctx.fill(); ctx.strokeStyle = "#144A80"; ctx.lineWidth = 1 * s; ctx.stroke(); ell(1.6 * s, -1.4 * s, 0.8 * s, 0.8 * s, INK); ctx.restore(); }   // the next fish, peeping out
       });
-      ctx.save(); if (pose && pose.dx < -0.2) { ctx.translate(2 * cx, 0); ctx.scale(-1, 1); }   // the dartboard swaps sides with it
+      ctx.save(); if (m) { ctx.translate(2 * cx, 0); ctx.scale(-1, 1); }   // the dartboard swaps sides with it
       line(...P(17, 8), ...P(20, 12), "#C9A66A", 0.8 * s); line(...P(23, 6), ...P(22, 12), "#C9A66A", 0.8 * s);
       poly([P(14.2, 16), P(11.6, 12.6), P(11.6, 19.4)], "#FBF6EC", "#5A2039", 0.8 * s); ell(...P(21, 16), 7.4 * s, 4.9 * s, "#FBF6EC", "#5A2039", 1 * s); ell(...P(21, 16), 5 * s, 3.3 * s, "#E24B4A"); ell(...P(21, 16), 2.9 * s, 1.9 * s, "#FBF6EC"); ell(...P(21, 16), 1.2 * s, 0.9 * s, "#E24B4A");
       dartAt(cx + 26 * s, cy + 9.5 * s, 2.25, 6 * s, s * 0.6); ctx.restore();
     }
-    if (path === 3 && tier === 3) heave(17.5, 9, 0, -31, 10.4, (x, y) => bombBunch(cx + x * s, cy + y * s, 7.4 * s));   // Cluster Bombs: little ones round a big one
+    if (path === 3 && tier === 3) heave(17.5 * sx, 9, 7 * sx, -31, 10.4, (x, y) => bombBunch(cx + x * s, cy + y * s, 7.4 * s));   // Cluster Bombs: little ones round a big one
     if (path === 3 && tier >= 4) {   // Cluster Of Clusters: a cannon full of them
       aimed(() => { gun(P, s); if (back > 0.05) for (const [x, y, q] of [[27, -2.5, 3], [22, -4.5, 3.2], [16.5, 0, 3], [28.5, 3.5, 2.8]]) bomb(cx + x * s, cy + y * s, q * back * s, (x * 7 | 0) % 2 === 0); });
-      for (const [x, y, q] of [[11, 6, 2.8], [20.5, 11.5, 3.2], [26.5, 10.5, 3], [22.5, 17.5, 3.4], [28.5, 17, 2.8], [8.5, 18, 3.2], [-13, 17.5, 3]]) if (!pose || y > 14) bomb(cx + x * s, cy + y * s, q * s, (x * 7 | 0) % 2 === 0);
+      for (const [x, y, q] of [[11, 6, 2.8], [20.5, 11.5, 3.2], [26.5, 10.5, 3], [22.5, 17.5, 3.4], [28.5, 17, 2.8], [8.5, 18, 3.2], [-13, 17.5, 3]]) if (!pose || y > 14) bomb(cx + (m ? -x : x) * s, cy + y * s, q * s, (x * 7 | 0) % 2 === 0);
     }
   }
   if (k === ICE) {
@@ -1569,9 +1570,9 @@ function drawAttacker(cx, cy, s, c) {
   } else if (k === CANNON && !(path === 2 || path === 3 && look[1] >= 4)) {   // throws its bombs
     pose = a; moved(dx * 2.2 * p, 0, dx * 0.11 * p, 1 + 0.05 * p, 1 - 0.07 * p); pose = null;
     if (!path) {   // a small one: thrown by one paw; the other lights the next fuse with a match
-      const g = a.last > 0.45 ? a.fly : 1, sd = dx < -0.2 ? -1 : 1, X = cx + 16 * sd * s, Y = cy + 7 * s;
+      const g = a.last > 0.45 ? a.fly : 1, sd = pawSide(faceOf(a)), side = Math.abs(dx) >= Math.abs(dy), X = cx + (side ? 21 : 16) * sd * s, Y = cy + (side ? 10 : 7) * s;   // thrown with the right paw
       if (t < 0.1) fist(19, 0); else { bomb(X, Y - 4 * s, 5 * g * s, t > 0.2 || a.last > 0.45); ell(X, Y, 3.6 * s, 3.1 * s, FUR[k], DARK[k], 1.1 * s); }
-      if (t > 0.1 && t < 0.26) { const mx0 = X + 8.5 * s, my0 = Y - 9 * s; line(mx0 + 3 * s, my0 + 5 * s, mx0, my0, "#D9B07A", 1.4 * s); flame(mx0, my0, 5 * s); }
+      if (t > 0.1 && t < 0.26) { const mx0 = X + 8.5 * sd * s, my0 = Y - 9 * s; line(mx0 + 3 * sd * s, my0 + 5 * s, mx0, my0, "#D9B07A", 1.4 * s); flame(mx0, my0, 5 * s); }
     }
   } else if (k === CANNON) { pose = a; moved(-dx * 4 * p, -dy * 3 * p, -dx * 0.1 * p, 1 + 0.06 * p, 1 - 0.08 * p); pose = null; puffs(27, "#E8E2D4"); }   // knocked back, in a puff of smoke
   else if (k === SNIPER) {   // the cookie kicks back, with a flash and flying crumbs
@@ -1970,7 +1971,7 @@ function drawFx(dt) {
       else if (is(DART, 3, 4)) crownAt(px, py, U / 22, now / 50);
       else if (is(DART, 3)) dartAt(px - Math.cos(ang) * U * 0.6, py - Math.sin(ang) * U * 0.6, ang, U * 0.8, U / 18, "#8A8478");
       else if (k === CANNON && !is(CANNON, 2) && !is(CANNON, 3, 4)) {   // thrown in an arc: a small bomb, a huge one, a glowing one or a bunch
-        const y = py - (L ? (1 - f) * U * 0.7 : 0) - Math.sin(Math.PI * f) * U * 0.55; ctx.save(); ctx.translate(px, y); ctx.rotate(f * 5 * (Math.cos(ang) < 0 ? -1 : 1));
+        const hs = pawSide(faceOf({dx: Math.cos(ang), dy: Math.sin(ang)})), y = py - (L ? (1 - f) * U * 0.7 : -(1 - f) * U * 0.07) - Math.sin(Math.PI * f) * U * 0.55; ctx.save(); ctx.translate(px + hs * U * (L ? 0.18 : 0.36) * (1 - f), y);   // it leaves the right paw ctx.rotate(f * 5 * (Math.cos(ang) < 0 ? -1 : 1));
         if (is(CANNON, 1)) ringedBomb(0, 0, U * 0.24, L[1] >= 4); else if (is(CANNON, 3)) bombBunch(0, 0, U * 0.19); else bomb(0, 0, U * 0.15); ctx.restore(); }
       else if (is(CANNON, 2)) fishRocket(px, py, ang, U * (L[1] >= 4 ? 0.039 : 0.035), L[1] >= 4);
       else if (is(TACK, 1, 4)) fireRing(X, Y, (0.5 + ((e.reach || 1.5) - 0.62) * Math.sqrt(f)) * U, f);   // Ring Of Fire: one circle of fire, no separate shots
