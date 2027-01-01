@@ -1614,8 +1614,9 @@ function drawAttacker(cx, cy, s, c) {
     else { moved(dx * 2.4 * p, dy * 1.4 * p, dx * 0.12 * p); if (g > 0.05) { const v = Math.abs(dy) ** 1.5 * 15 * pawSide(faceOf(a)), h = [cx + (dx * (11 + 10 * p) + v) * s, cy + (dy * (5 + 6 * p) + 3) * s]; ell(...h, 3.8 * s, 3.4 * s, FUR[k], DARK[k], 1.1 * s); if (t > 0.13) star(h[0] + 3 * dx * s, h[1] - 4 * s, 4.4 * s, "#444441", 4, 0.35, now / 60); } }   // flicks one, and takes the next
     pose = null;
   } else if (k === SUPER) {   // flies, one fist out, for as long as it keeps shooting
-    const f = a.fly || 0, d = (17 + 5 * p) * f, suit = path === 3 ? "#3A3A46" : "#6C4BA6"; pose = a;
-    if (f > 0.1 && (!path || path === 3)) { line(...at(4, 8 - 7 * f), ...at(d, -4 * f), "#7A5A3A", 6.6 * s); line(...at(4, 8 - 7 * f), ...at(d, -4 * f), suit, 4.8 * s); fist(d, -4 * f); }   // behind the head
+    const f = a.fly || 0, d = (17 + 5 * p) * f, suit = path === 3 ? "#3A3A46" : "#6C4BA6", hv = pawSide(faceOf(a)) * Math.abs(dy) ** 1.5 * 12; pose = a;   // the fist is the right one
+    const at2 = (u, v) => { const [X2, Y2] = at(u, v); return [X2 + hv * s, Y2]; };
+    if (f > 0.1 && (!path || path === 3)) { line(...at2(4, 8 - 7 * f), ...at2(d, -4 * f), "#7A5A3A", 6.6 * s); line(...at2(4, 8 - 7 * f), ...at2(d, -4 * f), suit, 4.8 * s); ell(...at2(d, -4 * f), 3.8 * s, 3.4 * s, FUR[k], DARK[k], 1.1 * s); }   // behind the head
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(dx * 0.2 * f); ctx.translate(-cx, -cy); lift = 5 * f; drawCat(cx, cy, s, k, c.tiers); lift = 0; ctx.restore();
     if (path === 1 && look[1] === 3 && f > 0.1) for (let i = 0; i < 6; i++) { const u = (now / 420 + i / 6) % 1, b = i * 1.9; ctx.globalAlpha = f * Math.sin(Math.PI * u); ell(cx + (13 + Math.cos(b) * 7 - (13 + Math.cos(b) * 4) * u) * s, cy + (-22 + Math.sin(b) * 6 + (14 - Math.sin(b) * 6) * u) * s, 1.5 * s, 1.5 * s, "#FFF3B0", "#F5A623", 0.5 * s); ctx.globalAlpha = 1; }   // soaking up sunlight
     if (path === 3 && look[1] >= 4 && f > 0.05) { ctx.globalAlpha = f; for (let i = 0; i < 6; i++) if (a.last > 0.4 || (i !== a.n % 6 && i !== (a.n + 5) % 6)) kryptonBlade(...bladeHome(cx, cy, s, i), Math.atan2(dy, dx), s); ctx.globalAlpha = 1; }   // the blades hover all round, waiting their turn
@@ -1623,7 +1624,7 @@ function drawAttacker(cx, cy, s, c) {
   } else drawCat(cx, cy, s, k, c.tiers);
 }
 function superGuns(dx, dy, big) {   // where the robot arm's guns are, in the cat's own units, and which way they point
-  const sd = dx < -0.2 ? -1 : 1, b = Math.atan2(dy, dx) - dx * 0.2, u = Math.cos(b), v = Math.sin(b); return [big ? [[20 * sd, 0, u, v], [17 * sd, 11, u, v]] : [[17 * sd, 9, u, v]], sd];
+  const sd = pawSide(faceOf({dx, dy})), b = Math.atan2(dy, dx) - dx * 0.2, u = Math.cos(b), v = Math.sin(b); return [big ? [[20 * sd, 0, u, v], [17 * sd, 11, u, v]] : [[17 * sd, 9, u, v]], sd];
 }
 const bladeHome = (cx, cy, s, i) => { const b = now / 620 + i * Math.PI / 3; return [cx + Math.cos(b) * 25 * s, cy + (-2 + Math.sin(b) * 22) * s]; };
 function kryptonBlade(x, y, ang, s) { const c = Math.cos(ang), d = Math.sin(ang), Q = (u, v) => [x + (c * u - d * v) * s, y + (d * u + c * v) * s]; line(...Q(-6, 0), ...Q(7, 0), "rgba(120,240,255,0.5)", 6.5 * s); poly([Q(-7, -2.2), Q(10, 0), Q(-7, 2.2), Q(-4.6, 0)], "#E9FDFF", "#1C8FA8", 0.9 * s); }
@@ -1631,7 +1632,7 @@ function superShot(X, Y, x, y, f, L, n) {   // Super Cat's shots, from its fist,
   const s = U / 44, [p, tier] = L, a = 1 - f, m = Math.hypot(x - X, y - Y) || 1, dx = (x - X) / m, dy = (y - Y) / m, tilt = dx * 0.2, TAU = Math.PI * 2, cy = Y - U * 0.15;
   const P = (u, v) => { v -= 5; return [X + (u * Math.cos(tilt) - v * Math.sin(tilt)) * s, cy + (u * Math.sin(tilt) + v * Math.cos(tilt)) * s]; }, mix = (A, g) => [A[0] + (x - A[0]) * g, A[1] + (y - A[1]) * g];
   if (!p) {   // a golden star off its fist, trailing sparkles
-    const A = [X + dx * 22 * s, cy + (dy * 22 - 4) * s]; for (let i = 3; i > 0; i--) { const g = f - i * 0.13; if (g < 0) continue; ctx.globalAlpha = 0.8 - i * 0.2; star(...mix(A, g), U * (0.13 - i * 0.02), "#FFE98C", 4, 0.35, now / 90 + i); } ctx.globalAlpha = 1; const q = mix(A, f); star(...q, U * 0.24, "#B9820F", 5, 0.5, now / 60); star(...q, U * 0.19, "#F5C342", 5, 0.5, now / 60); star(...q, U * 0.09, "#FFF3B0", 5, 0.5, now / 60);
+    const A = [X + (dx * 22 + pawSide(faceOf({dx, dy})) * Math.abs(dy) ** 1.5 * 12) * s, cy + (dy * 22 - 4) * s]; for (let i = 3; i > 0; i--) { const g = f - i * 0.13; if (g < 0) continue; ctx.globalAlpha = 0.8 - i * 0.2; star(...mix(A, g), U * (0.13 - i * 0.02), "#FFE98C", 4, 0.35, now / 90 + i); } ctx.globalAlpha = 1; const q = mix(A, f); star(...q, U * 0.24, "#B9820F", 5, 0.5, now / 60); star(...q, U * 0.19, "#F5C342", 5, 0.5, now / 60); star(...q, U * 0.09, "#FFF3B0", 5, 0.5, now / 60);
   } else if (p === 1 && tier < 4) {   // Yellow Sun: sunbeams from both eyes
     ctx.globalAlpha = Math.min(1, a * 2.2); const w = 1 + 0.25 * Math.sin(now / 25); for (const d of [-6, 6]) { const e = P(d, -1), t = [x + d * 0.5 * s, y]; line(...e, ...t, "rgba(242,120,30,0.55)", U * 0.13 * w); line(...e, ...t, "#FFD84A", U * 0.075 * w); line(...e, ...t, "#FFFBE0", U * 0.032); ell(...e, 3.6 * s, 3.9 * s, "#FFE98C", "#F28A1E", 1 * s); }
     star(x, y, U * (0.2 + 0.2 * f), "#FFD84A", 9, 0.5, now / 80); star(x, y, U * (0.1 + 0.1 * f), "#FFFBE0", 9, 0.5, now / 80);
