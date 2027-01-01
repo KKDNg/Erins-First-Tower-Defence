@@ -207,7 +207,7 @@ function restingCat(cx, cy, s, k, tiers = [0, 0, 0]) {   // a cat that isn't att
 const actors = new Map();   // attacking cats' pictures, only used while the game is struggling
 function actingCat(cx, cy, s, c) {   // smooth when it can be; on a slow device or in a packed round, attacking cats move at most 30 times a second instead
   if (!saving) { if (actors.size) actors.clear(); drawAttacker(cx, cy, s, c); return; }
-  const z = 58 * s, px = Math.ceil(z * 2 * DPR); let p = actors.get(c.id); if (!p || p.cv.width !== px) { const v = document.createElement("canvas"); v.width = v.height = px; p = {cv: v, ctx: v.getContext("2d"), t: -1e9}; actors.set(c.id, p); }
+  const z = (c.k === MAGE ? 64 : 58) * s, px = Math.ceil(z * 2 * DPR); let p = actors.get(c.id); if (!p || p.cv.width !== px) { const v = document.createElement("canvas"); v.width = v.height = px; p = {cv: v, ctx: v.getContext("2d"), t: -1e9}; actors.set(c.id, p); }
   if (now < p.t || now - p.t > 30 && myTurn(now - p.t)) { const keep = ctx; ctx = p.ctx; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, px, px); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.globalAlpha = 1; drawAttacker(z, z, s, c); ctx = keep; p.t = now; }
   putStamp(p.cv, cx - z, cy - z);
 }

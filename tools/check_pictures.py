@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Checks that no ready-made picture (`stamp`, `actingCat`) is cut off at its edges, for every cat, look and bloon.
-    python3 tools/check_pictures.py      should print [4264, {}]
+    python3 tools/check_pictures.py      should print [4584, {}]
 """
 import asyncio, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import shots

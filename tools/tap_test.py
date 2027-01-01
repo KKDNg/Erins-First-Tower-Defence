@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Taps through the menu, places a cat, buys and starts a round on a phone, an upright phone, a desktop and a small pane.
-    python3 tools/tap_test.py      each line should read [turned?, 1949, 1, 1], with no ERR lines
+    python3 tools/tap_test.py      each line should read [turned?, 2173, 1, 1], with no ERR lines
 """
 import asyncio, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import shots
