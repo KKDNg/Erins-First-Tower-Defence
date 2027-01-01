@@ -1582,7 +1582,9 @@ function drawAttacker(cx, cy, s, c) {
     ctx.globalAlpha = 1 - q; for (let i = 0; i < 4; i++) ell(...at(-20 - q * (6 + i * 4), (i - 1.5) * 5 * q - 6 * q + 14 * q * q), 1.4 * s, 1.2 * s, i % 2 ? "#4A2A12" : "#C98B4E", "#7A4A1E", 0.4 * s); ctx.globalAlpha = 1;
   } else if (k === GLUE) {   // squeezed like a glue bottle
     const w = Math.sin(Math.min(1, t / 0.34) * Math.PI * 2), m = path === 2 ? 0.03 : 0.09; pose = a;
-    if (path === 1 && look[1] >= 4 || path === 3 && look[1] >= 4) moved(dx * 3 * p, 0, dx * 0.12 * p); else moved(path === 2 ? -dx * 1.4 * p : dx * 1.5 * p, 0, 0, 1 + m * w, 1 - m * w);
+    const big = path === 1 && look[1] >= 4 || path === 3 && look[1] >= 4, gm = big ? [dx * 3 * p, 0, dx * 0.12 * p, 1, 1] : [path === 2 ? -dx * 1.4 * p : dx * 1.5 * p, 0, 0, 1 + m * w, 1 - m * w];
+    glueMoves.set(Math.round(cx / 2), {cx, cy, s, m: gm});   // gluing() moves the nozzles the same way
+    moved(...gm);
     pose = null;
   } else if (k === ICE) {   // a deep breath, then a burst of snow
     pose = {...a, t}; const land = t < 0 ? 1 + t / ICE_LEAD : Math.max(0, 1 - t / 0.09), press = Math.max(0, Math.min(1, (t - 0.07) / 0.04, (0.26 - t) / 0.12));
@@ -1834,9 +1836,16 @@ function splat(x, y, r, f, c1, c2, n = 7) {   // glue landing: a blot with drops
   ctx.lineJoin = "round"; poly(p, c2, c1, 1.4); ell(x - r * 0.25 * g, y - r * 0.2 * g, r * 0.2 * g, r * 0.1 * g, "rgba(255,255,255,0.8)");
   for (let i = 0; i < n; i++) { const a = i * Math.PI * 2 / n + 0.4, d = r * (0.6 + 1.1 * f); ell(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.8 - Math.sin(Math.PI * f) * r * 0.5, r * 0.13, r * 0.13, c2, c1, 0.8); } ctx.restore();
 }
+const glueMoves = new Map();   // how each Glue Cat is moving as it squirts, so its glue can move with it
 function glueNozzles(X, Y, x, y, L) {   // the tips of the bottle, gun or hose, wherever the cat holds them (mirrors what drawCat draws)
   const [p, tier] = L, far = Math.hypot(x - X, y - Y) || 1, dx = (x - X) / far, dy = (y - Y) / far, ga = Math.atan2(dy, dx), v = Math.abs(dy) ** 1.5, sd = pawSide(faceOf({dx, dy})), mir = Math.abs(dy) > Math.abs(dx) ? sd < 0 : dx < 0, sc = U / 44, cy = Y - U * 0.15;
   const W = (u, w) => [X + u * sc, cy + w * sc], bottle = (o, reach) => W(dx * 15 - Math.sin(ga) * o * 7.5 * (1 - v) + (o || sd) * 17 * v + Math.cos(ga) * reach, 5 + dy * (13 - 6 * v) + Math.cos(ga) * o * 7.5 * (1 - v) + Math.sin(ga) * reach);
+  const res = glueNozzlesAt(W, bottle, p, tier, dx, dy, ga, mir, sd, v);
+  const gm = glueMoves.get(Math.round(X / 2));
+  if (res && gm && Math.abs(gm.cy - cy) < U * 0.6) { const [mx, my, rot, sx, sy] = gm.m, s = gm.s, pv = gm.cy + 17 * s, co = Math.cos(rot), si = Math.sin(rot); return res.map(([u, v]) => { const a = (u - gm.cx) * sx, b = (v - pv) * sy; return [gm.cx + mx * s + a * co - b * si, pv + my * s + a * si + b * co]; }); }
+  return res;
+}
+function glueNozzlesAt(W, bottle, p, tier, dx, dy, ga, mir, sd, v) {
   if (!p) return [bottle(0, 10)];
   if (p === 2 && tier === 3) return [bottle(-1, 8.5), bottle(1, 8.5)];   // Double Team
   if (p === 1 && tier === 3) { const th = Math.abs(dy) > Math.abs(dx) ? (dy < 0 ? -0.75 : 0.75) : Math.atan2(dy, Math.abs(dx)), side = Math.abs(dy) > Math.abs(dx), u = (side ? 27 : 20) + 15.5 * Math.cos(th) + Math.sin(th); return [W(mir ? -u : u, (side ? 3 : 0) + 15.5 * Math.sin(th) - Math.cos(th))]; }   // Big Toy
