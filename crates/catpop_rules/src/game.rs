@@ -50,6 +50,13 @@ pub struct Bloon {
     guard: f32,
     glue: f32,
     glue_t: f32,
+    /// Ice Cat's Cold Aura: a separate, small slow that adds to glue's.
+    cold_t: f32,
+    /// The glue on it carries into what pops out of it, and makes a Fish Blimp take more damage.
+    glue_carry: bool,
+    glue_amp: bool,
+    /// Hundredths of a layer still owed by the extra damage (so 23% adds up exactly).
+    amp_acc: u32,
     perma_t: f32,
     /// Hairballs that have already hit it (the ball's cat id, 0 to 63, as a bit): a ball hits each bloon once as it passes.
     rolled: u64,
@@ -77,7 +84,7 @@ impl Bloon {
         Bloon {
             lightning: false, fortified: false, armour: 0, off: 0, jar: 0,
             t, d, hp: bloons::hits(t), camo, regrow_to, regrow_t: 0.0, lowest: t,
-            frozen: 0.0, guard: 0.0, glue: 0.0, glue_t: 0.0, perma_t: 0.0, rolled: 0, stun: 0.0, zone: false, alive: true,
+            frozen: 0.0, guard: 0.0, glue: 0.0, glue_t: 0.0, cold_t: 0.0, glue_carry: false, glue_amp: false, amp_acc: 0, perma_t: 0.0, rolled: 0, stun: 0.0, zone: false, alive: true,
             burn_t: 0.0, burn_p: 1.0, burn_cd: 0.0, burn_by: 0, vuln: false, thaw_slow: false, brittle: false,
             held: false, black_by: 0, bitten: 0, black_cd: 0.0,
         }
@@ -721,14 +728,21 @@ impl Game {
             if b.lightning && b.off & cats::NO_LIGHTNING == 0 {
                 v *= LIGHTNING;
             }
+            // Glue, the Ice Cat's cold aura and its slow after a thaw add up (his rule, 1 Jan), to 90% at most.
+            let mut slow = 0.0;
             if b.glue_t > 0.0 {
                 b.glue_t -= DT;
-                v *= 1.0 - b.glue;
+                slow += b.glue;
+            }
+            if b.cold_t > 0.0 {
+                b.cold_t -= DT;
+                slow += 0.23;
             }
             if b.perma_t > 0.0 {
                 b.perma_t -= DT;
-                v *= 0.5;
+                slow += 0.5;
             }
+            v *= 1.0 - f32::min(slow, 0.9);
             if b.zone {
                 v *= 0.5;
             }
@@ -977,8 +991,7 @@ impl Game {
         if e.x.cold_aura {
             for i in self.targets(ci, &e, pos, c, reach) {
                 let b = &mut self.bloons[i];
-                b.glue = b.glue.max(0.23);
-                b.glue_t = b.glue_t.max(0.2);
+                b.cold_t = b.cold_t.max(0.2);
             }
         }
         // Crow Illusion: a decoy shoves the leaders back and stalls them.
@@ -1131,6 +1144,8 @@ impl Game {
                     let b = &mut self.bloons[i];
                     b.glue = b.glue.max(e.slow);
                     b.glue_t = e.freeze_s;
+                    b.glue_carry = e.x.carry;
+                    b.glue_amp = e.x.amp;
                     if e.x.acid {
                         // Gluing it again keeps the drip going rather than starting its 3 s over.
                         if b.burn_t <= 0.0 {
@@ -1306,6 +1321,11 @@ impl Game {
             if b.frozen > 0.0 && b.brittle {
                 left += 1;
             }
+            if fish && b.glue_t > 0.0 && b.glue_amp {
+                b.amp_acc += left * 23;   // Weighted Blanket: 23% more, in exact hundredths
+                left += b.amp_acc / 100;
+                b.amp_acc %= 100;
+            }
             if !fish {
                 if e.x.knock > 0.0 {
                     knocked_from = Some(b.d);
@@ -1406,6 +1426,9 @@ impl Game {
                 let mut nb = Bloon::new(k, (b.d - 0.2 * n as f32).max(0.0), b.camo, b.regrow_to);
                 nb.guard = if b.frozen > 0.0 { THAW_GUARD_S } else { b.guard };   // what was inside the ice comes out free (his rule, 29 Dec)
                 nb.lightning = b.lightning;
+                if b.glue_carry && b.glue_t > 0.0 {
+                    (nb.glue, nb.glue_t, nb.glue_carry, nb.glue_amp) = (b.glue, b.glue_t, true, b.glue_amp);   // Tied Up: the glue goes on
+                }
                 nb.held = b.held;
                 (nb.black_by, nb.black_cd) = (b.black_by, b.black_cd);
                 (nb.off, nb.jar) = (b.off, b.jar);
@@ -1557,7 +1580,7 @@ mod tests {
 
     #[test]
     fn each_glue_pierce_is_one_more_layer() {
-        for (buys, glued) in [(0, 1), (1, 6), (2, 11)] {
+        for (buys, glued) in [(0, 1), (1, 3), (2, 5)] {
             let mut g = Game::default();
             g.money = 1_000_000;
             let id = g.place(Kind::Glue, spot(&g, Kind::Glue)).unwrap();
@@ -1733,6 +1756,73 @@ mod tests {
             g.act(0, &pos);
         }
         assert!(g.bloons[0].burn_cd < 2.1, "gluing again must not start the drip over: {}", g.bloons[0].burn_cd);
+    }
+
+    /// How far a Red bloon walks in one tick with these slows on it.
+    fn walked(glue: f32, cold: f32, thaw: f32) -> f32 {
+        let mut g = Game::default();
+        let mut b = Bloon::new(0, 1.0, false, None);
+        if glue > 0.0 {
+            (b.glue, b.glue_t) = (glue, 1.0);
+        }
+        if cold > 0.0 {
+            b.cold_t = 1.0;
+        }
+        if thaw > 0.0 {
+            b.perma_t = 1.0;
+        }
+        g.bloons.push(b);
+        g.tick();
+        g.bloons[0].d - 1.0
+    }
+
+    #[test]
+    fn glue_and_ice_slows_add_up_to_ninety_percent() {
+        let full = walked(0.0, 0.0, 0.0);
+        let close = |a: f32, b: f32| (a - b).abs() < full * 0.001;
+        assert!(close(walked(0.5, 0.0, 0.0), full * 0.5));
+        assert!(close(walked(0.5, 1.0, 0.0), full * 0.27));   // glue and a cold aura: 50% + 23%
+        assert!(close(walked(0.5, 0.0, 1.0), full * 0.1));   // glue and a slow thaw: 100%, held at 90%
+        assert!(close(walked(0.75, 1.0, 1.0), full * 0.1));
+    }
+
+    #[test]
+    fn tied_up_glue_goes_on_into_what_pops_out_and_a_blanket_adds_damage_to_glued_blimps() {
+        let mut g = Game::default();
+        g.money = 1_000_000;
+        let id = g.place(Kind::Glue, spot(&g, Kind::Glue)).unwrap();
+        g.upgrade(id, 2);
+        g.upgrade(id, 2);
+        assert!(g.cats[0].eff.x.carry && !g.cats[0].eff.x.amp);
+        let mut b = Bloon::new(bloons::RAINBOW, 5.0, false, None);
+        (b.glue, b.glue_t, b.glue_carry) = (0.5, 5.0, true);
+        g.bloons.push(b);
+        g.payer = 0;
+        g.hit(0, 23, Dmg::Purrfect);   // a Rainbow's shell: the rest of it comes out as kids
+        g.bloons.append(&mut g.born);
+        let glued = g.bloons.iter().filter(|b| b.alive && b.glue_t > 0.0).count();
+        assert!(glued >= 2, "every bloon that came out should still be glued: {glued}");
+        let mut g = Game::default();
+        g.money = 1_000_000;
+        let id = g.place(Kind::Glue, spot(&g, Kind::Glue)).unwrap();
+        for _ in 0..3 {
+            g.upgrade(id, 3);
+        }
+        g.upgrade(id, 3);
+        assert!(g.cats[0].eff.x.amp);
+        let mut b = Bloon::new(bloons::FISH, 5.0, false, None);
+        (b.glue, b.glue_t, b.glue_amp) = (0.5, 5.0, true);
+        g.bloons.push(b);
+        let (before, mut plain) = (g.bloons[0].hp, Bloon::new(bloons::FISH, 5.0, false, None));
+        g.payer = 0;
+        g.hit(0, 100, Dmg::Purrfect);
+        let lost = before - g.bloons[0].hp;
+        g.bloons.push({ plain.glue_t = 0.0; plain });
+        let plain_before = g.bloons[1].hp;
+        g.hit(1, 100, Dmg::Purrfect);
+        let plain_lost = plain_before - g.bloons[1].hp;
+        assert_eq!(plain_lost, 100);
+        assert_eq!(lost, 123);
     }
 
     #[test]

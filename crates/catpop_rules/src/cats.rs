@@ -280,6 +280,10 @@ pub struct Sp {
     pub vuln: bool,
     /// A glued bloon that pops stuns the bloons around it.
     pub glue_party: bool,
+    /// Glue carries on into what pops out of a glued bloon (Tied Up).
+    pub carry: bool,
+    /// Glued Fish Blimps take 23% more damage (Weighted Blanket).
+    pub amp: bool,
     /// Hits slow Fish Blimps even though they can't be glued.
     pub cripple: bool,
     /// Glued bloons lose a layer every 3 s while the glue lasts (Slow Drip).
@@ -378,6 +382,8 @@ impl Eff {
             (Kind::Glue, 1, 4) => { x.puddle = true; }
             (Kind::Ninja, 2, 3) => x.decoy = true,
             (Kind::Glue, 3, 3) => x.glue_party = true,
+            (Kind::Glue, 2, 2) => x.carry = true,
+            (Kind::Glue, 3, 4) => x.amp = true,
             (Kind::Ice, 2, 3) => x.slow_thaw = true,
             (Kind::Ice, 1, 3) => x.strip_regrow = true,
             (Kind::Ice, 1, 4) => x.brittle = true,
