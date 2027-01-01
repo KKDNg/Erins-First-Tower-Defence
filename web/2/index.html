@@ -320,7 +320,7 @@ function drawCat(cx, cy, s, k, tiers) {
     const w = Math.sin(now / 240) * 1.6; ctx.lineCap = "round"; ctx.lineJoin = "round";
     for (const [a, b, c] of [[0, 0, "#D8711C"], [-3.4, -3.6, "#F28A2E"]]) { ctx.beginPath(); ctx.moveTo(...P(10, 7)); ctx.bezierCurveTo(...P(16, 3 + w + a), ...P(20, 12 - w + a), ...P(27 + b * 0.4, 5 + w + a)); ctx.lineTo(...P(25 + b * 0.4, 9.6 + w + a)); ctx.bezierCurveTo(...P(19, 16 - w + a), ...P(15, 8 + w + a), ...P(10, 12)); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = "#9A4A0E"; ctx.lineWidth = 0.9 * s; ctx.stroke(); }
   }
-  const turned = k !== TACK && pose ? faceOf(pose) : 1;   // a cat turns to look at what it attacks (Tack Cat shoots all round and doesn't turn)
+  const king = k === MAGE && tiers && tiers[1] >= 4, turned = k !== TACK && !king && pose ? faceOf(pose) : 1;   // King Of Omashu sits on his throne facing us and only glances   // a cat turns to look at what it attacks (Tack Cat shoots all round and doesn't turn)
   if (turned === 1) {   // the tail curls up beside the body, on the side away from the throwing paw
     const ts = -pawSide(1); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(...P(7 * ts, 15)); ctx.bezierCurveTo(...P(19 * ts, 19), ...P(26 * ts, 8), ...P(21 * ts, -3)); ctx.strokeStyle = DARK[k]; ctx.lineWidth = 6.2 * s; ctx.stroke(); ctx.strokeStyle = FUR[k]; ctx.lineWidth = 4 * s; ctx.stroke();
     for (const [x, y] of [[21.1, 10.5], [22.6, 3.5]]) line(...P((x - 2.2) * ts, y + 0.4), ...P((x + 2.2) * ts, y - 0.4), DARK[k], 1.4 * s);
@@ -362,9 +362,10 @@ function drawCat(cx, cy, s, k, tiers) {
   if (k === SUPER) { line(...P(-14, -8.6), ...P(14, -8.6), "#7A4A1E", 2.2 * s); for (const d of [-1, 1]) { ell(...P(4.8 * d, -9.6), 4.3 * s, 3.3 * s, night ? "#8E8AA8" : "#9FE3F2", "#7A4A1E", 1.4 * s); line(...P(4.8 * d - 1.6, -10), ...P(4.8 * d + 0.4, -11.4), "#FFFFFF", 0.9 * s); } }   // flying goggles
   }
   const eyes = k === NINJA ? (spooky ? ["#FF3B3B", "#FF3B3B"] : ["#F5A623", "#F5A623"]) : k === ICE ? ["#185FA5", "#185FA5"] : k === SUPER && look && look[0] === 1 && look[1] >= 4 ? ["#FFB31A", "#FFB31A"] : k === SUPER && look && look[0] === 2 ? [INK, "#F2332E"] : [INK, INK];
+  const gaze = king && pose ? [pose.dx * 1.6, pose.dy * 1.1] : [0, 0];   // the king's eyes follow the bloon, and his brows with them (earthKing)
   if (turned === 1) for (const sd of [-1, 1]) {
     if (spooky) { const g = pose ? 1 + pose.fly * 0.2 : 1; ell(...P(6 * sd, -1), 4.2 * g * s, 4.8 * g * s, `rgba(255,59,59,${0.25 * g + 0.25 * pulse()})`); }
-    ell(...P(6 * sd, -1), 2.4 * s, 3.2 * s, eyes[sd < 0 ? 0 : 1], null); ell(...P(6 * sd + 0.8, -2.2), 0.9 * s, 0.9 * s, "#fff");
+    ell(...P(6 * sd + gaze[0], -1 + gaze[1]), 2.4 * s, 3.2 * s, eyes[sd < 0 ? 0 : 1], null); ell(...P(6 * sd + 0.8 + gaze[0], -2.2 + gaze[1]), 0.9 * s, 0.9 * s, "#fff");
     if (spooky) moonIris(...P(6 * sd, -1), 4 * s, sd < 0 ? 0 : Math.PI);
     else if (k === NINJA) ell(...P(6 * sd, -0.6), 0.8 * s, 2.2 * s, INK);
   }
@@ -629,7 +630,8 @@ function stoneLion(P, s) {   // a small stone lion that thinks it's a house cat:
 }
 function earthKing(P, s) {   // King Of Omashu: a jade and gold crown, and a green robe with a wide golden collar
   const Q = (a, ...b) => { ctx.beginPath(); ctx.moveTo(...P(...a)); for (const c of b) c.length === 4 ? ctx.quadraticCurveTo(...P(c[0], c[1]), ...P(c[2], c[3])) : ctx.lineTo(...P(...c)); ctx.closePath(); }, paint = (f, e, w) => { ctx.lineJoin = "round"; ctx.fillStyle = f; ctx.fill(); ctx.strokeStyle = e; ctx.lineWidth = w * s; ctx.stroke(); };
-  line(...P(-9.2, -5.4), ...P(-3.8, -5.2), "#2F2A66", 1.4 * s); ctx.beginPath(); ctx.moveTo(...P(3.4, -6.2)); ctx.quadraticCurveTo(...P(6.6, -9.4), ...P(9.4, -6.6)); ctx.lineCap = "round"; ctx.strokeStyle = "#2F2A66"; ctx.lineWidth = 1.4 * s; ctx.stroke();   // one eyebrow up
+  const gx = pose ? pose.dx * 1.6 : 0, gy = pose ? pose.dy * 1.1 : 0;
+  line(...P(-9.2 + gx, -5.4 + gy), ...P(-3.8 + gx, -5.2 + gy), "#2F2A66", 1.4 * s); ctx.beginPath(); ctx.moveTo(...P(3.4 + gx, -6.2 + gy)); ctx.quadraticCurveTo(...P(6.6 + gx, -9.4 + gy), ...P(9.4 + gx, -6.6 + gy)); ctx.lineCap = "round"; ctx.strokeStyle = "#2F2A66"; ctx.lineWidth = 1.4 * s; ctx.stroke();   // one eyebrow up
   Q([-11.5, 9.4], [0, 14.5, 11.5, 9.4], [16, 14, 15, 19.4], [0, 22.4, -15, 19.4], [-16, 14, -11.5, 9.4]); paint("#2F8F57", "#174A2C", 1.1);   // the robe
   Q([-2.4, 12.6], [2.4, 12.6], [3, 21], [-3, 21]); paint("#F5C342", "#8A6000", 0.8); for (const y of [15, 18.4]) poly([P(0, y - 1.5), P(1.5, y), P(0, y + 1.5), P(-1.5, y)], "#2F8F57", "#174A2C", 0.5 * s);
   Q([-13.4, 8.6], [0, 14.6, 13.4, 8.6], [15.4, 11, 13, 13], [0, 17.8, -13, 13], [-15.4, 11, -13.4, 8.6]); paint("#F5C342", "#8A6000", 0.9); for (const [x, y] of [[-9.6, 12.4], [-4.8, 14], [4.8, 14], [9.6, 12.4]]) ell(...P(x, y), 1.1 * s, 1.1 * s, "#3FB573", "#174A2C", 0.5 * s);   // the collar, with jade beads
@@ -696,7 +698,7 @@ function lookFront(cx, cy, s, k, tiers) {
       }
     }
     if (path === 2 && tier >= 4) earthKing(P, s);
-    else if (path === 2) for (const [x, y, rx, ry, c] of [[14, 16, 4.6, 3.5, "#9A9488"], [21, 16.6, 4, 3, "#B4AEA2"], [17.6, 11.6, 3.7, 2.9, "#8A8478"]]) { ell(...P(x, y), rx * s, ry * s, c, "#4A463E", 1 * s); ell(...P(x - 1, y - 1), rx * 0.35 * s, ry * 0.25 * s, "rgba(255,255,255,0.45)"); }
+    else if (path === 2) for (const [x0, y, rx, ry, c] of [[14, 16, 4.6, 3.5, "#9A9488"], [21, 16.6, 4, 3, "#B4AEA2"], [17.6, 11.6, 3.7, 2.9, "#8A8478"]]) { const x = x0 * (pose ? Math.abs(pose.dy) > Math.abs(pose.dx) ? pawSide(faceOf(pose)) : pose.dx < 0 ? -1 : 1 : pawSide(1)); ell(...P(x, y), rx * s, ry * s, c, "#4A463E", 1 * s); ell(...P(x - 1, y - 1), rx * 0.35 * s, ry * 0.25 * s, "rgba(255,255,255,0.45)"); }
     if (path === 3 && tier === 3 && free) { paw(14, 9); flame(cx + 15.5 * s, cy + 4 * s, 9.5 * s); }
     if (path === 3 && tier >= 4) [[-15, -2], [15.5, -3], [-9, 13], [10, 14], [-7.5, -8], [18, 8], [-18, 8]].forEach(([x, y], i) => { if ((Math.floor(now / 110) + i * 3) % 5) zap(...P(x, y), 4.4 * s); });
   }
@@ -1674,7 +1676,7 @@ function mageShot(X, Y, x, y, f, L, n, hits, chain) {   // Mage Cat bends the fo
       pillar(T[0], T[1], 0.5 * rise, quake ? 0.44 : 0.4); for (const [u, v] of ring.slice(2)) pillar(x + u * U, T[1] + v * U, 0.36 * rise, 0.3);
       for (let i = 0; i < 6; i++) { const o = i < 3 ? -1 : 1, k = i % 3, px = x + o * U * (0.24 + [0.1, 0.34, 0.2][k] * Math.sqrt(g)), py = T[1] + U * 0.04 * k - U * [0.42, 0.12, 0.2][(k + (o > 0)) % 3] * Math.sin(Math.PI * Math.min(1, g * 1.6)), m = U * (0.035 + k * 0.012); poly([[px - m, py], [px, py - m], [px + m, py + m * 0.3], [px, py + m]], "#A08A62", "#4A3A22", 0.8); } }   // chips of earth round its foot
   } else if (p === 2) {   // earth: a rock kicked out of the ground, that shatters when it lands
-    const up = 0.2, land = 0.72, R = U * 0.2, S = [X + (dx < -0.2 ? -1 : 1) * 24 * s, cy + 14 * s];
+    const up = 0.2, land = 0.72, R = U * 0.2, S = [X + (Math.abs(dy) > Math.abs(dx) ? pawSide(faceOf({dx, dy})) : dx < 0 ? -1 : 1) * 24 * s, cy + 14 * s];   // kicked up on the right paw's side
     if (f < 0.34) { ctx.globalAlpha = 1 - f / 0.34; ell(S[0], S[1] + 3 * s, U * 0.26, U * 0.1, "#4A3A22"); for (let i = 0; i < 5; i++) ell(S[0] + (i - 2) * U * 0.13, S[1] - U * f * (0.5 + (i % 2) * 0.5), U * 0.045, U * 0.045, "#7A6648"); ctx.globalAlpha = 1; }
     if (f < land) { const g = clamp((f - up) / (land - up)), pop = clamp(f / 0.14), px = S[0] + (x - S[0]) * g, py = S[1] - U * 0.3 * pop * (1 - g) + (y - S[1]) * g - Math.sin(Math.PI * g) * U * 0.2, m = R * (0.5 + 0.5 * pop); ctx.save(); ctx.translate(px, py); ctx.rotate(f * 9 * (dx < 0 ? -1 : 1));
       poly([[-m, -m * 0.3], [-m * 0.4, -m], [m * 0.5, -m * 0.85], [m, -m * 0.1], [m * 0.7, m * 0.75], [-m * 0.2, m], [-m * 0.9, m * 0.5]], "#9A9488", "#4A463E", U * 0.04); poly([[-m * 0.6, -m * 0.3], [-m * 0.25, -m * 0.7], [m * 0.3, -m * 0.55], [-m * 0.1, -m * 0.15]], "#C4BEB2"); ctx.restore(); }
